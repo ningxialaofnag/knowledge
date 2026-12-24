@@ -24,11 +24,15 @@ from kb_core import materials as kb_materials
 from kb_core.writing import spec as legacy_spec
 
 from .writing import (
+    TASK_LABELS,
+    TASK_ROLE_SUBSETS,
     _parse_json_object,
+    canonical_task,
     clean_public_product_names,
     load_profiles,
     prompts_dir,
     select_profile,
+    task_from_route_plan,
 )
 
 logger = logging.getLogger(__name__)
@@ -789,12 +793,25 @@ def _material_text_from_list(materials: Any) -> str:
     return '\n\n'.join(parts)
 
 
-def _render_plan_text(brief: dict[str, Any], plan: dict[str, Any], evidence: dict[str, Any]) -> str:
+def _render_plan_text(
+    brief: dict[str, Any],
+    plan: dict[str, Any],
+    evidence: dict[str, Any],
+    *,
+    task: str = '',
+) -> str:
     """Render a readable confirmation card body; no extra model call."""
 
     # 确认卡只保留用户必须拍板/必须知道的几行；长任务、章节目标、逐条证据
     # 留在 brief/plan 里给写手看，不再整段倒给用户。U1 基线单条曾到 2,158 字。
-    lines = ['【方案已备好，确认后开始写正文】']
+    task_kind = canonical_task(task) or 'write'
+    action = {
+        'write': '写正文',
+        'revise': '执行修改',
+        'review': '开始审校',
+        'polish': '开始润色',
+    }.get(task_kind, '写正文')
+    lines = [f'【方案已备好，确认后{action}】']
     task = _clip(brief.get('task'), 90)
     if task:
         lines.append(f'写什么：{task}')
@@ -831,7 +848,12 @@ def _render_plan_text(brief: dict[str, Any], plan: dict[str, Any], evidence: dic
         lines.append('不写：' + '；'.join(avoid))
     items = evidence.get('items') if isinstance(evidence.get('items'), list) else []
     gaps = evidence.get('gaps') if isinstance(evidence.get('gaps'), list) else []
-    if not items:
+    if task_kind != 'write':
+        lines.append(
+            '原文：'
+            + ('已读取，确认后按原稿处理。' if not items else '已读取原稿与可用素材。')
+        )
+    elif not items:
         lines.append('证据：没有找到可用依据，确认后也不会生成定稿；建议先补素材或放宽依据要求。')
     else:
         suffix = f'，缺口 {len(gaps)} 条' if gaps else '，无缺口'
@@ -839,8 +861,35 @@ def _render_plan_text(brief: dict[str, Any], plan: dict[str, Any], evidence: dic
     open_questions = [_clip(item, 40) for item in _str_list(brief.get('open_questions'), 2)]
     if open_questions:
         lines.append('待确认：' + '；'.join(open_questions))
-    lines.append('点下方「确认并开始写作」开始；要改直接回复。')
+    button = {
+        'write': '确认并开始写作',
+        'revise': '确认并开始修改',
+        'review': '确认并开始审校',
+        'polish': '确认并开始润色',
+    }.get(task_kind, '确认并开始写作')
+    lines.append(f'点下方「{button}」开始；要改直接回复。')
     return '\n'.join(lines).strip()
+
+
+def _task_fallback_plan(state: dict[str, Any], task: str) -> tuple[dict[str, Any], dict[str, Any]]:
+    """审校/润色不需要 A2/A3 时，给确认卡一个确定性的空计划。"""
+
+    brief = state.get('brief') if isinstance(state.get('brief'), dict) else {}
+    title = {
+        'review': '审校意见',
+        'polish': '润色稿',
+        'revise': str(brief.get('doc_type') or '修改稿'),
+    }.get(task, str(brief.get('doc_type') or '文稿'))
+    plan = {
+        'title': title,
+        'sections': [],
+        'task': task,
+        'notes': [
+            f'{TASK_LABELS.get(task, task)}任务复用已有原稿，'
+            '不重做需求访谈，也不重新生成方案章节骨架。'
+        ],
+    }
+    return plan, {'items': [], 'gaps': []}
 
 
 class ProductWritingPrepService:
@@ -1017,6 +1066,8 @@ class ProductWritingPrepService:
             'prep_id': str(state.get('prep_id') or ''),
             # T2-1 的固化字段：刷新后页面/后续路由从这里恢复，不改旧事件含义。
             'task_type': task_type,
+            'task_package': str(state.get('task_package') or ''),
+            'task_roles': _str_list(state.get('task_roles'), 8),
             'need_brief': need_brief,
             # T2-4：确认卡展示与刷新恢复都读这份持久化结果；旧会话缺省为空。
             'route_plan': state.get('route_plan') if isinstance(state.get('route_plan'), dict) else None,
@@ -1622,7 +1673,12 @@ class ProductWritingPrepService:
             max_rounds = _as_int(state.get('max_rounds'), DEFAULT_MAX_ROUNDS)
             # 用户回答不足最少轮数时，只要没有必须问的决策，就用一次“确认理解”
             # 收尾；这是后端兜底，不依赖模型每次都严格守轮数。
-            if ready and answer_rounds < min_rounds:
+            interview_task_now = canonical_task(state.get('task_type')) or 'write'
+            if (
+                ready
+                and answer_rounds < min_rounds
+                and interview_task_now == 'write'
+            ):
                 ready = False
                 forced = '在整理方案前，再确认一下：以上需求理解是否准确？回“是”按此整理，或直接说要改的地方。'
                 visible = (visible + '\n\n' if visible else '') + forced
@@ -1677,15 +1733,56 @@ class ProductWritingPrepService:
                     )
                     state['skill'] = str((writing or {}).get('id') or '')
 
+            # T3-3：已选任务包决定写前角色子集；write 仍跑 A2+A3，修改只跑
+            # A2，审校/润色直接进入轻量确认；A1 始终先做需求澄清。
+            route_task, route_task_row = task_from_route_plan(route_plan)
+            prep_task = route_task or canonical_task(state.get('task_type')) or 'write'
+            state['task_type'] = prep_task
+            state['task_package'] = str(
+                route_task_row.get('id') or state.get('task_package') or ''
+            )
+            state['task_roles'] = list(
+                route_task_row.get('roles')
+                or TASK_ROLE_SUBSETS.get(prep_task, TASK_ROLE_SUBSETS['write'])
+            )
+            need = dict(state.get('need_brief') or {})
+            need_task = dict(need.get('task') or {})
+            need_task.update({'id': prep_task, 'name': TASK_LABELS.get(prep_task, prep_task)})
+            need['task'] = need_task
+            state['need_brief'] = need
+            need_plan = prep_task in ('write', 'revise')
+            need_evidence = prep_task == 'write'
+
             # 需求清空：方案与证据并行；不再询问、不提前写正文。
             state['status'] = 'planning'
             await self._persist(conversation_uuid, state)
             if route_plan is not None:
                 yield {'type': 'route_plan', 'route_plan': route_plan}
                 yield {'type': 'writing_prep', 'prep': self.view(state)}
-            yield {'type': 'progress', 'text': '方案架构师与证据资料官正在并行准备…'}
+            progress_text = {
+                'write': '方案架构师与证据资料官正在并行准备…',
+                'revise': '方案架构师正在整理修改方案…',
+                'review': '审校任务不需要重新写方案，准备确认审校范围…',
+                'polish': '润色任务不需要重新写方案，准备确认润色范围…',
+            }.get(prep_task, '准备确认…')
+            yield {'type': 'progress', 'text': progress_text}
             t1 = time.monotonic()
+            active_prep_roles = [
+                role
+                for role, enabled in (('plan', need_plan), ('evidence', need_evidence))
+                if enabled
+            ]
             for role in ('plan', 'evidence'):
+                if role not in active_prep_roles:
+                    yield {
+                        'type': 'role_progress',
+                        'role': role,
+                        'label': PREP_LABELS[role],
+                        'state': 'skipped',
+                    }
+            for role in ('plan', 'evidence'):
+                if role not in active_prep_roles:
+                    continue
                 yield {
                     'type': 'role_progress',
                     'role': role,
@@ -1693,10 +1790,21 @@ class ProductWritingPrepService:
                     'state': 'started',
                 }
             try:
-                plan, evidence = await self._plan_and_evidence(current, state, materials or [])
+                if active_prep_roles:
+                    plan, evidence = await self._plan_and_evidence(
+                        current,
+                        state,
+                        materials or [],
+                        include_plan=need_plan,
+                        include_evidence=need_evidence,
+                    )
+                else:
+                    plan, evidence = _task_fallback_plan(state, prep_task)
             except Exception:
                 plan_elapsed_ms = int((time.monotonic() - t1) * 1000)
                 for role in ('plan', 'evidence'):
+                    if role not in active_prep_roles:
+                        continue
                     yield {
                         'type': 'role_progress',
                         'role': role,
@@ -1711,6 +1819,8 @@ class ProductWritingPrepService:
                 raise
             plan_elapsed_ms = int((time.monotonic() - t1) * 1000)
             for role in ('plan', 'evidence'):
+                if role not in active_prep_roles:
+                    continue
                 yield {
                     'type': 'role_progress',
                     'role': role,
@@ -1720,7 +1830,9 @@ class ProductWritingPrepService:
                 }
             state['plan'] = plan
             state['evidence'] = evidence
-            state['plan_text'] = _render_plan_text(state.get('brief') or {}, plan, evidence)
+            state['plan_text'] = _render_plan_text(
+                state.get('brief') or {}, plan, evidence, task=prep_task
+            )
             state['status'] = 'awaiting_confirm'
             state['timings']['plan_evidence_ms'] = int((time.monotonic() - t1) * 1000)
             state['frontier'] = []
@@ -1770,6 +1882,16 @@ class ProductWritingPrepService:
                 '把用户新给的要求落入 brief，置 ready=true，不要再向用户提问；'
                 '事实性缺口记入 open_questions，交由方案/证据环节处理。'
             )
+        interview_task = canonical_task(state.get('task_type')) or 'write'
+        task_hint = ''
+        if interview_task != 'write':
+            task_hint = (
+                f'\n【任务类型】{TASK_LABELS.get(interview_task, interview_task)}；'
+                '这是基于已有原稿的任务，只做轻量确认（修改目标、约束、不可动项），'
+                '最多确认一轮，不要重做完整需求访谈，不要追问文种骨架或重写需求单；'
+                '把原稿与不可动项保留在 brief 里。若对话中还没有原稿正文，必须先向用户要原稿，'
+                '置 ready=false；不能把“请审校/修改/润色”这句请求本身当成原稿。'
+            )
         prompt = '\n\n'.join(
             [
                 '【本轮写作访谈输入】',
@@ -1782,6 +1904,7 @@ class ProductWritingPrepService:
                 '【最近问答】\n' + rows,
                 f'【本轮用户输入】\n{user_text}',
                 accept_hint,
+                task_hint,
                 '请继续按角色规则访谈；只输出问题或收尾说明，并在末尾附【访谈状态】JSON。',
             ]
         )
@@ -1878,6 +2001,9 @@ class ProductWritingPrepService:
         conversation: dict[str, Any],
         state: dict[str, Any],
         materials: list[dict[str, Any]],
+        *,
+        include_plan: bool = True,
+        include_evidence: bool = True,
     ) -> tuple[dict[str, Any], dict[str, Any]]:
         brief = state.get('brief') if isinstance(state.get('brief'), dict) else {}
         profile = state.get('profile') if isinstance(state.get('profile'), dict) else {}
@@ -1892,6 +2018,10 @@ class ProductWritingPrepService:
             'profile': profile,
             'user_materials': material_block,
         }
+        if str(state.get('base_draft') or '').strip():
+            plan_context['base_draft'] = str(state.get('base_draft') or '')[:16000]
+        if isinstance(state.get('review_context'), dict) and state['review_context']:
+            plan_context['review_context'] = state['review_context']
         plan_user = '请基于以下输入完成方案：\n' + json.dumps(plan_context, ensure_ascii=False, indent=1)
         evidence_brief = dict(brief) if isinstance(brief, dict) else {}
         evidence_brief['evidence_queries'] = _str_list(evidence_brief.get('evidence_queries'), 4)
@@ -1905,32 +2035,55 @@ class ProductWritingPrepService:
             '请基于以下输入整理证据；最多 4 次检索、只做一轮工具调用，然后立即输出 JSON：\n'
             + json.dumps(evidence_context, ensure_ascii=False, indent=1)
         )
-        plan_text, evidence_text = await asyncio.gather(
-            self._call_agent(
+        plan_text = '{}'
+        evidence_text = '{}'
+        if include_plan and include_evidence:
+            plan_text, evidence_text = await asyncio.gather(
+                self._call_agent(
+                    'plan',
+                    text=plan_user,
+                    prompt_extra=genre_block,
+                    model_uuid=model_uuid,
+                    conversation_id=f'prep:{prep_id}:plan:{uuid.uuid4().hex}',
+                ),
+                self._call_agent(
+                    'evidence',
+                    text=evidence_user,
+                    prompt_extra='',
+                    model_uuid=model_uuid,
+                    conversation_id=f'prep:{prep_id}:evidence:{uuid.uuid4().hex}',
+                ),
+            )
+        elif include_plan:
+            plan_text = await self._call_agent(
                 'plan',
                 text=plan_user,
                 prompt_extra=genre_block,
                 model_uuid=model_uuid,
                 conversation_id=f'prep:{prep_id}:plan:{uuid.uuid4().hex}',
-            ),
-            self._call_agent(
+            )
+        elif include_evidence:
+            evidence_text = await self._call_agent(
                 'evidence',
                 text=evidence_user,
                 prompt_extra='',
                 model_uuid=model_uuid,
                 conversation_id=f'prep:{prep_id}:evidence:{uuid.uuid4().hex}',
-            ),
-        )
-        plan = _parse_json_object(plan_text)
-        evidence = _parse_json_object(evidence_text)
+            )
+        plan = _parse_json_object(plan_text) if include_plan else {}
+        evidence = _parse_json_object(evidence_text) if include_evidence else {}
         if not isinstance(plan, dict):
             logger.warning('方案官返回无法解析的 JSON，尾部：%s', plan_text[-600:])
             raise ProductWritingPrepError('方案官没有返回可解析的方案 JSON，请重试')
-        if not isinstance(evidence, dict):
+        if include_evidence and not isinstance(evidence, dict):
             logger.warning('证据官返回无法解析的 JSON，尾部：%s', evidence_text[-600:])
             raise ProductWritingPrepError('证据官没有返回可解析的证据 JSON，请重试')
-        plan = _sanitize_promo_plan(plan, profile)
-        plan.setdefault('sections', [])
+        if include_plan:
+            plan = _sanitize_promo_plan(plan, profile)
+            plan.setdefault('sections', [])
+        else:
+            plan = {}
+        evidence = dict(evidence or {})
         evidence.setdefault('items', [])
         evidence.setdefault('gaps', [])
         return plan, evidence
@@ -1948,6 +2101,25 @@ class ProductWritingPrepService:
                 raise ProductWritingPrepError('需求单或方案不完整，不能开始写作')
             state = dict(state)
             confirmed_at = _now()
+            route_task, route_task_row = task_from_route_plan(state.get('route_plan'))
+            task = route_task or canonical_task(state.get('task_type')) or 'write'
+            state['task_type'] = task
+            state['task_package'] = str(route_task_row.get('id') or state.get('task_package') or '')
+            state['task_roles'] = list(
+                route_task_row.get('roles')
+                or state.get('task_roles')
+                or TASK_ROLE_SUBSETS.get(task, TASK_ROLE_SUBSETS['write'])
+            )
+            need = dict(state.get('need_brief') or {})
+            need_task = dict(need.get('task') or {})
+            need_task.update({'id': task, 'name': TASK_LABELS.get(task, task)})
+            need['task'] = need_task
+            state['need_brief'] = need
+            if task != 'write' and not str(state.get('base_draft') or '').strip():
+                # 直接贴稿做修改/审校/润色：把本轮原文作为原稿交给运行时；
+                # 已有写后保留稿时继续使用 base_draft。
+                state['base_draft'] = str(state.get('original_text') or '')
+                state['base_draft_version'] = _as_int(state.get('version_no'), 1)
             if isinstance(state.get('route_plan'), dict):
                 # 确认后这次运行只认这份快照；目录变化或后续自动路由都不能覆盖它。
                 frozen = json.loads(json.dumps(state['route_plan'], ensure_ascii=False))
@@ -2136,6 +2308,60 @@ class ProductWritingPrepService:
         draft = case.get('draft') if isinstance(case.get('draft'), dict) else {}
         return str(draft.get('text') or '')
 
+    def _case_task_context(self, case_id: str) -> dict[str, Any]:
+        """读回本次任务的问题清单与终审结果，供“审校→确认→修订→复签”接续。"""
+
+        value = str(case_id or '').strip()
+        if not value:
+            return {}
+        writing = getattr(self.webchat, 'writing', None)
+        cases = getattr(writing, 'cases', None)
+        if cases is None:
+            return {}
+        try:
+            case = cases.get(value)
+        except Exception:  # noqa: BLE001 - 旧测试/缺 case 时保持空上下文
+            return {}
+        if not isinstance(case, dict):
+            return {}
+        task = canonical_task(case.get('task_type')) or 'write'
+        reviews = case.get('reviews') if isinstance(case.get('reviews'), dict) else {}
+        findings: list[dict[str, Any]] = []
+        for stage in ('initial', 'detailed'):
+            record = (reviews.get(stage) or {}).get('1') or {}
+            for issue in record.get('issues') or []:
+                if not isinstance(issue, dict):
+                    continue
+                findings.append(
+                    {
+                        'stage': stage,
+                        'severity': str(issue.get('severity') or ''),
+                        'loc': str(issue.get('loc') or ''),
+                        'problem': str(issue.get('problem') or ''),
+                        'fix': str(issue.get('fix') or ''),
+                    }
+                )
+        final = ((case.get('finals') or {}).get('1') or {}) if isinstance(case.get('finals'), dict) else {}
+        return {
+            'task_type': task,
+            'case_id': value,
+            'original_draft': str(case.get('original_draft') or '')[:16000],
+            'draft': str((case.get('draft') or {}).get('text') or '')[:16000],
+            'findings': findings[:40],
+            'final': {
+                'all_pass': bool(final.get('all_pass')),
+                'items': [
+                    {
+                        'name': str(item.get('name') or ''),
+                        'verdict': str(item.get('verdict') or ''),
+                        'note': str(item.get('note') or ''),
+                    }
+                    for item in (final.get('items') or [])
+                    if isinstance(item, dict)
+                ][:20],
+            },
+        }
+
     async def _body_for_version(
         self, state: dict[str, Any], conversation: dict[str, Any]
     ) -> str:
@@ -2242,6 +2468,9 @@ class ProductWritingPrepService:
             versions = [dict(item) for item in (state.get('versions') or []) if isinstance(item, dict)]
             versions.append(snapshot)
             requested = self._clean_skill_ids(pending.get('requested_skills') or [])
+            old_task = canonical_task(state.get('task_type')) or 'write'
+            new_task, _new_task_row = task_from_route_plan(plan)
+            new_task = new_task or old_task
             next_state = dict(state)
             next_state['versions'] = versions
             next_state['version_no'] = old_version + 1
@@ -2262,6 +2491,33 @@ class ProductWritingPrepService:
             next_state['base_draft'] = body if clean_action == 'keep' else ''
             next_state['base_draft_version'] = old_version if clean_action == 'keep' else 0
             next_state = self._apply_route_plan(next_state, plan, requested)
+            next_state['task_type'] = new_task
+            next_state['task_package'] = str(_new_task_row.get('id') or '')
+            next_state['task_roles'] = list(
+                _new_task_row.get('roles')
+                or TASK_ROLE_SUBSETS.get(new_task, TASK_ROLE_SUBSETS['write'])
+            )
+            need = dict(next_state.get('need_brief') or {})
+            need_task = dict(need.get('task') or {})
+            need_task.update({'id': new_task, 'name': TASK_LABELS.get(new_task, new_task)})
+            need['task'] = need_task
+            next_state['need_brief'] = need
+            if old_task == 'review' and new_task in ('revise', 'polish') and clean_action == 'keep':
+                # 审校意见必须先经用户确认才进入修订；保留意见清单供 A4/A7 使用。
+                next_state['review_context'] = dict(state.get('task_context') or {})
+            elif old_task != 'review' or new_task not in ('revise', 'polish'):
+                next_state.pop('review_context', None)
+            if new_task != old_task:
+                # 任务类型变了，旧任务的方案标题/章节不能再冒充新任务的确认卡。
+                fallback_plan, fallback_evidence = _task_fallback_plan(next_state, new_task)
+                next_state['plan'] = fallback_plan
+                next_state['evidence'] = fallback_evidence
+                next_state['plan_text'] = _render_plan_text(
+                    next_state.get('brief') or {},
+                    fallback_plan,
+                    fallback_evidence,
+                    task=new_task,
+                )
             await self._persist(conversation_uuid, next_state)
             return next_state
 
@@ -2294,6 +2550,10 @@ class ProductWritingPrepService:
             state['last_body'] = text
         if case_id:
             state['case_id'] = case_id
+        task_context = self._case_task_context(case_id)
+        if task_context:
+            state['task_context'] = task_context
+            state['last_task'] = str(task_context.get('task_type') or '')
         if isinstance(pipe.get('outputs'), list):
             state['outputs'] = [dict(row) for row in pipe['outputs'] if isinstance(row, dict)]
         state['body_written'] = bool(state.get('confirmed_at')) and (

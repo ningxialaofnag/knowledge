@@ -56,6 +56,7 @@ class WritingGateReviewInput(WritingCaseInput):
     round: int = 1
     text: str = Field(default='', max_length=100_000)
     draft: str = Field(default='', max_length=200_000)
+    task: str = Field(default='write', max_length=16)
 
 
 class WritingReviewParallelInput(WritingCaseInput):
@@ -67,6 +68,7 @@ class WritingReviewParallelInput(WritingCaseInput):
 class WritingReviseCollectInput(WritingCaseInput):
     round: int = 2
     text: str = Field(default='', max_length=100_000)
+    task: str = Field(default='write', max_length=16)
 
 
 class WritingGateFinalInput(WritingCaseInput):
@@ -74,6 +76,12 @@ class WritingGateFinalInput(WritingCaseInput):
     items: str = Field(default='', max_length=100_000)
     draft: str = Field(default='', max_length=200_000)
     ignore_reviews: bool = False
+    task: str = Field(default='write', max_length=16)
+    allow_revise: bool = True
+
+
+class WritingTaskCaptureInput(WritingCaseInput):
+    text: str = Field(default='', max_length=200_000)
 
 
 async def prepare(ap, context, payload: WritingPrepareInput) -> dict[str, Any]:
@@ -113,6 +121,10 @@ async def revise_collect(ap, context, payload: WritingReviseCollectInput) -> dic
     return await _call(ap, 'collect_revision', payload.model_dump())
 
 
+async def task_capture(ap, context, payload: WritingTaskCaptureInput) -> dict[str, Any]:
+    return await _call(ap, 'capture_task_draft', payload.model_dump())
+
+
 async def gate_final(ap, context, payload: WritingGateFinalInput) -> dict[str, Any]:
     return await _call(ap, 'gate_final_case', payload.model_dump())
 
@@ -125,6 +137,14 @@ async def pack_fail(ap, context, payload: WritingCaseInput) -> dict[str, Any]:
     return await _call(ap, 'pack_case', {**payload.model_dump(), 'success': False})
 
 
+async def task_pack_pass(ap, context, payload: WritingCaseInput) -> dict[str, Any]:
+    return await _call(ap, 'pack_task_case', {**payload.model_dump(), 'success': True})
+
+
+async def task_pack_fail(ap, context, payload: WritingCaseInput) -> dict[str, Any]:
+    return await _call(ap, 'pack_task_case', {**payload.model_dump(), 'success': False})
+
+
 def operations() -> list[Operation]:
     specs = [
         ('product.writing.prepare', prepare, WritingPrepareInput, True),
@@ -133,9 +153,12 @@ def operations() -> list[Operation]:
         ('product.writing.gate.review', gate_review, WritingGateReviewInput, True),
         ('product.writing.review.parallel', review_parallel, WritingReviewParallelInput, True),
         ('product.writing.revise.collect', revise_collect, WritingReviseCollectInput, True),
+        ('product.writing.task.capture', task_capture, WritingTaskCaptureInput, True),
         ('product.writing.gate.final', gate_final, WritingGateFinalInput, True),
         ('product.writing.pack.pass', pack_pass, WritingCaseInput, True),
         ('product.writing.pack.fail', pack_fail, WritingCaseInput, True),
+        ('product.writing.task.pack', task_pack_pass, WritingCaseInput, True),
+        ('product.writing.task.pack.fail', task_pack_fail, WritingCaseInput, True),
     ]
     return [
         Operation(operation_id, Permission.RUNTIME_OPERATE, handler, input_type, dict[str, Any], side_effect=side)

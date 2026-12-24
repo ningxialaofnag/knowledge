@@ -1,0 +1,152 @@
+{
+ "write_skeleton_unchanged": true,
+ "write_roles": [
+  "A1",
+  "A2",
+  "A3",
+  "A4",
+  "A5",
+  "A6",
+  "A7",
+  "A8"
+ ],
+ "task_graphs": {
+  "revise": {
+   "nodes": [
+    "start",
+    "prepare",
+    "has_source",
+    "task_draft",
+    "task_capture",
+    "review_parallel",
+    "gate_initial",
+    "gate_detailed",
+    "task_revise",
+    "task_collect",
+    "review_final",
+    "gate_final",
+    "round1_pass",
+    "pack_pass",
+    "pack_fail",
+    "reply_pass",
+    "reply_fail",
+    "reply_no_source"
+   ],
+   "agents": [
+    "draft",
+    "final",
+    "revise"
+   ],
+   "role_subset": [
+    "A1",
+    "A2",
+    "A4",
+    "A5",
+    "A6",
+    "A7",
+    "A8"
+   ],
+   "auto_revise": false
+  },
+  "review": {
+   "nodes": [
+    "start",
+    "prepare",
+    "has_source",
+    "review_parallel",
+    "gate_initial",
+    "gate_detailed",
+    "review_final",
+    "gate_final",
+    "round1_pass",
+    "pack_pass",
+    "pack_fail",
+    "reply_pass",
+    "reply_fail",
+    "reply_no_source"
+   ],
+   "agents": [
+    "final"
+   ],
+   "role_subset": [
+    "A1",
+    "A5",
+    "A6",
+    "A8"
+   ],
+   "auto_revise": false
+  },
+  "polish": {
+   "nodes": [
+    "start",
+    "prepare",
+    "has_source",
+    "task_revise",
+    "task_collect",
+    "review_final",
+    "gate_final",
+    "round1_pass",
+    "pack_pass",
+    "pack_fail",
+    "reply_pass",
+    "reply_fail",
+    "reply_no_source"
+   ],
+   "agents": [
+    "final",
+    "revise"
+   ],
+   "role_subset": [
+    "A1",
+    "A7",
+    "A8"
+   ],
+   "auto_revise": false
+  }
+ },
+ "review": {
+  "a5_a6_pass_on_high_issues": [
+   true,
+   true
+  ],
+  "a8_signs_opinion": true,
+  "deliverables": [
+   "review_md"
+  ],
+  "original_unchanged": true,
+  "opinion_has_a5_a6_a8": true,
+  "not_marked_as_final": true
+ },
+ "revise": {
+  "collect_applied": true,
+  "a8_pass": true,
+  "deliverables": [
+   "diff_md",
+   "original_md",
+   "revised_docx",
+   "task_history_md"
+  ],
+  "original_preserved": true,
+  "diff_has_changes": true
+ },
+ "polish": {
+  "fact_change_collected": true,
+  "fact_change_rejected_by_a8": true,
+  "valid_collect_applied": true,
+  "valid_a8_pass": true,
+  "deliverables": [
+   "diff_md",
+   "original_md",
+   "polished_docx",
+   "task_history_md"
+  ]
+ },
+ "checks": {
+  "write_skeleton_unchanged": true,
+  "review_opinion_only": true,
+  "review_a5_a6_pass": true,
+  "revise_keeps_original": true,
+  "polish_blocks_fact_change": true,
+  "all": true
+ }
+}
