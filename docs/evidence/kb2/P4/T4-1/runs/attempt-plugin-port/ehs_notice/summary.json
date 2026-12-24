@@ -1,0 +1,189 @@
+{
+  "ok": true,
+  "case": "ehs_notice",
+  "session_id": "a6a0f15e-ca81-4f78-a3b9-03b68920f0a2",
+  "title": "T4-1 安全环保公文：冬季安全生产培训通知",
+  "material": {
+    "name": "2026年冬季安全生产培训安排.md",
+    "path": "/vol2/@appdata/trim.knowledgehub/rag-stack/docs/evidence/kb2/P4/T4-1/materials/2026年冬季安全生产培训安排.md",
+    "sha256": "aa6ee0304cc9948fc4709121800cab383b615255af72e1a7688b7af0276f9dcb",
+    "added": [
+      {
+        "artifact_id": "art_006f0bbfe81541ffb8a0dec6c0660a03",
+        "chars": 601,
+        "created": "2026-12-24 23:59:16",
+        "enabled": true,
+        "ext": ".md",
+        "id": "m27956892aab7",
+        "kind": "text",
+        "mime": "text/markdown",
+        "name": "2026年冬季安全生产培训安排.md"
+      }
+    ],
+    "failed": [],
+    "items": [
+      {
+        "artifact_id": "art_006f0bbfe81541ffb8a0dec6c0660a03",
+        "chars": 601,
+        "created": "2026-12-24 23:59:16",
+        "enabled": true,
+        "ext": ".md",
+        "id": "m27956892aab7",
+        "kind": "text",
+        "mime": "text/markdown",
+        "name": "2026年冬季安全生产培训安排.md"
+      }
+    ]
+  },
+  "prep_turns": [
+    {
+      "turn": 1,
+      "text": "写一份关于2026年冬季安全生产培训的通知，依据所给材料，不要编造。正文第一行写标题「关于开展2026年冬季安全生产培训的通知」，第二行写主送机关「各生产单位：」，文末写落款「安全环保部」、成文日期「2026年12月19日」；通知缘由、有关事项、工作要求、联系方式四节齐全。有关事项按「培训时间地点、参训人员、名单报送、培训后隐患排查、培训内容」五个主题逐条写，每条只写一个主题，不要合并或拆分；参训人员一条只写「各生产单位安全员、班组长」；通知缘由写「根据年度培训计划和《2026年冬季安全生产培训安排》（安全环保部会议材料）」，不要编造文号。工作要求直接写明报送对象（安全环保部）、两个时限（2026年12月20日前、2026年12月29日前）和报送方式（报名邮箱safe@example.com），不要只写「按上述」或回指条款。",
+      "elapsed_s": 11.86,
+      "status": "interviewing",
+      "assistant": "你提供的材料已经把标题、主送、落款、日期、四节框架和五条事项都说清楚了；有两处如何取舍会影响通知内容，我先请你确认，确认后就可以直接起草：\n\nQ1：“有关事项”各条末尾是否按材料原样标注责任单位和责任人（例如“责任单位：安全环保部；责任人：李主任”）？（建议：标注，五条均按材料原样标注；参训人员、名单报送、培训后隐患排查三条的责任单位都是各生产单位，责任人都是各单位安全员。）\n\nQ2：是否只采用你指定的通知缘由、有关事项、工作要求、联系方式四节，落款前不再写“特此通知”这类结尾语？（建议：是，落款前直接结束。）\n\n回“都按推荐”我就按上述推荐定稿。另有姓名尚未确定，占用领导姓名信息：材料中只写“李主任”“张工”，会原样沿用，不补全。"
+    },
+    {
+      "turn": 2,
+      "text": "都按推荐，继续。日期、数字、单位、联系方式和引用均以材料原文为准；材料没有的不编造。",
+      "elapsed_s": 76.29,
+      "status": "awaiting_confirm",
+      "assistant": "【方案已备好，确认后写正文】\n写什么：依据用户提供的《2026年冬季安全生产培训安排》，起草安全环保部致各生产单位的冬季安全生产培训通知\n文种：通知；给谁看：各生产单位（安全员、班组长）\n要达到：通知各单位参加冬季安全生产培训，并按期报送参训人员名单和培训后隐患排查整改台账\n拟定标题：关于开展2026年冬季安全生产培训的通知\n结构：1. 通知缘由；2. 有关事项；3. 工作要求；4. 联系方式\n必须写：标题：关于开展2026年冬季安全生产培训的通知；主送机关：各生产单位：；章节：通知缘由；章节：有关事项\n不写：编造发文字号、标准号或其他材料外事实；把有关事项五个主题合并或拆分\n证据：已找到 8 条，缺口 5 条\n点下方「确认并开始写作」开始；要改直接回复。"
+    }
+  ],
+  "prep_elapsed_s": 88.15,
+  "confirm_elapsed_s": 71.13,
+  "total_elapsed_s": 161.71,
+  "route": {
+    "skills": [
+      {
+        "id": "gongwen",
+        "role": "writing",
+        "name": "公文写作",
+        "reason": "文体 id 命中：gongwen；文体名命中：通知；触发词命中：通知",
+        "confidence": 1.0,
+        "requires_tools": [],
+        "roles": [],
+        "kb_scope": "",
+        "preferred_sources": ""
+      },
+      {
+        "id": "writing-task",
+        "role": "task",
+        "name": "写作",
+        "reason": "任务匹配：write；触发词命中：写一份",
+        "confidence": 0.95,
+        "requires_tools": [],
+        "roles": [
+          "A1",
+          "A2",
+          "A3",
+          "A4",
+          "A5",
+          "A6",
+          "A7",
+          "A8"
+        ],
+        "kb_scope": "",
+        "preferred_sources": ""
+      }
+    ],
+    "path": "fast_rule",
+    "model": {
+      "attempts": 0,
+      "elapsed_ms": 0,
+      "failures": [],
+      "name": "",
+      "reason": "规则快路径命中",
+      "status": "not_called",
+      "uuid": ""
+    },
+    "conflicts": [],
+    "missing": [],
+    "unbound": [],
+    "frozen": null,
+    "catalog_snapshot": "snap-bde1111078ba7eaf",
+    "route_ms": 537,
+    "need_brief": {
+      "audience": "各生产单位（安全员、班组长）",
+      "constraints": [
+        "12月20日前将参训人员名单发送至报名邮箱safe@example.com",
+        "12月29日前将现场隐患排查整改台账发送至报名邮箱safe@example.com",
+        "培训期间遵守会场纪律",
+        "联系人张工，电话020-12345678"
+      ],
+      "domains": [],
+      "format": "docx",
+      "genre": {
+        "confidence": 0.95,
+        "id": "gongwen",
+        "name": "通知"
+      },
+      "task": {
+        "id": "write",
+        "name": "写作"
+      }
+    },
+    "status": "awaiting_confirm",
+    "frozen_at": null
+  },
+  "final": {
+    "status": "failed",
+    "body_written": true,
+    "version_no": 1,
+    "case_id": "6c4050566a1c49baa45298196222eb44",
+    "failure_stage": null,
+    "pipeline_status": "failed",
+    "pipeline_round": 1,
+    "role_states": {
+      "A1": "completed",
+      "A2": "completed",
+      "A3": "completed",
+      "A4": "completed",
+      "A5": "failed",
+      "A6": "failed",
+      "A7": "pending",
+      "A8": "pending"
+    }
+  },
+  "deliverables": [],
+  "outputs": [],
+  "checks": {
+    "route_plan_present": true,
+    "route_expected_ids": false,
+    "route_has_reason": true,
+    "route_has_confidence": true,
+    "route_model_call_or_fast_rule": true,
+    "prep_status_awaiting_before_confirm": true,
+    "case_present": true,
+    "case_has_route": false,
+    "final_status_delivered_or_not_passed": true,
+    "has_deliverables": false,
+    "roles_seen": {
+      "A1": "completed",
+      "A2": "completed",
+      "A3": "completed",
+      "A4": "completed",
+      "A5": "failed",
+      "A6": "failed",
+      "A7": "pending",
+      "A8": "pending"
+    },
+    "tool_roles_configured": {
+      "initial": [
+        "kb_search",
+        "web_search"
+      ],
+      "detailed": [
+        "kb_search",
+        "web_search"
+      ],
+      "revise": [
+        "kb_search",
+        "web_search"
+      ]
+    },
+    "target_tool_roles_have_kb_search": true,
+    "target_tool_roles_have_web_search": true
+  }
+}

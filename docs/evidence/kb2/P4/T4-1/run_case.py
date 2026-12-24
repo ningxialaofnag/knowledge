@@ -55,14 +55,14 @@ CASES = {
     },
     'tech_spec': {
         'title': 'T4-1 技术规范：工业实时数据接入平台',
-        'material': '实时数据接入传输技术规范书.docx',
+        'material': '实时数据接入传输技术规范书-节选.md',
         'prompt': (
-            '写一份计算机软件领域的《工业实时数据接入平台技术规范书》，依据所给《实时数据接入、传输、存储及接口项目技术规范书》'
+            '写一份计算机软件领域的《工业实时数据接入平台技术规范书》，依据所给《实时数据接入、传输、存储及接口项目技术规范书》节选'
             '的真实项目背景、范围和指标，不编造来源之外的数字或标准；'
             '写明范围、规范性引用文件、术语和定义、总体要求、数据接入要求、传输与存储要求、接口与验收要求，约4000字。交付 Word。'
         ),
         'expect': ['guifan', 'computer-expert', 'writing-task'],
-        'material_label': '真实技术规范书：实时数据接入传输技术规范书',
+        'material_label': '真实技术规范书节选：实时数据接入传输技术规范书',
         'tool_roles': ['initial', 'detailed', 'revise'],
     },
 }
@@ -219,10 +219,12 @@ def main() -> int:
         if not turns:
             events, elapsed = _stream({'session_id': sid, 'text': spec['prompt'], 'source': 'web'}, out / 'prep-turn-1')
             prep = _prep(events)
-            turns.append({'turn': 1, 'text': spec['prompt'], 'elapsed_s': elapsed, 'status': prep.get('status'), 'assistant': _text(events)[:4000]})
+            turns.append({'turn': 1, 'text': spec['prompt'], 'elapsed_s': elapsed, 'status': prep.get('status'), 'assistant': _text(events)[:4000], 'error': next((str(e.get('message') or '') for e in events if e.get('type') == 'error'), '')})
             _write(state_path, {**state, 'turns': turns})
-        # 续答直到 awaiting_confirm，最多 3 次（材料为先，不编造）
+        # 续答直到 awaiting_confirm，最多 3 次（材料为先，不编造）；模型报错时不空转重试。
         for index in range(len(turns) + 1, 4):
+            if turns and turns[-1].get('error'):
+                break
             status = (turns[-1].get('status') if turns else '') or ''
             if status == 'awaiting_confirm':
                 break
@@ -230,7 +232,7 @@ def main() -> int:
                 break
             events, elapsed = _stream({'session_id': sid, 'text': FOLLOW_UP, 'source': 'web'}, out / f'prep-turn-{index}')
             prep = _prep(events)
-            turns.append({'turn': index, 'text': FOLLOW_UP, 'elapsed_s': elapsed, 'status': prep.get('status'), 'assistant': _text(events)[:4000]})
+            turns.append({'turn': index, 'text': FOLLOW_UP, 'elapsed_s': elapsed, 'status': prep.get('status'), 'assistant': _text(events)[:4000], 'error': next((str(e.get('message') or '') for e in events if e.get('type') == 'error'), '')})
             _write(state_path, {**state, 'turns': turns})
         if not prep:
             hist = _history(sid)

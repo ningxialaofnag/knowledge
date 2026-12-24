@@ -1,0 +1,41 @@
+{
+  "case": "computer_paper",
+  "session_id": "20321c53-84bb-4a6a-b72c-4ed5dbfd8b65",
+  "title": "T4-1 计算机论文：检索增强生成方法",
+  "started_at": 1798129147.5654705,
+  "material": {
+    "name": "RAG-材料.md",
+    "path": "/vol2/@appdata/trim.knowledgehub/rag-stack/docs/evidence/kb2/P4/T4-1/materials/RAG-材料.md",
+    "sha256": "dbef00162284a732417dc29ebd325c03255fc2aa7bf74a6476c4cf5113d90906",
+    "added": [
+      {
+        "artifact_id": "art_ead1d6847d2d4f248eb1474c586def80",
+        "chars": 2946,
+        "created": "2026-12-25 00:19:07",
+        "enabled": true,
+        "ext": ".md",
+        "id": "m291475839e64",
+        "kind": "text",
+        "mime": "text/markdown",
+        "name": "RAG-材料.md"
+      }
+    ],
+    "failed": [],
+    "items": [
+      {
+        "artifact_id": "art_ead1d6847d2d4f248eb1474c586def80",
+        "chars": 2946,
+        "created": "2026-12-25 00:19:07",
+        "enabled": true,
+        "ext": ".md",
+        "id": "m291475839e64",
+        "kind": "text",
+        "mime": "text/markdown",
+        "name": "RAG-材料.md"
+      }
+    ]
+  },
+  "confirmed": true,
+  "confirm_elapsed_s": 165.02,
+  "write_started_at": 61058.301870358
+}

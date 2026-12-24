@@ -96,7 +96,8 @@ def test_a1_need_brief_is_persisted_and_restored_after_refresh(monkeypatch):
                     'task_type': 'write',
                     'need_brief': {
                         'genre': {'id': 'gongwen', 'name': '通知', 'confidence': 0.92},
-                        'domains': [{'id': 'anquan-huanbao', 'name': '安全环保'}],
+                        # 续答时 A1 可能回空 domains；已有领域必须保留，不能被“按推荐”清掉。
+                        **({'domains': [{'id': 'anquan-huanbao', 'name': '安全环保'}]} if not ready else {'domains': []}),
                         'task': {'id': 'write', 'name': '写作'},
                         'audience': '各下属单位',
                         'format': 'docx',

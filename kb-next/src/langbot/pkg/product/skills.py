@@ -111,9 +111,13 @@ def _skill_specs(root: Path) -> list[dict[str, Any]]:
                 'triggers': triggers,
                 'tools': normalized['tools'],
                 'requires_tools': normalized['requires_tools'],
+                'kb_scope': normalized['kb_scope'],
+                'preferred_sources': normalized['preferred_sources'],
+                'review_profile': normalized['review_profile'],
                 'task': normalized['task'],
                 'domain': normalized['domain'],
                 'license': normalized['license'],
+                'primary': normalized['primary'],
                 'version': normalized['version'],
                 'deliverable': normalized['deliverable'],
                 'roles': normalized['roles'],
@@ -223,6 +227,18 @@ class ProductSkillService:
     # ------------------------------------------------------------------ 种子
     def specs(self) -> list[dict[str, Any]]:
         return [*_skill_specs(self.builtin_root / 'skills'), *_skill_specs(self.builtin_root / 'user_skills')]
+
+    def _builtin_spec_map(self) -> dict[str, dict[str, Any]]:
+        return {str(spec.get('name') or ''): spec for spec in self.specs() if spec.get('name')}
+
+    @staticmethod
+    def _route_meta_from_spec(spec: dict[str, Any]) -> dict[str, Any]:
+        keys = (
+            'roles', 'requires_tools', 'kb_scope', 'preferred_sources', 'review_profile',
+            'primary', 'compatible_with', 'task', 'domain', 'deliverable', 'doctype',
+            'legacy_id', 'license', 'version', 'tests', 'triggers', 'summary', 'description',
+        )
+        return {key: spec.get(key) for key in keys if spec.get(key) not in (None, '', [], {})}
 
     async def ensure_seeded(self, *, force: bool = False) -> dict[str, Any]:
         """把种子包发布进产品仓库；默认只补缺失项，绝不覆盖用户改过的 Skill。"""
@@ -404,7 +420,10 @@ class ProductSkillService:
             return None
         files, contents = await self._read_package(context, skill)
         actual = str(skill.get('name') or name)
-        enriched = _merge_package_metadata(skill, await self._package_metadata(context, skill))
+        builtin_spec_map = self._builtin_spec_map()
+        package_meta = await self._package_metadata(context, skill)
+        package_meta.update(self._route_meta_from_spec(builtin_spec_map.get(actual) or {}))
+        enriched = _merge_package_metadata(skill, package_meta)
         record = self._skill_record(enriched, files, contents, self._aliases_for(actual))
         builtin_displays = {
             str(spec['name']): str(spec.get('display_name') or '')
@@ -501,9 +520,10 @@ class ProductSkillService:
         catalog: dict[str, dict[str, Any]] = {}
         # 内置 Skill 的显示名以内置包为准：仓库里可能还留着旧 display_name，
         # 只覆盖展示名，不改正文、不覆盖用户安装的 Skill。
+        builtin_spec_map = self._builtin_spec_map()
         builtin_displays = {
-            str(spec['name']): str(spec.get('display_name') or '')
-            for spec in self.specs()
+            name: str(spec.get('display_name') or '')
+            for name, spec in builtin_spec_map.items()
             if spec.get('display_name')
         }
         for item in listed:
@@ -515,7 +535,9 @@ class ProductSkillService:
                 continue
             files, contents = await self._read_package(context, skill)
             aliases = self._aliases_for(name)
-            enriched = _merge_package_metadata(skill, await self._package_metadata(context, skill))
+            package_meta = await self._package_metadata(context, skill)
+            package_meta.update(self._route_meta_from_spec(builtin_spec_map.get(name) or {}))
+            enriched = _merge_package_metadata(skill, package_meta)
             record = self._skill_record(enriched, files, contents, aliases)
             if record.get('source') == 'builtin' and name in builtin_displays:
                 record['name'] = builtin_displays[name]

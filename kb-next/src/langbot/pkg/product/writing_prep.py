@@ -1942,7 +1942,8 @@ class ProductWritingPrepService:
         rows = _dialogue_lines(state)
         prior_frontier = _str_list(state.get('frontier'), 12)
         accept_hint = ''
-        if prior_frontier and is_accept_text(user_text):
+        accepted_previous = bool(prior_frontier and is_accept_text(user_text))
+        if accepted_previous:
             accept_hint = (
                 '\n【用户已整体接受上一轮推荐】把上一轮推荐答案全部落入 brief，'
                 '置 ready=true，不要再提问；只有用户明确提出的新方向才保留为待确认。'
@@ -2038,6 +2039,13 @@ class ProductWritingPrepService:
             brief=brief,
             task_type=task_type,
         )
+        # A1 在“按推荐”续答时可能只回空 domains；那表示未改变，不是清除。
+        # 用户明确换领域时不会走 ACCEPT_RE，故不会把明确的清空又补回来。
+        previous_need = state.get('need_brief') if isinstance(state.get('need_brief'), dict) else {}
+        if accepted_previous and not need_brief.get('domains'):
+            inherited = [dict(item) for item in (previous_need.get('domains') or []) if isinstance(item, dict)]
+            if inherited:
+                need_brief['domains'] = inherited[:3]
         # A1 的最终文种/读者/格式同步回旧需求单，旧方案/证据/确认卡继续可读。
         genre_name = str((need_brief.get('genre') or {}).get('name') or '').strip()
         if genre_name:
