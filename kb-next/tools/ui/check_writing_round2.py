@@ -264,7 +264,7 @@ def _new_page(browser, base: str, width: int, height: int, *, embed: bool, state
         'prep': {
             'status': prep_status,
             'round': 1 if state == 'prep' else 2,
-            'min_rounds': 2,
+            'min_rounds': 1,
             'max_rounds': 3,
             'plan_ready': state == 'confirm',
             'prep_id': 'ui-prep',
@@ -363,6 +363,7 @@ def _probe(page) -> dict[str, Any]:
             newBtnVisible: vis(q('#newBtn')),
             menuBtnVisible: vis(q('#menuBtn')),
             prepBarVisible: vis(q('#prepBar')),
+            prepAcceptVisible: vis(q('#prepAccept')),
             prepConfirmVisible: vis(q('#prepConfirm')),
           };
         }"""
@@ -416,6 +417,8 @@ def _check_state(state: dict[str, Any], state_name: str, mode: str, width: int) 
             failures.append(f'{name}: 写前不应显示输出物')
         if not state['prepBarVisible']:
             failures.append(f'{name}: 写前轮次条未显示')
+        if not state['prepAcceptVisible']:
+            failures.append(f'{name}: 访谈中应显示“按推荐”按钮')
         if state['prepConfirmVisible']:
             failures.append(f'{name}: 访谈未完成时不应出现确认并开始写作按钮')
     elif state_name == 'confirm':
@@ -423,6 +426,8 @@ def _check_state(state: dict[str, Any], state_name: str, mode: str, width: int) 
             failures.append(f'{name}: 方案待确认摘要不对：{state["pipelineSummary"]!r}')
         if not state['prepBarVisible'] or not state['prepConfirmVisible']:
             failures.append(f'{name}: 方案备好后必须显示确认并开始写作按钮')
+        if state['prepAcceptVisible']:
+            failures.append(f'{name}: 方案待确认时不应显示“按推荐”按钮')
         if not state['outputsHidden']:
             failures.append(f'{name}: 确认前不应显示输出物')
     elif state_name == 'active':

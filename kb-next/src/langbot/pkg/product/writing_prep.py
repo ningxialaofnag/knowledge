@@ -68,20 +68,22 @@ PREP_ALLOWED_TOOLS = {
     ),
 }
 PREP_MAX_TOOL_ITERATIONS = {'interview': 3, 'plan': 1, 'evidence': 2}
-DEFAULT_MIN_ROUNDS = 2
+DEFAULT_MIN_ROUNDS = 1
 DEFAULT_MAX_ROUNDS = 3
 MAX_AGENT_TOOLS_ITERATIONS = 3
-PREP_AGENT_VERSION = '20261221-3'
+PREP_AGENT_VERSION = '20261224-1'
 # 2026-12-20 首次发布的三只写前 Agent 的提示词指纹；仅当指令仍是旧默认时迁移，
 # 用户手工改过的提示词保留（版本标记后不再自动覆盖）。
 PREP_LEGACY_PROMPT_SHA256 = {
     'interview': {
         '714943d67ee29fe4a6e544220b9ed492ac6c014a67ce174d646a7ebf3d707384',
         '828219b95eef8cdf573923f776a663c6b49ae3097e2414652d47b18310db5b07',
+        'a2f3f11e6c7cbe7f0df673555dbe06366301b692397f062e8fecedc015463c22',
     },
     'plan': {
         'bf70bb552929427c61e05d7a988cbe8a7234994d5e122c3068cbce22f4990140',
         'f8e08bc2e3256a11b0e051f1e0afbe0d317c302ca86628482826adca00f3ca21',
+        'f87dfc35d9bb6eecfb0efc4c5c2fc5086819898c568b2e361d997cc531e9db3b',
     },
     'evidence': {
         '9b5eb1c24f923851a23bdd6bbb3a064b8acd2f6ace08f6166de74e5e6c0c0849',
@@ -92,6 +94,14 @@ PREP_AGENT_TIMEOUT_SECONDS = 180
 MAX_INTERVIEW_INPUT = 18000
 MAX_MATERIAL_CHARS = 14000
 CONFIRM_RE = re.compile(r'^\s*(确认|开始写|开始写作|确认并开始写作|可以[，, ]?开始)\s*[。.!！]?\s*$')
+ACCEPT_RE = re.compile(
+    r'^\s*(?:'
+    r'(?:是|对|好|可以|行|同意|没问题)(?:\s*[，,。.!！]\s*|\s+)?'
+    r'(?:(?:就|都|全部)?按(?:你的|您的|你|您)?推荐(?:的)?(?:来)?|按此|按以上|确认理解)?'
+    r'|(?:就|都|全部)?按(?:你的|您的|你|您)?推荐(?:的)?(?:来)?'
+    r'|按此|按以上|确认理解'
+    r')\s*[。.!！]?\s*$'
+)
 
 
 class ProductWritingPrepError(RuntimeError):
@@ -198,6 +208,19 @@ def _clean_visible(text: Any, limit: int = 12000) -> str:
     return value
 
 
+def _clip(text: Any, limit: int) -> str:
+    value = re.sub(r'\s+', ' ', str(text or '')).strip()
+    if len(value) > limit:
+        value = value[: max(1, limit - 1)].rstrip() + '…'
+    return value
+
+
+def is_accept_text(text: Any) -> bool:
+    """用户是否在整体接受上一轮的推荐答案（不是确认开始写作）。"""
+
+    return bool(ACCEPT_RE.match(str(text or '')))
+
+
 def _material_text_from_list(materials: Any) -> str:
     rows = materials if isinstance(materials, list) else []
     parts = []
@@ -216,60 +239,54 @@ def _material_text_from_list(materials: Any) -> str:
 def _render_plan_text(brief: dict[str, Any], plan: dict[str, Any], evidence: dict[str, Any]) -> str:
     """Render a readable confirmation card body; no extra model call."""
 
-    lines = ['【写作方案已备好，正文还没有开始】']
-    if brief.get('task'):
-        lines.append(f'任务：{brief["task"]}')
-    if brief.get('doc_type'):
-        lines.append(f'文种：{brief["doc_type"]}')
-    if brief.get('audience'):
-        lines.append(f'给谁看：{brief["audience"]}')
-    if brief.get('purpose'):
-        lines.append(f'要达成：{brief["purpose"]}')
-    if brief.get('reader_action'):
-        lines.append(f'读者要做：{brief["reader_action"]}')
-    title = str(plan.get('title') or '').strip()
+    # 确认卡只保留用户必须拍板/必须知道的几行；长任务、章节目标、逐条证据
+    # 留在 brief/plan 里给写手看，不再整段倒给用户。U1 基线单条曾到 2,158 字。
+    lines = ['【方案已备好，确认后开始写正文】']
+    task = _clip(brief.get('task'), 90)
+    if task:
+        lines.append(f'写什么：{task}')
+    meta = []
+    doc_type = _clip(brief.get('doc_type'), 20)
+    if doc_type:
+        meta.append(f'文种：{doc_type}')
+    audience = _clip(brief.get('audience'), 30)
+    if audience:
+        meta.append(f'给谁看：{audience}')
+    if meta:
+        lines.append('；'.join(meta))
+    purpose = _clip(brief.get('purpose'), 50)
+    if purpose:
+        lines.append(f'要达到：{purpose}')
+    title = _clip(plan.get('title'), 45)
     if title:
         lines.append(f'拟定标题：{title}')
-    if plan.get('central_message'):
-        lines.append(f'全文一句话：{plan["central_message"]}')
     sections = plan.get('sections') if isinstance(plan.get('sections'), list) else []
-    if sections:
-        lines.append('')
-        lines.append('结构：')
-        for index, section in enumerate(sections[:12], 1):
-            if not isinstance(section, dict):
-                continue
-            name = str(section.get('title') or f'第{index}部分')
-            goal = str(section.get('goal') or '').strip()
-            suffix = f'——{goal[:160]}' if goal else ''
-            lines.append(f'{index}. {name}{suffix}')
-    must = _str_list(brief.get('must_include'), 12)
+    names = []
+    for section in sections[:8]:
+        if not isinstance(section, dict):
+            continue
+        name = _clip(section.get('title'), 16)
+        if name:
+            names.append(name)
+    if names:
+        lines.append('结构：' + '；'.join(f'{index}. {name}' for index, name in enumerate(names, 1)))
+    must = [_clip(item, 28) for item in _str_list(brief.get('must_include'), 4)]
     if must:
-        lines.append('')
         lines.append('必须写：' + '；'.join(must))
-    avoid = _str_list(brief.get('must_avoid'), 12)
+    avoid = [_clip(item, 28) for item in _str_list(brief.get('must_avoid'), 2)]
     if avoid:
-        lines.append('不能写：' + '；'.join(avoid))
+        lines.append('不写：' + '；'.join(avoid))
     items = evidence.get('items') if isinstance(evidence.get('items'), list) else []
     gaps = evidence.get('gaps') if isinstance(evidence.get('gaps'), list) else []
-    lines.append('')
-    lines.append(f'证据：已找到 {len(items)} 条，缺口 {len(gaps)} 条。')
     if not items:
-        lines.append('目前没有可用依据，确认后不会生成定稿；建议先补充素材或放宽“必须有依据”的要求。')
-    for gap in gaps[:6]:
-        if isinstance(gap, dict):
-            need = str(gap.get('need') or gap.get('reason') or '').strip()
-            if need:
-                lines.append(f'- 缺口：{need[:200]}')
-    open_questions = _str_list(brief.get('open_questions'), 8)
+        lines.append('证据：没有找到可用依据，确认后也不会生成定稿；建议先补素材或放宽依据要求。')
+    else:
+        suffix = f'，缺口 {len(gaps)} 条' if gaps else '，无缺口'
+        lines.append(f'证据：已找到 {len(items)} 条{suffix}')
+    open_questions = [_clip(item, 40) for item in _str_list(brief.get('open_questions'), 2)]
     if open_questions:
         lines.append('待确认：' + '；'.join(open_questions))
-    lines.extend(
-        [
-            '',
-            '确认后才会开始写正文。点下方「确认并开始写作」；要改需求直接回复，我会重新整理方案。',
-        ]
-    )
+    lines.append('点下方「确认并开始写作」开始；要改直接回复。')
     return '\n'.join(lines).strip()
 
 
@@ -847,6 +864,13 @@ class ProductWritingPrepService:
             f'章节：{"、".join(profile.get("sections") or [])}'
         )
         rows = _dialogue_lines(state)
+        prior_frontier = _str_list(state.get('frontier'), 12)
+        accept_hint = ''
+        if prior_frontier and is_accept_text(user_text):
+            accept_hint = (
+                '\n【用户已整体接受上一轮推荐】把上一轮推荐答案全部落入 brief，'
+                '置 ready=true，不要再提问；只有用户明确提出的新方向才保留为待确认。'
+            )
         prompt = '\n\n'.join(
             [
                 '【本轮写作访谈输入】',
@@ -858,6 +882,7 @@ class ProductWritingPrepService:
                 '【当前需求单】\n' + json.dumps(state.get('brief') or {}, ensure_ascii=False),
                 '【最近问答】\n' + rows,
                 f'【本轮用户输入】\n{user_text}',
+                accept_hint,
                 '请继续按角色规则访谈；只输出问题或收尾说明，并在末尾附【访谈状态】JSON。',
             ]
         )
