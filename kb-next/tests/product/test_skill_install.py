@@ -248,7 +248,8 @@ def test_install_tool_is_chat_only() -> None:
 
 def test_existing_default_chat_agent_gets_install_tool_without_overwriting_custom_tools() -> None:
     defaults = ProductWebChatService._default_chat_tools()
-    legacy = [name for name in defaults if name != 'skill_install_url']
+    new_tools = {'skill_install_url', 'skill_search_candidates'}
+    legacy = [name for name in defaults if name not in new_tools]
 
     class _AgentService:
         def __init__(self, tools):
@@ -271,6 +272,7 @@ def test_existing_default_chat_agent_gets_install_tool_without_overwriting_custo
         ProductWebChatService._upgrade_chat_install_tool(fake, 'ctx', 'agent-uuid')
     )
     assert service.tools.count('skill_install_url') == 1
+    assert service.tools.count('skill_search_candidates') == 1
 
     custom = _AgentService([name for name in legacy if name != 'kb_search'])
     fake = SimpleNamespace(

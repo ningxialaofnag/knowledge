@@ -9,7 +9,7 @@ from __future__ import annotations
 
 from typing import Mapping
 
-# 28 个产品 Host 工具（与 writing.ROLE_ALLOWED_TOOLS / webchat._default_chat_tools 对齐）。
+# 29 个产品 Host 工具（与 writing.ROLE_ALLOWED_TOOLS / webchat._default_chat_tools 对齐）。
 TOOL_LABELS: dict[str, str] = {
     'kb_search': '知识库检索',
     'kb_ingest': '知识入库',
@@ -34,6 +34,7 @@ TOOL_LABELS: dict[str, str] = {
     'skill_load': '加载技能',
     'skill_read_file': '读取技能文件',
     'skill_install_url': '安装技能链接',
+    'skill_search_candidates': '搜索技能候选',
     'activate': '激活技能',
     'std_check': '标准核验',
     'web_search': '联网搜索',

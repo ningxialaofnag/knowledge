@@ -1,0 +1,59 @@
+{
+  "profiles": {
+    "390x844": {
+      "label": "手机 390",
+      "pass": true,
+      "info": {
+        "rows": 8,
+        "state": "找到 8 个候选；不会自动安装",
+        "text": "skills/skills/find-skills/SKILL.md at main · vercel-labs/skills\n来源 GitHub 仓库 vercel-labs/skills · 许可 MIT（仓库 LICENSE；安装仍按包内声明校验） · 更新 2026-12-22\nhttps://github.com/vercel-labs/skills/blob/main/skills/find-skills/SKILL.md\n简介：Use when the user asks to find or install a skill, or asks whether one exists for a task. Skip ordinary how-to questions that need no new capability. This skill helps you discover and install skills from the open agent skills ecosystem. Use this skill when the user:\n查看来源\n用此链接安装\nfind-skills Skill（vercel-labs/skills）：从 skills.sh 查找并 ...\n来源 linkly.ai · 许可 未核实（未获取） · 更新 未核实\nhttps://linkly.ai/zh/skills/s/vercel-labs/skills/find-skills\n简介：这个技能帮助智能体从开放的智能体技能生态中查找并添加技能。 它使用 Skills CLI（`npx skills`）搜索，并在推荐前检查技能的来源。 普通的操作类问题不需要它。\n打开链接\nfind-skills skill：一个能为当前任务快速找到最匹配skills的元skill\n来源 zhuanlan.zhihu.com · 许可 未核实（未获取） · 更新 未核实\nhttps://zhuanlan.zhihu.com/p/2001068039613982168\n简介：而 find-skills 只需要运行在单个 Agent 中，就可以完成 Skills 从搜索、安装到后续检查、更新的全过程。 接下来给大家演示下如何在 Claude Code 使用 find-skills，同时会分享一些注意事项。 这是 find-skills 的项目地址： github.com/vercel-labs/ 虽然你可以用之前 Skills 蓝皮书 分享的任意一种安装方法，但我强烈建议用 Vercel 官方发布的 add-skill 来安装。 因为这个 find-skills 也是 Vercel 官方发布的，属于原汤化原食。 后续管理和更新 skills 起来也更方便。 安装指令\n打开链接\nfind-skills — vercel-labs/skills\n来源 www.skills.sh · 许可 未核实（未获取） · 更新 未核实\nhttps://www.skills.sh/vercel-labs/skills/find-skills\n简介：Helps users discover and install agent skills. Use when the user asks to find or install a skill, or asks whether one exists for a task. Skip ordinary how-to…\n打开链接\nfind-skills 技能安装与使用-CSDN博客\n来源 blog.csdn.net · 许可 未核实（未获取） · 更新 未核实\nhttps://blog.csdn.net/a2335vg/article/details/159009627\n简介：文章浏览阅读2.1w次，点赞22次，收藏30次。 本文详细介绍了find-skills这一元技能的安装、验证及使用方法。 该工具可智能搜索、一键安装并自动集成来自skills.sh生态的10,000+专业AI技能，支持Claude Code等代理，在‘如何做X’等自然语言触发下自动启用。\n打开链接\nFindSkills — Discover, Buy & Install AI Agent Skills\n来源 www.findskills.cn · 许可 未核实（未获取） · 更新 未核实\nhttps://www.findskills.cn/\n简介：Browse 4,000+ free and paid skills, install with a single command, and ship smarter agents in minutes.\n打开链接\nFindSkills: Skills for Claude, Codex, Grok & More\n来源 www.findskills.org · 许可 未核实（未获取） · 更新 未核实\nhttps://www.findskills.org/\n简介：Find skills for Claude, Codex, Grok, and more AI agents. Browse 117,000+ skills for coding, automation, and research, with source links and safety labels.\n打开链接\nFIND中文 (简体)翻译：剑桥词典 - Cambridge Dictionary\n来源 dictionary.cambridge.org · 许可 未核实（未获取） · 更新 未核实\nhttps://dictionary.cambridge.org/zhs/%E8%AF%8D%E5%85%B8/%E8%8B%B1%E8%AF%AD-%E6%B1%89%E8%AF%AD-%E7%AE%80%E4%BD%93/find\n简介：FIND翻译：发现, （偶然）发现，碰上；找到，寻得；找出，查明, 发现（存在或已发生）, 发觉, 认为；发觉；感到, 判决, 作出（裁决）, 发现物；被发现的人（尤指有价值或有用者）。 了解更多。\n打开链接",
+        "firstText": "skills/skills/find-skills/SKILL.md at main · vercel-labs/skills\n来源 GitHub 仓库 vercel-labs/skills · 许可 MIT（仓库 LICENSE；安装仍按包内声明校验） · 更新 2026-12-22\nhttps://github.com/vercel-labs/skills/blob/main/skills/find-skills/SKILL.md\n简介：Use when the user asks to find or install a skill, or asks whether one exists for a task. Skip ordinary how-to questions that need no new capability. This skill helps you discover and install skills from the open agent skills ecosystem. Use this skill when the user:\n查看来源\n用此链接安装",
+        "sourceLinks": [
+          "查看来源",
+          "打开链接",
+          "打开链接",
+          "打开链接",
+          "打开链接",
+          "打开链接",
+          "打开链接",
+          "打开链接"
+        ],
+        "installButtons": [
+          "用此链接安装"
+        ],
+        "horizontalOverflow": 0,
+        "bodyOverflow": 0
+      },
+      "errors": [],
+      "screenshot": "docs/evidence/kb2/P5/T5-1/shots/390x844-skill-candidates.png"
+    },
+    "1440x900": {
+      "label": "桌面 1440",
+      "pass": true,
+      "info": {
+        "rows": 8,
+        "state": "找到 8 个候选；不会自动安装",
+        "text": "skills/skills/find-skills/SKILL.md at main · vercel-labs/skills\n来源 GitHub 仓库 vercel-labs/skills · 许可 MIT（仓库 LICENSE；安装仍按包内声明校验） · 更新 2026-12-22\nhttps://github.com/vercel-labs/skills/blob/main/skills/find-skills/SKILL.md\n简介：Use when the user asks to find or install a skill, or asks whether one exists for a task. Skip ordinary how-to questions that need no new capability. This skill helps you discover and install skills from the open agent skills ecosystem. Use this skill when the user:\n查看来源\n用此链接安装\nfind-skills Skill（vercel-labs/skills）：从 skills.sh 查找并 ...\n来源 linkly.ai · 许可 未核实（未获取） · 更新 未核实\nhttps://linkly.ai/zh/skills/s/vercel-labs/skills/find-skills\n简介：这个技能帮助智能体从开放的智能体技能生态中查找并添加技能。 它使用 Skills CLI（`npx skills`）搜索，并在推荐前检查技能的来源。 普通的操作类问题不需要它。\n打开链接\nfind-skills skill：一个能为当前任务快速找到最匹配skills的元skill\n来源 zhuanlan.zhihu.com · 许可 未核实（未获取） · 更新 未核实\nhttps://zhuanlan.zhihu.com/p/2001068039613982168\n简介：而 find-skills 只需要运行在单个 Agent 中，就可以完成 Skills 从搜索、安装到后续检查、更新的全过程。 接下来给大家演示下如何在 Claude Code 使用 find-skills，同时会分享一些注意事项。 这是 find-skills 的项目地址： github.com/vercel-labs/ 虽然你可以用之前 Skills 蓝皮书 分享的任意一种安装方法，但我强烈建议用 Vercel 官方发布的 add-skill 来安装。 因为这个 find-skills 也是 Vercel 官方发布的，属于原汤化原食。 后续管理和更新 skills 起来也更方便。 安装指令\n打开链接\nfind-skills — vercel-labs/skills\n来源 www.skills.sh · 许可 未核实（未获取） · 更新 未核实\nhttps://www.skills.sh/vercel-labs/skills/find-skills\n简介：Helps users discover and install agent skills. Use when the user asks to find or install a skill, or asks whether one exists for a task. Skip ordinary how-to…\n打开链接\nfind-skills 技能安装与使用-CSDN博客\n来源 blog.csdn.net · 许可 未核实（未获取） · 更新 未核实\nhttps://blog.csdn.net/a2335vg/article/details/159009627\n简介：文章浏览阅读2.1w次，点赞22次，收藏30次。 本文详细介绍了find-skills这一元技能的安装、验证及使用方法。 该工具可智能搜索、一键安装并自动集成来自skills.sh生态的10,000+专业AI技能，支持Claude Code等代理，在‘如何做X’等自然语言触发下自动启用。\n打开链接\nFindSkills — Discover, Buy & Install AI Agent Skills\n来源 www.findskills.cn · 许可 未核实（未获取） · 更新 未核实\nhttps://www.findskills.cn/\n简介：Browse 4,000+ free and paid skills, install with a single command, and ship smarter agents in minutes.\n打开链接\nFindSkills: Skills for Claude, Codex, Grok & More\n来源 www.findskills.org · 许可 未核实（未获取） · 更新 未核实\nhttps://www.findskills.org/\n简介：Find skills for Claude, Codex, Grok, and more AI agents. Browse 117,000+ skills for coding, automation, and research, with source links and safety labels.\n打开链接\nFIND中文 (简体)翻译：剑桥词典 - Cambridge Dictionary\n来源 dictionary.cambridge.org · 许可 未核实（未获取） · 更新 未核实\nhttps://dictionary.cambridge.org/zhs/%E8%AF%8D%E5%85%B8/%E8%8B%B1%E8%AF%AD-%E6%B1%89%E8%AF%AD-%E7%AE%80%E4%BD%93/find\n简介：FIND翻译：发现, （偶然）发现，碰上；找到，寻得；找出，查明, 发现（存在或已发生）, 发觉, 认为；发觉；感到, 判决, 作出（裁决）, 发现物；被发现的人（尤指有价值或有用者）。 了解更多。\n打开链接",
+        "firstText": "skills/skills/find-skills/SKILL.md at main · vercel-labs/skills\n来源 GitHub 仓库 vercel-labs/skills · 许可 MIT（仓库 LICENSE；安装仍按包内声明校验） · 更新 2026-12-22\nhttps://github.com/vercel-labs/skills/blob/main/skills/find-skills/SKILL.md\n简介：Use when the user asks to find or install a skill, or asks whether one exists for a task. Skip ordinary how-to questions that need no new capability. This skill helps you discover and install skills from the open agent skills ecosystem. Use this skill when the user:\n查看来源\n用此链接安装",
+        "sourceLinks": [
+          "查看来源",
+          "打开链接",
+          "打开链接",
+          "打开链接",
+          "打开链接",
+          "打开链接",
+          "打开链接",
+          "打开链接"
+        ],
+        "installButtons": [
+          "用此链接安装"
+        ],
+        "horizontalOverflow": 0,
+        "bodyOverflow": 0
+      },
+      "errors": [],
+      "screenshot": "docs/evidence/kb2/P5/T5-1/shots/1440x900-skill-candidates.png"
+    }
+  },
+  "pass": true
+}
