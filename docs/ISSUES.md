@@ -4140,7 +4140,7 @@ book-to-skill 的产物是 `SKILL.md + chapters/ + references/`，装进来读�
 
 | 编号 | 现象 | 根因 | 修法 | 状态 |
 |---|---|---|---|---|
-| S-507 | T5-2 在隔离 dev/生产跑 `tools/ui/audit.py --quick` 时，`agent` 页三档都报 `writing_skill_options`，`docs` 页三档都报 `title`；dev 另有 2 个设置页 `goto` 超时。T5-2 未改模板/样式/前端脚本。 | 当前 2.0 `writing.html` 技能行使用 `data-pick`，巡检仍找 `#skList .sk-row[data-id]`；巡检页清单期望文档页标题“文档库”，而按用户口径外层固定为“文档管理”；dev 慢请求导致设置页 45s 超时。 | 未修；属巡检脚本与 2.0 页面口径同步，按铁律登记，留 P6/T6-1 全量 UI 验收统一处理；T5-2 不顺手改模板/巡检脚本。 | **未修（仅登记，2026-12-25）**；不阻断 T5-2：本次未改界面，外部包验收与安装链路另有测试/实测覆盖；`settings-agent_ext` 相关页在巡检中 PASS。 |
+| S-507 | T5-2 在隔离 dev/生产跑 `kb-next/tools/ui/audit.py --quick` 时，`agent` 页三档都报 `writing_skill_options`，`docs` 页三档都报 `title`；dev 另有 2 个设置页 `goto` 超时。T5-2 未改模板/样式/前端脚本。 | 当前 2.0 `writing.html` 技能行使用 `data-pick`，且自动模式只显示“自动/手动”两行，技能行要切到“手动多选”才渲染；巡检仍直接找 `#skList .sk-row[data-id]`；巡检页清单期望文档页标题“文档库”，而按用户口径外层固定为“文档管理”；T5-2 时 dev 慢请求导致设置页 45s 超时。 | T6-1：`kb-next/tools/ui/audit.py` 的 docs 页期望标题改“文档管理”；技能选项先点“手动多选”再数 `#skList .sk-row[data-pick]`；巡检项与页面/模板/样式均不改。 | **已修（T6-1 自验，2026-12-25）**：真实隔离 dev 上 `agent,docs` 三档 6 项 `FAIL: 0`；kb-next 全量 5 档 × 20 页 = **100 项 `FAIL: 0`**（含 12 个设置页，设置页 45s 超时未再现）；证据见 `docs/evidence/kb2/P6/T6-1/ui-audit-kbnext.txt` 与 `ui-shots/audit.json`。 |
 
 ## 2026-12-25 T5-3 新增种子发现：新内置包缺 kbx 索引，改名/启停报未安装（S-508）
 
