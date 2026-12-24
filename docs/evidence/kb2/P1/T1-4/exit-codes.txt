@@ -1,0 +1,4 @@
+default text exit=2
+default json exit=2
+builtin-only exit=0
+user-only json exit=2
