@@ -4041,3 +4041,11 @@ book-to-skill 的产物是 `SKILL.md + chapters/ + references/`，装进来读�
 | 编号 | 现象 | 根因 | 修法 | 状态 |
 |---|---|---|---|---|
 | S-484 | A1 只给领域包 id 时，`need_brief.domains[].name` 仍是 `ehs-expert`，不是“安全环保”。 | `_normalize_domains` 在别名命中后优先用原始 `name`，把 `ehs-expert` 这类 id/别名当展示名；A1 可能只回字符串 id。 | `_normalize_domains`：领域名是 ASCII id/别名时改用映射的中文展示名；中文名保留；补 `test_domain_id_only_uses_chinese_display_name`。 | **已修（自验，2026-12-24）**：定向 `test_need_brief.py` 5 passed；全量 `check.sh` exit 0（product/native 1020 passed、kb_core+legacy 102 passed）；真实会话 `4351c6c0…` 第二轮归一为 `{"id":"ehs-expert","name":"安全环保"}`。 |
+
+## 2026-12-24 20:05 P2/T2-2 真实目录探针：任务包候选混入访谈/质检助手（S-485）
+
+> 用生产 22 条当前技能目录走路由探针：`kind=task` 有 6 条，除 4 个任务包外还有 `grilling`（task=write）和 `jiancha`（task=review）；`writing-task` 与 `grilling` 规则分并列，`review-task` 与 `jiancha` 并列，导致首轮路由被迫调模型，甚至可能把访谈助手当任务包。
+
+| 编号 | 现象 | 根因 | 修法 | 状态 |
+|---|---|---|---|---|
+| S-485 | 真实目录上“写通知”/“写论文”没有走规则快路径，任务候选把 `grilling`/`jiancha` 当任务包。 | `normalize_kind` 把旧 interview/delivery 归一为 task，单凭 kind=task 不能区分完整任务包与访谈/质检助手；技能目录记录没暴露 frontmatter 的 `primary`。 | `ProductSkillService._skill_record` 暴露 `primary`；路由候选排除 `kind=task` 且 `primary=false` 的助手（真实目录 `grilling`/`jiancha`）；补 `test_non_primary_task_helpers_are_not_task_candidates`。 | **已修（自验，2026-12-24）**：真实 22 条目录 4 个样例（通知/安全环保通知/论文/修改）全部 `rule` + `fast_rule`、模型未调用；路由定向 10 passed；全量复跑见 T2-2 验收。 |

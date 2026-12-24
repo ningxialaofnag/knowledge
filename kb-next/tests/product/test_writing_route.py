@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import asyncio
 import json
+from types import SimpleNamespace
 
 from langbot.pkg.product.writing_route import ProductWritingRouteService
 
@@ -102,6 +103,31 @@ def test_rule_fast_path_selects_known_writing_and_task_without_model():
         'gongwen': 'rule',
         'writing-task': 'rule',
     }
+
+
+def test_non_primary_task_helpers_are_not_task_candidates():
+    catalog = _base_catalog()
+    catalog['grilling'] = _skill(
+        'grilling', 'task', name='写作需求访谈', task='write', primary=False, triggers=['需求访谈']
+    )
+
+    async def no_model(**kwargs):  # pragma: no cover
+        raise AssertionError('fast path must not call model')
+
+    service = ProductWritingRouteService(call_model=no_model, timeout=0.2)
+    result = _run(
+        service,
+        {
+            'genre': {'id': 'gongwen', 'name': '通知'},
+            'domains': [],
+            'task': {'id': 'write', 'name': '写作'},
+        },
+        text='写一份通知',
+        catalog=catalog,
+    )
+    assert _ids(result) == ['gongwen', 'writing-task']
+    assert 'grilling' not in _ids(result)
+    assert result['source'] == 'rule'
 
 
 def test_rule_fast_path_selects_requested_domain_without_model():
@@ -294,6 +320,62 @@ def test_unknown_id_twice_falls_back_and_never_emits_fabricated_id():
     assert _ids(result) == ['alpha', 'task-a']
     assert 'ghost' not in _ids(result)
     assert all(item['id'] in _ambiguous_catalog() for item in result['skills'])
+
+
+def test_default_model_call_resolves_default_model_and_records_name(monkeypatch):
+    from langbot.pkg.api.application import capabilities
+
+    calls: list[dict] = []
+
+    async def fake_llm_model(ap, context, model_uuid):
+        assert model_uuid == 'default-model'
+        return SimpleNamespace(model_entity=SimpleNamespace(uuid='default-model', name='默认写作模型'))
+
+    async def fake_invoke(ap, context, model, messages, **kwargs):
+        calls.append({'model': model, 'messages': messages, 'kwargs': kwargs})
+        return SimpleNamespace(
+            content=json.dumps(
+                {
+                    'skills': [
+                        {'id': 'beta', 'role': 'writing'},
+                        {'id': 'task-b', 'role': 'task'},
+                    ]
+                }
+            )
+        )
+
+    class _ModelService:
+        async def get_default_model(self, context):
+            return 'default-model'
+
+    monkeypatch.setattr(capabilities, 'llm_model', fake_llm_model)
+    monkeypatch.setattr(capabilities, 'invoke_llm', fake_invoke)
+
+    async def context_factory():
+        return SimpleNamespace(workspace_uuid='ws-1')
+
+    service = ProductWritingRouteService(
+        SimpleNamespace(llm_model_service=_ModelService()),
+        request_context=context_factory,
+        timeout=0.5,
+    )
+    result = _run(
+        service,
+        {
+            'genre': {'id': '', 'name': '智能'},
+            'domains': [],
+            'task': {'id': 'write', 'name': '写作'},
+        },
+        text='写一份智能材料',
+        catalog=_ambiguous_catalog(),
+    )
+    assert len(calls) == 1
+    assert calls[0]['kwargs']['remove_think'] is True
+    assert calls[0]['kwargs']['extra_args']['temperature'] == 0.0
+    assert result['source'] == 'model'
+    assert result['model']['uuid'] == 'default-model'
+    assert result['model']['name'] == '默认写作模型'
+    assert result['model']['status'] == 'ok'
 
 
 def test_rule_and_kbx_cover_are_read_via_naming_then_catalog():
