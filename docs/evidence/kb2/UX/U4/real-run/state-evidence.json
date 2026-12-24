@@ -1,0 +1,167 @@
+{
+  "session_id": "79789c8b-bac4-402c-b6e9-3020e3066bb9",
+  "title": "UX/U4 真实复跑：知识中枢企业版对外介绍快速通道",
+  "profile_id": "promo",
+  "route": {
+    "first_turn": "summary",
+    "after_change": "promo"
+  },
+  "card": {
+    "text": "【方案已备好，确认后开始写正文】\n写什么：撰写《知识中枢企业版》对外介绍材料，向客户说清产品能干什么、能为企业带来什么、怎么做到、怎么开始\n文种：对外介绍；给谁看：外部客户（潜在企业用户），可直接发给客户阅读\n要达到：让客户快速理解知识中枢企业版的定位、价值与实现方式\n拟定标题：知识中枢企业版：让企业知识能被找到、被用上、被管住\n结构：1. 是什么；2. 解决什么问题；3. 能带来什么；4. 怎么做到；5. 怎么开始\n必须写：是什么；解决什么问题；能带来什么；怎么做到\n不写：不得写“存在问题”“下一年度打算”两部分；不得把内部待拍板事项、待核对事项写入正文\n证据：已找到 9 条，缺口 5 条\n点下方「确认并开始写作」开始；要改直接回复。",
+    "chars": 322
+  },
+  "timing": {
+    "confirm_client_ms": 75251,
+    "confirm_server_ms": 75083
+  },
+  "fast_pipeline": {
+    "fast": true,
+    "status": "completed",
+    "case_id": "9afe392b32744e7c9c0e55ee35636745",
+    "roles": [
+      {
+        "id": "A1",
+        "role": "interview",
+        "state": "completed",
+        "round": 0,
+        "elapsed_ms": 10816
+      },
+      {
+        "id": "A2",
+        "role": "plan",
+        "state": "completed",
+        "round": 0,
+        "elapsed_ms": 12319
+      },
+      {
+        "id": "A3",
+        "role": "evidence",
+        "state": "completed",
+        "round": 0,
+        "elapsed_ms": 12319
+      },
+      {
+        "id": "A4",
+        "role": "draft",
+        "state": "completed",
+        "round": 1,
+        "elapsed_ms": 45832
+      },
+      {
+        "id": "A5",
+        "role": "initial",
+        "state": "skipped",
+        "round": 1,
+        "elapsed_ms": null
+      },
+      {
+        "id": "A6",
+        "role": "detailed",
+        "state": "skipped",
+        "round": 1,
+        "elapsed_ms": null
+      },
+      {
+        "id": "A7",
+        "role": "revise",
+        "state": "skipped",
+        "round": 1,
+        "elapsed_ms": null
+      },
+      {
+        "id": "A8",
+        "role": "final",
+        "state": "completed",
+        "round": 1,
+        "elapsed_ms": 15702
+      }
+    ]
+  },
+  "final_summary": "《知识中枢企业版：让企业知识能被找到、被用上、被管住》已通过起草与独立终审（短稿快速通道）并完成交付；附定稿、合规差异核查表、待人工确认清单、本次素材索引和修订历史。",
+  "final_files": [
+    "知识中枢企业版_让企业知识能被找到、被用上、被管住_定稿.docx",
+    "合规差异核查表.xlsx",
+    "待人工确认疑点清单.md",
+    "素材索引清单.md",
+    "修订历史.md"
+  ],
+  "final_gate": {
+    "1": {
+      "pass": true,
+      "all_pass": true
+    }
+  },
+  "docx_layout": {
+    "docx": "/vol2/@appdata/trim.knowledgehub/rag-stack/docs/evidence/kb2/UX/U4/real-run/知识中枢企业版_定稿.docx",
+    "body_chars_no_space": 1574,
+    "title": {
+      "text": "知识中枢企业版：让企业知识能被找到、被用上、被管住",
+      "style": "Normal",
+      "font": "微软雅黑",
+      "size": 24.0,
+      "bold": true,
+      "color": "1F3A5F"
+    },
+    "headings": [
+      "是什么",
+      "解决什么问题",
+      "能带来什么",
+      "怎么做到",
+      "怎么开始"
+    ],
+    "heading_style": {
+      "text": "是什么",
+      "style": "Heading 1",
+      "font": "微软雅黑",
+      "size": 15.0,
+      "bold": true,
+      "color": "1F3A5F"
+    },
+    "margins_cm": {
+      "top": 2.6,
+      "bottom": 2.6,
+      "left": 2.8,
+      "right": 2.8
+    },
+    "forbidden_counts": {
+      "LangBot": 0,
+      "朗布特": 0,
+      "DSH": 0,
+      "工作概况": 0,
+      "主要做法": 0,
+      "成效与数据": 0,
+      "存在问题": 0,
+      "下一年度打算": 0,
+      "待确认": 0,
+      "待定": 0,
+      "待补": 0,
+      "占位": 0,
+      "还需要补齐": 0,
+      "尚未具备": 0,
+      "【": 0
+    },
+    "checks": {
+      "five_customer_headings_styled": true,
+      "no_forbidden_terms": true,
+      "length_1200_1600": true,
+      "title_24pt_blue_bold": true,
+      "heading_15pt_blue_bold": true,
+      "promo_margins": true
+    }
+  },
+  "ui_check": {
+    "url": "http://127.0.0.1:8765",
+    "cases": 72,
+    "failures": 0,
+    "pass": true
+  },
+  "mobile_audit": {
+    "profiles": [
+      "390x844",
+      "320x568"
+    ],
+    "failures": 0,
+    "pages": 16,
+    "page_profiles": 16
+  }
+}
