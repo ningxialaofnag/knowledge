@@ -16,12 +16,12 @@ from langbot_plugin.skill_store import SkillStore
 from quart import Quart
 
 from kb_core import skills as kb_skills
+from langbot.pkg.product import skill_search as skill_search_module
 from langbot.pkg.product.extensions import ExtensionCenter
 from langbot.pkg.product.settings import extensions_api
 from langbot.pkg.product.skill_install import SkillInstaller
 from langbot.pkg.product.skill_meta import SkillMetaStore, SkillScope
 from langbot.pkg.product.skill_naming import SkillNamingService
-from langbot.pkg.product import skill_search as skill_search_module
 from langbot.pkg.product.skill_search import SkillSearchError, search_skill_candidates
 from langbot.pkg.product.skills import ProductSkillService
 from langbot.pkg.utils import constants
