@@ -1,0 +1,634 @@
+[
+  {
+    "name": "ux-u5-390",
+    "viewport": "390x844",
+    "mode": "sample",
+    "phases": {
+      "empty": {
+        "probe": {
+          "overflow": 0,
+          "bodyOverflow": 0,
+          "inputVisible": true,
+          "sendVisible": true,
+          "prepAcceptVisible": false,
+          "prepConfirmVisible": false,
+          "prepBarVisible": false,
+          "prepText": "",
+          "replies": 0,
+          "userMessages": 0,
+          "lastAi": "",
+          "pipelineSummary": "",
+          "pipelineSteps": [],
+          "outputs": [],
+          "outputsVisible": false,
+          "flowDockRect": {
+            "left": 0,
+            "top": 0,
+            "width": 0,
+            "height": 0,
+            "bottom": 0,
+            "right": 0
+          },
+          "composerRect": {
+            "left": 0,
+            "top": 693,
+            "width": 390,
+            "height": 151,
+            "bottom": 844,
+            "right": 390
+          },
+          "sendRect": {
+            "left": 317,
+            "top": 765,
+            "width": 44,
+            "height": 44,
+            "bottom": 809,
+            "right": 361
+          },
+          "inputRect": {
+            "left": 33,
+            "top": 717,
+            "width": 328,
+            "height": 44,
+            "bottom": 761,
+            "right": 361
+          },
+          "msgsRect": {
+            "left": 0,
+            "top": 0,
+            "width": 0,
+            "height": 0,
+            "bottom": 0,
+            "right": 0
+          },
+          "sid": ""
+        },
+        "elapsed_ms": 1731
+      },
+      "prep": {
+        "probe": {
+          "overflow": 8,
+          "bodyOverflow": 8,
+          "inputVisible": true,
+          "sendVisible": true,
+          "prepAcceptVisible": true,
+          "prepConfirmVisible": false,
+          "prepBarVisible": true,
+          "prepText": "需求访谈 · 第 1 轮",
+          "replies": 1,
+          "userMessages": 1,
+          "lastAi": "看今天 12-24 的对话素材，两处信息有冲突，先请你确认三点再开工：\nQ1 这篇总结给谁看、干什么用？建议：按内部汇报口径（给上级或团队看），主线就写“帮企业解决什么问题—达到什么目标—实现哪些功能”。\nQ2 今天的对话里说“企业知识中枢已交给别人接手、需求/代码/数据/版本各自分开”，这句要不要写进总结？建议：正文按《知识中枢企业版技术改造方案》写，只在“存在问题”里一句话点明已移交、独立成线，不展开。\nQ3 篇幅与篇幅承载：企业版目前是方案阶段，没有运行数据。建议：五节骨架不动，约 1200–1500 字，“成效与数据”写已产出的方案成果和可验收的目标清单，不编造运行数据。\n回“都按推荐”我就直接进下一步。",
+          "pipelineSummary": "等你回答 · 已完成 0/8",
+          "pipelineSteps": [
+            "interview",
+            "plan",
+            "evidence",
+            "draft",
+            "initial",
+            "detailed",
+            "revise",
+            "final"
+          ],
+          "outputs": [],
+          "outputsVisible": false,
+          "flowDockRect": {
+            "left": 12,
+            "top": 520,
+            "width": 366,
+            "height": 64,
+            "bottom": 584,
+            "right": 378
+          },
+          "composerRect": {
+            "left": 0,
+            "top": 590,
+            "width": 390,
+            "height": 254,
+            "bottom": 844,
+            "right": 390
+          },
+          "sendRect": {
+            "left": 317,
+            "top": 765,
+            "width": 44,
+            "height": 44,
+            "bottom": 809,
+            "right": 361
+          },
+          "inputRect": {
+            "left": 33,
+            "top": 717,
+            "width": 328,
+            "height": 44,
+            "bottom": 761,
+            "right": 361
+          },
+          "msgsRect": {
+            "left": 0,
+            "top": 54,
+            "width": 390,
+            "height": 466,
+            "bottom": 520,
+            "right": 390
+          },
+          "sid": "b94fea10-22e8-4af1-921d-9947b3195b4b"
+        },
+        "elapsed_ms": 16836
+      },
+      "correction": {
+        "probe": {
+          "overflow": 8,
+          "bodyOverflow": 8,
+          "inputVisible": true,
+          "sendVisible": true,
+          "prepAcceptVisible": false,
+          "prepConfirmVisible": true,
+          "prepBarVisible": true,
+          "prepText": "写作方案已备好 · 确认后才写正文",
+          "replies": 2,
+          "userMessages": 2,
+          "lastAi": "【方案已备好，确认后开始写正文】\n写什么：写一份知识中枢企业版的对外介绍（改造总结的产品化表述），讲清产品是什么、帮企业解决什么问题、能带来什么、怎么做到、怎么开始\n文种：对外介绍；给谁看：企业客户/潜在客户，用户要直接发给对方看\n要达到：对外介绍知识中枢企业版的产品价值与实现方式\n拟定标题：知识中枢企业版：让企业内部知识统一可管，并在权限范围内随用随查\n结构：1. 是什么；2. 解决什么问题；3. 能带来什么；4. 怎么做到；5. 怎么开始\n必须写：骨架：是什么、解决什么问题、能带来什么、怎么做到、怎么…；企业版是什么、面向谁；帮企业解决什么问题；能带来什么（目标与价值）\n不写：表格、对照表等表格化呈现；编造未经核实的量化成效、运行数据或客户案例\n证据：已找到 6 条，缺口 5 条\n待确认：企业版当前是否已上线可交付；仍属方案阶段时，对外表述按“能力”还是“已实现”口…；对外可公开承诺的功能边界（是否含 OA 集成、Directory Provid…\n点下方「确认并开始写作」开始；要改直接回复。",
+          "pipelineSummary": "方案已备好 · 等你确认",
+          "pipelineSteps": [
+            "interview",
+            "plan",
+            "evidence",
+            "draft",
+            "initial",
+            "detailed",
+            "revise",
+            "final"
+          ],
+          "outputs": [],
+          "outputsVisible": false,
+          "flowDockRect": {
+            "left": 12,
+            "top": 520,
+            "width": 366,
+            "height": 64,
+            "bottom": 584,
+            "right": 378
+          },
+          "composerRect": {
+            "left": 0,
+            "top": 590,
+            "width": 390,
+            "height": 254,
+            "bottom": 844,
+            "right": 390
+          },
+          "sendRect": {
+            "left": 317,
+            "top": 765,
+            "width": 44,
+            "height": 44,
+            "bottom": 809,
+            "right": 361
+          },
+          "inputRect": {
+            "left": 33,
+            "top": 717,
+            "width": 328,
+            "height": 44,
+            "bottom": 761,
+            "right": 361
+          },
+          "msgsRect": {
+            "left": 0,
+            "top": 54,
+            "width": 390,
+            "height": 466,
+            "bottom": 520,
+            "right": 390
+          },
+          "sid": "b94fea10-22e8-4af1-921d-9947b3195b4b"
+        },
+        "elapsed_ms": 37254
+      },
+      "confirm": {
+        "probe": {
+          "overflow": 8,
+          "bodyOverflow": 8,
+          "inputVisible": true,
+          "sendVisible": true,
+          "prepAcceptVisible": false,
+          "prepConfirmVisible": true,
+          "prepBarVisible": true,
+          "prepText": "写作方案已备好 · 确认后才写正文",
+          "replies": 2,
+          "userMessages": 2,
+          "lastAi": "【方案已备好，确认后开始写正文】\n写什么：写一份知识中枢企业版的对外介绍（改造总结的产品化表述），讲清产品是什么、帮企业解决什么问题、能带来什么、怎么做到、怎么开始\n文种：对外介绍；给谁看：企业客户/潜在客户，用户要直接发给对方看\n要达到：对外介绍知识中枢企业版的产品价值与实现方式\n拟定标题：知识中枢企业版：让企业内部知识统一可管，并在权限范围内随用随查\n结构：1. 是什么；2. 解决什么问题；3. 能带来什么；4. 怎么做到；5. 怎么开始\n必须写：骨架：是什么、解决什么问题、能带来什么、怎么做到、怎么…；企业版是什么、面向谁；帮企业解决什么问题；能带来什么（目标与价值）\n不写：表格、对照表等表格化呈现；编造未经核实的量化成效、运行数据或客户案例\n证据：已找到 6 条，缺口 5 条\n待确认：企业版当前是否已上线可交付；仍属方案阶段时，对外表述按“能力”还是“已实现”口…；对外可公开承诺的功能边界（是否含 OA 集成、Directory Provid…\n点下方「确认并开始写作」开始；要改直接回复。",
+          "pipelineSummary": "方案已备好 · 等你确认",
+          "pipelineSteps": [
+            "interview",
+            "plan",
+            "evidence",
+            "draft",
+            "initial",
+            "detailed",
+            "revise",
+            "final"
+          ],
+          "outputs": [],
+          "outputsVisible": false,
+          "flowDockRect": {
+            "left": 12,
+            "top": 520,
+            "width": 366,
+            "height": 64,
+            "bottom": 584,
+            "right": 378
+          },
+          "composerRect": {
+            "left": 0,
+            "top": 590,
+            "width": 390,
+            "height": 254,
+            "bottom": 844,
+            "right": 390
+          },
+          "sendRect": {
+            "left": 317,
+            "top": 765,
+            "width": 44,
+            "height": 44,
+            "bottom": 809,
+            "right": 361
+          },
+          "inputRect": {
+            "left": 33,
+            "top": 717,
+            "width": 328,
+            "height": 44,
+            "bottom": 761,
+            "right": 361
+          },
+          "msgsRect": {
+            "left": 0,
+            "top": 54,
+            "width": 390,
+            "height": 466,
+            "bottom": 520,
+            "right": 390
+          },
+          "sid": "b94fea10-22e8-4af1-921d-9947b3195b4b"
+        },
+        "elapsed_ms": 37331
+      },
+      "done": {
+        "probe": {
+          "overflow": 8,
+          "bodyOverflow": 8,
+          "inputVisible": true,
+          "sendVisible": true,
+          "prepAcceptVisible": false,
+          "prepConfirmVisible": false,
+          "prepBarVisible": false,
+          "prepText": "",
+          "replies": 3,
+          "userMessages": 3,
+          "lastAi": "本次写作在终审未通过（第 1 轮），已输出未通过说明、未通过稿和核查表；未通过稿不是定稿。",
+          "pipelineSummary": "全部完成 · 5/5",
+          "pipelineSteps": [
+            "interview",
+            "plan",
+            "evidence",
+            "draft",
+            "final"
+          ],
+          "outputs": [
+            {
+              "href": "/api/chat/file?artifact_id=art_75963d672167479a9ee86e31a7d1c678",
+              "text": "▤\n文档（Markdown）\n未通过说明.md"
+            },
+            {
+              "href": "/api/chat/file?artifact_id=art_1af531f165de4104a222217a845e2970",
+              "text": "▤\n文档（Markdown）\n未通过稿.md"
+            },
+            {
+              "href": "/api/chat/file?artifact_id=art_1856d2dcc1414b459e71fc226b196824",
+              "text": "▥\n核查表（Excel）\n合规差异核查表.xlsx"
+            }
+          ],
+          "outputsVisible": true,
+          "flowDockRect": {
+            "left": 12,
+            "top": 484,
+            "width": 366,
+            "height": 203,
+            "bottom": 687,
+            "right": 378
+          },
+          "composerRect": {
+            "left": 0,
+            "top": 693,
+            "width": 390,
+            "height": 151,
+            "bottom": 844,
+            "right": 390
+          },
+          "sendRect": {
+            "left": 317,
+            "top": 765,
+            "width": 44,
+            "height": 44,
+            "bottom": 809,
+            "right": 361
+          },
+          "inputRect": {
+            "left": 33,
+            "top": 717,
+            "width": 328,
+            "height": 44,
+            "bottom": 761,
+            "right": 361
+          },
+          "msgsRect": {
+            "left": 0,
+            "top": 54,
+            "width": 390,
+            "height": 430,
+            "bottom": 484,
+            "right": 390
+          },
+          "sid": "b94fea10-22e8-4af1-921d-9947b3195b4b"
+        },
+        "elapsed_ms": 96454
+      }
+    },
+    "confirm_ms": 59067,
+    "download": {
+      "filename": "未通过说明.md",
+      "path": "/vol2/@appdata/trim.knowledgehub/rag-stack/docs/evidence/kb2/UX/U5/mobile/ux-u5-390-download-未通过说明.md",
+      "size": 614
+    },
+    "console_errors": [],
+    "page_errors": [],
+    "final_probe": {
+      "overflow": 8,
+      "bodyOverflow": 8,
+      "inputVisible": true,
+      "sendVisible": true,
+      "prepAcceptVisible": false,
+      "prepConfirmVisible": false,
+      "prepBarVisible": false,
+      "prepText": "",
+      "replies": 3,
+      "userMessages": 3,
+      "lastAi": "本次写作在终审未通过（第 1 轮），已输出未通过说明、未通过稿和核查表；未通过稿不是定稿。",
+      "pipelineSummary": "未通过 · 已完成 5/5",
+      "pipelineSteps": [
+        "interview",
+        "plan",
+        "evidence",
+        "draft",
+        "final"
+      ],
+      "outputs": [
+        {
+          "href": "/api/chat/file?artifact_id=art_75963d672167479a9ee86e31a7d1c678",
+          "text": "▤\n未通过说明（Markdown）\n未通过说明.md\n614 B"
+        },
+        {
+          "href": "/api/chat/file?artifact_id=art_1af531f165de4104a222217a845e2970",
+          "text": "▤\n未通过稿（Markdown）\n未通过稿.md\n3.5 KB"
+        },
+        {
+          "href": "/api/chat/file?artifact_id=art_1856d2dcc1414b459e71fc226b196824",
+          "text": "▥\n合规差异核查表（Excel）\n合规差异核查表.xlsx\n5.4 KB"
+        }
+      ],
+      "outputsVisible": true,
+      "flowDockRect": {
+        "left": 12,
+        "top": 434,
+        "width": 366,
+        "height": 253,
+        "bottom": 687,
+        "right": 378
+      },
+      "composerRect": {
+        "left": 0,
+        "top": 693,
+        "width": 390,
+        "height": 151,
+        "bottom": 844,
+        "right": 390
+      },
+      "sendRect": {
+        "left": 317,
+        "top": 765,
+        "width": 44,
+        "height": 44,
+        "bottom": 809,
+        "right": 361
+      },
+      "inputRect": {
+        "left": 33,
+        "top": 717,
+        "width": 328,
+        "height": 44,
+        "bottom": 761,
+        "right": 361
+      },
+      "msgsRect": {
+        "left": 0,
+        "top": 54,
+        "width": 390,
+        "height": 380,
+        "bottom": 434,
+        "right": 390
+      },
+      "sid": "b94fea10-22e8-4af1-921d-9947b3195b4b"
+    },
+    "session_id": "b94fea10-22e8-4af1-921d-9947b3195b4b"
+  },
+  {
+    "name": "ux-u5-320",
+    "viewport": "320x568",
+    "mode": "direct",
+    "phases": {
+      "empty": {
+        "probe": {
+          "overflow": 0,
+          "bodyOverflow": 0,
+          "inputVisible": true,
+          "sendVisible": true,
+          "prepAcceptVisible": false,
+          "prepConfirmVisible": false,
+          "prepBarVisible": false,
+          "prepText": "",
+          "replies": 0,
+          "userMessages": 0,
+          "lastAi": "",
+          "pipelineSummary": "",
+          "pipelineSteps": [],
+          "outputs": [],
+          "outputsVisible": false,
+          "flowDockRect": {
+            "left": 0,
+            "top": 0,
+            "width": 0,
+            "height": 0,
+            "bottom": 0,
+            "right": 0
+          },
+          "composerRect": {
+            "left": 0,
+            "top": 417,
+            "width": 320,
+            "height": 151,
+            "bottom": 568,
+            "right": 320
+          },
+          "sendRect": {
+            "left": 247,
+            "top": 489,
+            "width": 44,
+            "height": 44,
+            "bottom": 533,
+            "right": 291
+          },
+          "inputRect": {
+            "left": 33,
+            "top": 441,
+            "width": 258,
+            "height": 44,
+            "bottom": 485,
+            "right": 291
+          },
+          "msgsRect": {
+            "left": 0,
+            "top": 0,
+            "width": 0,
+            "height": 0,
+            "bottom": 0,
+            "right": 0
+          },
+          "sid": ""
+        },
+        "elapsed_ms": 1655
+      },
+      "prep": {
+        "probe": {
+          "overflow": 18,
+          "bodyOverflow": 18,
+          "inputVisible": true,
+          "sendVisible": true,
+          "prepAcceptVisible": false,
+          "prepConfirmVisible": false,
+          "prepBarVisible": false,
+          "prepText": "",
+          "replies": 1,
+          "userMessages": 1,
+          "lastAi": "已完成。Word 和 PDF 均已生成并通过质检（100 分），并已通过模拟通道向你发送回复。",
+          "pipelineSummary": "",
+          "pipelineSteps": [],
+          "outputs": [],
+          "outputsVisible": false,
+          "flowDockRect": {
+            "left": 0,
+            "top": 0,
+            "width": 0,
+            "height": 0,
+            "bottom": 0,
+            "right": 0
+          },
+          "composerRect": {
+            "left": 0,
+            "top": 417,
+            "width": 320,
+            "height": 151,
+            "bottom": 568,
+            "right": 320
+          },
+          "sendRect": {
+            "left": 247,
+            "top": 489,
+            "width": 44,
+            "height": 44,
+            "bottom": 533,
+            "right": 291
+          },
+          "inputRect": {
+            "left": 33,
+            "top": 441,
+            "width": 258,
+            "height": 44,
+            "bottom": 485,
+            "right": 291
+          },
+          "msgsRect": {
+            "left": 0,
+            "top": 54,
+            "width": 320,
+            "height": 363,
+            "bottom": 417,
+            "right": 320
+          },
+          "sid": "ca36b5f0-5a30-4f55-99a7-5a4f2c317ed8"
+        },
+        "elapsed_ms": 65645
+      }
+    },
+    "failure": "未出现“确认并开始写作”",
+    "probe": {
+      "overflow": 18,
+      "bodyOverflow": 18,
+      "inputVisible": true,
+      "sendVisible": true,
+      "prepAcceptVisible": false,
+      "prepConfirmVisible": false,
+      "prepBarVisible": false,
+      "prepText": "",
+      "replies": 1,
+      "userMessages": 1,
+      "lastAi": "已完成。Word 和 PDF 均已生成并通过质检（100 分），并已通过模拟通道向你发送回复。",
+      "pipelineSummary": "",
+      "pipelineSteps": [],
+      "outputs": [],
+      "outputsVisible": false,
+      "flowDockRect": {
+        "left": 0,
+        "top": 0,
+        "width": 0,
+        "height": 0,
+        "bottom": 0,
+        "right": 0
+      },
+      "composerRect": {
+        "left": 0,
+        "top": 417,
+        "width": 320,
+        "height": 151,
+        "bottom": 568,
+        "right": 320
+      },
+      "sendRect": {
+        "left": 247,
+        "top": 489,
+        "width": 44,
+        "height": 44,
+        "bottom": 533,
+        "right": 291
+      },
+      "inputRect": {
+        "left": 33,
+        "top": 441,
+        "width": 258,
+        "height": 44,
+        "bottom": 485,
+        "right": 291
+      },
+      "msgsRect": {
+        "left": 0,
+        "top": 54,
+        "width": 320,
+        "height": 363,
+        "bottom": 417,
+        "right": 320
+      },
+      "sid": "ca36b5f0-5a30-4f55-99a7-5a4f2c317ed8"
+    }
+  }
+]

@@ -1,0 +1,919 @@
+[
+  {
+    "name": "ux-u5-390",
+    "viewport": "390x844",
+    "mode": "sample",
+    "phases": {
+      "empty": {
+        "probe": {
+          "overflow": 0,
+          "bodyOverflow": 0,
+          "inputVisible": true,
+          "sendVisible": true,
+          "prepAcceptVisible": false,
+          "prepConfirmVisible": false,
+          "prepBarVisible": false,
+          "prepText": "",
+          "replies": 0,
+          "userMessages": 0,
+          "lastAi": "",
+          "pipelineSummary": "",
+          "pipelineSteps": [],
+          "outputs": [],
+          "outputsVisible": false,
+          "flowDockRect": {
+            "left": 0,
+            "top": 0,
+            "width": 0,
+            "height": 0,
+            "bottom": 0,
+            "right": 0
+          },
+          "composerRect": {
+            "left": 0,
+            "top": 693,
+            "width": 390,
+            "height": 151,
+            "bottom": 844,
+            "right": 390
+          },
+          "sendRect": {
+            "left": 317,
+            "top": 765,
+            "width": 44,
+            "height": 44,
+            "bottom": 809,
+            "right": 361
+          },
+          "inputRect": {
+            "left": 33,
+            "top": 717,
+            "width": 328,
+            "height": 44,
+            "bottom": 761,
+            "right": 361
+          },
+          "msgsRect": {
+            "left": 0,
+            "top": 0,
+            "width": 0,
+            "height": 0,
+            "bottom": 0,
+            "right": 0
+          },
+          "sid": ""
+        },
+        "elapsed_ms": 1684
+      },
+      "prep": {
+        "probe": {
+          "overflow": 8,
+          "bodyOverflow": 8,
+          "inputVisible": true,
+          "sendVisible": true,
+          "prepAcceptVisible": true,
+          "prepConfirmVisible": false,
+          "prepBarVisible": true,
+          "prepText": "需求访谈 · 第 1 轮",
+          "replies": 1,
+          "userMessages": 1,
+          "lastAi": "我先查了今天与 DSH 的对话和知识中枢现有资料，现在还有 3 件事需要你决定。你回复“都按推荐”即可。\nQ1：这份总结的读者是谁？——建议：主要给内部领导和有意向的企业客户看，内容侧重“解决什么问题、达到什么目标、有哪些功能”，不写成内部开发日志。\nQ2：“成效与数据”这一节目前没有企业版实测数据，建议用知识中枢 2.0 的现有家底（约 8,957 份文档、14.7 万知识块、13,219 个图谱节点、819 页知识页）作为基础，再写改造后的预期成效——是否按这个写？\nQ3：今天的对话里既有上午关于企业版改造设计的讨论，也有下午关于“企业版已转到另一台服务器、本机只做个人版”的说法。这部分是否只写企业版的问题、目标、功能和改造路径，不写个人版与企业版路线的取舍和服务器分工？——建议：是。\n章节仍按“工作概况、主要做法、成效与数据、存在问题、下一年度打算”五节来写，篇幅约 1500 字，只用纯文字、不出现表格，尽快交稿。",
+          "pipelineSummary": "等你回答 · 已完成 0/8",
+          "pipelineSteps": [
+            "interview",
+            "plan",
+            "evidence",
+            "draft",
+            "initial",
+            "detailed",
+            "revise",
+            "final"
+          ],
+          "outputs": [],
+          "outputsVisible": false,
+          "flowDockRect": {
+            "left": 12,
+            "top": 520,
+            "width": 366,
+            "height": 64,
+            "bottom": 584,
+            "right": 378
+          },
+          "composerRect": {
+            "left": 0,
+            "top": 590,
+            "width": 390,
+            "height": 254,
+            "bottom": 844,
+            "right": 390
+          },
+          "sendRect": {
+            "left": 317,
+            "top": 765,
+            "width": 44,
+            "height": 44,
+            "bottom": 809,
+            "right": 361
+          },
+          "inputRect": {
+            "left": 33,
+            "top": 717,
+            "width": 328,
+            "height": 44,
+            "bottom": 761,
+            "right": 361
+          },
+          "msgsRect": {
+            "left": 0,
+            "top": 54,
+            "width": 390,
+            "height": 466,
+            "bottom": 520,
+            "right": 390
+          },
+          "sid": "0c8b5c48-efa2-48a8-a1df-7f526423cdd8"
+        },
+        "elapsed_ms": 18961
+      },
+      "correction": {
+        "probe": {
+          "overflow": 8,
+          "bodyOverflow": 8,
+          "inputVisible": true,
+          "sendVisible": true,
+          "prepAcceptVisible": false,
+          "prepConfirmVisible": true,
+          "prepBarVisible": true,
+          "prepText": "写作方案已备好 · 确认后才写正文",
+          "replies": 2,
+          "userMessages": 2,
+          "lastAi": "【方案已备好，确认后开始写正文】\n写什么：写一份知识中枢企业版的对外介绍，说清企业版能帮企业做什么、能为企业带来什么、怎么做到、怎么开始\n文种：对外介绍；给谁看：企业用户（对外客户为主）\n要达到：对外介绍知识中枢企业版，让客户看懂它的价值与上手路径\n拟定标题：知识中枢企业版：把企业散落的文档变成可查、可用的知识\n结构：1. 是什么；2. 解决什么问题；3. 能带来什么；4. 怎么做到；5. 怎么开始\n必须写：是什么；解决什么问题；能带来什么；怎么做到\n不写：Markdown、表格、对比表、进度表等任何表格形式；‘存在问题’与‘下一年度打算’两个板块（用户明确不写）\n证据：已找到 8 条，缺口 5 条\n待确认：企业版是否有已上线或实测成效数据可用，若没有则用 2.0 现有家底加预期成效表…；‘怎么开始’一节的具体启动方式（试用、评估、联系对接）尚无确定说法\n点下方「确认并开始写作」开始；要改直接回复。",
+          "pipelineSummary": "方案已备好 · 等你确认",
+          "pipelineSteps": [
+            "interview",
+            "plan",
+            "evidence",
+            "draft",
+            "initial",
+            "detailed",
+            "revise",
+            "final"
+          ],
+          "outputs": [],
+          "outputsVisible": false,
+          "flowDockRect": {
+            "left": 12,
+            "top": 520,
+            "width": 366,
+            "height": 64,
+            "bottom": 584,
+            "right": 378
+          },
+          "composerRect": {
+            "left": 0,
+            "top": 590,
+            "width": 390,
+            "height": 254,
+            "bottom": 844,
+            "right": 390
+          },
+          "sendRect": {
+            "left": 317,
+            "top": 765,
+            "width": 44,
+            "height": 44,
+            "bottom": 809,
+            "right": 361
+          },
+          "inputRect": {
+            "left": 33,
+            "top": 717,
+            "width": 328,
+            "height": 44,
+            "bottom": 761,
+            "right": 361
+          },
+          "msgsRect": {
+            "left": 0,
+            "top": 54,
+            "width": 390,
+            "height": 466,
+            "bottom": 520,
+            "right": 390
+          },
+          "sid": "0c8b5c48-efa2-48a8-a1df-7f526423cdd8"
+        },
+        "elapsed_ms": 55309
+      },
+      "confirm": {
+        "probe": {
+          "overflow": 8,
+          "bodyOverflow": 8,
+          "inputVisible": true,
+          "sendVisible": true,
+          "prepAcceptVisible": false,
+          "prepConfirmVisible": true,
+          "prepBarVisible": true,
+          "prepText": "写作方案已备好 · 确认后才写正文",
+          "replies": 2,
+          "userMessages": 2,
+          "lastAi": "【方案已备好，确认后开始写正文】\n写什么：写一份知识中枢企业版的对外介绍，说清企业版能帮企业做什么、能为企业带来什么、怎么做到、怎么开始\n文种：对外介绍；给谁看：企业用户（对外客户为主）\n要达到：对外介绍知识中枢企业版，让客户看懂它的价值与上手路径\n拟定标题：知识中枢企业版：把企业散落的文档变成可查、可用的知识\n结构：1. 是什么；2. 解决什么问题；3. 能带来什么；4. 怎么做到；5. 怎么开始\n必须写：是什么；解决什么问题；能带来什么；怎么做到\n不写：Markdown、表格、对比表、进度表等任何表格形式；‘存在问题’与‘下一年度打算’两个板块（用户明确不写）\n证据：已找到 8 条，缺口 5 条\n待确认：企业版是否有已上线或实测成效数据可用，若没有则用 2.0 现有家底加预期成效表…；‘怎么开始’一节的具体启动方式（试用、评估、联系对接）尚无确定说法\n点下方「确认并开始写作」开始；要改直接回复。",
+          "pipelineSummary": "方案已备好 · 等你确认",
+          "pipelineSteps": [
+            "interview",
+            "plan",
+            "evidence",
+            "draft",
+            "initial",
+            "detailed",
+            "revise",
+            "final"
+          ],
+          "outputs": [],
+          "outputsVisible": false,
+          "flowDockRect": {
+            "left": 12,
+            "top": 520,
+            "width": 366,
+            "height": 64,
+            "bottom": 584,
+            "right": 378
+          },
+          "composerRect": {
+            "left": 0,
+            "top": 590,
+            "width": 390,
+            "height": 254,
+            "bottom": 844,
+            "right": 390
+          },
+          "sendRect": {
+            "left": 317,
+            "top": 765,
+            "width": 44,
+            "height": 44,
+            "bottom": 809,
+            "right": 361
+          },
+          "inputRect": {
+            "left": 33,
+            "top": 717,
+            "width": 328,
+            "height": 44,
+            "bottom": 761,
+            "right": 361
+          },
+          "msgsRect": {
+            "left": 0,
+            "top": 54,
+            "width": 390,
+            "height": 466,
+            "bottom": 520,
+            "right": 390
+          },
+          "sid": "0c8b5c48-efa2-48a8-a1df-7f526423cdd8"
+        },
+        "elapsed_ms": 55378
+      },
+      "done": {
+        "probe": {
+          "overflow": 8,
+          "bodyOverflow": 8,
+          "inputVisible": true,
+          "sendVisible": true,
+          "prepAcceptVisible": false,
+          "prepConfirmVisible": false,
+          "prepBarVisible": false,
+          "prepText": "",
+          "replies": 3,
+          "userMessages": 3,
+          "lastAi": "《知识中枢企业版：把企业散落的文档变成可查、可用的知识》已通过起草与独立终审（短稿快速通道）并完成交付；附定稿、合规差异核查表、待人工确认清单、本次素材索引和修订历史。",
+          "pipelineSummary": "全部完成 · 5/5",
+          "pipelineSteps": [
+            "interview",
+            "plan",
+            "evidence",
+            "draft",
+            "final"
+          ],
+          "outputs": [
+            {
+              "href": "/api/chat/file?artifact_id=art_d6df811a2d7e4ace9abe507af2fc24a9",
+              "text": "▤\n定稿（Word）\n知识中枢企业版_把企业散落的文档变成可查、可用的知识_定稿.docx\n39 KB"
+            },
+            {
+              "href": "/api/chat/file?artifact_id=art_10a94fe6b19e4a7181c905a90e428c6e",
+              "text": "▥\n合规差异核查表（Excel）\n合规差异核查表.xlsx\n5.4 KB"
+            },
+            {
+              "href": "/api/chat/file?artifact_id=art_7e5114cfc01c46f7bf679cd6e28770b3",
+              "text": "▤\n待人工确认清单（Markdown）\n待人工确认疑点清单.md\n418 B"
+            },
+            {
+              "href": "/api/chat/file?artifact_id=art_774e49db48eb4fcbb784e0ea60d60f53",
+              "text": "▤\n素材索引清单（Markdown）\n素材索引清单.md\n4.3 KB"
+            },
+            {
+              "href": "/api/chat/file?artifact_id=art_4f0927a23d434592a1d6806543305c93",
+              "text": "▤\n修订历史（Markdown）\n修订历史.md\n4.4 KB"
+            }
+          ],
+          "outputsVisible": true,
+          "flowDockRect": {
+            "left": 12,
+            "top": 334,
+            "width": 366,
+            "height": 353,
+            "bottom": 687,
+            "right": 378
+          },
+          "composerRect": {
+            "left": 0,
+            "top": 693,
+            "width": 390,
+            "height": 151,
+            "bottom": 844,
+            "right": 390
+          },
+          "sendRect": {
+            "left": 317,
+            "top": 765,
+            "width": 44,
+            "height": 44,
+            "bottom": 809,
+            "right": 361
+          },
+          "inputRect": {
+            "left": 33,
+            "top": 717,
+            "width": 328,
+            "height": 44,
+            "bottom": 761,
+            "right": 361
+          },
+          "msgsRect": {
+            "left": 0,
+            "top": 54,
+            "width": 390,
+            "height": 280,
+            "bottom": 334,
+            "right": 390
+          },
+          "sid": "0c8b5c48-efa2-48a8-a1df-7f526423cdd8"
+        },
+        "elapsed_ms": 131749
+      }
+    },
+    "confirm_ms": 76309,
+    "download": {
+      "filename": "知识中枢企业版_把企业散落的文档变成可查、可用的知识_定稿.docx",
+      "path": "/vol2/@appdata/trim.knowledgehub/rag-stack/docs/evidence/kb2/UX/U5/mobile/ux-u5-390-download-知识中枢企业版_把企业散落的文档变成可查、可用的知识_定稿.docx",
+      "size": 40095
+    },
+    "console_errors": [],
+    "page_errors": [],
+    "final_probe": {
+      "overflow": 8,
+      "bodyOverflow": 8,
+      "inputVisible": true,
+      "sendVisible": true,
+      "prepAcceptVisible": false,
+      "prepConfirmVisible": false,
+      "prepBarVisible": false,
+      "prepText": "",
+      "replies": 3,
+      "userMessages": 3,
+      "lastAi": "《知识中枢企业版：把企业散落的文档变成可查、可用的知识》已通过起草与独立终审（短稿快速通道）并完成交付；附定稿、合规差异核查表、待人工确认清单、本次素材索引和修订历史。",
+      "pipelineSummary": "全部完成 · 5/5",
+      "pipelineSteps": [
+        "interview",
+        "plan",
+        "evidence",
+        "draft",
+        "final"
+      ],
+      "outputs": [
+        {
+          "href": "/api/chat/file?artifact_id=art_d6df811a2d7e4ace9abe507af2fc24a9",
+          "text": "▤\n定稿（Word）\n知识中枢企业版_把企业散落的文档变成可查、可用的知识_定稿.docx\n39 KB"
+        },
+        {
+          "href": "/api/chat/file?artifact_id=art_10a94fe6b19e4a7181c905a90e428c6e",
+          "text": "▥\n合规差异核查表（Excel）\n合规差异核查表.xlsx\n5.4 KB"
+        },
+        {
+          "href": "/api/chat/file?artifact_id=art_7e5114cfc01c46f7bf679cd6e28770b3",
+          "text": "▤\n待人工确认清单（Markdown）\n待人工确认疑点清单.md\n418 B"
+        },
+        {
+          "href": "/api/chat/file?artifact_id=art_774e49db48eb4fcbb784e0ea60d60f53",
+          "text": "▤\n素材索引清单（Markdown）\n素材索引清单.md\n4.3 KB"
+        },
+        {
+          "href": "/api/chat/file?artifact_id=art_4f0927a23d434592a1d6806543305c93",
+          "text": "▤\n修订历史（Markdown）\n修订历史.md\n4.4 KB"
+        }
+      ],
+      "outputsVisible": true,
+      "flowDockRect": {
+        "left": 12,
+        "top": 334,
+        "width": 366,
+        "height": 353,
+        "bottom": 687,
+        "right": 378
+      },
+      "composerRect": {
+        "left": 0,
+        "top": 693,
+        "width": 390,
+        "height": 151,
+        "bottom": 844,
+        "right": 390
+      },
+      "sendRect": {
+        "left": 317,
+        "top": 765,
+        "width": 44,
+        "height": 44,
+        "bottom": 809,
+        "right": 361
+      },
+      "inputRect": {
+        "left": 33,
+        "top": 717,
+        "width": 328,
+        "height": 44,
+        "bottom": 761,
+        "right": 361
+      },
+      "msgsRect": {
+        "left": 0,
+        "top": 54,
+        "width": 390,
+        "height": 280,
+        "bottom": 334,
+        "right": 390
+      },
+      "sid": "0c8b5c48-efa2-48a8-a1df-7f526423cdd8"
+    },
+    "session_id": "0c8b5c48-efa2-48a8-a1df-7f526423cdd8"
+  },
+  {
+    "name": "ux-u5-320",
+    "viewport": "320x568",
+    "mode": "direct",
+    "phases": {
+      "empty": {
+        "probe": {
+          "overflow": 0,
+          "bodyOverflow": 0,
+          "inputVisible": true,
+          "sendVisible": true,
+          "prepAcceptVisible": false,
+          "prepConfirmVisible": false,
+          "prepBarVisible": false,
+          "prepText": "",
+          "replies": 0,
+          "userMessages": 0,
+          "lastAi": "",
+          "pipelineSummary": "",
+          "pipelineSteps": [],
+          "outputs": [],
+          "outputsVisible": false,
+          "flowDockRect": {
+            "left": 0,
+            "top": 0,
+            "width": 0,
+            "height": 0,
+            "bottom": 0,
+            "right": 0
+          },
+          "composerRect": {
+            "left": 0,
+            "top": 417,
+            "width": 320,
+            "height": 151,
+            "bottom": 568,
+            "right": 320
+          },
+          "sendRect": {
+            "left": 247,
+            "top": 489,
+            "width": 44,
+            "height": 44,
+            "bottom": 533,
+            "right": 291
+          },
+          "inputRect": {
+            "left": 33,
+            "top": 441,
+            "width": 258,
+            "height": 44,
+            "bottom": 485,
+            "right": 291
+          },
+          "msgsRect": {
+            "left": 0,
+            "top": 0,
+            "width": 0,
+            "height": 0,
+            "bottom": 0,
+            "right": 0
+          },
+          "sid": ""
+        },
+        "elapsed_ms": 1653
+      },
+      "prep": {
+        "probe": {
+          "overflow": 18,
+          "bodyOverflow": 18,
+          "inputVisible": true,
+          "sendVisible": true,
+          "prepAcceptVisible": true,
+          "prepConfirmVisible": false,
+          "prepBarVisible": true,
+          "prepText": "需求访谈 · 第 1 轮",
+          "replies": 1,
+          "userMessages": 1,
+          "lastAi": "我查了知识库中现有的材料（知识中枢产品介绍 v2/v3、企业版技术改造方案），明白了你说的“是什么—解决什么问题—能带来什么—怎么做到—怎么开始”分别对应哪些内容。有 3 件事需要你来决定：\nQ1：读者和语气按“客户单位的管理层 + 信息化、办公负责人”，用对客户的第二人称来写，且不带“内部演示”标注和内部问卷数据。建议：是。\nQ2：企业版按“每人一个账号和一个智能体（电脑端、手机端都可使用）、个人知识库，以及按部门权限共享的公用知识库、后台权限管理、可对接客户 OA、局域网私有部署”来介绍。建议：是。\nQ3：“怎么开始”按“对接需求、小范围试点、部署上线”三步收尾，不写价格；落款与联系方式先留占位。建议：是。\n回“都按推荐”即可；如果对某项有不同意见，单独说明即可。",
+          "pipelineSummary": "等你回答 · 已完成 0/8",
+          "pipelineSteps": [
+            "interview",
+            "plan",
+            "evidence",
+            "draft",
+            "initial",
+            "detailed",
+            "revise",
+            "final"
+          ],
+          "outputs": [],
+          "outputsVisible": false,
+          "flowDockRect": {
+            "left": 12,
+            "top": 244,
+            "width": 296,
+            "height": 64,
+            "bottom": 308,
+            "right": 308
+          },
+          "composerRect": {
+            "left": 0,
+            "top": 314,
+            "width": 320,
+            "height": 254,
+            "bottom": 568,
+            "right": 320
+          },
+          "sendRect": {
+            "left": 247,
+            "top": 489,
+            "width": 44,
+            "height": 44,
+            "bottom": 533,
+            "right": 291
+          },
+          "inputRect": {
+            "left": 33,
+            "top": 441,
+            "width": 258,
+            "height": 44,
+            "bottom": 485,
+            "right": 291
+          },
+          "msgsRect": {
+            "left": 0,
+            "top": 54,
+            "width": 320,
+            "height": 190,
+            "bottom": 244,
+            "right": 320
+          },
+          "sid": "e2f50f13-0eb5-408a-8ed6-021375397cde"
+        },
+        "elapsed_ms": 15584
+      },
+      "accept": {
+        "probe": {
+          "overflow": 18,
+          "bodyOverflow": 18,
+          "inputVisible": true,
+          "sendVisible": true,
+          "prepAcceptVisible": false,
+          "prepConfirmVisible": true,
+          "prepBarVisible": true,
+          "prepText": "写作方案已备好 · 确认后才写正文",
+          "replies": 2,
+          "userMessages": 2,
+          "lastAi": "【方案已备好，确认后开始写正文】\n写什么：撰写知识中枢企业版对外介绍，发给客户看\n文种：对外介绍；给谁看：客户单位的管理层与信息化、办公负责人（第二人称撰写）\n要达到：让客户了解知识中枢企业版能干什么、能为企业带来什么、怎么做到、怎么开始\n拟定标题：知识中枢企业版：让企业知识随取随用、安全可控\n结构：1. 是什么；2. 解决什么问题；3. 能带来什么；4. 怎么做到；5. 怎么开始\n必须写：是什么；解决什么问题；能带来什么；怎么做到\n不写：不写存在的问题；不写下一年度打算\n证据：已找到 8 条，缺口 5 条\n待确认：企业版哪些能力已可对外承诺、哪些因技术改造方案尚有拍板项而不宜写入；落款单位全称与联系方式（先占位，交付前由用户提供）\n点下方「确认并开始写作」开始；要改直接回复。",
+          "pipelineSummary": "方案已备好 · 等你确认",
+          "pipelineSteps": [
+            "interview",
+            "plan",
+            "evidence",
+            "draft",
+            "initial",
+            "detailed",
+            "revise",
+            "final"
+          ],
+          "outputs": [],
+          "outputsVisible": false,
+          "flowDockRect": {
+            "left": 12,
+            "top": 244,
+            "width": 296,
+            "height": 64,
+            "bottom": 308,
+            "right": 308
+          },
+          "composerRect": {
+            "left": 0,
+            "top": 314,
+            "width": 320,
+            "height": 254,
+            "bottom": 568,
+            "right": 320
+          },
+          "sendRect": {
+            "left": 247,
+            "top": 489,
+            "width": 44,
+            "height": 44,
+            "bottom": 533,
+            "right": 291
+          },
+          "inputRect": {
+            "left": 33,
+            "top": 441,
+            "width": 258,
+            "height": 44,
+            "bottom": 485,
+            "right": 291
+          },
+          "msgsRect": {
+            "left": 0,
+            "top": 54,
+            "width": 320,
+            "height": 190,
+            "bottom": 244,
+            "right": 320
+          },
+          "sid": "e2f50f13-0eb5-408a-8ed6-021375397cde"
+        },
+        "elapsed_ms": 31449
+      },
+      "confirm": {
+        "probe": {
+          "overflow": 18,
+          "bodyOverflow": 18,
+          "inputVisible": true,
+          "sendVisible": true,
+          "prepAcceptVisible": false,
+          "prepConfirmVisible": true,
+          "prepBarVisible": true,
+          "prepText": "写作方案已备好 · 确认后才写正文",
+          "replies": 2,
+          "userMessages": 2,
+          "lastAi": "【方案已备好，确认后开始写正文】\n写什么：撰写知识中枢企业版对外介绍，发给客户看\n文种：对外介绍；给谁看：客户单位的管理层与信息化、办公负责人（第二人称撰写）\n要达到：让客户了解知识中枢企业版能干什么、能为企业带来什么、怎么做到、怎么开始\n拟定标题：知识中枢企业版：让企业知识随取随用、安全可控\n结构：1. 是什么；2. 解决什么问题；3. 能带来什么；4. 怎么做到；5. 怎么开始\n必须写：是什么；解决什么问题；能带来什么；怎么做到\n不写：不写存在的问题；不写下一年度打算\n证据：已找到 8 条，缺口 5 条\n待确认：企业版哪些能力已可对外承诺、哪些因技术改造方案尚有拍板项而不宜写入；落款单位全称与联系方式（先占位，交付前由用户提供）\n点下方「确认并开始写作」开始；要改直接回复。",
+          "pipelineSummary": "方案已备好 · 等你确认",
+          "pipelineSteps": [
+            "interview",
+            "plan",
+            "evidence",
+            "draft",
+            "initial",
+            "detailed",
+            "revise",
+            "final"
+          ],
+          "outputs": [],
+          "outputsVisible": false,
+          "flowDockRect": {
+            "left": 12,
+            "top": 244,
+            "width": 296,
+            "height": 64,
+            "bottom": 308,
+            "right": 308
+          },
+          "composerRect": {
+            "left": 0,
+            "top": 314,
+            "width": 320,
+            "height": 254,
+            "bottom": 568,
+            "right": 320
+          },
+          "sendRect": {
+            "left": 247,
+            "top": 489,
+            "width": 44,
+            "height": 44,
+            "bottom": 533,
+            "right": 291
+          },
+          "inputRect": {
+            "left": 33,
+            "top": 441,
+            "width": 258,
+            "height": 44,
+            "bottom": 485,
+            "right": 291
+          },
+          "msgsRect": {
+            "left": 0,
+            "top": 54,
+            "width": 320,
+            "height": 190,
+            "bottom": 244,
+            "right": 320
+          },
+          "sid": "e2f50f13-0eb5-408a-8ed6-021375397cde"
+        },
+        "elapsed_ms": 31497
+      },
+      "done": {
+        "probe": {
+          "overflow": 18,
+          "bodyOverflow": 18,
+          "inputVisible": true,
+          "sendVisible": true,
+          "prepAcceptVisible": false,
+          "prepConfirmVisible": false,
+          "prepBarVisible": false,
+          "prepText": "",
+          "replies": 3,
+          "userMessages": 3,
+          "lastAi": "《知识中枢企业版：让企业知识随取随用、安全可控》已通过起草与独立终审（短稿快速通道）并完成交付；附定稿、合规差异核查表、待人工确认清单、本次素材索引和修订历史。",
+          "pipelineSummary": "全部完成 · 6/6",
+          "pipelineSteps": [
+            "interview",
+            "plan",
+            "evidence",
+            "draft",
+            "revise",
+            "final"
+          ],
+          "outputs": [
+            {
+              "href": "/api/chat/file?artifact_id=art_9ec83215aa1c40e79d256f5a0c5ddf5b",
+              "text": "▤\n定稿（Word）\n知识中枢企业版_让企业知识随取随用、安全可控_定稿.docx\n39 KB"
+            },
+            {
+              "href": "/api/chat/file?artifact_id=art_dd2359e233bd4ccaa5a119cc137a7759",
+              "text": "▥\n合规差异核查表（Excel）\n合规差异核查表.xlsx\n5.4 KB"
+            },
+            {
+              "href": "/api/chat/file?artifact_id=art_de93b81f4b9c43c1823e5b27cb6cde87",
+              "text": "▤\n待人工确认清单（Markdown）\n待人工确认疑点清单.md\n334 B"
+            },
+            {
+              "href": "/api/chat/file?artifact_id=art_fdbf240b44e7413682cbd07c756ce573",
+              "text": "▤\n素材索引清单（Markdown）\n素材索引清单.md\n3.5 KB"
+            },
+            {
+              "href": "/api/chat/file?artifact_id=art_6e88ebc4636a422e9f96bc7077740647",
+              "text": "▤\n修订历史（Markdown）\n修订历史.md\n14 KB"
+            }
+          ],
+          "outputsVisible": true,
+          "flowDockRect": {
+            "left": 12,
+            "top": 58,
+            "width": 296,
+            "height": 353,
+            "bottom": 411,
+            "right": 308
+          },
+          "composerRect": {
+            "left": 0,
+            "top": 417,
+            "width": 320,
+            "height": 151,
+            "bottom": 568,
+            "right": 320
+          },
+          "sendRect": {
+            "left": 247,
+            "top": 489,
+            "width": 44,
+            "height": 44,
+            "bottom": 533,
+            "right": 291
+          },
+          "inputRect": {
+            "left": 33,
+            "top": 441,
+            "width": 258,
+            "height": 44,
+            "bottom": 485,
+            "right": 291
+          },
+          "msgsRect": {
+            "left": 0,
+            "top": 54,
+            "width": 320,
+            "height": 34,
+            "bottom": 88,
+            "right": 320
+          },
+          "sid": "e2f50f13-0eb5-408a-8ed6-021375397cde"
+        },
+        "elapsed_ms": 205359
+      }
+    },
+    "confirm_ms": 173819,
+    "console_errors": [],
+    "page_errors": [],
+    "final_probe": {
+      "overflow": 18,
+      "bodyOverflow": 18,
+      "inputVisible": true,
+      "sendVisible": true,
+      "prepAcceptVisible": false,
+      "prepConfirmVisible": false,
+      "prepBarVisible": false,
+      "prepText": "",
+      "replies": 3,
+      "userMessages": 3,
+      "lastAi": "《知识中枢企业版：让企业知识随取随用、安全可控》已通过起草与独立终审（短稿快速通道）并完成交付；附定稿、合规差异核查表、待人工确认清单、本次素材索引和修订历史。",
+      "pipelineSummary": "全部完成 · 6/6",
+      "pipelineSteps": [
+        "interview",
+        "plan",
+        "evidence",
+        "draft",
+        "revise",
+        "final"
+      ],
+      "outputs": [
+        {
+          "href": "/api/chat/file?artifact_id=art_9ec83215aa1c40e79d256f5a0c5ddf5b",
+          "text": "▤\n定稿（Word）\n知识中枢企业版_让企业知识随取随用、安全可控_定稿.docx\n39 KB"
+        },
+        {
+          "href": "/api/chat/file?artifact_id=art_dd2359e233bd4ccaa5a119cc137a7759",
+          "text": "▥\n合规差异核查表（Excel）\n合规差异核查表.xlsx\n5.4 KB"
+        },
+        {
+          "href": "/api/chat/file?artifact_id=art_de93b81f4b9c43c1823e5b27cb6cde87",
+          "text": "▤\n待人工确认清单（Markdown）\n待人工确认疑点清单.md\n334 B"
+        },
+        {
+          "href": "/api/chat/file?artifact_id=art_fdbf240b44e7413682cbd07c756ce573",
+          "text": "▤\n素材索引清单（Markdown）\n素材索引清单.md\n3.5 KB"
+        },
+        {
+          "href": "/api/chat/file?artifact_id=art_6e88ebc4636a422e9f96bc7077740647",
+          "text": "▤\n修订历史（Markdown）\n修订历史.md\n14 KB"
+        }
+      ],
+      "outputsVisible": true,
+      "flowDockRect": {
+        "left": 12,
+        "top": 58,
+        "width": 296,
+        "height": 353,
+        "bottom": 411,
+        "right": 308
+      },
+      "composerRect": {
+        "left": 0,
+        "top": 417,
+        "width": 320,
+        "height": 151,
+        "bottom": 568,
+        "right": 320
+      },
+      "sendRect": {
+        "left": 247,
+        "top": 489,
+        "width": 44,
+        "height": 44,
+        "bottom": 533,
+        "right": 291
+      },
+      "inputRect": {
+        "left": 33,
+        "top": 441,
+        "width": 258,
+        "height": 44,
+        "bottom": 485,
+        "right": 291
+      },
+      "msgsRect": {
+        "left": 0,
+        "top": 54,
+        "width": 320,
+        "height": 34,
+        "bottom": 88,
+        "right": 320
+      },
+      "sid": "e2f50f13-0eb5-408a-8ed6-021375397cde"
+    },
+    "session_id": "e2f50f13-0eb5-408a-8ed6-021375397cde"
+  }
+]
