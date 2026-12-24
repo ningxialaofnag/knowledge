@@ -105,6 +105,36 @@ def test_run_end_only_reports_all_complete_when_every_role_completed():
     assert review_failed['status'] == 'failed'
 
 
+def test_fast_pipeline_skips_review_and_revision_roles():
+    pipeline = begin_writing(new_pipeline(), fast=True)
+    assert pipeline['fast'] is True
+    states = _states(pipeline)
+    assert states['initial'] == 'skipped'
+    assert states['detailed'] == 'skipped'
+    assert states['revise'] == 'skipped'
+    assert states['draft'] == 'pending' and states['final'] == 'pending'
+
+    pipeline, _ = apply_writing_event(
+        pipeline, {'role': 'draft', 'state': 'started', 'round': 1}
+    )
+    # 起草开始会清空上一轮，但快速通道跳过的角色必须保持 skipped。
+    assert _states(pipeline)['initial'] == 'skipped'
+    assert _states(pipeline)['detailed'] == 'skipped'
+    assert _states(pipeline)['revise'] == 'skipped'
+    pipeline, _ = apply_writing_event(
+        pipeline, {'role': 'draft', 'state': 'completed', 'round': 1}
+    )
+    pipeline, _ = apply_writing_event(
+        pipeline, {'role': 'final', 'state': 'started', 'round': 1}
+    )
+    pipeline, _ = apply_writing_event(
+        pipeline, {'role': 'final', 'state': 'completed', 'round': 1}
+    )
+    finished = apply_run_end(pipeline, 'completed')
+    assert finished['status'] == 'completed'
+    assert finished['fast'] is True
+
+
 def test_deliverable_outputs_have_labels_and_are_deduplicated():
     rows = outputs_from_deliverables(
         {

@@ -214,6 +214,57 @@ REQUIRED_AGENT_ROLES = {
     'review_final2': 'final',
 }
 
+# 短稿快速通道：只保留准备、起草、自检、起草门禁与独立终审。
+# 正式公文/报告仍使用上面的 A1–A8 完整骨架，两者各自独立校验。
+FAST_WRITING_NODE_TYPES = {
+    'start': 'start',
+    'prepare': 'operation',
+    'has_material': 'condition',
+    'draft': 'agent',
+    'selfcheck': 'operation',
+    'gate_draft': 'operation',
+    'draft_short': 'condition',
+    'review_final': 'agent',
+    'gate_final': 'operation',
+    'round1_pass': 'condition',
+    'pack_pass': 'operation',
+    'pack_fail': 'operation',
+    'reply_pass': 'reply',
+    'reply_fail': 'reply',
+    'reply_no_material': 'reply',
+}
+FAST_WRITING_OPERATIONS = {
+    'prepare': 'product.writing.prepare',
+    'selfcheck': 'product.writing.selfcheck',
+    'gate_draft': 'product.writing.gate.draft',
+    'gate_final': 'product.writing.gate.final',
+    'pack_pass': 'product.writing.pack.pass',
+    'pack_fail': 'product.writing.pack.fail',
+}
+FAST_WRITING_AGENT_ROLES = {
+    'draft': 'draft',
+    'review_final': 'final',
+}
+FAST_WRITING_EDGES = {
+    ('start', None, 'prepare'),
+    ('prepare', None, 'has_material'),
+    ('has_material', 'yes', 'draft'),
+    ('has_material', 'no', 'reply_no_material'),
+    ('draft', None, 'selfcheck'),
+    ('selfcheck', None, 'gate_draft'),
+    ('gate_draft', None, 'draft_short'),
+    ('draft_short', 'ok', 'review_final'),
+    ('draft_short', 'short', 'pack_fail'),
+    ('review_final', None, 'gate_final'),
+    ('gate_final', None, 'round1_pass'),
+    ('round1_pass', 'pass', 'pack_pass'),
+    # 快速通道没有修订轮：终审失败直接走未通过包，不冒充成稿。
+    ('round1_pass', 'revise', 'pack_fail'),
+    ('round1_pass', 'fail', 'pack_fail'),
+    ('pack_pass', None, 'reply_pass'),
+    ('pack_fail', None, 'reply_fail'),
+}
+
 
 class ProductWritingError(RuntimeError):
     """写作工作流配置、门禁或打包失败。"""
@@ -292,6 +343,7 @@ def load_profiles() -> dict[str, dict[str, Any]]:
         except Exception:
             pass
         data['max_rounds'] = max_rounds
+        data['fast'] = bool(data.get('fast'))
         data['max_marked_ratio'] = float(data.get('max_marked_ratio') or 0.35)
         data['sections'] = [str(item) for item in data.get('sections') or []]
         data['must'] = [[str(word) for word in group] for group in data.get('must') or [] if isinstance(group, list)]
@@ -327,6 +379,16 @@ def select_profile(
     if task_type in ('修改', '校对', '润色') and 'polish' in profiles:
         return profiles['polish']
     return profiles['default']
+
+
+def is_fast_profile(profile_id: str) -> bool:
+    """文种是否声明可走短稿快速通道（当前只有对外介绍）。"""
+
+    try:
+        profile = load_profiles().get(str(profile_id or '').strip())
+    except Exception:  # noqa: BLE001 - 配置不可读时按完整 A1–A8 走
+        return False
+    return bool((profile or {}).get('fast'))
 
 
 def profile_context(profile: dict[str, Any]) -> str:
@@ -1236,6 +1298,124 @@ def build_writing_graph(prompts: dict[str, str] | None = None) -> dict[str, Any]
     return {'nodes': nodes, 'edges': edges}
 
 
+def build_fast_writing_graph(
+    prompts: dict[str, str] | None = None,
+    base_graph: dict[str, Any] | None = None,
+) -> dict[str, Any]:
+    """构造对外介绍等短稿的快速通道：准备→起草→自检→独立终审→打包。
+
+    从当前完整 Workflow 复制节点，保留用户对起草/终审角色、模型与超时的
+    配置；只改变流程骨架和终审输入，不改变正式公文使用的完整图。
+    """
+
+    full = base_graph if isinstance(base_graph, dict) else build_writing_graph(prompts)
+    nodes_by_id = {
+        str(node.get('id')): copy.deepcopy(node)
+        for node in full.get('nodes') or []
+        if isinstance(node, dict) and node.get('id')
+    }
+    for node_id in FAST_WRITING_NODE_TYPES:
+        if node_id not in nodes_by_id:
+            raise ProductWritingError(f'完整写作 Workflow 缺少快速通道节点：{node_id}')
+    fast_final_input = (
+        '【任务、文种配置与素材】\n{{ prepare.result.brief }}\n\n'
+        '【强制自检核查表】\n{{ selfcheck.result.summary }}\n\n'
+        '【起草门禁】\n{{ gate_draft.result.summary }}\n\n'
+        '【结构审校问题】\n（快速通道未设独立结构审；请按需求单、方案与文种配置自行审查结构、完整性、受众与重复。）\n\n'
+        '【事实审校问题】\n（快速通道未设独立事实审；请按证据台账、素材与自检核查表核对事实、数字、标准号与口径。）\n\n'
+        '【待终审稿】\n{{ selfcheck.result.text }}\n\n'
+        '只输出 JSON items/verdict。'
+    )
+    review = nodes_by_id['review_final']
+    review.setdefault('config', {})['input'] = fast_final_input
+    gate = nodes_by_id['gate_final']
+    params = gate.setdefault('config', {}).setdefault('params', {})
+    params['draft'] = '{{ selfcheck.result.text }}'
+    params['items'] = '{{ review_final.text }}'
+    params['round'] = 1
+    params['ignore_reviews'] = True
+    nodes = [nodes_by_id[node_id] for node_id in FAST_WRITING_NODE_TYPES]
+    edges = []
+    for source, branch, target in FAST_WRITING_EDGES:
+        edge: dict[str, Any] = {'from': source, 'to': target}
+        if branch:
+            edge['branch'] = branch
+        edges.append(edge)
+    return {'nodes': nodes, 'edges': edges}
+
+
+def validate_writing_fast_skeleton(graph: dict[str, Any]) -> None:
+    """短稿快速通道的固定骨架校验，不能让正式 A1–A8 被悄悄替换。"""
+
+    nodes = {}
+    for node in (graph or {}).get('nodes') or []:
+        if isinstance(node, dict) and isinstance(node.get('id'), str):
+            nodes[node['id']] = node
+    missing = sorted(set(FAST_WRITING_NODE_TYPES) - set(nodes))
+    extra = sorted(set(nodes) - set(FAST_WRITING_NODE_TYPES))
+    if missing or extra:
+        raise ProductWritingError(
+            '短稿快速通道骨架被改动：缺失=%s 新增=%s' % (missing[:8], extra[:8])
+        )
+    for node_id, kind in FAST_WRITING_NODE_TYPES.items():
+        node = nodes[node_id]
+        if node.get('type') != kind:
+            raise ProductWritingError(f'短稿快速通道节点 {node_id} 类型被改动，应为 {kind}')
+    if (nodes['start'].get('config') or {}).get('type') not in (None, 'message'):
+        raise ProductWritingError('短稿快速通道 start 不再接收消息')
+    for node_id, operation_id in FAST_WRITING_OPERATIONS.items():
+        actual = str(((nodes[node_id].get('config') or {}).get('operation')) or '')
+        if actual != operation_id:
+            raise ProductWritingError(
+                f'短稿快速通道门禁 {node_id} 被替换（{actual or "空"}），应为 {operation_id}'
+            )
+    for node_id, role in FAST_WRITING_AGENT_ROLES.items():
+        config = nodes[node_id].get('config') or {}
+        if str(config.get('role') or '') != role:
+            raise ProductWritingError(f'短稿快速通道角色 {node_id} 被替换，应为 {role}')
+        if config.get('deliver') != 'collect' or config.get('use_history') is not False:
+            raise ProductWritingError(f'短稿快速通道角色 {node_id} 必须 collect 且不继承历史')
+        if not str(config.get('instructions') or '').strip():
+            raise ProductWritingError(f'短稿快速通道角色 {node_id} 的提示词不能为空')
+        agent = config.get('agent') or {}
+        runner_id = str((agent.get('runner') or {}).get('id') or '')
+        if runner_id != BUILTIN_LOCAL_AGENT_RUNNER_ID:
+            raise ProductWritingError(f'短稿快速通道角色 {node_id} 必须使用内置 Runner')
+        if agent.get('allowed_platform_tools') or agent.get('allowed_workspace_operations'):
+            raise ProductWritingError(f'短稿快速通道角色 {node_id} 不能启用平台工具或写操作')
+        tools = agent.get('allowed_tools')
+        if not isinstance(tools, list) or any(
+            not isinstance(item, str) or item not in ROLE_ALLOWED_TOOLS for item in tools
+        ):
+            raise ProductWritingError(f'短稿快速通道角色 {node_id} 只能使用只读角色工具')
+        timeout = _as_int(config.get('timeout_seconds'), agent_timeout_seconds())
+        if not 60 <= timeout <= MAX_AGENT_TIMEOUT_SECONDS:
+            raise ProductWritingError(f'短稿快速通道角色 {node_id} 的超时超出允许范围')
+        prompt = ((agent.get('runner_config') or {}).get(runner_id) or {}).get('prompt')
+        if not isinstance(prompt, list) or not prompt or not str(prompt[0].get('content') or '').strip():
+            raise ProductWritingError(f'短稿快速通道角色 {node_id} 的 Runner 提示词缺失')
+    actual_edges = {
+        (str(edge.get('from')), edge.get('branch'), str(edge.get('to')))
+        for edge in (graph or {}).get('edges') or []
+        if isinstance(edge, dict)
+    }
+    missing_edges = sorted(FAST_WRITING_EDGES - actual_edges)
+    extra_edges = sorted(actual_edges - FAST_WRITING_EDGES)
+    if missing_edges or extra_edges:
+        raise ProductWritingError(
+            '短稿快速通道连接被改动：缺失=%s 新增=%s'
+            % (missing_edges[:6], extra_edges[:6])
+        )
+    gate_input = str((nodes['review_final'].get('config') or {}).get('input') or '')
+    if '{{ selfcheck.result.text }}' not in gate_input or '{{ prepare.result.brief }}' not in gate_input:
+        raise ProductWritingError('短稿快速通道终审输入被改动')
+    gate_params = (nodes['gate_final'].get('config') or {}).get('params') or {}
+    if gate_params.get('ignore_reviews') is not True:
+        raise ProductWritingError('短稿快速通道终审门禁必须独立判定')
+    if gate_params.get('draft') != '{{ selfcheck.result.text }}':
+        raise ProductWritingError('短稿快速通道终审门禁未使用快速稿')
+
+
 def _ensure_prepare_skill_param(graph: dict[str, Any]) -> bool:
     """给旧的默认写作 Workflow 补齐 prepare 的新参数（固定骨架升级）。
 
@@ -1708,7 +1888,9 @@ class ProductWritingService:
                 changed = True
         return changed
 
-    async def _graph_for_run(self, model_uuid: str = '') -> tuple[dict[str, Any], str]:
+    async def _graph_for_run(
+        self, model_uuid: str = '', *, fast: bool = False
+    ) -> tuple[dict[str, Any], str]:
         workflow_uuid, stored = await self._stored_workflow()
         graph = copy.deepcopy(stored.get('graph') or {})
         validate_writing_skeleton(graph)
@@ -1726,6 +1908,10 @@ class ProductWritingService:
             await self.ap.workflow_service.update_workflow(
                 await self._request_context(), workflow_uuid, {'graph': graph}
             )
+        if fast:
+            fast_graph = build_fast_writing_graph(base_graph=graph)
+            validate_writing_fast_skeleton(fast_graph)
+            return fast_graph, chosen
         return graph, chosen
 
     # ------------------------------------------------------------------ 准备与门禁
@@ -2666,8 +2852,10 @@ class ProductWritingService:
         model_uuid = str(request.get('writing_model_uuid') or '')
         skill = str(request.get('skill') or '').strip()
         prep = request.get('prep') if isinstance(request.get('prep'), dict) else {}
+        profile_id = profile or str(prep.get('profile_id') or '')
+        fast = is_fast_profile(profile_id)
         workflow_uuid = await self.ensure_workflow()
-        graph, chosen_model = await self._graph_for_run(model_uuid)
+        graph, chosen_model = await self._graph_for_run(model_uuid, fast=fast)
         execution = await self._execution_context(str(context.workspace_uuid))
         account_uuid = await self.webchat.ensure_local_owner()
         message = MessageContext(
@@ -2865,10 +3053,13 @@ __all__ = [
     'WRITING_WORKFLOW_NAME',
     'WritingCaseStore',
     'agent_timeout_seconds',
+    'build_fast_writing_graph',
     'build_writing_graph',
+    'is_fast_profile',
     'load_profiles',
     'load_prompts',
     'run_timeout_seconds',
     'select_profile',
+    'validate_writing_fast_skeleton',
     'validate_writing_skeleton',
 ]

@@ -1199,7 +1199,8 @@ function renderPipeline(){
   }
   panel.hidden = false;
   panel.dataset.status = String(p.status || '');
-  const total = p.roles.length;
+  const skipped = p.roles.filter(r => r && r.state === 'skipped').length;
+  const total = p.roles.length - skipped;
   const completed = p.roles.filter(r => r && r.state === 'completed').length;
   const running = p.roles.find(r => r && r.state === 'running');
   const runningRoles = p.roles.filter(r => r && r.state === 'running');
@@ -1207,9 +1208,13 @@ function renderPipeline(){
   const failed = p.roles.find(r => r && r.state === 'failed');
   const current = running || waiting || failed || null;
   rolesEl.innerHTML = '';
+  rolesEl.style.gridTemplateColumns = `repeat(${Math.max(1, total)}, minmax(0, 1fr))`;
+  const titleEl = panel.querySelector('.pf-title');
+  if (titleEl) titleEl.textContent = p.fast ? '写作流水线 · 短稿快速通道' : '写作流水线';
   p.roles.forEach(r => {
     if (!r || typeof r !== 'object') return;
     const state = String(r.state || 'pending');
+    if (state === 'skipped') return;
     const li = document.createElement('li');
     li.className = 'pf-step';
     li.dataset.role = String(r.role || '');
@@ -1237,6 +1242,7 @@ function renderPipeline(){
   else if (String(p.status) === 'failed') text = `未完成 · ${completed}/${total}`;
   else if (String(p.status) === 'ended') text = `流程结束 · 未全部完成 ${completed}/${total}`;
   else text = `已完成 ${completed}/${total}`;
+  if (p.fast) text = `短稿快速通道 · ${text}`;
   sum.textContent = text;
   sum.title = text;
   syncFlowDock();

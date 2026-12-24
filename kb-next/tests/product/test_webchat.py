@@ -455,6 +455,51 @@ async def test_confirm_promo_starts_from_confirmed_brief_task():
     assert captured['profile'] == 'promo'
 
 
+async def test_promo_writing_uses_fast_pipeline_and_marks_skipped_roles():
+    service, conversations = _service()
+
+    async def fake_writing(request, emit):
+        for role in ('draft', 'final'):
+            await emit(
+                {
+                    'type': 'role_progress',
+                    'role': role,
+                    'state': 'started',
+                    'round': 1,
+                    'label': '起草' if role == 'draft' else '终审',
+                    'elapsed_ms': None,
+                }
+            )
+            await emit(
+                {
+                    'type': 'role_progress',
+                    'role': role,
+                    'state': 'completed',
+                    'round': 1,
+                    'label': '起草' if role == 'draft' else '终审',
+                    'elapsed_ms': 10,
+                }
+            )
+        return {'final_text': 'ok', 'run_id': 'promo-fast'}
+
+    service.writing_runner = fake_writing
+    _armed_writing(conversations, 'conv-fast', '帮我写个企业版总结')
+    prep = conversations.rows['conv-fast']['meta']['writing_prep']
+    prep['profile_id'] = 'promo'
+    prep['brief'] = {'task': '给客户介绍知识中枢企业版'}
+
+    await _collect(service, '确认并开始写作', session_id='conv-fast', prep_action='confirm')
+    pipeline = conversations.rows['conv-fast']['meta']['writing_pipeline']
+    roles = {item['role']: item['state'] for item in pipeline['roles']}
+    assert pipeline['fast'] is True
+    assert pipeline['status'] == 'completed'
+    assert roles['initial'] == 'skipped'
+    assert roles['detailed'] == 'skipped'
+    assert roles['revise'] == 'skipped'
+    assert roles['draft'] == 'completed'
+    assert roles['final'] == 'completed'
+
+
 async def test_command_does_not_enter_chat_or_writing():
     service, _ = _service()
     called = False

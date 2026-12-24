@@ -40,7 +40,7 @@ from .labels import TOOL_LABELS
 from .params import coerce_bool
 from .router import ProductRouter
 from .skills import ProductSkillPreloader, ProductSkillService
-from .writing import ProductWritingService
+from .writing import ProductWritingService, is_fast_profile
 from .writing_pipeline import (
     PIPELINE_META_KEY,
     apply_prep_result,
@@ -1856,7 +1856,12 @@ class ProductWebChatService:
         fresh = await self.conversations.get(execution.workspace_uuid, conversation['uuid'])
         if fresh is not None:
             conversation = fresh
-        pipeline = await self._update_pipeline(conversation['uuid'], begin_writing)
+        fast = is_fast_profile(profile) or is_fast_profile(
+            str((prep or {}).get('profile_id') or '')
+        )
+        pipeline = await self._update_pipeline(
+            conversation['uuid'], lambda current: begin_writing(current, fast=fast)
+        )
         yield _event('pipeline', pipeline=pipeline)
 
         started = time.monotonic()
