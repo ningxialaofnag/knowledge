@@ -2,6 +2,17 @@
 
 > **铁律（最高优先级，2026-12-20 用户定）**：只做当前项目的技术方案、开发手册、施工计划、用户明确纠偏范围内的工作；各项目以自己当前的文档为准，不写死版本号；计划外一律不做，除非用户点名通知。没有用户明确命令，不改文件/配置/服务/端口，不另起独立进程/端口，不换壳；智能体必须融在知识中枢同一软件内。每次开工、接管、交接、动作前先核对本铁律；交接单和开工卡必须写明当前批准范围。
 
+## 2026-12-24 19:57 P2/T2-1 need_brief 固化完成
+
+- **任务**：P2/T2-1（P1 过闸后第一项）；A1 输出并固化 `need_brief`（genre/domains/task/audience/format/constraints），`task_type` 落 `writing_prep`；兼容旧 brief/旧会话，刷新可恢复。
+- **实现**：`writing_prep.py` 新增四类任务归一、文体/领域档案映射、`need_brief` 归一与旧 brief 回退；新会话由 spec+档案播种，旧会话按旧 brief+档案补齐；A1 输出覆盖；`view`/确认交接透传 `need_brief`、`task_type`。`writing_interview.md` 状态块固定输出两字段并说明已知 id/不得编造；`PREP_AGENT_VERSION=20261224-2`，保留旧默认指纹迁移。`test_need_brief.py` 5 例覆盖持久化/刷新、A1 覆盖/坏字段、旧会话、领域中文名、四类任务；`test_webchat.py` 补 history 刷新恢复；`test_writing_prompt_contract.py` 对齐新版本。
+- **真实访谈**：生产会话 `4351c6c0-e2f9-49ac-ba3e-d0dafd84bdc5` 首轮 13.7 秒、A1 出 365 字 3 问，`writing_prep` 带 `task_type=write` 与完整 `need_brief`；第二轮“是，按推荐”20.1 秒，停在 `awaiting_confirm`，未确认写作。首轮发现 **S-484**（领域只回 id 时展示名仍是英文 id），当轮修复，第二轮已显示“安全环保”。
+- **测试/静态**：定向 **18 passed**；相关 6 文件 **106 passed**；`check.sh` **exit 0**（product/native **1020 passed**、kb_core+legacy **102 passed**）；ruff/compileall/node/no_flask/no_cloud/diff-check 通过。
+- **生产只读**：技能七表计数/行哈希与 P1/T1-10 完全一致（22/22/22/22/0/52/5，许可非空 8，max audit 52）；既有 27 条 `writing_prep` 未迁移（need_brief/task_type 均 0）；只新增一条真实测试会话。A1 提示词已从 `20261224-1`（a28214b0…）迁到 `20261224-2`（6c23b960…），方案/证据提示词正文不变。四服务 active、`/healthz` ok、`/api/version` 1.6.6；提交 `945dd9c`（部署时代码 `378f6a6`，后续仅 ISSUES 文案）。
+- **残余**：真实测试会话停在待确认（可继续/忽略）；A1 仍可能把章节骨架/待确认提示同时写进 `constraints`，T2-1 不改模型行为；路由/组合/确认卡/手动多选留 T2-2～T2-6；S-474、S-483 未动。
+- **证据**：`docs/evidence/kb2/P2/T2-1/`（`OPENING-CARD.md`、`ACCEPTANCE.md`、`commands.txt`、`test-need-brief.txt`、`test-related.txt`、`check-full.txt`、`test-kbcore-legacy.txt`、`static-checks.txt`、`runtime-check.txt`、`real/real-a1.json`、`real/interview-turn1.sse`、`real/interview-turn2.sse`、`production/production-after.json`、`production-after-real.json`、`production-compare.txt`、`prompt-migration.txt`、`api/workflow-prep-after.json`、`snapshot_production.py`）。
+- **下一步**：**P2/T2-2 路由服务**；读当前技能目录+kbx 候选，规则/触发词快路径，必要时在候选内做严格 JSON 模型选择，超时/坏 JSON/未知 id 最多重试 1 次后回退；记录模型/耗时/原因；不新增第九角色。
+
 ## 2026-12-24 19:40 P1/T1-10 P1 兼容回归与阶段闭环完成
 
 - **任务**：P1/T1-10（T1-9 之后，P1 最后一项）；证明旧 13 种子、`/api/skills`、旧 `skill` 单选、旧 zip 上传/列表/详情、当前 22 条元数据不回归，写 P1 阶段门。
