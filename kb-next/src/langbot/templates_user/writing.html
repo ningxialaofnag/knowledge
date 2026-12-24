@@ -522,6 +522,18 @@
     content:'';position:absolute;left:5px;top:4px;width:4px;height:8px;
     border:1.5px solid #151517;border-top:0;border-left:0;transform:rotate(42deg);
   }
+  .sk-mode{margin:2px 4px;border:.5px solid var(--line-soft);border-radius:12px}
+  .sk-sec{
+    display:flex;align-items:center;gap:6px;padding:10px 10px 4px;
+    font-size:11px;color:var(--caption);
+  }
+  .sk-sec b{font-weight:500;color:var(--text3)}
+  .sk-sec span{margin-left:auto;font-size:10.5px}
+  .sk-note{
+    margin:6px 8px;padding:7px 9px;border-radius:9px;font-size:11px;line-height:1.55;
+    color:var(--text3);background:rgba(255,255,255,.04);border:.5px solid var(--line-soft);
+  }
+  .sk-note.warn{color:#e8c38a;background:rgba(238,212,159,.08);border-color:rgba(238,212,159,.22)}
   .sk-foot{
     flex:none;display:flex;align-items:center;gap:8px;
     border-top:.5px solid var(--line-soft);margin-top:2px;padding:8px 10px 6px;
@@ -800,9 +812,9 @@
 <div id="skMask" class="mask"></div>
 <section id="skillPanel" class="sheet" role="dialog" aria-modal="true" aria-label="选择技能">
   <div class="sheet-grip"></div>
-  <div class="sk-head"><b>选技能</b><span style="font-size:11px;color:var(--caption)">不选就按这句话自动匹配</span><button class="sk-x" data-close="sk" aria-label="关闭">✕</button></div>
+  <div class="sk-head"><b>选技能</b><span style="font-size:11px;color:var(--caption)">自动推荐，或手动多选</span><button class="sk-x" data-close="sk" aria-label="关闭">✕</button></div>
   <div class="sk-list" id="skList"></div>
-  <div class="sk-foot"><span class="n" id="skCount"></span><button class="sk-btn pri" data-close="sk">完成</button></div>
+  <div class="sk-foot"><span class="n" id="skCount"></span><button class="sk-btn pri" id="skApply">应用</button></div>
 </section>
 <input type="file" id="matFile" multiple accept=".docx,.pdf,.pptx,.xlsx,.txt,.md,.markdown,.csv" style="display:none">
 
@@ -828,7 +840,12 @@ let modelLoadSeq = 0;
 let attachments = [];
 let busy = false;
 let curBubble = null;
-let SKILLS = [], curSkill = '';
+let SKILLS = [];
+let SKILL_OPTIONS = null;
+let SKILL_OPTIONS_ERROR = '';
+let skillMode = 'auto';
+let selectedSkills = [];
+let SKILL_DRAFT = {mode: 'auto', ids: []};
 
 /* 模型选择（2026-12-20 用户纠偏）：默认继承系统设置；可选模型来自系统设置。
    对话走会话级 model_uuid，写作走本次 writing_model_uuid，均不写回角色/系统。 */
@@ -1153,6 +1170,9 @@ function prepViewFromMeta(meta){
     prep_id: String(st.prep_id || ''),
     route_plan: st.route_plan && typeof st.route_plan === 'object' ? st.route_plan : null,
     skills: Array.isArray(st.skills) ? st.skills : [],
+    requested_skills: Array.isArray(st.requested_skills)
+      ? st.requested_skills
+      : (st.skill ? [String(st.skill)] : []),
     route_version: String(st.route_version || ''),
   };
 }
@@ -1165,7 +1185,23 @@ function setPrep(prep){
     ROUTE_EDITING = false; ROUTE_OPTIONS = null; ROUTE_MSG = ''; ROUTE_MSG_OK = false;
   }
   PREP = next;
+  syncSkillSelectionFromPrep(next);
   renderPrepBar();
+}
+
+function syncSkillSelectionFromPrep(prep){
+  if (!prep || !Array.isArray(prep.requested_skills)) return;
+  const ids = prep.requested_skills.map(x => String(x || '')).filter(Boolean);
+  skillMode = ids.length ? 'manual' : 'auto';
+  selectedSkills = ids;
+  renderSkillBar();
+}
+
+function resetSkillSelection(){
+  skillMode = 'auto';
+  selectedSkills = [];
+  SKILL_DRAFT = {mode: 'auto', ids: []};
+  renderSkillBar();
 }
 
 const ROUTE_ROLE_LABELS = {writing:'文体', domain:'领域', task:'任务'};
@@ -1737,28 +1773,62 @@ function positionSkillPanel(){
   box.style.bottom = Math.max(12, innerHeight - r.top + 10) + 'px';
 }
 
-// ---- 技能：默认自动匹配，点「技能」可以指名本轮用哪一个 ----
+// ---- 技能：默认自动（推荐），点「技能」可以手动多选 ----
+const SKILL_ROLE_LABELS = {writing: '文体', domain: '领域', task: '任务'};
+const SKILL_ROLE_ORDER = ['writing', 'domain', 'task'];
+
+function skillName(id){
+  const picked = (SKILL_OPTIONS || []).find(x => x && x.id === id)
+    || SKILLS.find(x => x && x.id === id);
+  return picked ? String(picked.name || id) : String(id || '');
+}
+
+function skillRole(id){
+  const picked = (SKILL_OPTIONS || []).find(x => x && x.id === id)
+    || SKILLS.find(x => x && x.id === id);
+  return picked && SKILL_ROLE_LABELS[picked.role || picked.kind] ? (picked.role || picked.kind) : '';
+}
+
+function orderedSelectedSkills(){
+  return selectedSkills.slice().sort((a, b) => {
+    const ai = SKILL_ROLE_ORDER.indexOf(skillRole(a));
+    const bi = SKILL_ROLE_ORDER.indexOf(skillRole(b));
+    return (ai < 0 ? 9 : ai) - (bi < 0 ? 9 : bi);
+  });
+}
+
+function skillChoicePayload(){
+  if (skillMode !== 'manual' || !selectedSkills.length) return {skills: [], skill: ''};
+  const ids = orderedSelectedSkills();
+  const writing = ids.find(id => skillRole(id) === 'writing') || '';
+  return {skills: ids, skill: writing};
+}
+
 function renderSkillBar(){
   const bar = $('#skillBar'), btn = $('#skillBtn');
   if (!bar || !btn) return;
-  if (!curSkill){
-    bar.style.display = 'none';
-    bar.innerHTML = '';
-    btn.title = '选技能：不选就按这句话自动匹配';
-    btn.setAttribute('aria-label', '选择技能');
-    return;
-  }
-  const s = SKILLS.find(x => x.id === curSkill);
-  const name = s ? s.name : curSkill;
   bar.style.display = 'block';
   bar.innerHTML = '';
   const el = document.createElement('div');
   el.className = 'sk-cur';
-  el.innerHTML = `<span>技能：<b>${esc(name)}</b></span><button type="button" class="x" aria-label="改回自动匹配">✕</button>`;
-  el.querySelector('.x').onclick = () => { curSkill = ''; renderSkillBar(); renderSkillList(); };
+  if (skillMode !== 'manual' || !selectedSkills.length){
+    el.innerHTML = '<span>技能：<b>自动（推荐）</b></span>';
+    btn.title = '选技能：自动（推荐）/ 手动多选';
+    btn.setAttribute('aria-label', '选择技能，当前自动（推荐）');
+  } else {
+    const names = selectedSkills.map(skillName).join(' · ');
+    el.innerHTML = `<span>技能：<b>${esc(names)}</b></span><button type="button" class="x" aria-label="改回自动匹配">✕</button>`;
+    el.querySelector('.x').onclick = () => {
+      skillMode = 'auto';
+      selectedSkills = [];
+      SKILL_DRAFT = {mode: 'auto', ids: []};
+      renderSkillBar();
+      if ($('#skillPanel').classList.contains('show')) renderSkillList();
+    };
+    btn.title = '本轮手动指定：' + names;
+    btn.setAttribute('aria-label', '选择技能，当前：' + names);
+  }
   bar.appendChild(el);
-  btn.title = '本轮指定技能：' + name;
-  btn.setAttribute('aria-label', '选择技能，当前：' + name);
 }
 
 async function loadSkills(){
@@ -1766,51 +1836,154 @@ async function loadSkills(){
     const r = await fetch('/api/skills');
     const d = await r.json();
     SKILLS = (d && d.ok && Array.isArray(d.skills) ? d.skills : [])
-      .filter(x => x && x.enabled !== false && x.kind !== 'interview');
+      .filter(x => x && x.kind !== 'interview');
   } catch(e) { SKILLS = []; }
-  if (curSkill && !SKILLS.some(x => x.id === curSkill)) curSkill = '';
   renderSkillBar();
+}
+
+async function loadSkillOptions(){
+  try {
+    const r = await fetch('/api/chat/prep/route/options');
+    const d = await r.json();
+    if (!d || !d.ok) throw new Error((d && d.error) || '读取技能目录失败');
+    SKILL_OPTIONS = Array.isArray(d.options) ? d.options : [];
+    SKILL_OPTIONS_ERROR = '';
+  } catch(e) {
+    SKILL_OPTIONS = [];
+    SKILL_OPTIONS_ERROR = String(e && e.message ? e.message : '读取技能目录失败');
+  }
+  renderSkillBar();
+  const box = $('#skillPanel');
+  if (box && box.classList.contains('show')) renderSkillList();
+}
+
+function beginSkillDraft(){
+  SKILL_DRAFT = {
+    mode: (skillMode === 'manual' && selectedSkills.length) ? 'manual' : 'auto',
+    ids: selectedSkills.slice(),
+  };
+}
+
+function applySkillDraft(){
+  const ids = Array.isArray(SKILL_DRAFT.ids) ? SKILL_DRAFT.ids.slice() : [];
+  skillMode = SKILL_DRAFT.mode === 'manual' && ids.length ? 'manual' : 'auto';
+  selectedSkills = skillMode === 'manual' ? ids : [];
+  renderSkillBar();
+  closeSheet('sk');
+}
+
+function toggleSkillDraft(skillId){
+  const id = String(skillId || '');
+  if (!id) return;
+  const ids = SKILL_DRAFT.ids.slice();
+  const at = ids.indexOf(id);
+  if (at >= 0){
+    ids.splice(at, 1);
+    SKILL_DRAFT.ids = ids;
+    renderSkillList();
+    return;
+  }
+  const role = skillRole(id);
+  const kept = role ? ids.filter(x => skillRole(x) !== role) : ids;
+  if (role) kept.push(id);
+  SKILL_DRAFT.ids = kept;
   renderSkillList();
 }
 
 function renderSkillList(){
   const list = $('#skList');
   if (!list) return;
-  const rows = [
-    `<button class="sk-row${curSkill === '' ? ' on' : ''}" data-id="" type="button">
-      <span class="ico">✦</span>
-      <span class="sk-txt"><b>自动匹配</b><em>不指定时，按你说的话挑最合适的一个</em></span>
-      <span class="sk-radio"></span>
-    </button>`
-  ];
-  SKILLS.forEach(s => {
-    const tri = (s.triggers || []).slice(0, 5).join('、');
-    rows.push(`<button class="sk-row${curSkill === s.id ? ' on' : ''}" data-id="${esc(s.id)}" type="button">
-      <span class="ico">◈</span>
-      <span class="sk-txt"><b>${esc(s.name || s.id)}</b>
-        <em>${esc(s.summary || '没写简介')}</em>
-        ${tri ? `<i>触发：${esc(tri)}</i>` : ''}
-      </span>
-      <span class="sk-radio"></span>
-    </button>`);
-  });
-  if (!SKILLS.length){
-    rows.push(`<div class="sk-row" style="cursor:default">
-      <span class="ico">!</span>
-      <span class="sk-txt"><b>技能库是空的</b><em>可在系统设置 → 智能写作 → 插件与技能中安装或启用</em></span>
-    </div>`);
+  const top = list.scrollTop || 0;
+  const rows = [];
+  const draft = SKILL_DRAFT && typeof SKILL_DRAFT === 'object' ? SKILL_DRAFT : {mode: 'auto', ids: []};
+  const manual = draft.mode === 'manual';
+  rows.push(`<button class="sk-row sk-mode${manual ? '' : ' on'}" data-mode="auto" type="button">
+    <span class="ico">✦</span>
+    <span class="sk-txt"><b>自动（推荐）</b><em>按需求和内容自动选；确认前还能在卡片里改</em></span>
+    <span class="sk-radio"></span>
+  </button>`);
+  rows.push(`<button class="sk-row sk-mode${manual ? ' on' : ''}" data-mode="manual" type="button">
+    <span class="ico">◈</span>
+    <span class="sk-txt"><b>手动多选</b><em>自己挑文体、领域、任务；最多 1 + 1 + 1 个</em></span>
+    <span class="sk-radio"></span>
+  </button>`);
+
+  const chosen = new Set((draft.ids || []).map(x => String(x || '')).filter(Boolean));
+  if (manual){
+    if (!Array.isArray(SKILL_OPTIONS)){
+      rows.push('<div class="sk-note">正在读取技能目录…</div>');
+    } else if (SKILL_OPTIONS_ERROR && !SKILL_OPTIONS.length){
+      rows.push(`<div class="sk-note warn">读取技能目录失败：${esc(SKILL_OPTIONS_ERROR)}</div>`);
+    } else {
+      const unknown = Array.from(chosen).filter(id => !SKILL_OPTIONS.some(o => o && o.id === id));
+      if (unknown.length){
+        rows.push(`<div class="sk-note warn">这些已选技能不在当前目录：${esc(unknown.join('、'))}；发送时会给出不可用提示。</div>`);
+      }
+      const off = Array.from(chosen).filter(id => {
+        const row = SKILL_OPTIONS.find(o => o && o.id === id);
+        return row && row.enabled === false;
+      });
+      if (off.length){
+        rows.push(`<div class="sk-note warn">已选停用包：${esc(off.map(skillName).join('、'))}；发送前请先在设置里启用。</div>`);
+      }
+      SKILL_ROLE_ORDER.forEach(role => {
+        const group = SKILL_OPTIONS.filter(o => o && o.role === role);
+        if (!group.length) return;
+        rows.push(`<div class="sk-sec"><b>${esc(SKILL_ROLE_LABELS[role])}</b><span>最多 1 个</span></div>`);
+        group.forEach(o => {
+          const id = String(o.id || '');
+          const on = chosen.has(id);
+          const disabled = o.enabled === false;
+          const summary = String(o.summary || '') || (disabled ? '已停用，发送前请先启用' : '没写简介');
+          const tri = (Array.isArray(o.triggers) ? o.triggers : []).slice(0, 4).join('、');
+          rows.push(`<button class="sk-row${on ? ' on' : ''}" data-pick="${esc(id)}" type="button">
+            <span class="ico">${disabled ? '⊘' : '◈'}</span>
+            <span class="sk-txt"><b>${esc(o.name || id)}${disabled ? '（已停用）' : ''}</b>
+              <em>${esc(summary)}</em>
+              ${tri ? `<i>触发：${esc(tri)}</i>` : ''}
+            </span>
+            <span class="sk-radio"></span>
+          </button>`);
+        });
+      });
+      unknown.forEach(id => {
+        rows.push(`<button class="sk-row on" data-pick="${esc(id)}" type="button">
+          <span class="ico">!</span>
+          <span class="sk-txt"><b>${esc(id)}（不在当前目录）</b><em>点一下可移除；也可以先保留，发送时会让后端给出明确提示</em></span>
+          <span class="sk-radio"></span>
+        </button>`);
+      });
+      if (!SKILL_OPTIONS.length){
+        rows.push(`<div class="sk-note">目录里还没有可选的文体 / 领域 / 任务包，可在 系统设置 → 插件与技能 安装或启用。</div>`);
+      }
+    }
   }
   list.innerHTML = rows.join('');
-  list.querySelectorAll('.sk-row[data-id]').forEach(el => {
+  list.scrollTop = top;
+  list.querySelectorAll('[data-mode]').forEach(el => {
     el.onclick = () => {
-      curSkill = el.dataset.id || '';
-      renderSkillBar();
+      SKILL_DRAFT.mode = el.dataset.mode === 'manual' ? 'manual' : 'auto';
       renderSkillList();
-      closeSheet('sk');
     };
   });
+  list.querySelectorAll('[data-pick]').forEach(el => {
+    el.onclick = () => toggleSkillDraft(el.dataset.pick || '');
+  });
   const n = $('#skCount');
-  if (n) n.textContent = SKILLS.length ? `${SKILLS.length} 个可用技能` : '';
+  if (n){
+    if (!manual){
+      n.textContent = '自动（推荐）';
+    } else {
+      const counts = {writing: 0, domain: 0, task: 0};
+      Array.from(chosen).forEach(id => {
+        const role = skillRole(id);
+        if (role && Object.prototype.hasOwnProperty.call(counts, role)) counts[role] += 1;
+      });
+      n.textContent = `已选 ${chosen.size} 个` + (chosen.size
+        ? `（文体 ${counts.writing} · 领域 ${counts.domain} · 任务 ${counts.task}）`
+        : '，发送时按自动匹配');
+    }
+  }
 }
 
 // ---- 素材浮层 ----
@@ -1825,7 +1998,7 @@ function openSheet(name){
     if (m) m.classList.toggle('on', on);
   });
   document.body.classList.add('sheet-open');
-  if (name === 'sk'){ renderSkillList(); positionSkillPanel(); }
+  if (name === 'sk'){ beginSkillDraft(); renderSkillList(); positionSkillPanel(); }
   if (name === 'mat'){ matLoad(); positionMatPanel(); }
   setTimeout(() => {
     const x = document.querySelector(SHEETS[name][0] + ' .sk-x');
@@ -1959,6 +2132,7 @@ async function openSession(sid){
   if (!d.ok) return;
   $('#msgs').innerHTML = '';
   $('#topTitle').textContent = d.session.title || ('会话 ' + sid.slice(-6));
+  resetSkillSelection();
   setPrep(d.prep || null);
   setPipeline(d.pipeline || null);
   if (!d.pipeline || !(d.pipeline.outputs || []).length) renderOutputs(d.outputs || []);
@@ -2200,14 +2374,17 @@ async function send(){
 
   const atts = attachments.slice();
   attachments = []; renderAttachments();
-  const chosenSkill = curSkill;
+  const skillChoice = skillChoicePayload();
 
   try {
     await modelTask;
     await ensureSession(text);
     await matAdopt();                 // 先加素材、后建会话时，把素材搬进这个会话
     if ($('#topTitle').textContent === '新对话') $('#topTitle').textContent = text.slice(0, 30);
-    const payload = {session_id: SID, text, attachments: atts, skill: chosenSkill || ''};
+    const payload = {
+      session_id: SID, text, attachments: atts,
+      skills: skillChoice.skills, skill: skillChoice.skill,
+    };
     if (modelReady) {
       payload.model_uuid = modelChoice;
       payload.writing_model_uuid = modelChoice;
@@ -2216,7 +2393,12 @@ async function send(){
       method:'POST', headers:{'Content-Type':'application/json'},
       body: JSON.stringify(payload)
     });
-    if (!r.ok || !r.body) throw new Error('HTTP ' + r.status);
+    if (!r.ok){
+      let message = 'HTTP ' + r.status;
+      try { const e = await r.json(); if (e && e.error) message = String(e.error); } catch(_) {}
+      throw new Error(message);
+    }
+    if (!r.body) throw new Error('HTTP ' + r.status);
     streamStarted = true;
     const reader = r.body.getReader();
     const dec = new TextDecoder();
@@ -2248,7 +2430,11 @@ async function confirmPrep(){
   streamStarted = false; streamEnded = false; streamErrored = false;
   curBubble = null; window._tools = null; window._roles = null; window._raw = '';
   addMsg('user', esc('确认并开始写作'));
-  const payload = {session_id: SID, text: '确认并开始写作', prep_action: 'confirm', skill: curSkill || ''};
+  const skillChoice = skillChoicePayload();
+  const payload = {
+    session_id: SID, text: '确认并开始写作', prep_action: 'confirm',
+    skills: skillChoice.skills, skill: skillChoice.skill,
+  };
   try {
     await modelTask;
     if (modelReady) {
@@ -2259,7 +2445,12 @@ async function confirmPrep(){
       method:'POST', headers:{'Content-Type':'application/json'},
       body: JSON.stringify(payload)
     });
-    if (!r.ok || !r.body) throw new Error('HTTP ' + r.status);
+    if (!r.ok){
+      let message = 'HTTP ' + r.status;
+      try { const e = await r.json(); if (e && e.error) message = String(e.error); } catch(_) {}
+      throw new Error(message);
+    }
+    if (!r.body) throw new Error('HTTP ' + r.status);
     streamStarted = true;
     const reader = r.body.getReader();
     const dec = new TextDecoder();
@@ -2326,6 +2517,7 @@ if (sideOpenBtn) sideOpenBtn.onclick = () => {
 $('#mask').onclick = closeSide;
 $('#newBtn').onclick = () => {
   SID = null; $('#msgs').innerHTML = ''; window._roles = null; setPrep(null); setPipeline(null);
+  resetSkillSelection();
   $('#topTitle').textContent = '新对话';
   $('#topSub').textContent = '知识中枢 · 智能写作';
   modelChoice = '';
@@ -2357,6 +2549,8 @@ $('#skillBtn').onclick = (e) => {
   if (box.classList.contains('show')) return closeSheet('sk');
   openSheet('sk');
 };
+const skApplyBtn = $('#skApply');
+if (skApplyBtn) skApplyBtn.onclick = applySkillDraft;
 $('#mtDrop').onclick = () => $('#matFile').click();
 $('#matFile').onchange = e => { matUpload(e.target.files); e.target.value = ''; };
 $('#mtAddText').onclick = matAddText;
@@ -2460,6 +2654,7 @@ modelTask = loadModels('');
 loadSessions();
 matLoad();
 loadSkills();
+loadSkillOptions();
 loadReadiness();
 // 检索页「发给智能写作」：把来源与片段带过来，停在输入框里等用户确认后再发送。
 (function(){

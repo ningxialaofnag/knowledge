@@ -170,6 +170,8 @@ def _route_plan():
 class _FakeRoute:
     def __init__(self) -> None:
         self.calls: list[dict] = []
+        self.validated: list[list[str]] = []
+        self.problems: list[str] = []
         self.plan = _route_plan()
 
     async def route(self, need_brief, **kwargs):
@@ -178,6 +180,10 @@ class _FakeRoute:
 
     async def options(self):
         return []
+
+    async def validate_explicit(self, skills):
+        self.validated.append(list(skills))
+        return list(self.problems)
 
 
 class _BrokenRoute:
@@ -215,9 +221,9 @@ def _interview_output(text: str, state: dict) -> str:
     return f'{text}\n{STATE_SENTINEL}\n{json.dumps(state, ensure_ascii=False)}'
 
 
-def _collect(service, conversation, text):
+def _collect(service, conversation, text, **kwargs):
     async def run():
-        return [item async for item in service.run_message(conversation, text)]
+        return [item async for item in service.run_message(conversation, text, **kwargs)]
 
     return asyncio.run(run())
 
@@ -324,12 +330,15 @@ def test_a1_routes_once_and_route_plan_survives_refresh_and_confirm(monkeypatch)
     view = events[-1]['prep']
     assert view['route_plan']['skills'][2]['id'] == 'writing-task'
     assert view['route_plan']['tools_needed'] == ['kb_search']
+    assert state['requested_skills'] == []
+    assert view['requested_skills'] == []
 
     # 刷新/新实例只从落库状态读，不重新调用路由。
     reloaded = ProductWritingPrepService(SimpleNamespace(), webchat)
     restored = reloaded.view(reloaded.get_state(conv))
     assert restored['route_plan'] == state['route_plan']
     assert restored['skills'] == state['skills']
+    assert restored['requested_skills'] == []
 
     confirmed = asyncio.run(service.confirm(conv))
     assert confirmed['status'] == 'writing'
@@ -357,6 +366,8 @@ def test_manual_adjust_can_add_remove_replace_and_rejects_bad_choices():
     assert removed['route_plan']['model']['status'] == 'not_called'
     assert removed['route_plan']['edited_by_user'] is True
     assert removed['skills'] == ['gongwen', 'writing-task']
+    assert removed['requested_skills'] == ['gongwen', 'writing-task']
+    assert removed['skill'] == 'gongwen'
 
     added = asyncio.run(service.adjust_route(conv, ['gongwen', 'ehs-expert', 'writing-task']))
     assert [item['id'] for item in added['route_plan']['skills']] == [
@@ -367,6 +378,8 @@ def test_manual_adjust_can_add_remove_replace_and_rejects_bad_choices():
 
     replaced = asyncio.run(service.adjust_route(conv, ['lunwen', 'writing-task']))
     assert [item['id'] for item in replaced['route_plan']['skills']] == ['lunwen', 'writing-task']
+    assert replaced['requested_skills'] == ['lunwen', 'writing-task']
+    assert replaced['skill'] == 'lunwen'
 
     before = copy.deepcopy(conv['meta']['writing_prep'])
     for bad in (
@@ -419,3 +432,92 @@ def test_old_prep_state_without_route_plan_keeps_old_view(monkeypatch):
     confirmed = asyncio.run(service.confirm(conv))
     assert confirmed['status'] == 'writing'
     assert 'route_plan' not in confirmed
+
+
+def test_manual_skills_priority_persist_and_legacy_skill(monkeypatch):
+    fake_route = _FakeRoute()
+    service, webchat = _service(fake_route)
+    conv = _conversation(webchat)
+    roles: list[str] = []
+    _install_agent(monkeypatch, service, roles)
+
+    _collect(
+        service,
+        conv,
+        '写一份冬季安全生产培训通知',
+        skill='lunwen',
+        skills=['gongwen', 'writing-task', 'gongwen'],
+    )
+    events = _collect(
+        service,
+        conv,
+        '是，按推荐',
+        skill='lunwen',
+        skills=['gongwen', 'writing-task'],
+    )
+    state = conv['meta']['writing_prep']
+    assert fake_route.validated[-1] == ['gongwen', 'writing-task']
+    assert fake_route.calls[0]['explicit'] == ['gongwen', 'writing-task']
+    assert state['requested_skills'] == ['gongwen', 'writing-task']
+    assert state['skill'] == 'gongwen'
+    assert events[-1]['prep']['requested_skills'] == ['gongwen', 'writing-task']
+
+    # 旧 skill 仍走兼容路径：不跑新校验，映射成单个手选。
+    legacy_plan = _route_plan()
+    legacy_plan['skills'][0] = {
+        **legacy_plan['skills'][0],
+        'id': 'ppt',
+        'name': '汇报材料（PPT）',
+        'source': 'user',
+    }
+    legacy_route = _FakeRoute()
+    legacy_route.plan = legacy_plan
+    legacy_service, legacy_webchat = _service(legacy_route)
+    legacy_conv = _conversation(legacy_webchat)
+    legacy_roles: list[str] = []
+    _install_agent(monkeypatch, legacy_service, legacy_roles)
+    _collect(legacy_service, legacy_conv, '做一份汇报', skill='ppt')
+    _collect(legacy_service, legacy_conv, '是，按推荐', skill='ppt')
+    legacy_state = legacy_conv['meta']['writing_prep']
+    assert legacy_route.validated == []
+    assert legacy_route.calls[0]['explicit'] == ['ppt']
+    assert legacy_state['requested_skills'] == ['ppt']
+    assert legacy_state['skill'] == 'ppt'
+
+
+def test_invalid_manual_skills_give_clear_error_without_mutating_state():
+    fake_route = _FakeRoute()
+    fake_route.problems = ['用户指定的「no-such-skill」不在当次可用于路由的绑定目录中']
+    service, webchat = _service(fake_route)
+    conv = _conversation(webchat)
+
+    with pytest.raises(ProductWritingPrepError, match='no-such-skill'):
+        _collect(service, conv, '写一份通知', skills=['no-such-skill'])
+    assert conv['meta'] == {}
+    assert fake_route.calls == []
+
+    state = _manual_state()
+    state['requested_skills'] = ['gongwen', 'writing-task']
+    conv2 = _conversation(webchat, state=state)
+    before = copy.deepcopy(conv2['meta'])
+    with pytest.raises(ProductWritingPrepError, match='no-such-skill'):
+        _collect(service, conv2, '改一下需求', skills=['no-such-skill'])
+    assert conv2['meta'] == before
+    assert fake_route.calls == []
+
+
+def test_empty_skills_list_means_auto_and_clears_previous_manual(monkeypatch):
+    fake_route = _FakeRoute()
+    service, webchat = _service(fake_route)
+    state = _manual_state()
+    state['requested_skills'] = ['gongwen', 'writing-task']
+    state['skill'] = 'gongwen'
+    conv = _conversation(webchat, state=state)
+    roles: list[str] = []
+    _install_agent(monkeypatch, service, roles)
+
+    _collect(service, conv, '还是自动选吧', skills=[])
+    state = conv['meta']['writing_prep']
+    assert fake_route.validated == []
+    assert fake_route.calls[0]['explicit'] is None
+    assert state['requested_skills'] == []

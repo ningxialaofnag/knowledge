@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import asyncio
+import copy
 
 from langbot.pkg.product.writing_route import ProductWritingRouteService
 
@@ -92,6 +93,40 @@ def _need(genre_id='gongwen', *, task_id='write', domains=None):
 
 def _no_model(**kwargs):  # pragma: no cover - T2-3 组合用例都走规则快路径
     raise AssertionError('composition tests must not call model')
+
+
+class _StaticSkills:
+    def __init__(self, catalog):
+        self.catalog_data = catalog
+
+    async def catalog(self, *, force=False):
+        return copy.deepcopy(self.catalog_data)
+
+
+def test_options_and_validate_explicit_report_disabled_missing_and_conflicts():
+    catalog = _catalog(
+        shige=_skill('shige', 'writing', name='诗歌写作', enabled=False, revision='rs'),
+    )
+    service = ProductWritingRouteService(
+        skills=_StaticSkills(catalog), call_model=_no_model, timeout=0.2
+    )
+    options = asyncio.run(service.options())
+    writing = next(row for row in options if row['id'] == 'gongwen')
+    assert writing['role'] == 'writing'
+    assert writing['summary'] == '公文写作 说明'
+    assert writing['triggers'] == ['通知', '公文']
+    assert writing['aliases'] == ['公文']
+    assert next(row for row in options if row['id'] == 'shige')['enabled'] is False
+
+    missing = asyncio.run(service.validate_explicit(['gongwen', 'ghost']))
+    assert any('ghost' in row for row in missing)
+    disabled = asyncio.run(service.validate_explicit(['shige']))
+    assert any('已停用' in row for row in disabled)
+    too_many = asyncio.run(service.validate_explicit(['gongwen', 'xiaoshuo']))
+    assert any('最多只能选 1 个文体包' in row for row in too_many)
+    assert asyncio.run(
+        service.validate_explicit(['gongwen', 'ehs-expert', 'writing-task'])
+    ) == []
 
 
 def test_role_limit_conflict_does_not_hard_combine_two_writing_packages():

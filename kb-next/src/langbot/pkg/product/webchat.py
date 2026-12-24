@@ -1348,6 +1348,7 @@ class ProductWebChatService:
         writing_model_uuid: str = '',
         retrieval: bool = True,
         skill: str = '',
+        skills: list[str] | None = None,
         prep_action: str = '',
     ) -> AsyncIterator[dict[str, Any]]:
         """Yield old-contract SSE event dicts, always ending with run_end."""
@@ -1358,6 +1359,34 @@ class ProductWebChatService:
             raise ProductChatError('消息不能为空')
         if len(stripped) > MAX_TEXT_LENGTH:
             raise ProductChatError(f'消息过长（最多 {MAX_TEXT_LENGTH} 字）')
+        provided_skills: list[str] | None = None
+        if skills is not None:
+            provided_skills = []
+            for value in skills:
+                if not isinstance(value, str):
+                    raise ProductChatError('skills 每一项必须是技能 id 字符串')
+                skill_id = value.strip()
+                if skill_id and skill_id not in provided_skills:
+                    provided_skills.append(skill_id)
+            if len(provided_skills) > 8:
+                raise ProductChatError('一次最多指定 8 个技能包')
+            if provided_skills:
+                route_service = getattr(self, 'route', None)
+                validator = getattr(route_service, 'validate_explicit', None)
+                if callable(validator):
+                    try:
+                        problems = await validator(provided_skills)
+                    except Exception as exc:  # noqa: BLE001 - 目录不可用要给明确反馈
+                        raise ProductChatError(f'校验技能选择失败：{str(exc)[:300]}') from exc
+                    if problems:
+                        raise ProductChatError('；'.join(dict.fromkeys(problems))[:500])
+        chat_skill = skill
+        if provided_skills is not None:
+            chat_skill = (
+                skill
+                if skill and skill in provided_skills
+                else (provided_skills[0] if provided_skills else '')
+            )
         execution = await self._execution_context()
         route = self.router.classify(stripped, attachments)
         conversation = None
@@ -1441,6 +1470,7 @@ class ProductWebChatService:
                     materials=materials,
                     model_uuid=str(writing_model_uuid or model_uuid or ''),
                     skill=skill,
+                    skills=provided_skills,
                 ):
                     if item.get('type') == 'progress':
                         yield _event('progress', text=str(item.get('text') or ''))
@@ -1618,7 +1648,7 @@ class ProductWebChatService:
                 materials=materials,
                 writing_model_uuid=writing_model_uuid,
                 retrieval=retrieval,
-                skill=skill,
+                skill=chat_skill,
             ):
                 yield event
             return
@@ -1629,7 +1659,7 @@ class ProductWebChatService:
                 yield event
             return
         async for event in self._stream_chat(
-            execution, conversation, stripped, attachments, skill=skill
+            execution, conversation, stripped, attachments, skill=chat_skill
         ):
             yield event
 
@@ -2372,12 +2402,11 @@ class ProductWebChatService:
         @app.get('/api/chat/prep/route/options')
         async def chat_prep_route_options():
             session_id = str(request.args.get('session_id') or '').strip()
-            if not session_id:
-                return jsonify({'ok': False, 'error': '缺少 session_id'}), 400
-            execution = await self._execution_context()
-            conversation = await self.conversations.get(execution.workspace_uuid, session_id)
-            if conversation is None:
-                return jsonify({'ok': False, 'error': '会话不存在'}), 404
+            if session_id:
+                execution = await self._execution_context()
+                conversation = await self.conversations.get(execution.workspace_uuid, session_id)
+                if conversation is None:
+                    return jsonify({'ok': False, 'error': '会话不存在'}), 404
             route_service = getattr(self, 'route', None)
             if route_service is None or not callable(getattr(route_service, 'options', None)):
                 return jsonify({'ok': False, 'error': '技能路由服务尚未初始化'}), 503
@@ -2514,6 +2543,33 @@ class ProductWebChatService:
             if 'model_uuid' in body:
                 model_uuid = str(body.get('model_uuid') or '').strip()
             skill = str(body.get('skill') or '').strip()[:64]
+            manual_skills: list[str] | None = None
+            if 'skills' in body:
+                raw_skills = body.get('skills')
+                if not isinstance(raw_skills, list):
+                    return jsonify({'ok': False, 'error': 'skills 必须是数组'}), 400
+                manual_skills = []
+                for value in raw_skills:
+                    if not isinstance(value, str):
+                        return jsonify({'ok': False, 'error': 'skills 每一项必须是技能 id 字符串'}), 400
+                    skill_id = value.strip()[:64]
+                    if skill_id and skill_id not in manual_skills:
+                        manual_skills.append(skill_id)
+                if len(manual_skills) > 8:
+                    return jsonify({'ok': False, 'error': '一次最多指定 8 个技能包'}), 400
+                if manual_skills:
+                    route_service = getattr(self, 'route', None)
+                    validator = getattr(route_service, 'validate_explicit', None)
+                    if callable(validator):
+                        try:
+                            problems = await validator(manual_skills)
+                        except Exception as exc:  # noqa: BLE001 - 校验失败不能静默忽略
+                            logger.exception('校验请求技能选择失败')
+                            return jsonify(
+                                {'ok': False, 'error': f'校验技能选择失败：{str(exc)[:300]}'}
+                            ), 503
+                        if problems:
+                            return jsonify({'ok': False, 'error': '；'.join(problems)[:500]}), 400
 
             async def generate():
                 try:
@@ -2528,6 +2584,7 @@ class ProductWebChatService:
                         writing_model_uuid=str(body.get('writing_model_uuid') or ''),
                         retrieval=retrieval,
                         skill=skill,
+                        skills=manual_skills,
                         prep_action=prep_action,
                     )
                     async for chunk in with_sse_heartbeat(events):

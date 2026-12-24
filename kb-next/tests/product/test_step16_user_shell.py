@@ -151,7 +151,9 @@ async def test_shell_pages_and_removed_entries(client):
     assert writing.index('id="matBtn"') < writing.index('id="skillBtn"')
     assert writing.index('<div id="modelBar"') < writing.index('<button id="sendBtn"')
     assert writing.index('<div id="skillBar"') < writing.index('<div id="box"')
-    assert 'skill: chosenSkill' in writing
+    assert '自动（推荐）' in writing and '手动多选' in writing
+    assert 'skills: skillChoice.skills' in writing
+    assert 'skill: skillChoice.skill' in writing
     assert '/api/chat/stream' in writing
     assert "case 'text':" in writing
     assert "case 'role_progress':" in writing
