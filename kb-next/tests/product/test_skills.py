@@ -119,7 +119,7 @@ def test_builtin_assets_are_complete_and_aliases_kept() -> None:
     assert '21世纪资本论' in alias and 'capital-21c' in alias
     assert len(list((REPO_ROOT / 'builtin' / 'doc_templates').glob('*.json'))) == 8
     assert len(list((REPO_ROOT / 'builtin' / 'writing_rules').glob('*.md'))) == 7
-    assert len(list((REPO_ROOT / 'builtin' / 'writing_profiles').glob('*.json'))) == 10
+    assert len(list((REPO_ROOT / 'builtin' / 'writing_profiles').glob('*.json'))) == 11
     chapters = REPO_ROOT / 'builtin' / 'user_skills' / 'capital-21c' / 'chapters'
     assert sorted(path.name for path in chapters.glob('*.md')) == [
         'ch01.md', 'ch02.md', 'ch03.md', 'ch04.md', 'ch05.md',
@@ -506,7 +506,7 @@ async def _async_value(value):
 
 def test_profiles_gate_draft_with_minutes_and_notice() -> None:
     profiles = load_profiles()
-    assert len(profiles) == 10
+    assert len(profiles) == 11
     minutes = profiles['minutes']
     notice = profiles['notice']
     assert minutes['sections'] == ['会议基本情况', '议定事项', '责任分工与时限']

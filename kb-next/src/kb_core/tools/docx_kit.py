@@ -67,6 +67,22 @@ PRESETS = {
         'indent_pt': 24,
         'margin': (2.54, 2.54, 3.0, 2.6),
     },
+    # 对外介绍：客户视角短稿。标题与章节用深蓝，正文无首行缩进、行距放宽，
+    # 段与段之间靠留白分隔，便于客户快速扫读。
+    'promo': {
+        'font_body': '微软雅黑',
+        'font_heading': '微软雅黑',
+        'font_cover': '微软雅黑',
+        'title_color': '1F3A5F',
+        'heading_color': '1F3A5F',
+        'size_title': 24,
+        'title_bold': True,
+        'size_body': 11,
+        'size_h1': 15, 'size_h2': 13, 'size_h3': 12,
+        'line_spacing': 1.7,
+        'indent_pt': 0,
+        'margin': (2.6, 2.6, 2.8, 2.8),
+    },
 }
 
 
@@ -95,7 +111,9 @@ def set_run_font(run, name: str, size_pt: float | None = None,
     if bold is not None:
         run.bold = bold
     if color is not None:
-        run.font.color.rgb = color
+        run.font.color.rgb = (
+            RGBColor.from_string(str(color).lstrip('#')) if isinstance(color, str) else color
+        )
 
 
 def _run_with(paragraph, oxml_el):
@@ -444,7 +462,8 @@ class DocBuilder:
         # 公文一级标题顶格（黑体 3 号），不居中；其余级别左对齐。
         if self.cfg.get('font_body', '').startswith('仿宋'):
             p.alignment = WD_ALIGN_PARAGRAPH.LEFT
-        set_run_font(r, self.cfg['font_heading'], size, bold=True)
+        set_run_font(r, self.cfg['font_heading'], size, bold=True,
+                     color=self.cfg.get('heading_color'))
         _set_outline_level(p, level)
         self._heading_texts.append((level, t))
         return p

@@ -436,6 +436,25 @@ async def test_stream_events_forwards_explicit_skill_to_writing_runner():
     assert captured.get('skill') == 'ppt'
 
 
+async def test_confirm_promo_starts_from_confirmed_brief_task():
+    service, conversations = _service()
+    captured: dict[str, Any] = {}
+
+    async def fake_writing(request, emit):
+        captured.update(request)
+        return {'final_text': 'ok', 'run_id': 'promo'}
+
+    service.writing_runner = fake_writing
+    _armed_writing(conversations, 'conv-promo', '帮我写个企业版总结')
+    prep = conversations.rows['conv-promo']['meta']['writing_prep']
+    prep['profile_id'] = 'promo'
+    prep['brief'] = {'task': '给客户介绍知识中枢企业版：是什么、解决什么问题、能带来什么'}
+
+    await _collect(service, '确认并开始写作', session_id='conv-promo', prep_action='confirm')
+    assert captured['text'] == '给客户介绍知识中枢企业版：是什么、解决什么问题、能带来什么'
+    assert captured['profile'] == 'promo'
+
+
 async def test_command_does_not_enter_chat_or_writing():
     service, _ = _service()
     called = False

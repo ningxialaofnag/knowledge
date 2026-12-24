@@ -221,6 +221,53 @@ def is_accept_text(text: Any) -> bool:
     return bool(ACCEPT_RE.match(str(text or '')))
 
 
+def _requests_external_intro(text: Any) -> bool:
+    """用户是否明确把稿子改成面向客户的介绍。"""
+
+    value = str(text or '')
+    if any(marker in value for marker in
+           ('对外介绍', '宣传介绍', '产品介绍', '企业介绍', '单位介绍')):
+        return True
+    return '介绍' in value and any(
+        marker in value
+        for marker in ('给客户', '给用户', '给外部', '面向客户', '面向用户', '对外', '宣传')
+    )
+
+
+def _maybe_switch_to_intro(state: dict[str, Any], user_text: str) -> tuple[dict[str, Any], bool]:
+    """访谈中用户把“总结”改成“给客户介绍”时，切到对外介绍文种。
+
+    文种只在开头选一次；不处理方向变更就会出现用户明确说“给客户看”，
+    方案却仍套“总结/汇报材料五节”的问题（U1 基线 bea6f86a）。
+    """
+
+    current = state.get('profile') if isinstance(state.get('profile'), dict) else {}
+    if str(current.get('id') or '') == 'promo':
+        return state, False
+    if str(current.get('id') or '') not in ('summary', 'default', ''):
+        return state, False
+    user_texts = [str(state.get('original_text') or ''), str(user_text or '')]
+    for item in state.get('dialogue') or []:
+        if isinstance(item, dict) and item.get('role') == 'user':
+            user_texts.append(str(item.get('text') or ''))
+    if not _requests_external_intro('\n'.join(user_texts)):
+        return state, False
+    try:
+        promo = load_profiles().get('promo')
+    except Exception:  # noqa: BLE001 - profile 读取失败不拦住本轮访谈
+        return state, False
+    if not isinstance(promo, dict):
+        return state, False
+    switched = dict(state)
+    switched['profile_id'] = str(promo.get('id') or 'promo')
+    switched['profile'] = promo
+    switched['profile_name'] = str(promo.get('name') or promo.get('id') or '')
+    brief = dict(switched.get('brief') or {})
+    brief['doc_type'] = str(promo.get('doc') or '对外介绍')
+    switched['brief'] = brief
+    return switched, True
+
+
 def _material_text_from_list(materials: Any) -> str:
     rows = materials if isinstance(materials, list) else []
     parts = []
@@ -722,6 +769,11 @@ class ProductWritingPrepService:
                 )
                 state['profile_name'] = str(profile.get('name') or profile.get('id') or '')
                 state['profile'] = profile
+                if str(profile.get('id') or '') == 'promo':
+                    state['brief']['doc_type'] = str(profile.get('doc') or '对外介绍')
+            state, switched_to_intro = _maybe_switch_to_intro(state, str(text or ''))
+            if switched_to_intro:
+                logger.info('访谈方向切换为对外介绍：%s', state.get('profile_id'))
             state['answer_rounds'] = _as_int(state.get('answer_rounds'), 0)
             if model_uuid:
                 state['model_uuid'] = str(model_uuid)
