@@ -1,0 +1,84 @@
+{
+  "skills": [
+    {
+      "id": "gongwen",
+      "role": "writing",
+      "name": "公文写作",
+      "task": [
+        "write",
+        "revise",
+        "review",
+        "polish"
+      ],
+      "roles": [],
+      "reason": "文体 id 命中：gongwen；文体名命中：通知；触发词命中：通知",
+      "confidence": 1.0,
+      "deliverable": "docx"
+    },
+    {
+      "id": "ehs-expert",
+      "role": "domain",
+      "name": "安全环保专家",
+      "task": [
+        "write",
+        "revise",
+        "review"
+      ],
+      "roles": [
+        "A2",
+        "A5",
+        "A6",
+        "A7"
+      ],
+      "reason": "领域 id 命中：ehs-expert；领域命中：安全环保；触发词命中：安全环保、安全生产",
+      "confidence": 1.0,
+      "deliverable": ""
+    },
+    {
+      "id": "revise-task",
+      "role": "task",
+      "name": "修改",
+      "task": [
+        "revise"
+      ],
+      "roles": [
+        "A1",
+        "A2",
+        "A4",
+        "A7",
+        "A8"
+      ],
+      "reason": "任务匹配：revise；触发词命中：修改、修订",
+      "confidence": 1.0,
+      "deliverable": "修改稿+改动对照"
+    }
+  ],
+  "path": "fast_rule",
+  "model": {
+    "attempts": 0,
+    "elapsed_ms": 0,
+    "failures": [],
+    "name": "",
+    "reason": "规则快路径命中",
+    "status": "not_called",
+    "uuid": ""
+  },
+  "conflicts": [],
+  "missing": [],
+  "frozen": null,
+  "frozen_at": null,
+  "task_type": "revise",
+  "task_package": "revise-task",
+  "task_roles": [
+    "A1",
+    "A2",
+    "A4",
+    "A7",
+    "A8"
+  ],
+  "base_draft_chars": 0,
+  "plan": null,
+  "plan_text": null,
+  "review_context": null,
+  "status": "awaiting_confirm"
+}

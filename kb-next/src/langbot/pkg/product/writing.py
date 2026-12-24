@@ -152,6 +152,10 @@ ROLE_PROMPT_FILES = {
     'initial': 'review_initial.md',
     'detailed': 'review_detailed.md',
     'final': 'review_final.md',
+    'task_review_final': 'task_review_final.md',
+    'task_polish': 'task_polish.md',
+    'task_polish_final': 'task_polish_final.md',
+    'task_revise_final': 'task_revise_final.md',
     'revise': 'revise.md',
 }
 # 只允许角色使用只读/资料类 Host 工具；角色不能直接写文件或改知识库。
@@ -231,11 +235,47 @@ _NUMBER_RE = re.compile(r'\d+(?:\.\d+)?(?:%|％|‰)?')
 
 
 def _structure_headings(text: Any) -> list[str]:
+    """提取用于润色结构比对的结构标记，不把编号下的正文当成标题。
+
+    章节/条款标题要原样保留，但“一、培训时间地点。……”这类列表项后面的
+    正文、以及“3.1 实时数据库 指……”这类术语定义正文属于可润色内容。
+    只比较编号加短标题，避免把正文语言改动误判成结构调整。
+    """
+
     out: list[str] = []
-    for line in str(text or '').splitlines():
-        line = line.strip()
-        if line and _HEADING_RE.match(line):
+    for raw in str(text or '').splitlines():
+        line = raw.strip()
+        if not line:
+            continue
+        if re.match(r'^#{1,6}\s+\S', line):
             out.append(line)
+            continue
+        if line.startswith('【小节】'):
+            out.append(line.split('。', 1)[0].strip())
+            continue
+        m = re.match(
+            r'^([一二三四五六七八九十百]+[、.]|（[一二三四五六七八九十百]+）)\s*(.+)$',
+            line,
+        )
+        if m:
+            rest = m.group(2).strip()
+            title = rest.split('。', 1)[0].split('；', 1)[0].strip()
+            if ' ' in title:
+                title = title.split(' ', 1)[0].strip()
+            if title:
+                out.append(f'{m.group(1).strip()} {title}')
+            continue
+        m = re.match(r'^(\d+(?:\.\d+)*)([、.]|\s+)\s*(.+)$', line)
+        if m:
+            sep, rest = m.group(2), m.group(3).strip()
+            if sep == '、' and rest[:1].isdigit():
+                # “5.7、5.8、5.9所列……”是条款引用，不是标题。
+                continue
+            title = rest.split('。', 1)[0].split('；', 1)[0].strip()
+            if ' ' in title:
+                title = title.split(' ', 1)[0].strip()
+            if title:
+                out.append(f'{m.group(1)}{sep.strip()} {title}')
     return out
 
 
@@ -2016,6 +2056,22 @@ def _task_reply_fail(task: str) -> dict[str, Any]:
     }
 
 
+def _set_agent_system_prompt(node: dict[str, Any], prompt: str) -> None:
+    """Replace a node's system prompt while keeping its model/tool/timeout config."""
+
+    if not prompt:
+        return
+    config = node.setdefault('config', {})
+    config['instructions'] = prompt
+    agent = config.get('agent') if isinstance(config.get('agent'), dict) else None
+    if not isinstance(agent, dict):
+        return
+    runner_id = str((agent.get('runner') or {}).get('id') or '')
+    runner_config = (agent.get('runner_config') or {}).get(runner_id) if runner_id else None
+    if isinstance(runner_config, dict):
+        runner_config['prompt'] = [{'role': 'system', 'content': prompt}]
+
+
 def _task_final_node(
     base_nodes: dict[str, dict[str, Any]],
     prompts: dict[str, str],
@@ -2040,7 +2096,7 @@ def _task_final_node(
             '【修改前原稿】\n{{ prepare.result.original_draft }}\n\n'
             '【A5 结构审意见】\n{{ gate_initial.result.summary }}\n\n'
             '【A6 事实审意见】\n{{ gate_detailed.result.summary }}\n\n'
-            '【改动对照】\n{{ task_collect.result.summary }}\n\n'
+            '【改动对照】\n{{ task_collect.result.summary }}\n{{ task_collect.result.changes_text }}\n\n'
             f'【修改后稿】\n{final_ref}\n\n'
             '请对修改稿复签：是否保留原意、改动是否有对照、问题是否闭环。'
             '只输出 JSON items/verdict。'
@@ -2049,7 +2105,17 @@ def _task_final_node(
         input_text = (
             '【任务、任务包规则与已确认需求】\n{{ prepare.result.brief }}\n\n'
             '【润色前原稿】\n{{ prepare.result.original_draft }}\n\n'
-            '【改动对照】\n{{ task_collect.result.summary }}\n\n'
+            '【改动对照】\n{{ task_collect.result.summary }}\n{{ task_collect.result.changes_text }}\n\n'
+            f'【润色后稿】\n{final_ref}\n\n'
+            '请对润色稿复签：改动是否只在语言表达与衔接，事实、数字、结构、结论是否未变，'
+            '对照是否完整。只输出 JSON items/verdict。'
+        )
+    if task == 'polish':
+        input_text = (
+            '【本次任务：润色复签（polish-task）】\n'
+            '【已加载技能与任务包规则】\n{{ prepare.result.skill_block }}\n\n'
+            '【润色前原稿】\n{{ prepare.result.original_draft }}\n\n'
+            '【改动对照】\n{{ task_collect.result.summary }}\n{{ task_collect.result.changes_text }}\n\n'
             f'【润色后稿】\n{final_ref}\n\n'
             '请对润色稿复签：改动是否只在语言表达与衔接，事实、数字、结构、结论是否未变，'
             '对照是否完整。只输出 JSON items/verdict。'
@@ -2057,6 +2123,14 @@ def _task_final_node(
     node.setdefault('config', {})['input'] = input_text
     if not str(node['config'].get('instructions') or '').strip():
         node['config']['instructions'] = prompts.get('final') or ''
+    if task == 'review':
+        # 审校任务的 A8 只签《审校意见》完整性，不把原稿当成稿验收；
+        # 原稿的问题正是审校产出，不能因此判本次审校失败。
+        _set_agent_system_prompt(node, str(prompts.get('task_review_final') or '').strip())
+    elif task == 'revise':
+        _set_agent_system_prompt(node, str(prompts.get('task_revise_final') or '').strip())
+    elif task == 'polish':
+        _set_agent_system_prompt(node, str(prompts.get('task_polish_final') or '').strip())
     return node
 
 
@@ -2290,11 +2364,20 @@ def build_task_writing_graph(
             )
         else:
             nodes['task_revise'].setdefault('config', {})['input'] = (
-                '【任务、任务包规则与已确认需求】\n{{ prepare.result.brief }}\n\n'
+                '【本次任务：润色（polish-task），不是修改、不是重写、不是审校】\n'
+                '【已加载技能与任务包规则】\n{{ prepare.result.skill_block }}\n\n'
                 '【润色前原稿】\n{{ prepare.result.original_draft }}\n\n'
-                '只改语言表达与衔接，不改事实、数字、结构、结论与引文内容；'
+                '只改语言表达与衔接，不改事实、数字、结构、结论与引文内容。'
+                '标题、章节标题、编号、行内引导词与段落顺序必须与原文一致；'
+                '不得新增引用、作者、定义、术语全称，不得修正原稿内容或补写缺失内容。'
+                '若原文没有问题，原样返回并给空 changes。'
                 '输出 JSON revised/changes（改动对照）。'
             )
+            _set_agent_system_prompt(nodes['task_revise'], str(prompts.get('task_polish') or '').strip())
+            # 保留节点配置里的模型/工具/超时，只换润色专用提示词。
+            nodes['task_revise'].setdefault('config', {})['instructions'] = str(
+                prompts.get('task_polish') or ''
+            ).strip() or nodes['task_revise'].setdefault('config', {}).get('instructions', '')
             edges.extend(
                 [
                     {'from': 'has_source', 'branch': 'yes', 'to': 'task_revise'},
@@ -3294,6 +3377,7 @@ class ProductWritingService:
             'review_checklist': review_checklist,
             'spec': spec,
             'brief': brief,
+            'skill_block': skill_block,
             'summary': (
                 f'已准备《{title}》写作任务：'
                 f'{profile.get("name") or profile["id"]}，素材 {len(materials)} 条'
@@ -3800,7 +3884,18 @@ class ProductWritingService:
         summary = '修订已应用' if applied else f'修订未应用：{error or fallback}'
         if changes:
             summary += f'；改动 {len(changes)} 处'
-        return {'text': revised, 'changes': changes, 'applied': applied, 'summary': summary}
+        changes_text = '\n'.join(
+            f'- 改前：{item.get("before") or ""} → 改后：{item.get("after") or ""}'
+            f'（{item.get("why") or ""}）'
+            for item in changes
+        ) or '（模型未列出逐条改动，以下按文本差异核对）'
+        return {
+            'text': revised,
+            'changes': changes,
+            'applied': applied,
+            'summary': summary,
+            'changes_text': changes_text,
+        }
 
     @staticmethod
     def _task_title(case: dict[str, Any], task: str) -> str:

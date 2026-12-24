@@ -2719,6 +2719,12 @@ class ProductWritingPrepService:
         draft_text = self._case_draft_text(case_id)
         if draft_text.strip():
             text = draft_text
+        elif canonical_task(state.get('task_type')) != 'write':
+            # 非 write 任务失败在打包前时，case_id 可能还没回写；不能用本轮
+            # 交付摘要覆盖上一版正文，否则“审校后继续修订/润色”会拿摘要当原稿。
+            previous = str(state.get('last_body') or '')
+            if previous.strip():
+                text = previous
         if text.strip():
             state['last_body'] = text
         if case_id:

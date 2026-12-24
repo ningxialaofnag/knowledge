@@ -1,0 +1,167 @@
+{
+  "ok": true,
+  "case": "review",
+  "session_id": "3ff921b6-dd47-47a9-9e12-3c82ed50858b",
+  "task_type": "review",
+  "task_package": "review-task",
+  "task_roles": [
+    "A1",
+    "A5",
+    "A6",
+    "A8"
+  ],
+  "route": {
+    "skills": [
+      {
+        "id": "guifan",
+        "role": "writing",
+        "name": "技术规范编制",
+        "task": [
+          "write",
+          "revise",
+          "review",
+          "polish"
+        ],
+        "roles": [],
+        "reason": "用户指定",
+        "confidence": 1.0,
+        "deliverable": "docx"
+      },
+      {
+        "id": "computer-expert",
+        "role": "domain",
+        "name": "计算机专家",
+        "task": [
+          "write",
+          "revise",
+          "review"
+        ],
+        "roles": [
+          "A2",
+          "A5",
+          "A6",
+          "A7"
+        ],
+        "reason": "用户指定",
+        "confidence": 1.0,
+        "deliverable": ""
+      },
+      {
+        "id": "review-task",
+        "role": "task",
+        "name": "审校",
+        "task": [
+          "review"
+        ],
+        "roles": [
+          "A1",
+          "A5",
+          "A6",
+          "A8"
+        ],
+        "reason": "用户指定",
+        "confidence": 1.0,
+        "deliverable": "审校意见"
+      }
+    ],
+    "path": "manual",
+    "model": {
+      "attempts": 0,
+      "elapsed_ms": 0,
+      "failures": [],
+      "name": "",
+      "reason": "确认前手动调整，未调用模型",
+      "status": "not_called",
+      "uuid": ""
+    },
+    "conflicts": [],
+    "missing": [],
+    "frozen": false,
+    "frozen_at": null,
+    "task_type": "review",
+    "task_package": "review-task",
+    "task_roles": [
+      "A1",
+      "A5",
+      "A6",
+      "A8"
+    ],
+    "base_draft_chars": 0,
+    "plan": null,
+    "plan_text": null,
+    "review_context": null,
+    "status": "awaiting_confirm"
+  },
+  "confirm_elapsed_s": 53.53,
+  "case_status": "delivered",
+  "original_chars": 4423,
+  "final_chars": 4423,
+  "final": {
+    "all_pass": true,
+    "verdict": null,
+    "items": [
+      {
+        "id": "llm-1",
+        "name": "A5/A6产出",
+        "verdict": "pass",
+        "note": "A5结构审15条（高风险1条）、A6事实审6条（高风险0条），两类意见均有实质内容。"
+      },
+      {
+        "id": "llm-2",
+        "name": "问题定位与依据",
+        "verdict": "pass",
+        "note": "每条含原文位置（章节/条款/引文）、问题描述、依据（需求单、节选、文种要求或逻辑一致性）及严重度与可执行建议；A6对来源无据处明确待核实。"
+      },
+      {
+        "id": "llm-3",
+        "name": "待核实项",
+        "verdict": "pass",
+        "note": "A6第2、4、6条以“待核实”标识来源不足或需回查事项（试运行期与抗干扰能力、秒级边界、采购与设计范围），未把待核实内容冒充事实；虽未单列汇总清单，但可在条目中定位。"
+      },
+      {
+        "id": "llm-4",
+        "name": "审校结论",
+        "verdict": "warn",
+        "note": "以“通过：initial/detailed（第1轮）”加问题统计呈现阶段结论，结合问题清单可识别原稿需修订；未称原稿已通过或定稿。但“通过”字样易被误读为原稿通过，宜补一句“审校阶段完成，原稿待修订”。"
+      },
+      {
+        "id": "llm-5",
+        "name": "仅出意见未改稿",
+        "verdict": "pass",
+        "note": "均为问题与建议性表述，未输出定稿或声称已修改。"
+      },
+      {
+        "id": "llm-6",
+        "name": "可读性与完整性",
+        "verdict": "pass",
+        "note": "编号清晰、严重度明确，无空话、占位或截断。"
+      }
+    ],
+    "findings": null
+  },
+  "gate_final": null,
+  "deliverables": [
+    "review_md"
+  ],
+  "outputs": [
+    {
+      "key": "review_md",
+      "name": "审校意见.md",
+      "path": "/vol2/@appdata/trim.knowledgehub/rag-stack/docs/evidence/kb2/P4/T4-2/runs/review/artifact-审校意见.md",
+      "sha256": "1a9320f1489d70b629561ffee1c0180c7ed14da73200fb880a3488245a1dadef",
+      "size": 11312
+    }
+  ],
+  "pipeline_status": null,
+  "checks": {
+    "only_review_md": true,
+    "no_docx": true,
+    "a8_pass": true,
+    "draft_unchanged": true,
+    "mentions_no_rewrite": true
+  },
+  "error": "",
+  "history_status": "completed",
+  "history_task_type": "review",
+  "history_base_draft_chars": 0
+}

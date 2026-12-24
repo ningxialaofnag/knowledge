@@ -1,0 +1,264 @@
+{
+  "ok": true,
+  "case": "review_revise",
+  "session_id": "3ff921b6-dd47-47a9-9e12-3c82ed50858b",
+  "task_type": "revise",
+  "task_package": "revise-task",
+  "task_roles": [
+    "A1",
+    "A2",
+    "A4",
+    "A7",
+    "A8"
+  ],
+  "route": {
+    "skills": [
+      {
+        "id": "guifan",
+        "role": "writing",
+        "name": "技术规范编制",
+        "task": [
+          "write",
+          "revise",
+          "review",
+          "polish"
+        ],
+        "roles": [],
+        "reason": "用户指定",
+        "confidence": 1.0,
+        "deliverable": "docx"
+      },
+      {
+        "id": "computer-expert",
+        "role": "domain",
+        "name": "计算机专家",
+        "task": [
+          "write",
+          "revise",
+          "review"
+        ],
+        "roles": [
+          "A2",
+          "A5",
+          "A6",
+          "A7"
+        ],
+        "reason": "用户指定",
+        "confidence": 1.0,
+        "deliverable": ""
+      },
+      {
+        "id": "revise-task",
+        "role": "task",
+        "name": "修改",
+        "task": [
+          "revise"
+        ],
+        "roles": [
+          "A1",
+          "A2",
+          "A4",
+          "A7",
+          "A8"
+        ],
+        "reason": "用户指定",
+        "confidence": 1.0,
+        "deliverable": "修改稿+改动对照"
+      }
+    ],
+    "path": "manual",
+    "model": {
+      "attempts": 0,
+      "elapsed_ms": 0,
+      "failures": [],
+      "name": "",
+      "reason": "确认前手动调整，未调用模型",
+      "status": "not_called",
+      "uuid": ""
+    },
+    "conflicts": [],
+    "missing": [],
+    "frozen": false,
+    "frozen_at": null,
+    "task_type": "revise",
+    "task_package": "revise-task",
+    "task_roles": [
+      "A1",
+      "A2",
+      "A4",
+      "A7",
+      "A8"
+    ],
+    "base_draft_chars": 0,
+    "plan": null,
+    "plan_text": null,
+    "review_context": null,
+    "status": "awaiting_confirm"
+  },
+  "confirm_elapsed_s": 101.85,
+  "case_status": "delivered",
+  "original_chars": 4423,
+  "final_chars": 5310,
+  "final": {
+    "all_pass": true,
+    "verdict": null,
+    "items": [
+      {
+        "id": "llm-1",
+        "name": "章节骨架与顺序",
+        "verdict": "pass",
+        "note": "七节齐全且顺序固定：1 范围、2 规范性引用文件、3 术语和定义、4 总体要求、5 数据接入要求、6 传输与存储要求、7 接口与验收要求，与需求单 must_include 逐条对应。"
+      },
+      {
+        "id": "llm-2",
+        "name": "范围与建设规模数据",
+        "verdict": "pass",
+        "note": "1.2 含「16家试点单位」「大同、大连、北仑、东胜、布连、上海庙、方家庄7家火电厂」「和禹、吉林台、开都河3家水电厂」「5家新能源公司」「察哈素煤矿」「24个火电机组、8个水电站、5个新能源区域公司、1个煤矿」；1.3 含「约1000万个数据测点，数据接入量约300GB/天，平均带宽占用约30Mbps」，与需求单、素材逐项核对一致。"
+      },
+      {
+        "id": "llm-3",
+        "name": "规范性引用文件口径",
+        "verdict": "pass",
+        "note": "2 章按需求单「不列具体标准号」处理：「执行现行有效的国家标准、行业标准及国电电力相关技术规范」，无编造标准号；首段两句同义重复已合并，并适用于「第4章至第7章所列平台选型、开发、实施与验收各环节」。"
+      },
+      {
+        "id": "llm-4",
+        "name": "术语与缩略语",
+        "verdict": "pass",
+        "note": "3.1—3.10 覆盖实时数据库、SIS/集控系统、测点、断点续传、通道规约、时间戳与质量戳、元数据、磁盘缓存、通道状态点与故障点；3.10 已补「Hadoop指分布式数据存储与计算平台」「SIS参见3.2」；3.8 已删「可采用单文件或多文件缓存方式」、3.9 已删「两者均作为数据上传」，术语章不再夹带要求性内容。"
+      },
+      {
+        "id": "llm-5",
+        "name": "总体要求要素与可判定性",
+        "verdict": "pass",
+        "note": "4.1—4.10 含稳定成熟、参数化、兼容性、易用性、多级管理、安全性、可靠性「连续7×24小时不间断工作」、容错性、扩展性，并含「本项目所采购产品应为纯国产一线品牌」；4.1 已补「产品品牌归属由采购方在选型阶段书面确认，确认结果作为验收依据」，4.2 已由纯交叉引用补为「接口协议、数据编码、测点命名与数据格式应统一」＋「交付时应提供相应编码与命名的说明文件」。"
+      },
+      {
+        "id": "llm-6",
+        "name": "数据接入要求完整性",
+        "verdict": "pass",
+        "note": "5.1 含「Golden、Vestore、OpenPlant、PI、EDNA、EDOS等实时数据库中并行、即时、完整地接入」；5.3 五项（断点续传、校验/重召/续传规约、状态点与故障点、秒级恢复、守护程序自动重连）；5.4「100%的数据完整性，不应丢失数据」；5.5「不任意修改数据」；5.6 同一时间源；5.7 已更名「实时性」并按来源保留「毫秒级」；5.9 含「7×24小时运行」「随操作系统自动启停」。"
+      },
+      {
+        "id": "llm-7",
+        "name": "传输与存储要求",
+        "verdict": "pass",
+        "note": "6.2 含列式存储、兼容Hbase/Spark、多磁盘分布与多种RAID、可扩展逻辑与物理存储、PB级、「支持元数据管理，含测点的增加、删除、修改、查询及导入/导出」；6.3 毫秒级时间戳与质量戳、布尔/整型/浮点/定长及变长字符串/BLOB；6.4 秒级响应；6.5 已改为经标准化、格式化、清洗和整理后的数据并经Kafka输出。"
+      },
+      {
+        "id": "llm-8",
+        "name": "接口与配套工具清单化",
+        "verdict": "pass",
+        "note": "7.4 八类配套工具已按（1）—（8）分项列示，系统软件、安装调试服务、技术文档、供货进度另段列出；7.5.1（2）与7.5.2（5）统一表述为「7.4所列配套工具（1）至（8）及系统软件、技术文档」，引用范围一致。"
+      },
+      {
+        "id": "llm-9",
+        "name": "验收闭环",
+        "verdict": "pass",
+        "note": "7.5.1 增加第（3）项「试运行期时长及起止以合同约定为准，且通道运行、资源占用、停机与数据丢失、接入通道数据刷新间隔测量等记录应完整留存并可供核查」，5.7/5.8/5.9 均指向「7.5.1第（3）项」；7.5.2 增列（6）建设规模核查、（7）刷新间隔记录核查、（8）品牌确认结果核查；7.5.3 已补「承建方应限期整改并复检……复检合格的判为合格，复检仍不合格的按合同约定作返修、拒收或部分验收处理」，不再以「依合同约定执行」一笔带过。"
+      },
+      {
+        "id": "llm-10",
+        "name": "待核实标注的处理",
+        "verdict": "warn",
+        "note": "1.3「（待核实：采购与设计范围，来源节选无对应表述）」、6.4「（数值边界待核实：来源仅表述为「秒级」）」、7.5.2（4）同类标注仍在正文，且6.4与7.5.2（4）重复；A5意见3建议只在文末单列「待核实事项」清单集中列条款号，现未设该清单。按硬规矩属已打标项，判 warn 不判 fail。"
+      },
+      {
+        "id": "llm-11",
+        "name": "6.2（1）查询引擎表述依据",
+        "verdict": "warn",
+        "note": "6.2（1）改为「应可被上述框架对应的查询引擎直接读取」，删去了「大多数」，但来源仅有「被多种查询引擎支持」，未确认Hbase/Spark对应查询引擎的直接可读性，也未按A5意见4在待核实清单标注；「并应便于转换和读取其他序列化工具生成的数据」仍属来源未逐项确认的表述。"
+      },
+      {
+        "id": "llm-12",
+        "name": "用语档次与判定口径",
+        "verdict": "warn",
+        "note": "7.5.3 已写「本规范书条款用语以「应/不应」「可/不必」两档为主，出现「宜/不宜」时按下列口径判定」，A5意见8的选项已落实；但全篇无一处「宜」条款，「三档」实际仍为两档，与需求单「强制性与推荐性用语按应/宜/可三档」不完全落地。另6.2（1）「应可被……」形成「应+可」叠加，用语档次略混。"
+      },
+      {
+        "id": "llm-13",
+        "name": "数字与口径前后一致",
+        "verdict": "pass",
+        "note": "1000万个测点、300GB/天、30Mbps 在1.3与7.5.2（6）一致；「100%的数据完整性」在5.4与7.5.2（3）一致（7.5.2（3）未重复书写「磁盘缓存存满前且网络修复」前置条件，属简化而非矛盾）；毫秒级刷新、秒级查询、7×24、PB级全程同口径，未新增来源之外的数字。"
+      },
+      {
+        "id": "llm-14",
+        "name": "标准号时效与写法",
+        "verdict": "pass",
+        "note": "全篇未出现任何标准号，符合需求单「不列具体标准号」要求，不存在标准过期或写法错误问题；7.5.3 判定规则与第2章执行口径均不依赖具体编号。"
+      },
+      {
+        "id": "llm-15",
+        "name": "引用与依据可核对",
+        "verdict": "warn",
+        "note": "证据台账为items空、gaps空，1.3采购与设计范围、4章各条、6章存储与工具类条款无法在证据台账中逐条溯源；素材《实时数据接入传输技术规范书-节选》止于建设目标（3），相关内容以用户保留的已写内容为准，审校未发现与素材矛盾，但溯源链不完整，需保留来源全文备查。"
+      },
+      {
+        "id": "llm-16",
+        "name": "推演性标注与内部标记",
+        "verdict": "pass",
+        "note": "正文已无「【无检索依据，属于推演内容…】」方括号批注，亦无「【小节】」成稿内部标记；1.3 采用圆括号待核实标注，形式与规范条款语体可分离。"
+      },
+      {
+        "id": "llm-17",
+        "name": "改动对照与原意保留",
+        "verdict": "pass",
+        "note": "A5 十条、A6 八条基本逐条落实：5.2 改为「其扩展能力应满足4.10的要求」、1.1 补「Hadoop大数据平台（定义见3.10）」、1.2 改为「具体要求见第4章至第7章」、5.7 标题改「实时性」、3.8/3.9 去要求化、6.5 改为与6.1同口径并「输入输出组件要求见7.2」；原稿事实、七节结构、条款编号体系未改变，未删减原有条款内容，改动均有对照说明。"
+      }
+    ],
+    "findings": null
+  },
+  "gate_final": null,
+  "deliverables": [
+    "diff_md",
+    "original_md",
+    "revised_docx",
+    "task_history_md"
+  ],
+  "outputs": [
+    {
+      "key": "revised_docx",
+      "name": "d88b7eab872e4e60b701347deec86cdf_修改稿.docx",
+      "path": "/vol2/@appdata/trim.knowledgehub/rag-stack/docs/evidence/kb2/P4/T4-2/runs/review_revise/artifact-d88b7eab872e4e60b701347deec86cdf_修改稿.docx",
+      "sha256": "03f8f1c4f7eb80602230dc91c93be4cebdd0c7a31bee56f57565890927a378ed",
+      "size": 44357
+    },
+    {
+      "key": "diff_md",
+      "name": "修改对照.md",
+      "path": "/vol2/@appdata/trim.knowledgehub/rag-stack/docs/evidence/kb2/P4/T4-2/runs/review_revise/artifact-修改对照.md",
+      "sha256": "617cf279a72b9c07e815bed35b9ea75661b27c316e12644410abac0c715d597b",
+      "size": 23320
+    },
+    {
+      "key": "original_md",
+      "name": "原稿.md",
+      "path": "/vol2/@appdata/trim.knowledgehub/rag-stack/docs/evidence/kb2/P4/T4-2/runs/review_revise/artifact-原稿.md",
+      "sha256": "ca3a873c8d84aaa3074ab1b74cc96147ba6a291e3507464745f7af7254454219",
+      "size": 11904
+    },
+    {
+      "key": "task_history_md",
+      "name": "修订历史.md",
+      "path": "/vol2/@appdata/trim.knowledgehub/rag-stack/docs/evidence/kb2/P4/T4-2/runs/review_revise/artifact-修订历史.md",
+      "sha256": "a6925c724ee367ed37b8f7c1c8b99ba28db90ab35390f5d88e5a213fadef57e4",
+      "size": 17328
+    }
+  ],
+  "pipeline_status": null,
+  "checks": {
+    "has_revised_docx": true,
+    "has_diff": true,
+    "has_original": true,
+    "has_history": true,
+    "a8_pass": true,
+    "kept_original": true,
+    "changed": true,
+    "review_context_kept": true,
+    "review_findings_count": 21
+  },
+  "error": "",
+  "history_status": "completed",
+  "history_task_type": "revise",
+  "history_base_draft_chars": 0
+}

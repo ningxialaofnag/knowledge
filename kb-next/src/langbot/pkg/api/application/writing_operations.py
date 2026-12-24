@@ -84,6 +84,10 @@ class WritingTaskCaptureInput(WritingCaseInput):
     text: str = Field(default='', max_length=200_000)
 
 
+class WritingTaskPackInput(WritingCaseInput):
+    task: str = Field(default='', max_length=16)
+
+
 async def prepare(ap, context, payload: WritingPrepareInput) -> dict[str, Any]:
     return await _call(ap, 'prepare_case', payload.model_dump())
 
@@ -157,8 +161,8 @@ def operations() -> list[Operation]:
         ('product.writing.gate.final', gate_final, WritingGateFinalInput, True),
         ('product.writing.pack.pass', pack_pass, WritingCaseInput, True),
         ('product.writing.pack.fail', pack_fail, WritingCaseInput, True),
-        ('product.writing.task.pack', task_pack_pass, WritingCaseInput, True),
-        ('product.writing.task.pack.fail', task_pack_fail, WritingCaseInput, True),
+        ('product.writing.task.pack', task_pack_pass, WritingTaskPackInput, True),
+        ('product.writing.task.pack.fail', task_pack_fail, WritingTaskPackInput, True),
     ]
     return [
         Operation(operation_id, Permission.RUNTIME_OPERATE, handler, input_type, dict[str, Any], side_effect=side)

@@ -1,0 +1,223 @@
+{
+  "status": 200,
+  "body": {
+    "ok": true,
+    "prep": {
+      "body_written": true,
+      "max_rounds": 3,
+      "min_rounds": 1,
+      "need_brief": {
+        "audience": "计算机方向同行与学生",
+        "constraints": [
+          "仅使用用户提供的 Lewis 等（NeurIPS 2020，arXiv:2005.11401v4）材料中的事实、数字、作者、会议与链接",
+          "不编造材料之外的数字、作者、实验结果或文献，不虚构其他参考文献",
+          "正文不使用表格、代码块、图片或 Markdown 表格",
+          "约3000字，交付 Word"
+        ],
+        "domains": [
+          {
+            "id": "computer-expert",
+            "name": "计算机"
+          }
+        ],
+        "format": "docx",
+        "genre": {
+          "confidence": 0.95,
+          "id": "lunwen",
+          "name": "学术论文"
+        },
+        "task": {
+          "id": "write",
+          "name": "写作"
+        }
+      },
+      "plan_ready": false,
+      "prep_id": "ec587fd961314d7690c5509ec0380e07",
+      "requested_skills": [],
+      "round": 1,
+      "route_plan": {
+        "catalog_size": 20,
+        "catalog_snapshot": "snap-bde1111078ba7eaf",
+        "confidence": 0.95,
+        "conflicts": [],
+        "fallback": {
+          "kind": "default_profile",
+          "name": "现有默认写作档案",
+          "profile_id": "default",
+          "reason": "",
+          "role": "writing",
+          "used": false
+        },
+        "fallback_reason": "",
+        "frozen": true,
+        "frozen_at": "2026-12-25 00:19:52",
+        "missing": [],
+        "model": {
+          "attempts": 0,
+          "elapsed_ms": 0,
+          "failures": [],
+          "name": "",
+          "reason": "规则快路径命中",
+          "status": "not_called",
+          "uuid": ""
+        },
+        "needs_clarification": false,
+        "path": "fast_rule",
+        "route_ms": 545,
+        "route_version": "route-v2",
+        "skills": [
+          {
+            "confidence": 1.0,
+            "deliverable": "docx",
+            "digest": "sha256:5c36d5f63d525c9e6296864b7f583ff89928e6cd25559fef94948976811af279",
+            "enabled": true,
+            "id": "lunwen",
+            "kb_scope": "",
+            "name": "论文与研究报告",
+            "preferred_sources": "",
+            "reason": "文体 id 命中：lunwen；文体名部分命中：学术；触发词命中：论文、学术、摘要",
+            "requires_tools": [],
+            "review_profile": "",
+            "revision": "sha256:d3d59cedbcc1f27b9df34f572b54691019834ed4d0253b3aaa21d34420664224",
+            "role": "writing",
+            "roles": [],
+            "source": "rule",
+            "task": [
+              "write",
+              "revise",
+              "review",
+              "polish"
+            ]
+          },
+          {
+            "confidence": 1.0,
+            "deliverable": "",
+            "digest": "sha256:8f281d318e005d843b16ac3918563d8e0e8414c41ed1fc09b301c48b355f92fe",
+            "enabled": true,
+            "id": "computer-expert",
+            "kb_scope": "计算机类知识库;技术标准与论文",
+            "name": "计算机专家",
+            "preferred_sources": "知识中枢知识库;公开技术标准/论文/厂商文档",
+            "reason": "领域 id 命中：computer-expert；领域部分命中：计算机；触发词命中：实验",
+            "requires_tools": [
+              "kb_search",
+              "web_search"
+            ],
+            "review_profile": "computer",
+            "revision": "sha256:1a7820b63ef776d74d47126eded4487e7dce9622341646512a4f7ac2889a51ae",
+            "role": "domain",
+            "roles": [
+              "A2",
+              "A5",
+              "A6",
+              "A7"
+            ],
+            "source": "rule",
+            "task": [
+              "write",
+              "revise",
+              "review"
+            ]
+          },
+          {
+            "confidence": 0.95,
+            "deliverable": "docx",
+            "digest": "sha256:f7ec32ac79387909fb3365d5b67b7aa3b14f4c89a445b8ef1b9c7689bb41ab17",
+            "enabled": true,
+            "id": "writing-task",
+            "kb_scope": "",
+            "name": "写作",
+            "preferred_sources": "",
+            "reason": "任务匹配：write；触发词命中：写一篇",
+            "requires_tools": [],
+            "review_profile": "",
+            "revision": "sha256:5d20c0271a44e525ba5a499454966b9c13ebf154da1720d1c428cbdb5b7e4cff",
+            "role": "task",
+            "roles": [
+              "A1",
+              "A2",
+              "A3",
+              "A4",
+              "A5",
+              "A6",
+              "A7",
+              "A8"
+            ],
+            "source": "rule",
+            "task": [
+              "write"
+            ]
+          }
+        ],
+        "source": "rule",
+        "tools_needed": [
+          "kb_search",
+          "web_search"
+        ],
+        "unbound": []
+      },
+      "route_version": "route-v2",
+      "skills": [
+        "lunwen",
+        "computer-expert",
+        "writing-task"
+      ],
+      "status": "completed",
+      "switch": {
+        "actions": [
+          {
+            "id": "rewrite",
+            "label": "按新包重写"
+          },
+          {
+            "id": "keep",
+            "label": "保留已写继续"
+          },
+          {
+            "id": "cancel",
+            "label": "取消"
+          }
+        ],
+        "asked_at": "2026-12-25 00:44:35",
+        "from_skill_names": [
+          "论文与研究报告",
+          "计算机专家",
+          "写作"
+        ],
+        "from_skills": [
+          "lunwen",
+          "computer-expert",
+          "writing-task"
+        ],
+        "from_version": 1,
+        "message": "这篇稿已有正文，换技能前请确认：按新包重写，或保留已写继续。旧版本会保留。",
+        "route_version": "route-v2",
+        "status": "pending",
+        "to_skill_names": [
+          "论文与研究报告",
+          "计算机专家",
+          "审校"
+        ],
+        "to_skills": [
+          "lunwen",
+          "computer-expert",
+          "review-task"
+        ]
+      },
+      "task_package": "writing-task",
+      "task_roles": [
+        "A1",
+        "A2",
+        "A3",
+        "A4",
+        "A5",
+        "A6",
+        "A7",
+        "A8"
+      ],
+      "task_type": "write",
+      "version_no": 1,
+      "versions": []
+    }
+  }
+}
