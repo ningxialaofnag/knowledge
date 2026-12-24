@@ -271,6 +271,10 @@ def extract_pasted_draft(text: Any) -> str:
     return split_pasted_draft(text)[1]
 
 
+def _change_without_trailing_note(text: Any) -> str:
+    return re.sub(r'[（(][^（）()]*[）)]\s*$', '', str(text or '')).strip()
+
+
 def _structure_headings(text: Any) -> list[str]:
     """提取用于润色结构比对的结构标记，不把编号下的正文当成标题。
 
@@ -3891,6 +3895,16 @@ class ProductWritingService:
                         r'\s+', '', after_full
                     ):
                         # S-503：改前=改后只是模型复述现状，不进入对照，避免 A8 误报。
+                        continue
+                    before_core = _change_without_trailing_note(before_full)
+                    after_core = _change_without_trailing_note(after_full)
+                    if (
+                        before_core
+                        and after_core
+                        and re.sub(r'\s+', '', before_core)
+                        == re.sub(r'\s+', '', after_core)
+                    ):
+                        # 改后只多了“标题未改/未补文号”等括注，仍属未变化项。
                         continue
                     changes.append(
                         {
