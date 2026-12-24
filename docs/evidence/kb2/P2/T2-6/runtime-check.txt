@@ -1,0 +1,12 @@
+T2-6 runtime check 2026-12-24 21:57:44 CST
+== services ==
+kb-next: active
+kb-next-gw: active
+kb-app-legacy: active
+kb-api: active
+== version ==
+{"commit":"fb630d8","edition":"kb-next","ok":true,"product":"\u77e5\u8bc6\u4e2d\u67a2","profile":"prod","time":"2026-12-24 21:57:44","version":"1.6.6"}
+
+== health ==
+{"service": "kb-next", "status": "ok", "version": "1.6.6", "knowledge_ready": true}
+== recent related tracebacks ==
