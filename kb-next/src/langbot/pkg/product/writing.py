@@ -4083,6 +4083,7 @@ class ProductWritingService:
                             'libs_used': list(routed.get('libs_used') or []),
                             'libs_disabled': list(routed.get('libs_disabled') or []),
                             'conflicts': list(routed.get('conflicts') or []),
+                            'support_text': str(routed.get('support_text') or ''),
                         }
                     )
             except Exception as exc:  # noqa: BLE001 - 检索失败如实记录，不阻断用户提供材料的写作
@@ -4319,6 +4320,11 @@ class ProductWritingService:
         )
         if is_fast_profile(profile_id):
             text = clean_public_product_names(text)
+        text, recomputed_unsupported = legacy_draft.mark_unsupported(
+            text,
+            case.get('materials') or [],
+            str((case.get('route') or {}).get('support_text') or ''),
+        )
         audit = legacy_audit.audit(
             text,
             case.get('materials') or [],
@@ -4344,11 +4350,9 @@ class ProductWritingService:
                 'ungrounded': sum(1 for row in rows if row.get('无依据')),
                 'model_checked': True,
             }
-        unsupported = [
-            {'sentence': str(row.get('原文片段') or '')[:200], 'reason': str(row.get('不符合点') or '')[:200]}
-            for row in audit.get('rows') or []
-            if row.get('无依据')
-        ]
+        # 自检以本次重新计算的未依据集合为准，不继承历史 marker 或旧 unsupported。
+        audit['ungrounded'] = len(recomputed_unsupported)
+        unsupported = recomputed_unsupported
         draft_record = dict(case.get('draft') or {})
         draft_record.update({'text': text, 'unsupported': unsupported})
         case['draft'] = draft_record

@@ -31,8 +31,9 @@ SENT_SPLIT = re.compile(r'(?<=[。！？])')
 # 复核把编号里的 996、019 当成查无的指标，一句话一句地判成「无检索依据」，
 # 一次出稿攒出 36 条假差异、合规得分 10/100，终审连着打回两轮——页面全红，用户以为坏了。
 REF_RE = re.compile(
-    r'https?://\S+'
-    r'|/[^\s，。；、（）()【】]{2,}'
+    r'https?://[^\s，。；、（）()【】]+'
+    # 只摘掉真正的多段路径；A/BC、安全/环保、GB/T 这类正文斜杠不是路径。
+    r'|(?<![A-Za-z0-9_])/(?:[^\s/，。；、（）()【】]+/)+[^\s，。；、（）()【】]*'
     r'|\b[\w\-]+\.(?:md|docx?|xlsx?|pdf|txt|csv|json|py|zip)\b'
     r'|#[\w\-]{3,}'
     # 日期前缀常是汉字（「依据2026-12-07对话」），\b 在「据」和「2」之间不成立，
@@ -43,6 +44,21 @@ REF_RE = re.compile(
     # S-495：arXiv 编号（如 arXiv:2005.11401v4）是文献标识，不是可与会议年份
     # 直接比较的数值指标；不摘掉会把编号和年份误报成“同一指标不一致”。
     r'|(?i:\barxiv)\s*[：:]?\s*\d{4}\.\d{4,5}(?:v\d+)?'
+)
+
+GROUND_STOP = frozenset({
+    '的', '了', '和', '与', '及', '或', '在', '是', '为', '对', '由', '于', '将', '把', '被',
+    '等', '也', '都', '并', '且', '以', '其', '该', '本', '这', '那', '中', '内', '外', '上',
+    '下', '一个', '一种', '进行', '有关', '相关', '以下', '如下', '其中', '根据', '按照',
+    '通过', '以及', '我们', '我单位', '本次', '有关事项', '事项', '工作', '做好', '进一步',
+    '切实', '认真', '组织', '落实', '请', '各单位', '各', '条', '个', '项', '章', '节',
+    '年', '月', '日', '时', '分', '元', '万元', '第一', '第二', '第三', '日前', '请于', '定于',
+    '加强', '推进', '开展', '确保', '抓好', '有关要求', '工作要求', '主要', '进一步',
+})
+
+FORMULAIC_RE = re.compile(
+    r'见(?:上述|有关事项|附件|下文)|详见|如下|特此通知|'
+    r'现(?:将|予)?[^。！？]{0,12}?(?:通知|说明|报告)如下'
 )
 
 
@@ -84,6 +100,34 @@ def _material_text(materials: list[dict]) -> str:
     return '\n'.join((m.get('text') or '') for m in materials)
 
 
+def _ground_terms(text: str) -> list[str]:
+    """实词级的依据检查入口；不用整句字符滑窗，也避免把虚词/套话当成依据。"""
+    try:
+        import jieba
+        words = jieba.lcut(text or '')
+    except Exception:  # noqa: BLE001 - 分词不可用时退回按标点切出的中文片段
+        words = re.findall(r'[\u4e00-\u9fff]{2,}|[A-Za-z]{2,}', text or '')
+    out = []
+    for word in words:
+        word = str(word or '').strip()
+        if len(word) < 2 or word in GROUND_STOP:
+            continue
+        if not re.search(r'[\u4e00-\u9fffA-Za-z]', word):
+            continue
+        out.append(word)
+    return out
+
+
+def _should_check_grounding(sentence: str) -> bool:
+    """标题、称谓、落款、短提示语不作事实断言；有句末标点且够长才查依据。"""
+    s = re.sub(r'\s', '', sentence or '')
+    if not s or s.startswith('【小节】'):
+        return False
+    if len(s) < 8 or not re.search(r'[。！？]', s):
+        return False
+    return not FORMULAIC_RE.search(s)
+
+
 def support_ratio(sentence: str, materials_text: str) -> float:
     toks = _tokens(sentence)
     if not toks:
@@ -105,6 +149,7 @@ def mark_unsupported(text: str, materials: list[dict],
     mat = _strip_refs(_material_text(materials) + '\n' + (extra_text or ''))
     mat_nums = set(NUM_RE.findall(mat))
     mat_stds = set(R.std_nos(mat))
+    mat_terms = set(_ground_terms(mat))
     unsupported, out = [], []
     for para in (text or '').split('\n'):
         if not para.strip():
@@ -122,19 +167,34 @@ def mark_unsupported(text: str, materials: list[dict],
             s_chk = _strip_refs(s)
             nums = [n for n in NUM_RE.findall(s_chk) if len(n) >= 1]
             bad_nums = [n for n in nums if n not in mat_nums and n not in ('1', '2', '3')]
+            kind, details = '', {}
             if bad_nums:
                 reason = '数字在素材中查无（%s）' % '、'.join(bad_nums[:3])
+                kind = 'number'
             else:
                 bad_stds = [x for x in R.std_nos(s_chk) if x not in mat_stds]
                 if bad_stds:
                     reason = '标准号在素材中查无（%s）' % '、'.join(bad_stds[:2])
-                elif CLAIM_RE.search(s_chk) and len(s_chk) >= 12:
-                    ratio = support_ratio(s_chk, mat)
-                    if ratio < 0.45:
-                        reason = '断言在素材中没有落点（词覆盖 %.0f%%）' % (ratio * 100)
+                    kind = 'standard'
+                elif _should_check_grounding(s_chk):
+                    terms = _ground_terms(s_chk)
+                    missing = [term for term in terms if term not in mat_terms]
+                    ratio = (len(terms) - len(missing)) / max(1, len(terms))
+                    if missing and ratio < 0.6:
+                        reason = (
+                            '断言在素材中没有足够依据（实词覆盖 %.0f%%；缺：%s）'
+                            % (ratio * 100, '、'.join(missing[:5]))
+                        )
+                        kind = 'ungrounded'
+                        details = {
+                            'coverage': round(ratio, 4),
+                            'missing_terms': missing[:8],
+                        }
             if reason:
                 s = s + MARK
-                unsupported.append({'sentence': s, 'reason': reason})
+                item = {'sentence': s, 'reason': reason, 'kind': kind}
+                item.update(details)
+                unsupported.append(item)
             new_pieces.append(s)
         out.append(''.join(new_pieces))
     return '\n'.join(out), unsupported
