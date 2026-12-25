@@ -1,0 +1,9 @@
+390x844 agent: PASS
+390x844 settings-agent_model: PASS
+1024x768 agent: PASS
+1024x768 settings-agent_model: PASS
+1440x900 agent: PASS
+1440x900 settings-agent_model: PASS
+audit.json written: /private/tmp/kb-s585-20261226/ui-audit/audit.json
+== FAIL: 0 ==
+RC=0

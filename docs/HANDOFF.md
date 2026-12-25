@@ -4,7 +4,16 @@
 >
 > **当前批准范围（2026-12-25 21:05 用户最新指令）**：本项目从现在起由本机 DSH 正式接管全部开发，**唯一开发主线与权威源码是 Mac 仓库 `/Users/kevin/知识中枢` 的 `sync-055`**；NAS 及其 DSH 不再开发、不再改代码或配置，只作为生产部署环境（未经用户另行明确指令不改动）。后续需求只在本机主线开发、验证、提交并按流程发布；若发现 NAS 上有未入库的历史源码，只读取回主线审阅，不交回 NAS 开发。
 
-更新时间：**2026-12-26 07:30**（**S-584 / 模型配置已改成大号选择式（W-70，本地待发布）；下一步 W-71 修写作输入框右侧模型设置入口，再发 2.0.5 并升级本机**：W-70 新增 `provider-catalog` 列出 LangBot 全部 40 个内置 LLM 适配器（Anthropic、Ollama、LM Studio、OpenAI、DeepSeek 等，排除需登录的 openai-codex）；设置页改为大号单列「选服务商 → API Key → 接口地址/端口 → 保存并读取模型 → 勾选 → 默认」，输入框 50px/16px，旧 worker 投影不再显示；`check.sh` **1460+173 passed**，隔离实例实跑/UI 审计 FAIL:0；生产仍 **2.0.4 / cbcd177f**，`/api/update/check` up_to_date；仍待用户：S-566 B、S-573、S-561；S-580、S-583 未修；下一步 W-71 / S-585）
+更新时间：**2026-12-26 07:45**（**W-70 模型配置大号选择式 + W-71 写作「模型设置」按钮 已本地修好；下一步发 2.0.5 并升级本机**：W-70 目录覆盖全部 40 个内置 LLM 适配器；W-71 `#modelManage` 34px 齿轮按钮全宽度可见可点、点击走 KB_ROOT 到设置模型页、读取失败不再禁用 select；`check.sh` **1461+173 passed**，隔离实例实测/UI 审计 FAIL:0；生产仍 **2.0.4 / cbcd177f**、update check up_to_date；仍待用户：S-566 B、S-573、S-561；S-580、S-583 未修）
+
+## 2026-12-26 07:45 W-71 / S-585：写作输入框右侧模型设置入口做成明显可点的按钮
+
+- 依据：用户 07:16 点名「写作文字录入框右边儿的模型设置点不动」。开工卡 [W-71/OPENING-CARD.md](evidence/audit-fix-S511-S560/W-71/OPENING-CARD.md)。
+- 根因：`writing.html` 的 `a.model-manage` 是 46×25px/10.5px 的小文本链接（无边框图标），`@media(max-width:560px)` 直接 `display:none`；href 写死 `/` 未走 KB_ROOT；`/api/chat/models` 失败时 select `disabled=true`。用户看到的「点不动」= 入口小/窄屏消失/失败变灰。
+- 修法：`#modelManage` 改为 34px 高、齿轮图标 + 「模型设置」胶囊按钮（13px/600/有边框），宽屏 98×34；≤560px 只隐藏文字保留 34×34 按钮；`#modelSelect` 34px/13px、宽屏 190–250px；点击用 `window.parent.KB_ROOT || window.KB_ROOT || '/'` → `?page=settings#agent_model`，导航 parent（或自身）；读取失败时 select 不再 disabled（保留默认项+title 说明）。同步旧测试断言「管理模型」→「模型设置」，新增 `test_writing_model_manage.py`。
+- 证据（[W-71/README.md](evidence/audit-fix-S511-S560/W-71/README.md)）：定向 19 passed；`check.sh` **1461+173 passed**；隔离实例浏览器 [ui-flow.txt](evidence/audit-fix-S511-S560/W-71/ui-flow.txt)：旧壳 1440 入口 98×34 命中自身，点击后 `?page=settings#agent_model`、`.set-panel.on=["agent_model"]`、iframe 加载模型设置；宽度 1440/900/700/560/390 均可见命中（≤560 为 34×34 图标），无横向溢出；拦截 `/api/chat/models` 失败时 select disabled=false；控制台 0 错误；UI 审计 agent+agent_model 3 档 **FAIL:0**。截图 [writing-1440.png](evidence/audit-fix-S511-S560/W-71/writing-1440.png)、[writing-560.png](evidence/audit-fix-S511-S560/W-71/writing-560.png)。隔离实例已停/清理（监听 0）。
+- 边界：未升版/未打包/未发布/未改生产（仍 2.0.4 / cbcd177f，up_to_date）；未动 S-580/S-583/待决项。S-585 状态改「已修（本地待发布）」。下一步发 **2.0.5**（含 W-70+W-71）并升级本机。
+
 
 ## 2026-12-26 07:30 W-70 / S-584：模型配置改大号选择式（全部内置适配器，只填 Key/地址）
 
