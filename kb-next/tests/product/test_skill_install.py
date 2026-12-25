@@ -7,6 +7,7 @@ import io
 import json
 import logging
 import socket
+import sqlite3
 import zipfile
 from types import SimpleNamespace
 
@@ -815,6 +816,213 @@ def test_rejected_package_is_audited_without_leaking_secret(tmp_path, monkeypatc
     assert detail['source_url'] == 'https://example.com/secret.zip'
     assert secret not in audit[0]['detail']
     assert 'leak' not in audit[0]['detail']
+
+
+def test_install_url_redacts_query_and_fragment_from_storage_audit_and_response(
+    tmp_path, monkeypatch
+) -> None:
+    _patch_dns(monkeypatch)
+    ap, _service_inst, meta, _manager, _store = _service(tmp_path, monkeypatch)
+    token = 'install-secret-543'
+    signature = 'sig-secret-543'
+    fragment = 'frag-secret-543'
+    seen: dict[str, str] = {}
+
+    def handler(request: httpx.Request) -> httpx.Response:
+        seen['query'] = request.url.query.decode()
+        seen['host'] = request.headers.get('host', '')
+        return httpx.Response(200, content=_package())
+
+    installer = SkillInstaller(
+        ap, meta_store=meta, transport=httpx.MockTransport(handler)
+    )
+    result = asyncio.run(
+        installer.install_url(
+            f'https://example.com/skill.zip?token={token}&signature={signature}#{fragment}',
+            actor='tester',
+        )
+    )
+
+    assert result['installed'] is True
+    assert seen == {
+        'query': f'token={token}&signature={signature}',
+        'host': 'example.com',
+    }
+    clean = 'https://example.com/skill.zip'
+    assert result['skill']['source_url'] == clean
+    assert result['skill']['final_url'] == clean
+    serialized = json.dumps(result, ensure_ascii=False)
+    for secret in (token, signature, fragment):
+        assert secret not in serialized
+
+    install = meta.get_install('ext-demo')
+    assert install['source_url'] == clean
+    versions = meta.list_versions('ext-demo')
+    assert versions and all(row['source_url'] == clean for row in versions)
+    audits = meta.list_audit(target='ext-demo')
+    assert audits
+    for row in audits:
+        detail = json.loads(row['detail'])
+        if 'source_url' in detail:
+            assert detail['source_url'] == clean
+        for secret in (token, signature, fragment):
+            assert secret not in row['detail']
+
+    with sqlite3.connect(tmp_path / 'product.db') as connection:
+        install_urls = [
+            row[0] for row in connection.execute('SELECT source_url FROM kbx_skill_install')
+        ]
+        version_urls = [
+            row[0] for row in connection.execute('SELECT source_url FROM kbx_skill_version')
+        ]
+        audit_details = [
+            row[0] for row in connection.execute('SELECT detail FROM kbx_audit_log')
+        ]
+    assert install_urls == [clean]
+    assert version_urls and all(value == clean for value in version_urls)
+    assert audit_details
+    blob = '\n'.join([*install_urls, *version_urls, *audit_details])
+    for secret in (token, signature, fragment):
+        assert secret not in blob
+
+
+def test_install_url_redirect_final_url_is_redacted_but_requests_keep_query(
+    tmp_path, monkeypatch
+) -> None:
+    _patch_dns(monkeypatch)
+    ap, _service_inst, meta, _manager, _store = _service(tmp_path, monkeypatch)
+    origin_secret = 'origin-secret-543'
+    redirect_secret = 'redirect-secret-543'
+    fragment = 'frag-secret-543'
+    seen: list[tuple[str, str]] = []
+
+    def handler(request: httpx.Request) -> httpx.Response:
+        host = request.headers.get('host', '')
+        seen.append((host, request.url.query.decode()))
+        if host == 'origin.example':
+            return httpx.Response(
+                302,
+                headers={
+                    'location': (
+                        f'https://cdn.example/final.zip?token={redirect_secret}#{fragment}'
+                    )
+                },
+            )
+        return httpx.Response(200, content=_package())
+
+    installer = SkillInstaller(
+        ap, meta_store=meta, transport=httpx.MockTransport(handler)
+    )
+    result = asyncio.run(
+        installer.install_url(
+            f'https://origin.example/start.zip?token={origin_secret}#{fragment}',
+            actor='tester',
+        )
+    )
+
+    assert result['installed'] is True
+    assert seen == [
+        ('origin.example', f'token={origin_secret}'),
+        ('cdn.example', f'token={redirect_secret}'),
+    ]
+    assert result['skill']['source_url'] == 'https://origin.example/start.zip'
+    assert result['skill']['final_url'] == 'https://cdn.example/final.zip'
+    serialized = json.dumps(result, ensure_ascii=False)
+    for secret in (origin_secret, redirect_secret, fragment):
+        assert secret not in serialized
+
+    install = meta.get_install('ext-demo')
+    assert install['source_url'] == 'https://origin.example/start.zip'
+    versions = meta.list_versions('ext-demo')
+    assert versions and all(
+        row['source_url'] == 'https://origin.example/start.zip' for row in versions
+    )
+    audits = meta.list_audit(target='ext-demo')
+    assert audits
+    for row in audits:
+        for secret in (origin_secret, redirect_secret, fragment):
+            assert secret not in row['detail']
+    with sqlite3.connect(tmp_path / 'product.db') as connection:
+        blob = '\n'.join(
+            [
+                *(
+                    row[0]
+                    for row in connection.execute('SELECT source_url FROM kbx_skill_install')
+                ),
+                *(
+                    row[0]
+                    for row in connection.execute('SELECT source_url FROM kbx_skill_version')
+                ),
+                *(
+                    row[0]
+                    for row in connection.execute('SELECT detail FROM kbx_audit_log')
+                ),
+            ]
+        )
+    for secret in (origin_secret, redirect_secret, fragment):
+        assert secret not in blob
+
+
+def test_audit_url_strips_userinfo_query_fragment_and_keeps_path_shape() -> None:
+    assert (
+        SkillInstaller._audit_url('https://example.com/a/b?token=x#frag')
+        == 'https://example.com/a/b'
+    )
+    assert (
+        SkillInstaller._audit_url('https://user:pass@example.com/a?token=x#frag')
+        == 'https://example.com/a'
+    )
+    assert SkillInstaller._audit_url('https://example.com?token=x#frag') == 'https://example.com'
+    assert (
+        SkillInstaller._audit_url('https://example.com/?token=x#frag') == 'https://example.com/'
+    )
+    assert (
+        SkillInstaller._audit_url('example.com/skill.zip?token=x#frag')
+        == 'example.com/skill.zip'
+    )
+    assert (
+        SkillInstaller._audit_url('user:pass@example.com/a?token=x#frag')
+        == 'example.com/a'
+    )
+
+
+def test_rejected_install_url_audit_does_not_leak_query_fragment_or_userinfo(
+    tmp_path, monkeypatch
+) -> None:
+    ap, _service_inst, meta, _manager, _store = _service(tmp_path, monkeypatch)
+    installer = SkillInstaller(ap, meta_store=meta, transport=_transport(_package()))
+    with pytest.raises(SkillInstallError) as caught:
+        asyncio.run(
+            installer.install_url(
+                'example.com/skill.zip?token=reject-secret-543#frag-secret-543'
+            )
+        )
+    assert caught.value.code == 'unsupported_scheme'
+    assert 'reject-secret-543' not in str(caught.value)
+    assert 'frag-secret-543' not in str(caught.value)
+    audit = meta.list_audit(action='skill.install.rejected')
+    assert audit
+    detail = json.loads(audit[-1]['detail'])
+    assert detail['source_url'] == 'example.com/skill.zip'
+    assert 'reject-secret-543' not in audit[-1]['detail']
+    assert 'frag-secret-543' not in audit[-1]['detail']
+
+    with pytest.raises(SkillInstallError) as caught_userinfo:
+        asyncio.run(
+            installer.install_url(
+                'https://user:userinfo-secret-543@example.com/skill.zip'
+                '?token=query-secret-543#frag-secret-543'
+            )
+        )
+    assert caught_userinfo.value.code == 'invalid_url'
+    for secret in ('userinfo-secret-543', 'query-secret-543', 'frag-secret-543'):
+        assert secret not in str(caught_userinfo.value)
+    audit = meta.list_audit(action='skill.install.rejected')
+    assert len(audit) == 2
+    detail = json.loads(audit[-1]['detail'])
+    assert detail['source_url'] == 'https://example.com/skill.zip'
+    for secret in ('userinfo-secret-543', 'query-secret-543', 'frag-secret-543'):
+        assert secret not in audit[-1]['detail']
 
 
 def test_auto_install_branches_are_audited_and_not_installed(tmp_path, monkeypatch) -> None:

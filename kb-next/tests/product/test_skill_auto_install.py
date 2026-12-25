@@ -7,6 +7,7 @@ import io
 import json
 import logging
 import socket
+import sqlite3
 import zipfile
 from types import SimpleNamespace
 
@@ -296,6 +297,131 @@ def test_transform_preview_preserves_original_then_installs_only_after_confirmat
     assert '不得改写这段正文。' in content
     actions = {row['action'] for row in meta.list_audit(target='ext-demo')}
     assert {'skill.transform.preview', 'skill.transform.install'} <= actions
+
+
+def test_transform_preview_and_install_redact_url_query_and_fragment(
+    tmp_path, monkeypatch
+) -> None:
+    _patch_dns(monkeypatch)
+    ap, _service_inst, meta, _manager, _store = _service(tmp_path, monkeypatch)
+    token = 'preview-secret-543'
+    fragment = 'frag-secret-543'
+    clean = 'https://example.com/no-description.zip'
+    installer = _installer(ap, meta, _package(description=False), tmp_path)
+
+    preview = asyncio.run(
+        installer.auto_install_url(f'{clean}?token={token}#{fragment}', actor='tester')
+    )
+
+    assert preview['decision'] == 'needs_transform'
+    assert token not in json.dumps(preview, ensure_ascii=False)
+    assert fragment not in json.dumps(preview, ensure_ascii=False)
+    directory = tmp_path / 'transforms' / preview['transform_id']
+    manifest_text = (directory / 'manifest.json').read_text(encoding='utf-8')
+    manifest = json.loads(manifest_text)
+    assert manifest['source_url'] == clean
+    assert token not in manifest_text
+    assert fragment not in manifest_text
+    preview_audit = meta.list_audit(action='skill.transform.preview')
+    assert preview_audit
+    preview_detail = json.loads(preview_audit[-1]['detail'])
+    assert preview_detail['source_url'] == clean
+    assert token not in preview_audit[-1]['detail']
+    assert fragment not in preview_audit[-1]['detail']
+
+    installed = asyncio.run(installer.install_transform(preview['transform_id'], actor='tester'))
+
+    assert installed['installed'] is True
+    assert installed['skill']['source_url'] == clean
+    assert installed['skill']['final_url'] == clean
+    assert token not in json.dumps(installed, ensure_ascii=False)
+    assert fragment not in json.dumps(installed, ensure_ascii=False)
+    assert meta.get_install('ext-demo')['source_url'] == clean
+    versions = meta.list_versions('ext-demo')
+    assert versions and all(row['source_url'] == clean for row in versions)
+    audits = meta.list_audit(target='ext-demo')
+    assert audits
+    for row in audits:
+        assert token not in row['detail']
+        assert fragment not in row['detail']
+    with sqlite3.connect(tmp_path / 'product.db') as connection:
+        blob = '\n'.join(
+            [
+                *(
+                    row[0]
+                    for row in connection.execute('SELECT source_url FROM kbx_skill_install')
+                ),
+                *(
+                    row[0]
+                    for row in connection.execute('SELECT source_url FROM kbx_skill_version')
+                ),
+                *(
+                    row[0]
+                    for row in connection.execute('SELECT detail FROM kbx_audit_log')
+                ),
+            ]
+        )
+    assert token not in blob
+    assert fragment not in blob
+
+
+def test_direct_transform_preview_redacts_url_query_and_fragment(
+    tmp_path, monkeypatch
+) -> None:
+    _patch_dns(monkeypatch)
+    ap, _service_inst, meta, _manager, _store = _service(tmp_path, monkeypatch)
+    token = 'direct-preview-secret-543'
+    fragment = 'direct-frag-secret-543'
+    installer = _installer(ap, meta, _package(description=False), tmp_path)
+
+    result = asyncio.run(
+        installer.preview_transform_url(
+            f'https://example.com/direct-preview.zip?token={token}#{fragment}',
+            actor='tester',
+        )
+    )
+
+    assert result['decision'] == 'needs_transform'
+    assert token not in json.dumps(result, ensure_ascii=False)
+    assert fragment not in json.dumps(result, ensure_ascii=False)
+    directory = tmp_path / 'transforms' / result['transform_id']
+    manifest_text = (directory / 'manifest.json').read_text(encoding='utf-8')
+    manifest = json.loads(manifest_text)
+    assert manifest['source_url'] == 'https://example.com/direct-preview.zip'
+    assert token not in manifest_text
+    assert fragment not in manifest_text
+    audit = meta.list_audit(action='skill.transform.preview')
+    assert audit
+    detail = json.loads(audit[-1]['detail'])
+    assert detail['source_url'] == 'https://example.com/direct-preview.zip'
+    assert token not in audit[-1]['detail']
+    assert fragment not in audit[-1]['detail']
+
+
+def test_auto_install_disabled_branch_redacts_url_query_and_fragment(
+    tmp_path, monkeypatch
+) -> None:
+    _patch_dns(monkeypatch)
+    ap, _service_inst, meta, _manager, _store = _service(tmp_path, monkeypatch)
+    installer = _installer(ap, meta, _package(), tmp_path)
+    meta.write_settings(auto_install=False, actor='tester')
+
+    result = asyncio.run(
+        installer.auto_install_url(
+            'https://example.com/skill.zip?token=branch-secret-543#frag-secret-543',
+            actor='tester',
+        )
+    )
+
+    assert result['decision'] == 'auto_install_disabled'
+    assert 'branch-secret-543' not in json.dumps(result, ensure_ascii=False)
+    assert 'frag-secret-543' not in json.dumps(result, ensure_ascii=False)
+    audit = meta.list_audit(action='skill.install.branch')
+    assert audit
+    detail = json.loads(audit[-1]['detail'])
+    assert detail['source_url'] == 'https://example.com/skill.zip'
+    assert 'branch-secret-543' not in audit[-1]['detail']
+    assert 'frag-secret-543' not in audit[-1]['detail']
 
 
 def test_unsafe_transform_stops_without_installing(tmp_path, monkeypatch) -> None:

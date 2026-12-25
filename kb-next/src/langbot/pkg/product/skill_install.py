@@ -32,7 +32,12 @@ import yaml
 from kb_core import config as kb_config
 
 from .extensions import ExtensionCenter, ExtensionError, valid_license
-from .skill_meta import SkillMetaStore, SkillScope, default_skill_meta_db_path
+from .skill_meta import (
+    SkillMetaStore,
+    SkillScope,
+    default_skill_meta_db_path,
+    sanitize_source_url,
+)
 from .skill_metadata import normalize_skill_metadata
 
 logger = logging.getLogger(__name__)
@@ -967,6 +972,7 @@ async def sync_installed_skill_metadata(
     )
     settings = store.get_settings() or {}
     ask_name = bool(settings.get('ask_name', 1)) if settings else True
+    source_url = sanitize_source_url(source_url)
     sync = store.sync_skill(
         metadata,
         revision=str(published.get('revision') or ''),
@@ -1208,23 +1214,9 @@ class SkillInstaller:
 
     @staticmethod
     def _audit_url(value: Any) -> str:
-        """审计中只保留协议/主机/路径，去掉可能携带凭据的 query 与 fragment。"""
+        """统一 URL 脱敏口径：只保留协议/主机/路径，去掉 userinfo/query/fragment。"""
 
-        text = str(value or '').strip()
-        if not text:
-            return ''
-        try:
-            parsed = urlsplit(text)
-        except ValueError:
-            return text[:200]
-        host = str(parsed.hostname or '').strip()
-        if not parsed.scheme or not host:
-            return text[:200]
-        try:
-            port = f':{parsed.port}' if parsed.port else ''
-        except ValueError:
-            port = ''
-        return f'{parsed.scheme}://{host}{port}{parsed.path}'
+        return sanitize_source_url(value)
 
     async def _record_rejection(
         self,
@@ -1504,6 +1496,8 @@ class SkillInstaller:
         confirm_local_use: bool = False,
     ) -> dict[str, Any]:
         name = analysis['name']
+        safe_original_url = self._audit_url(original_url)
+        safe_final_url = self._audit_url(final_url)
 
         center = self._extension_center()
         service = center._skills_service()
@@ -1577,7 +1571,7 @@ class SkillInstaller:
                 origin='install_url',
                 source_kind='url',
                 source='external',
-                source_url=original_url,
+                source_url=safe_original_url,
                 package_sha256=package_sha256,
                 name_confirmed=0,
             )
@@ -1590,7 +1584,7 @@ class SkillInstaller:
                     action='skill.license.local_use_confirmed',
                     target=name,
                     detail={
-                        'source_url': original_url,
+                        'source_url': safe_original_url,
                         'license': str(analysis.get('license') or ''),
                         'license_declared': False,
                         'confirmed': True,
@@ -1600,7 +1594,7 @@ class SkillInstaller:
             acceptance_audit_id = await self._record_acceptance(
                 name,
                 actor=actor,
-                url=original_url,
+                url=safe_original_url,
                 analysis=analysis,
                 package_sha256=package_sha256,
                 install_audit_id=sync.get('audit_id'),
@@ -1640,8 +1634,8 @@ class SkillInstaller:
                 'version': str(analysis.get('version') or '0.0.0'),
                 'source': 'external',
                 'source_kind': 'url',
-                'source_url': original_url,
-                'final_url': final_url,
+                'source_url': safe_original_url,
+                'final_url': safe_final_url,
                 'license': str(analysis.get('license') or ''),
                 'license_declared': bool(analysis.get('license_declared')),
                 'license_confirmed_local_use': bool(confirm_local_use),
@@ -1677,6 +1671,7 @@ class SkillInstaller:
         original_url: str,
         actor: str,
     ) -> dict[str, Any]:
+        safe_original_url = self._audit_url(original_url)
         try:
             analysis = analyze_skill_package(
                 data,
@@ -1741,7 +1736,7 @@ class SkillInstaller:
             'transform_id': transform_id,
             'created_at': datetime.now(timezone.utc).isoformat(),
             'actor': actor,
-            'source_url': original_url,
+            'source_url': safe_original_url,
             'name': name,
             'before_sha256': before_sha,
             'after_sha256': after_sha,
@@ -1769,7 +1764,7 @@ class SkillInstaller:
             target=name,
             detail={
                 'transform_id': transform_id,
-                'source_url': original_url,
+                'source_url': safe_original_url,
                 'changes': changes,
                 'before_sha256': before_sha,
                 'after_sha256': after_sha,
@@ -1842,6 +1837,7 @@ class SkillInstaller:
             manifest = json.loads(manifest_path.read_text(encoding='utf-8'))
         except (OSError, json.JSONDecodeError) as exc:
             raise SkillInstallError('改造记录损坏，请重新检查链接', 'invalid_package') from exc
+        safe_source_url = self._audit_url(str(manifest.get('source_url') or ''))
         data = transformed_path.read_bytes()
         if hashlib.sha256(data).hexdigest() != str(manifest.get('after_sha256') or ''):
             raise SkillInstallError('改造后的文件校验失败，请重新检查链接', 'invalid_package')
@@ -1872,8 +1868,8 @@ class SkillInstaller:
             raise self._license_error(self._plugin_error(exc))
         result = await self._install_analysis(
             analysis,
-            original_url=str(manifest.get('source_url') or ''),
-            final_url=str(manifest.get('source_url') or ''),
+            original_url=safe_source_url,
+            final_url=safe_source_url,
             actor=actor,
             confirm_local_use=bool(confirm_local_use),
         )
