@@ -1,0 +1,371 @@
+{
+ "route_plan": {
+  "route_version": "route-v2",
+  "skills": [
+   {
+    "id": "gongwen",
+    "role": "writing",
+    "name": "公文写作",
+    "task": [
+     "write",
+     "revise",
+     "review",
+     "polish"
+    ],
+    "roles": [],
+    "deliverable": "docx",
+    "requires_tools": [],
+    "kb_scope": "",
+    "preferred_sources": "",
+    "review_profile": "",
+    "revision": "sha256:4f5f888bf3cee0c4f3080b563f0f410e8ea57ec3f8b84cf1d6bb455e5a6bcf6c",
+    "digest": "sha256:05c1bd5d5c744c3f2f1e7e68c7c5982108a22e3c0b823a85bd3e2badab5085ef",
+    "enabled": true,
+    "reason": "用户指定",
+    "confidence": 1.0,
+    "source": "user"
+   },
+   {
+    "id": "ehs-expert",
+    "role": "domain",
+    "name": "安全环保专家",
+    "task": [
+     "write",
+     "revise",
+     "review"
+    ],
+    "roles": [
+     "A2",
+     "A5",
+     "A6",
+     "A7"
+    ],
+    "deliverable": "",
+    "requires_tools": [
+     "kb_search",
+     "web_search"
+    ],
+    "kb_scope": "安全环保类知识库;法规标准库",
+    "preferred_sources": "知识中枢知识库;公开法规与标准",
+    "review_profile": "ehs",
+    "revision": "sha256:8af54319e6fc8bdfadfb1f07a02a1b14059cd49c52d9f4ffb24af8058aff7879",
+    "digest": "sha256:1cbf958822a92a301562afc6219eec7e31e996762d757dbf018f21aa60130fe4",
+    "enabled": true,
+    "reason": "用户指定",
+    "confidence": 1.0,
+    "source": "user"
+   }
+  ],
+  "missing": [
+   {
+    "role": "task",
+    "reason": "没有可用的任务包，请到设置里安装或启用",
+    "kind": "no_candidate"
+   }
+  ],
+  "unbound": [],
+  "conflicts": [],
+  "needs_clarification": false,
+  "fallback": {
+   "used": false,
+   "role": "writing",
+   "kind": "default_profile",
+   "profile_id": "default",
+   "name": "现有默认写作档案",
+   "reason": ""
+  },
+  "tools_needed": [
+   "kb_search",
+   "web_search"
+  ],
+  "source": "user",
+  "path": "manual",
+  "confidence": 1.0,
+  "catalog_snapshot": "snap-f65ed63d9cebe1ab",
+  "catalog_size": 2,
+  "model": {
+   "uuid": "",
+   "name": "",
+   "elapsed_ms": 0,
+   "attempts": 0,
+   "status": "not_called",
+   "reason": "确认前手动调整，未调用模型",
+   "failures": []
+  },
+  "fallback_reason": "",
+  "route_ms": 0
+ },
+ "checklist": {
+  "writing": {
+   "id": "gongwen",
+   "name": "公文写作",
+   "package_found": true,
+   "checklist_source": "gongwen:SKILL.md"
+  },
+  "domain": {
+   "id": "ehs-expert",
+   "name": "安全环保专家",
+   "package_found": true,
+   "checklist_source": "ehs-expert:references/checklist.md",
+   "review_profile": "ehs"
+  },
+  "counts": {
+   "baseline": 9,
+   "professional": 11
+  },
+  "fallback": {
+   "writing_package_missing": false,
+   "writing_checklist_missing": false,
+   "domain_package_missing": false,
+   "domain_checklist_missing": false,
+   "used_default_baseline": false
+  },
+  "a5": "只核对结构、逻辑、完整性、受众、语体与格式；事实、数字、引用、法规由 A6 负责，本清单只列结构类问题。\n1. [文体基线] 文种选对，没有「请示报告」这种混体\n2. [文体基线] 标题含发文机关、事由、文种\n3. [文体基线] 主送机关明确（顶格，冒号）\n4. [文体基线] 请示只有一件事、一个主送、不抄下级\n5. [文体基线] 报告没有夹带请示事项\n6. [文体基线] 结尾用语与文种匹配\n7. [文体基线] 落款、成文日期、印章位置齐全\n8. [文体基线] 全文没有「高度重视」「进一步」堆砌\n9. [领域专业] 危险源/环境因素识别完整，风险等级与管控措施匹配。\n10. [领域专业] 应急预案覆盖风险场景，包含响应、联络、物资、演练与评估。\n11. [领域专业] 章节顺序符合文体包；问题—依据—措施—验收闭环。\n12. [领域专业] 结论强度与证据匹配，不夸大、不绝对化。",
+  "a6": "只核对事实、数字、日期、名称、标准号、引用与来源；结构与文风由 A5 负责，本清单只列事实类问题。证据台账或素材中查不到依据的内容，必须标「待核实」，不得当作已核实事实，也不得替作者补造来源。\n1. [文体基线] 时限、金额、单位名称都具体\n2. [领域专业] 引用的法律/法规/标准名称、文号、版本、生效日期完整且现行有效。\n3. [领域专业] 条款/标准号与正文主张对应，不把征求意见稿当正式版。\n4. [领域专业] 地方/行业差异已标明适用范围。\n5. [领域专业] 责任部门/岗位、完成时限、验证方式明确。\n6. [领域专业] 排放量、监测数据、统计口径有来源，单位与基准一致。\n7. [领域专业] 目标值与验收条件可计算、可核对。\n8. [领域专业] 待核实数据单独列出，不混入结论。",
+  "a5_items": [
+   {
+    "text": "文种选对，没有「请示报告」这种混体",
+    "section": "自检清单",
+    "origin": "文体基线",
+    "scope": "a5"
+   },
+   {
+    "text": "标题含发文机关、事由、文种",
+    "section": "自检清单",
+    "origin": "文体基线",
+    "scope": "a5"
+   },
+   {
+    "text": "主送机关明确（顶格，冒号）",
+    "section": "自检清单",
+    "origin": "文体基线",
+    "scope": "a5"
+   },
+   {
+    "text": "请示只有一件事、一个主送、不抄下级",
+    "section": "自检清单",
+    "origin": "文体基线",
+    "scope": "a5"
+   },
+   {
+    "text": "报告没有夹带请示事项",
+    "section": "自检清单",
+    "origin": "文体基线",
+    "scope": "a5"
+   },
+   {
+    "text": "结尾用语与文种匹配",
+    "section": "自检清单",
+    "origin": "文体基线",
+    "scope": "a5"
+   },
+   {
+    "text": "落款、成文日期、印章位置齐全",
+    "section": "自检清单",
+    "origin": "文体基线",
+    "scope": "a5"
+   },
+   {
+    "text": "全文没有「高度重视」「进一步」堆砌",
+    "section": "自检清单",
+    "origin": "文体基线",
+    "scope": "a5"
+   },
+   {
+    "text": "危险源/环境因素识别完整，风险等级与管控措施匹配。",
+    "section": "风险与措施",
+    "origin": "领域专业",
+    "scope": "a5"
+   },
+   {
+    "text": "应急预案覆盖风险场景，包含响应、联络、物资、演练与评估。",
+    "section": "风险与措施",
+    "origin": "领域专业",
+    "scope": "a5"
+   },
+   {
+    "text": "章节顺序符合文体包；问题—依据—措施—验收闭环。",
+    "section": "结构（A5）",
+    "origin": "领域专业",
+    "scope": "a5"
+   },
+   {
+    "text": "结论强度与证据匹配，不夸大、不绝对化。",
+    "section": "结构（A5）",
+    "origin": "领域专业",
+    "scope": "a5"
+   }
+  ],
+  "a6_items": [
+   {
+    "text": "时限、金额、单位名称都具体",
+    "section": "自检清单",
+    "origin": "文体基线",
+    "scope": "a6"
+   },
+   {
+    "text": "引用的法律/法规/标准名称、文号、版本、生效日期完整且现行有效。",
+    "section": "合规引用",
+    "origin": "领域专业",
+    "scope": "a6"
+   },
+   {
+    "text": "条款/标准号与正文主张对应，不把征求意见稿当正式版。",
+    "section": "合规引用",
+    "origin": "领域专业",
+    "scope": "a6"
+   },
+   {
+    "text": "地方/行业差异已标明适用范围。",
+    "section": "合规引用",
+    "origin": "领域专业",
+    "scope": "a6"
+   },
+   {
+    "text": "责任部门/岗位、完成时限、验证方式明确。",
+    "section": "风险与措施",
+    "origin": "领域专业",
+    "scope": "a6"
+   },
+   {
+    "text": "排放量、监测数据、统计口径有来源，单位与基准一致。",
+    "section": "数据与监测",
+    "origin": "领域专业",
+    "scope": "a6"
+   },
+   {
+    "text": "目标值与验收条件可计算、可核对。",
+    "section": "数据与监测",
+    "origin": "领域专业",
+    "scope": "a6"
+   },
+   {
+    "text": "待核实数据单独列出，不混入结论。",
+    "section": "数据与监测",
+    "origin": "领域专业",
+    "scope": "a6"
+   }
+  ]
+ },
+ "baseline_only": {
+  "writing": {
+   "id": "gongwen",
+   "name": "公文写作",
+   "package_found": true,
+   "checklist_source": "gongwen:SKILL.md"
+  },
+  "domain": {
+   "id": "",
+   "name": "",
+   "package_found": false,
+   "checklist_source": "",
+   "review_profile": ""
+  },
+  "counts": {
+   "baseline": 9,
+   "professional": 0
+  },
+  "fallback": {
+   "writing_package_missing": false,
+   "writing_checklist_missing": false,
+   "domain_package_missing": false,
+   "domain_checklist_missing": false,
+   "used_default_baseline": false
+  },
+  "a5": "只核对结构、逻辑、完整性、受众、语体与格式；事实、数字、引用、法规由 A6 负责，本清单只列结构类问题。\n1. [文体基线] 文种选对，没有「请示报告」这种混体\n2. [文体基线] 标题含发文机关、事由、文种\n3. [文体基线] 主送机关明确（顶格，冒号）\n4. [文体基线] 请示只有一件事、一个主送、不抄下级\n5. [文体基线] 报告没有夹带请示事项\n6. [文体基线] 结尾用语与文种匹配\n7. [文体基线] 落款、成文日期、印章位置齐全\n8. [文体基线] 全文没有「高度重视」「进一步」堆砌",
+  "a6": "只核对事实、数字、日期、名称、标准号、引用与来源；结构与文风由 A5 负责，本清单只列事实类问题。证据台账或素材中查不到依据的内容，必须标「待核实」，不得当作已核实事实，也不得替作者补造来源。\n1. [文体基线] 时限、金额、单位名称都具体"
+ },
+ "missing_packages": {
+  "writing": {
+   "id": "not-installed-writing",
+   "name": "未安装文体包",
+   "package_found": false,
+   "checklist_source": "builtin-default"
+  },
+  "domain": {
+   "id": "not-installed-domain",
+   "name": "未安装领域包",
+   "package_found": false,
+   "checklist_source": "",
+   "review_profile": ""
+  },
+  "counts": {
+   "baseline": 6,
+   "professional": 0
+  },
+  "fallback": {
+   "writing_package_missing": true,
+   "writing_checklist_missing": false,
+   "domain_package_missing": true,
+   "domain_checklist_missing": false,
+   "used_default_baseline": true
+  },
+  "a5": "只核对结构、逻辑、完整性、受众、语体与格式；事实、数字、引用、法规由 A6 负责，本清单只列结构类问题。\n1. [文体基线] 章节、标题与顺序符合方案和文种要求，必写项齐全\n2. [文体基线] 结构清楚，段落不重复，同一事项不拆分、不重复要求\n3. [文体基线] 文风、语体与受众匹配，没有空话套话或 Markdown 残留",
+  "a6": "只核对事实、数字、日期、名称、标准号、引用与来源；结构与文风由 A5 负责，本清单只列事实类问题。证据台账或素材中查不到依据的内容，必须标「待核实」，不得当作已核实事实，也不得替作者补造来源。\n1. [文体基线] 事实、数字、日期、名称能在证据台账或素材中找到依据\n2. [文体基线] 标准号、引用、责任主体与时限完整可核对\n3. [文体基线] 无依据内容已标「待核实」，未当作已核实事实"
+ },
+ "retrieval_scope": {
+  "domain": {
+   "domain_id": "ehs-expert",
+   "domain_name": "安全环保专家",
+   "domain_selected": true,
+   "domain_package": false,
+   "kb_scope": "安全环保类知识库;法规标准库",
+   "preferred_sources": "知识中枢知识库;公开法规与标准",
+   "preferred_sources_list": [
+    "知识中枢知识库",
+    "公开法规与标准"
+   ],
+   "source_priority": [
+    "用户提供的材料",
+    "知识中枢内部知识库",
+    "公开法规与标准",
+    "其他公开来源"
+   ],
+   "internal_first": true,
+   "external_only_for_supplement": true,
+   "missing_marker": "待核实",
+   "instructions": [
+    "按 kb_scope 组织检索，不要越过用户提供的材料和知识中枢内部知识库。",
+    "preferred_sources 只用来排序；内部知识库查不到时才用外部来源补证。",
+    "每条证据保留可定位来源；没有依据的写进 gaps 并标「待核实」，不得补造。"
+   ]
+  },
+  "without_domain": {
+   "domain_id": "",
+   "domain_name": "",
+   "domain_selected": false,
+   "domain_package": false,
+   "kb_scope": "知识中枢内部知识库（未选领域包，按现有默认范围）",
+   "preferred_sources": "知识中枢内部知识库",
+   "preferred_sources_list": [
+    "知识中枢内部知识库"
+   ],
+   "source_priority": [
+    "用户提供的材料",
+    "知识中枢内部知识库",
+    "公开法规与标准",
+    "其他公开来源"
+   ],
+   "internal_first": true,
+   "external_only_for_supplement": true,
+   "missing_marker": "待核实",
+   "instructions": [
+    "按 kb_scope 组织检索，不要越过用户提供的材料和知识中枢内部知识库。",
+    "preferred_sources 只用来排序；内部知识库查不到时才用外部来源补证。",
+    "每条证据保留可定位来源；没有依据的写进 gaps 并标「待核实」，不得补造。"
+   ]
+  }
+ },
+ "checks": {
+  "baseline_from_writing_package": true,
+  "professional_from_domain_reference": true,
+  "a5_a6_disjoint": true,
+  "no_domain_has_no_professional_items": true,
+  "missing_package_falls_back": true,
+  "missing_domain_has_no_professional_items": true,
+  "route_plan_has_domain_scope": true,
+  "a3_internal_first": true,
+  "a3_missing_marker": true,
+  "a3_without_domain_keeps_default": true
+ }
+}

@@ -1,0 +1,4 @@
+production_before_equals_after=True
+counts={"kbx_skill_meta": 22, "kbx_skill_install": 22, "kbx_skill_version": 22, "kbx_skill_alias": 22, "kbx_skill_settings": 0, "kbx_audit_log": 52, "kbx_writing_state": 5}
+install_license_nonempty=8
+max_audit_id=52

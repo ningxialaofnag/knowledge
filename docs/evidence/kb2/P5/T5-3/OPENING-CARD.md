@@ -1,0 +1,26 @@
+# T5-3 开工卡：补充核心文种与领域包
+
+- **任务**：P5/T5-3（T5-2 已 PASS）；按现有 13 与真实需要补论文、技术规范、技术文档、小说、诗歌等文种/领域包；每个包带样例；不重写已有包 id/显示名/触发词。
+- **当前批准范围**：个人版知识中枢 2.0 原计划 P5/T5-3；正式公文 A1–A8 主链路保持不动；未批准生产部署。
+- **当前项目依据**：`docs/任务级执行计划-知识中枢2.0-个人版.md` §T5-3、`docs/执行计划-知识中枢2.0-个人版.md` §7、`docs/开发手册-知识中枢2.0-个人版.md` §6.6。
+- **本期要做**：
+  - 核对现有 22 条与现有 13 个旧种子；保留 id、显示名、触发词与已有正文意思。
+  - 补 4 个核心包：`xiaoshuo`（小说与故事写作）、`shige`（诗歌写作）、`power-expert`（电力能源专家）、`engineering-expert`（工程与项目管理专家）；各带 2 条样例，领域包带 `references/checklist.md`；包内无脚本。
+  - 给 8 个既有写作文种包补样例：`biaoshu`/`fangan`/`gongwen`/`guifan`/`jishu-wendang`/`lunwen`/`zhaobiao`/`zhidu`，只加 `tests: tests` 与 `tests/samples.json`。
+  - 把新领域包加入 4 个任务包的 `compatible_with`；更新内置技能集计数为 `23+1` 与 wheel `data-files`。
+  - 修复新增种子缺少 `kbx_skill_meta/install/alias` 导致改名/启停报“技能尚未安装”的缺陷（S-508）；启动补录只补缺失、不覆盖已有行。
+  - 真实 dev 验证改名/启停；生产只读核对 22 条未变。
+- **本期不做**：
+  - 不改 A1–A8 节点、角色、门禁；不改已有核心包 id/显示名/触发词；不删现有 22 条。
+  - 不新增服务、端口、表、页面或市场后台；不执行包内脚本；不写旧 `data/agent/skills`。
+  - 不部署、不重启生产、不改生产数据；不推镜像、不打正式包。
+  - 新增核心包随 2.0 种子发布，按 T1-9 既有规则内置技能不可卸载；外部包安装/卸载链路仍以 T5-2 回归为准。
+- **验收方法/命令**：
+  - 目录体检 `tools/skill_catalog_check.py --json --require-samples builtin/skills` → 0 错误。
+  - `tests/product/test_core_writing_packages.py` + `test_core_packages.py` + `test_skills.py` + `test_version_records.py` + 技能管理/命名/安装测试。
+  - `./scripts/check.sh` 全量通过。
+  - 隔离 dev（18765）新增种子发布、改名、停用、启用、改回；`kbx_skill_meta/install` 与审计核对。
+  - 生产 `/api/skills`、`kbx_skill_*` 计数、MainPID/启动时间与版本只读核对。
+- **允许改动**：`kb-next/builtin/skills/*`、`kb-next/builtin/extensions.json`、`kb-next/src/langbot/pkg/product/skills.py`、`kb-next/src/langbot/pkg/product/webchat.py`、相关测试、`kb-next/pyproject.toml`、`kb-next/docs/技能包清单-2.0核心.md`、`docs/ISSUES.md`、`docs/evidence/kb2/P5/T5-3/`、阶段索引/交接。
+- **计划外/待确认**：S-508 为新增包生命周期必需缺陷，已修并留证；S-507 留 P6/T6-1；S-483 仍在。
+- **测试隔离**：真实 dev 只用隔离数据副本（`kb-next-dev/kb-root/data/product`）与 18765；生产只读、不部署、不重启。

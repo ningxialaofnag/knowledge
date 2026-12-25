@@ -1,0 +1,24 @@
+# T1-3 命令记录
+
+1. 写开工卡，更新 Timeline 为 T1-3。
+2. 只读定位存量 7 包：`kbx_skill_meta` 的当前 revision → 生产安装仓库快照。
+3. 生成种子（读取现网快照，只写 `kb-next/builtin/skills/`）：
+   `kb-next/.venv/bin/python docs/evidence/kb2/P1/T1-3/build_core_packages.py`
+4. 只读核对 7 包字段/角色/门禁/样例/冲突/预算：
+   `kb-next/.venv/bin/python docs/evidence/kb2/P1/T1-3/verify_core_packages.py | tee docs/evidence/kb2/P1/T1-3/audit.txt`
+5. 对比 7 包正文与种子正文，确认仅字段名与新增章节：
+   生成 `body-diff.txt`（`difflib` 只读对比）。
+6. 定向测试：
+   `cd kb-next && UV_NO_SYNC=1 /vol2/@appdata/trim.knowledgehub/tools/uv-venv/bin/uv run --frozen pytest tests/product/test_core_packages.py -v`
+   `... pytest tests/product/test_skills.py tests/product/test_core_packages.py tests/product/test_product_labels.py -q`
+7. 全量静态与测试：
+   `cd kb-next && UV_NO_SYNC=1 bash scripts/check.sh`
+   `... uv run --frozen pytest tests/kb_core tests/legacy -q`
+   说明：本机离线；因新增 data-files 触发 uv 重建时无法取 setuptools，故用 `UV_NO_SYNC=1` 复用现有 venv，未改依赖。
+8. 界面文本（扩展卡计数）改动后做多场景巡检：
+   `./venv/bin/python tools/ui/audit.py --quick`
+9. 运行态与数据只读复核：
+   - 重启前：`kb-next/.venv/bin/python docs/evidence/kb2/P1/T1-3/snapshot.py`、`curl /api/skills`。
+   - 提交后：`kb-next/scripts/restart_app.sh T1-3`。
+   - 重启后：同命令快照与 `curl /api/skills`；`systemctl is-active` 四服务、`/healthz`、`/api/version`。
+10. 标签：见最终交接提交后的 `handoff-lead-*`。

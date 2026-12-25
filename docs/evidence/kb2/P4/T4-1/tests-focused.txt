@@ -1,0 +1,8 @@
+=== tests/product/test_writing_review.py ===
+9 passed in 6.64s
+=== tests/product/test_skills.py ===
+15 passed in 11.10s
+=== tests/product/test_need_brief.py ===
+5 passed in 2.66s
+=== tests/product/test_writing_multi_skill.py ===
+9 passed in 12.70s

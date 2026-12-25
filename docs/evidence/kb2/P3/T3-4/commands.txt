@@ -1,0 +1,52 @@
+# T3-4 关键验证命令（2026-12-24，CST）
+
+cd /vol2/@appdata/trim.knowledgehub/rag-stack/kb-next
+
+# T3-4 确定性工具收敛演示
+.venv/bin/python ../docs/evidence/kb2/P3/T3-4/tool_demo.py \
+  > ../docs/evidence/kb2/P3/T3-4/tool-demo.json
+
+# T3-4 定向（角色策略、requires_tools、授权/未安装/未启用/未确认、快照、审计、对话/写作授权分离）
+.venv/bin/python -m pytest -q tests/product/test_writing_tools.py \
+  > ../docs/evidence/kb2/P3/T3-4/test-t3-4.txt 2>&1
+
+# T3-4 与写作/路由/扩展/设置相关链回归
+.venv/bin/python -m pytest -q \
+  tests/product/test_writing.py \
+  tests/product/test_writing_prep.py \
+  tests/product/test_writing_prep_route.py \
+  tests/product/test_writing_route.py \
+  tests/product/test_writing_route_compose.py \
+  tests/product/test_writing_route_regression.py \
+  tests/product/test_writing_tasks.py \
+  tests/product/test_writing_multi_skill.py \
+  tests/product/test_writing_skill_injection.py \
+  tests/product/test_writing_switch.py \
+  tests/product/test_writing_tools.py \
+  tests/product/test_step18_extensions.py \
+  tests/product/test_step12b_settings.py \
+  > ../docs/evidence/kb2/P3/T3-4/test-p3-chain.txt 2>&1
+
+# 静态与边界检查（另加扩展中心前端语法检查）
+.venv/bin/python -m compileall -q src/langbot/pkg/product src/langbot/pkg/provider/tools src/langbot/pkg/workflow src/langbot/pkg/api/http/service tests/product/test_writing_tools.py
+.venv/bin/python -m ruff check src/langbot/pkg/product src/langbot/pkg/provider/tools src/langbot/pkg/workflow/agents.py src/langbot/pkg/api/http/service/agent.py tests/product/test_writing_tools.py
+.venv/bin/python tools/check_no_flask.py
+.venv/bin/python tools/check_no_cloud.py
+node --check src/langbot/static_user/ui-v2/settings-agent.js
+
+# 全量 check.sh（compileall + ruff + no_flask + no_cloud + product/native + kb_core/legacy）
+./scripts/check.sh > ../docs/evidence/kb2/P3/T3-4/check-full.txt 2>&1
+
+# 生产只读快照（前后各一次；只打开 mode=ro）
+cd /vol2/@appdata/trim.knowledgehub/rag-stack
+kb-next/.venv/bin/python docs/evidence/kb2/P3/T3-1/production/snapshot_production.py \
+  > docs/evidence/kb2/P3/T3-4/production/production-before.json
+# （验证结束）
+kb-next/.venv/bin/python docs/evidence/kb2/P3/T3-1/production/snapshot_production.py \
+  > docs/evidence/kb2/P3/T3-4/production/production-after.json
+diff -u docs/evidence/kb2/P3/T3-4/production/production-before.json \
+  docs/evidence/kb2/P3/T3-4/production/production-after.json
+systemctl is-active kb-next kb-next-gw kb-app-legacy kb-api
+curl -sS http://127.0.0.1:8765/api/version
+curl -sS http://127.0.0.1:8765/api/about
+curl -sS http://127.0.0.1:8765/healthz

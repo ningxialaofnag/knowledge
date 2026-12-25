@@ -1,4 +1,4 @@
-"""第 9 步：13 个 Skill 的仓库发布、旧 id 别名、确定性注入与模板/规则/门禁。"""
+"""核心 Skill 的仓库发布、旧 id 别名、确定性注入与模板/规则/门禁。"""
 
 from __future__ import annotations
 
@@ -33,6 +33,9 @@ from langbot.pkg.workflow.runtime import WorkflowRuntime
 REPO_ROOT = Path(__file__).resolve().parents[2]
 BUILTIN_SKILLS = [
     'biaoshu',
+    'computer-expert',
+    'ehs-expert',
+    'engineering-expert',
     'excel',
     'fangan',
     'gongwen',
@@ -40,8 +43,16 @@ BUILTIN_SKILLS = [
     'guifan',
     'jiancha',
     'jishu-wendang',
+    'legal-finance-expert',
     'lunwen',
+    'polish-task',
+    'power-expert',
     'ppt',
+    'review-task',
+    'revise-task',
+    'shige',
+    'writing-task',
+    'xiaoshuo',
     'zhaobiao',
     'zhidu',
     'capital-21c',
@@ -114,12 +125,16 @@ def test_builtin_assets_are_complete_and_aliases_kept() -> None:
     assert names['gongwen'] == '公文写作'
     assert names['capital-21c'] == '21世纪资本论'
     assert all(spec['description'] for spec in specs)
-    assert all(spec['legacy_id'] for spec in specs)
+    # 13 个 1.6.6 旧种子有 legacy_id；T1-3 补入的 7 个核心扩展沿用原 id，不伪造旧 id。
+    assert {spec['name'] for spec in specs if spec['legacy_id']} == {
+        'biaoshu', 'capital-21c', 'excel', 'fangan', 'gongwen', 'grilling', 'guifan',
+        'jiancha', 'jishu-wendang', 'lunwen', 'ppt', 'zhaobiao', 'zhidu',
+    }
     alias = (REPO_ROOT / 'builtin' / 'skills' / 'aliases.json').read_text(encoding='utf-8')
     assert '21世纪资本论' in alias and 'capital-21c' in alias
     assert len(list((REPO_ROOT / 'builtin' / 'doc_templates').glob('*.json'))) == 8
     assert len(list((REPO_ROOT / 'builtin' / 'writing_rules').glob('*.md'))) == 7
-    assert len(list((REPO_ROOT / 'builtin' / 'writing_profiles').glob('*.json'))) == 10
+    assert len(list((REPO_ROOT / 'builtin' / 'writing_profiles').glob('*.json'))) == 11
     chapters = REPO_ROOT / 'builtin' / 'user_skills' / 'capital-21c' / 'chapters'
     assert sorted(path.name for path in chapters.glob('*.md')) == [
         'ch01.md', 'ch02.md', 'ch03.md', 'ch04.md', 'ch05.md',
@@ -127,14 +142,14 @@ def test_builtin_assets_are_complete_and_aliases_kept() -> None:
     ]
 
 
-def test_seed_publishes_twelve_skills_idempotently(tmp_path, monkeypatch) -> None:
+def test_seed_publishes_all_skills_idempotently(tmp_path, monkeypatch) -> None:
     service, manager, store = _service(tmp_path, monkeypatch)
     first = asyncio.run(service.ensure_seeded())
     assert first['seeded'] == BUILTIN_SKILLS
     assert first['failed'] == {}
     assert manager.reloads == 1
     skills = store.list_skills()
-    assert len(skills) == 13
+    assert len(skills) == 24
     by_name = {item['name']: item for item in skills}
     assert by_name['gongwen']['display_name'] == '公文写作'
     assert '触发词' in by_name['gongwen']['description']
@@ -152,12 +167,31 @@ def test_catalog_alias_and_preloader_are_deterministic(tmp_path, monkeypatch) ->
     service, _manager, _store = _service(tmp_path, monkeypatch)
     asyncio.run(service.ensure_seeded())
     catalog = asyncio.run(service.catalog())
-    assert len(catalog) == 13
+    assert len(catalog) == 24
     user = catalog['capital-21c']
     assert user['name'] == '21世纪资本论'
     assert user['package'] is True
     assert 'chapters/ch01.md' in user['contents']
     assert '21世纪资本论' in user['aliases']
+    # SKILL.md 的扩展字段不能被 SkillStore metadata / kbx_skill_meta 的缺失吞掉。
+    assert catalog['ehs-expert']['roles'] == ['A2', 'A5', 'A6', 'A7']
+    assert catalog['computer-expert']['roles'] == ['A2', 'A5', 'A6', 'A7']
+
+
+
+def test_catalog_uses_builtin_seed_metadata_when_installed_package_is_old(tmp_path, monkeypatch) -> None:
+    service, _manager, _store = _service(tmp_path, monkeypatch)
+    asyncio.run(service.ensure_seeded())
+
+    async def no_package_meta(context, skill):
+        return {}
+
+    monkeypatch.setattr(service, '_package_metadata', no_package_meta)
+    catalog = asyncio.run(service.catalog(force=True))
+    # 1.6.6 安装仓库的旧 SKILL.md 没有 roles；2.0 种子声明必须参与路由，否则领域包落到 A3 会被误拦。
+    assert catalog['ehs-expert']['roles'] == ['A2', 'A5', 'A6', 'A7']
+    assert catalog['ehs-expert']['review_profile'] == 'ehs'
+    assert catalog['computer-expert']['roles'] == ['A2', 'A5', 'A6', 'A7']
     preloader = ProductSkillPreloader(service)
     hit = asyncio.run(preloader.prepare('写一份公文通知'))
     assert hit['id'] == 'gongwen'
@@ -168,6 +202,73 @@ def test_catalog_alias_and_preloader_are_deterministic(tmp_path, monkeypatch) ->
     assert asyncio.run(preloader.prepare('今天天气怎么样'))['id'] == ''
     explicit = asyncio.run(preloader.prepare('随便问问', explicit='capital-21c'))
     assert explicit['id'] == 'capital-21c'
+
+
+def test_catalog_normalizes_legacy_nested_metadata(tmp_path, monkeypatch) -> None:
+    service, _manager, store = _service(tmp_path, monkeypatch)
+    package = tmp_path / 'legacy-src' / 'legacy-skill'
+    package.mkdir(parents=True)
+    (package / 'SKILL.md').write_text(
+        """---
+name: legacy-skill
+display_name: 旧格式技能
+description: 用于验证旧格式（触发词：甲、乙）
+metadata:
+  kb.kind: delivery
+  kb.summary: 旧格式摘要
+  kb.triggers: 甲,乙
+  kb.task: review
+  kb.domain: 写作,任务
+  kb.requires_tools: doc_check,web_search
+  kb.legacy_id: 旧名字
+  kb.source: builtin
+---
+
+# 旧格式正文
+""",
+        encoding='utf-8',
+    )
+    store.import_skill_directory(
+        str(package),
+        {
+            'name': 'legacy-skill',
+            'display_name': '旧格式技能',
+            'description': '用于验证旧格式（触发词：甲、乙）',
+        },
+        source_root=str(tmp_path / 'legacy-src'),
+    )
+    catalog = asyncio.run(service.catalog())
+    record = catalog['legacy-skill']
+    assert record['kind'] == 'task'
+    assert record['kind_raw'] == 'delivery'
+    assert record['summary'] == '旧格式摘要'
+    assert record['triggers'] == ['甲', '乙']
+    assert record['legacy_id'] == '旧名字'
+    assert record['requires_tools'] == ['doc_check', 'web_search']
+    assert record['task'] == 'review'
+    assert record['domain'] == '写作,任务'
+    assert record['license'] == 'MIT'
+    assert '旧名字' in record['aliases']
+
+
+def test_seed_specs_are_normalized_and_keep_legacy_kind() -> None:
+    specs = {spec['name']: spec for spec in builtin_skill_specs()}
+    assert len(specs) == 24
+    assert specs['grilling']['kind'] == 'task'
+    assert specs['grilling']['kind_raw'] == 'interview'
+    assert specs['jiancha']['kind'] == 'task'
+    assert specs['jiancha']['kind_raw'] == 'delivery'
+    assert specs['gongwen']['task'] == 'write,revise,review,polish'
+    assert specs['gongwen']['license'] == 'MIT'
+    assert specs['capital-21c']['source'] == 'user'
+    assert specs['capital-21c']['license'] == ''
+    for spec in specs.values():
+        assert spec['display_name']
+        assert spec['description']
+        assert spec['summary']
+        assert spec['triggers']
+        assert spec['task']
+        assert spec['domain']
 
 
 def test_repo_snapshot_tools_alias_and_chapters(tmp_path, monkeypatch) -> None:
@@ -472,7 +573,8 @@ def test_writing_run_attaches_skill_catalog_and_skips_agent_reinjection(tmp_path
     async def _ensure() -> str:
         return 'wf-1'
 
-    async def _graph(model_uuid=''):
+    async def _graph(model_uuid='', *, fast=False):
+        assert fast is False
         return {'nodes': [], 'edges': []}, 'model-1'
 
     async def _execution(workspace_uuid):
@@ -506,7 +608,7 @@ async def _async_value(value):
 
 def test_profiles_gate_draft_with_minutes_and_notice() -> None:
     profiles = load_profiles()
-    assert len(profiles) == 10
+    assert len(profiles) == 11
     minutes = profiles['minutes']
     notice = profiles['notice']
     assert minutes['sections'] == ['会议基本情况', '议定事项', '责任分工与时限']

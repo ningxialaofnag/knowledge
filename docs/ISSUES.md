@@ -3954,3 +3954,217 @@ book-to-skill 的产物是 `SKILL.md + chapters/ + references/`，装进来读�
 | 编号 | 现象 | 根因 | 修法 | 状态 |
 |---|---|---|---|---|
 | S-472 | 旧壳嵌入文档管理时只有文章管理卡片贴底：目录管理卡片下方留约 280px，上传文章卡片下方留约 155px，WPS 列表撑成一整页滚动、底部统计不在视口内；切换分区时布局不统一。 | S-471 的贴底 flex 链只匹配 `body.docs-page.docs-files`（只在文章管理分区），目录/WPS/上传分区仍是普通流；WPS 外层 `.wps-page`、上传外层 `.up-page` 也没有接入剩余高度链路。 | ① 把剩余高度链路扩到全部 `.docs-pane`；WPS 外层改 flex 并把剩余高度给列表（表格内部滚动、底部统计固定），上传外层改内部滚动并把剩余高度给上传卡；目录树与目录列表随 grid 行铺满；② 规则用 `.kb-next` 限定只作用于新文档页，避免覆盖旧壳外壳的 `#contentArea`；③ `docs.css` 查询串升 `20261223d`；④ `docs_embed_check.py` 改为读取旧壳实际 iframe 尺寸，逐一检查文章/目录/WPS/上传四个分区，上传内容超出时滚到底再验最后一张卡片。 | **已关闭（自验，2026-12-23）**：网关入口 1722×1006 四分区卡片/面板底边均为 8px，1440/1366/1024 列表三区 8px、上传页内部滚动且滚到底 8px；`docs_embed_check.py` 全部 ok；`docs_check.py` DOCS: OK；`audit.py --pages docs` 17 档 FAIL:0；`matrix.py --pages docs` 8 档 0 问题；版本 1.6.6。 |
+
+## 2026-12-24 14:20 方案送审发现：运行态仍是已转交的旧 2.0（S-473）
+
+> 用户 14:0x 指令：2.0 是整座个人版知识中枢；当前 1.6.6 即个人版；使用当前数据；企业版路线已转交、无关；不跟随上游升级。编制执行计划时只读核对发现运行态与基线不一致。
+
+| 编号 | 现象 | 根因 | 修法 | 状态 |
+|---|---|---|---|---|
+| S-473 | 当前 8765 实际由 `kb-next.service.d/zz-writing2.conf` 覆盖运行 `/vol2/@appdata/trim.knowledgehub/kb-writing2`（分支 `feat/writing-2.0-p6`，commit `e9f62df`）；`/api/version` 虽报 version 1.6.6，但 `engine=writing-2.0`、上游 v4.12.4。个人分支 `personal-1.6.6` 初始 HEAD `7610547`、Alembic 头 0075；当前数据库 `alembic_version=0080_merge_product_branch`。 | 旧 2.0 路线的 systemd drop-in 仍留在本机，数据库已被该路线推进到 0080；个人分支只到 0075。直接拿 1.6.6 启动当前库会迁移头不匹配，且两个版本会轮流写同一份数据。补充：预览路线执行过 0074_drop_workflow_is_enabled，当前库没有 `workflows.is_enabled`，个人 1.6.6 的 workflow ORM 仍读取它。 | 用户 14:26 指令立即退回；先备份（`kb2-p0-20261224-142424`），加 0080 兼容空迁移（`0ae297c`），再于启动失败后补 0081 恢复 `workflows.is_enabled`（`d383e4b`）；停旧服务、移走 drop-in 到备份、daemon-reload、启动个人 1.6.6。只撤回运行引用，未改 `kb-writing2` 目录/分支，未删数据。 | **已修（自验，2026-12-24 14:30）**：8765 `/api/version`=1.6.6；`/api/product/status` stage=step-16-user-shell；四服务 active、DropInPaths 空；`/`、`/writing`、`/api/skills` 均 200（22 个技能）；库 alembic=0081，workflows 2 行且 is_enabled=True，kbx 数据保留；14:30 追加重启 `kb-next-gw`，清掉旧 2.0 内存代码的 `/home/writing` 跳转，Playwright 390 实测入口无“欢迎回到/Passkey”，显示个人版写作页与页脚 v1.6.6；证据 `docs/evidence/kb2/P0/T0-1..T0-3/`、`T0-3/gateway-after.txt`、`current-gateway-390.png`。待用户刷新复验。 |
+
+## 2026-12-24 15:58 全量测试发现：内置扩展与 UPSTREAM 版本停在 1.6.5（S-474）
+
+> UX/U2 跑 `kb-next/scripts/check.sh` 时发现；与本次访谈改动无关，按铁律不顺手改，登记后纳入 P6/T6-2 版本与文档收口。
+
+| 编号 | 现象 | 根因 | 修法 | 状态 |
+|---|---|---|---|---|
+| S-474 | `check.sh` 中 `tests/product/test_version_records.py` 2 项失败：内置扩展 `builtin-*` 5 项版本仍 `1.6.5`；`kb-next/docs/UPSTREAM.md` 产品版本行仍 `1.6.5`；产品 `PRODUCT_VERSION` 为 `1.6.6`。 | S-472 升版只改 `config.py`/`pyproject.toml`/版本源与 CHANGELOG，未同步内置扩展清单和 `docs/UPSTREAM.md`。 | 把内置扩展 5 项版本与 `UPSTREAM.md` 产品版本/回退说明对齐 1.6.6，不改变产品版本；T1-10 阶段门要求 `check.sh` 通过，故在 P6 前提前收口。 | **已修（T1-10 阶段门前置，2026-12-24；T6-2 复验，2026-12-25）**：T1-10 `test_version_records.py` 4 passed、`check.sh` exit 0（1014+102 passed）；T6-2 升 2.0.0 时内置扩展 5 项与 `UPSTREAM.md` 同步为 2.0.0，版本记录与全量检查复跑见 `docs/evidence/kb2/P6/T6-2/`。 |
+
+## 2026-12-24 16:18 UX/U3 真实复跑发现：修订规则与终审的“待确认”口径冲突（S-475）
+
+> 会话 `bda4d9d2-a754-4ca6-894d-2ba4ce36e225`、产案 `6892e9b0cf3247c29fb82d6d79c9b91d`：对外介绍已切到 promo，但方案把“联系人与署名单位留占位待补”写进必须写项，成稿含“（具体部署方式待确认）”；终审要求删除，修订润色规则第 5 条却要求“不得把‘待确认’改成断言；不得删除已如实打标的内容”，两轮后仍未通过。U3 已在 promo 路径源头禁止占位/待定并要求计划清洗；通用 A7 规则与终审口径尚未改。
+
+| 编号 | 现象 | 根因 | 修法 | 状态 |
+|---|---|---|---|---|
+| S-475 | 对外介绍真实成稿出现内部占位/待定字样，终审两轮不通过；修订环节明明看到问题却不删，最终交付失败。 | ① 写前方案把内部占位/待定要求写进 `must_include`/`key_points`，`_brief` 又把证据缺口交主笔；② 工作流 `revise` 指令第 5 条禁止删除已打“待确认”标记，与终审“客户面稿不得出现待确认”的方向冲突。 | U3 范围内：promo profile 增加 `must_avoid`，准备阶段清洗 `must_include`/`key_points` 中的占位/待定项，写手提示明确证据缺口整句不写；复跑会话 `88e9d1db…` 通过。通用 A1–A8 口径冲突按铁律不越界改。 | **promo 路径已闭环；通用规则待后续确认**（本次登记，2026-12-24） |
+
+## 2026-12-24 16:56 UX/U4 快速通道首跑：定稿泄漏上游产品名，交付话术冒充初审详审（S-476）
+
+> 会话 `c70ef439-3e5f-4d9a-a4ec-be8dacfbc933`、产案 `bf9c3e3cefd547f0a863734a615c89c5`：快速通道 79.0 秒通过，但定稿出现 5 处 `LangBot`，交付话术仍写“已通过起草、初审、详审、终审门禁”；手机 320 宽快速态摘要把“短稿快速通道”重复，出现截断。
+
+| 编号 | 现象 | 根因 | 修法 | 状态 |
+|---|---|---|---|---|
+| S-476 | 快速通道成稿泄漏上游产品名且交付话术与实际角色链不符。 | ① promo 只禁内部占位/待定，没有禁 LangBot/朗布特；素材与方案标题/必须写项把上游名带入成稿；② 快速通道终审成功后仍复用完整 A1–A8 的固定交付摘要；③ 快速态流水线标题与摘要重复前缀。 | `clean_public_product_names` 在 promo 访谈可见文字、brief、plan、自检稿和终审确定性检查中替换上游名；promo profile 增 must_avoid/draft_extra/final_checks；`_pack_summary` 按 fast 输出“起草与独立终审（短稿快速通道）”；UI 标题标短稿通道、摘要只留完成数；补测试与真实复跑。 | **已修（自验，2026-12-24）**：复跑会话 `79789c8b…`，75.25 秒，LangBot/朗布特 0，交付话术为“起草与独立终审（短稿快速通道）”；UI 72 例 `FAIL:0`，320/390 全站审计 0 失败。 |
+
+## 2026-12-24 17:03 UX/U5 真实复跑：用户改口为对外介绍后仍多追问一轮（S-477）
+
+> 同一产品介绍需求：TEXT1 要求“总结”，用户改口“给用户做个介绍”后，A1 又问“企业版是否未开工、是否沿用产品介绍口径”两个问题，用户必须再点“按推荐”才出方案（会话 `ed26f76c…`，确认前 3 条用户输入、3 条助手文字，合计 1,213 字）。U1 目标为确认前 ≤2 条用户输入。
+
+| 编号 | 现象 | 根因 | 修法 | 状态 |
+|---|---|---|---|---|
+| S-477 | 用户改口成对外介绍后仍被追问一轮，确认前用户输入 3 条。 | 改口只切换文种；访谈仍走普通轮次，模型返回 `ready=false` 时继续列问题。 | 改口当轮传 `force_close`：提示直接收尾，并确定性 `ready=true`、清 `frontier`、丢弃该轮追问文字；事实缺口交给方案/证据环节。 | **已修（自验，2026-12-24）**：新增 `test_direction_switch_to_intro_closes_without_another_question`；复跑会话 `5f4053e5…` 确认前 2 条用户输入、2 条助手 947 字，会话 `0c8b5c48…` 2 条/823 字；定向 123 passed。 |
+
+## 2026-12-24 17:18 UX/U5 手机真实操作：自然表述“写一个/写一篇”被当普通聊天（S-478）
+
+> 320 手机直接输入“帮我给用户写一个知识中枢企业版的对外介绍，一两千字……”时，被路由到聊天，回复“Word 和 PDF 均已生成……模拟通道”，没有写作流水线；同一句改口文本在已有会话里能切到 promo。
+
+| 编号 | 现象 | 根因 | 修法 | 状态 |
+|---|---|---|---|---|
+| S-478 | 直接说“写一个/写一篇……介绍”不进入写作流程，也没有写作流水线。 | `kb_core.writing.intent.DO_VERBS` 只有“写一份/写个/写篇”，没有自然量词“写一个/写一篇/写一段”。 | 补入三个动词；对外介绍仍由既有 `detect_genre` 识别。 | **已修（自验，2026-12-24）**：新增直接对外介绍路由用例；320 手机真实操作会话 `e2f50f13…` 进入写作并完成定稿；定向路由/写作 123 passed。 |
+
+## 2026-12-24 17:18 UX/U5 手机真实操作：快速通道终审失败后无补救，用户只拿到未通过稿（S-479）
+
+> 390 手机按同一需求操作，快速通道起草 1,149 字（低于 1,200 字下限），A8 终审按规则判未通过并直接 `pack_fail`；用户收到“未通过稿”，没有定稿。快速图原本只有一轮起草→终审。
+
+| 编号 | 现象 | 根因 | 修法 | 状态 |
+|---|---|---|---|---|
+| S-479 | 对外介绍短稿在终审失败（如篇幅少 51 字）后直接交付未通过稿，没有修订机会。 | `round1_pass` 的 `revise` 分支直接指向 `pack_fail`；快速通道不设修订轮。 | 快速图在终审失败时补一轮只按终审问题修订（仍不跑 A5/A6），复用第二轮自检、起草门禁和独立终审；仍不过才出未通过包；通过路径仍 5 个角色。 | **已修（自验，2026-12-24）**：新增快速图修订分支、第二轮门禁防篡改和“revise 可由 skipped 进入 running”测试；390 复跑 76.3 秒 `全部完成 · 5/5`，320 真实介绍经 1 轮修订 `全部完成 · 6/6`；定向 123 passed。 |
+
+## 2026-12-24 17:29 UX/U5 手机真实操作：写作页顶栏长标题撑出 8/18px 横向布局溢出（S-480）
+
+> 390/320 真实会话完成后，`document.documentElement.scrollWidth - innerWidth` 分别为 8/18px；隐藏 `#top` 即归零，长会话标题的布局溢出穿透顶栏。
+
+| 编号 | 现象 | 根因 | 修法 | 状态 |
+|---|---|---|---|---|
+| S-480 | 手机写作页完成态横向可滚动 8/18px，顶栏长标题参与撑宽。 | `#top` 是 `nowrap` 的 flex 容器，缺 `min-width:0` 与裁剪；`.titles` 内的长标题布局溢出穿透。 | `#top` 增加 `min-width:0;overflow:hidden`；写作页 UI 巡检改用 30 字真实长会话标题，由既有 overflow 断言覆盖。 | **已修（自验，2026-12-24）**：390/320 真实完成态复测 `overflow=0/bodyOverflow=0`；`check_writing_round2.py` 72 例 `FAIL:0`；全站 390/320 巡检 `FAIL:0`。 |
+
+## 2026-12-24 17:50 P1/T1-2 发现：当前 22 个技能的元数据读成了默认值（S-481）
+
+> 只读盘点 22 条 `kbx_skill_meta` 与当前技能仓库：索引里 kind/摘要/触发词/旧 id 都对，但 `/api/skills` 22 条全部显示 `kind=writing`、摘要退化成整段 description、`legacy_id` 为空；触发词是从 description 猜的，还带“章程。”“决定。”这类尾标点。任务包、领域包因此被显示成普通文体。
+
+| 编号 | 现象 | 根因 | 修法 | 状态 |
+|---|---|---|---|---|
+| S-481 | 当前仓库 22 个技能的 `kind` 全为 `writing`，`summary` 等于全文描述，`legacy_id` 全空，触发词由 description 反推并带句号；`kbx_skill_meta` 里的 task/domain、摘要、旧 id 没有生效。 | 存量 22 个 SKILL.md 仍用旧嵌套 `metadata.kb.*`；`ProductSkillService._skill_specs` / `_skill_record` 只读顶层字段，`metadata.get('kind')` 取不到 `metadata.metadata['kb.kind']`，于是走默认值。种子 frontmatter 也缺 task/domain/version/license 等顶层字段。 | 新增 `skill_metadata.py`：按 `顶层 > metadata.kb.* > 缺省` 归一，支持 `.` 与 `kb` 映射两种旧写法，`interview/delivery/office` 归一到 task/writing，内置缺许可按项目 MIT 处理，用户包不编许可；`skills.py` 的种子与仓库读取共用该层。13 个种子补 task/domain/version/deliverable/license 等顶层字段，保留原 kind 旧值与 id/显示名/触发词/别名；旧嵌套字段不删。 | **已修（自验，2026-12-24）**：`test_skill_metadata.py` 4 passed、`test_skills.py` 14 passed；`kbx_skill_meta` 用新归一层重建 22 条、差异 0；全量 product/native 926 passed（仅 S-474 两项）、kb_core+legacy 102 passed；静态检查全过。部署后 `/api/skills` 为 writing 13/task 6/domain 3、`legacy_id` 13 条、带句号触发词 0；commit `7020194`，四服务 active；详见 `docs/evidence/kb2/P1/T1-2/ACCEPTANCE.md`。 |
+
+## 2026-12-24 17:57 P1/T1-3 发现：新增核心种子后打包清单与内置扩展计数未同步（S-482）
+
+> 7 个核心包（4 任务 + 3 领域）进入 `builtin/skills` 后，`test_packaging_resources` 报 17 个新文件未进 `data-files`；`test_version_records` 报扩展卡仍写“内置技能集（12+1）”，与实际 19+1 不符。
+
+| 编号 | 现象 | 根因 | 修法 | 状态 |
+|---|---|---|---|---|
+| S-482 | 7 个核心种子已落盘，但 wheel 的 `pyproject.toml` data-files 未包含其 `SKILL.md`/`references`/`tests`，扩展卡计数仍为 12+1。 | 原打包清单逐个包手写，仅覆盖旧 13 个种子；`builtin/extensions.json` 的名称/说明是旧快照。 | 在 `pyproject.toml` 为 7 个包补 17 个文件的 data-files 条目；`builtin/extensions.json` 改为“19+1”/“19 个内置…”。不改版本号（S-474 另留 P6/T6-2）。 | **已修（自验，2026-12-24）**：两个失败测试复跑通过；全量 product/native 931 passed、仅存量 S-474 两项失败；kb_core+legacy 102 passed；详见 `docs/evidence/kb2/P1/T1-3/ACCEPTANCE.md`。 |
+
+## 2026-12-24 18:04 收工维护：git 私有更新 ref 损坏，自动 gc 无法 repack（S-483）
+
+> T1-3 的 `kbc.sh` 提交时出现：`warning: The last gc run reported ...`、`fatal: bad object refs/kb-update/tag`、`fatal: failed to run repack`。`.git/gc.log` 时间 14:32；`git show-ref refs/kb-update/tag` 报 `bad ref ... (0000...)`。T1-3 的提交与 tag 仍成功，此问题与任务代码无关，未擅自动 `.git`。
+
+| 编号 | 现象 | 根因 | 修法 | 状态 |
+|---|---|---|---|---|
+| S-483 | 自动快照/提交触发 git auto-gc 时，私有 ref `refs/kb-update/tag` 指向不存在的对象，导致 repack 失败；后续 gc 被禁用。 | 该私有 ref 的目标对象已不在对象库（具体产生时间与更新链路待查）；不是 T1-3 改动造成。 | 未修；按铁律登记，不删除/改写 `.git` 内部 ref。后续需核对版本更新链路并单独处理。 | **未修（仅登记，2026-12-24）**；T1-3 提交 `500b51a`/`a100ed8` 与 tag 均成功。 |
+
+## 2026-12-24 19:53 P2/T2-1 真实访谈：A1 只回领域 id 时展示名退回英文 id（S-484）
+
+> 生产真实访谈会话 `4351c6c0-e2f9-49ac-ba3e-d0dafd84bdc5`：A1 按新协议输出 `need_brief` 与 `task_type`，但 `domains` 返回 `["ehs-expert"]`，状态里显示成 `{"id":"ehs-expert","name":"ehs-expert"}`，确认前卡片会出现英文技能 id。
+
+| 编号 | 现象 | 根因 | 修法 | 状态 |
+|---|---|---|---|---|
+| S-484 | A1 只给领域包 id 时，`need_brief.domains[].name` 仍是 `ehs-expert`，不是“安全环保”。 | `_normalize_domains` 在别名命中后优先用原始 `name`，把 `ehs-expert` 这类 id/别名当展示名；A1 可能只回字符串 id。 | `_normalize_domains`：领域名是 ASCII id/别名时改用映射的中文展示名；中文名保留；补 `test_domain_id_only_uses_chinese_display_name`。 | **已修（自验，2026-12-24）**：定向 `test_need_brief.py` 5 passed；全量 `check.sh` exit 0（product/native 1020 passed、kb_core+legacy 102 passed）；真实会话 `4351c6c0…` 第二轮归一为 `{"id":"ehs-expert","name":"安全环保"}`。 |
+
+## 2026-12-24 20:05 P2/T2-2 真实目录探针：任务包候选混入访谈/质检助手（S-485）
+
+> 用生产 22 条当前技能目录走路由探针：`kind=task` 有 6 条，除 4 个任务包外还有 `grilling`（task=write）和 `jiancha`（task=review）；`writing-task` 与 `grilling` 规则分并列，`review-task` 与 `jiancha` 并列，导致首轮路由被迫调模型，甚至可能把访谈助手当任务包。
+
+| 编号 | 现象 | 根因 | 修法 | 状态 |
+|---|---|---|---|---|
+| S-485 | 真实目录上“写通知”/“写论文”没有走规则快路径，任务候选把 `grilling`/`jiancha` 当任务包。 | `normalize_kind` 把旧 interview/delivery 归一为 task，单凭 kind=task 不能区分完整任务包与访谈/质检助手；技能目录记录没暴露 frontmatter 的 `primary`。 | `ProductSkillService._skill_record` 暴露 `primary`；路由候选排除 `kind=task` 且 `primary=false` 的助手（真实目录 `grilling`/`jiancha`）；补 `test_non_primary_task_helpers_are_not_task_candidates`。 | **已修（自验，2026-12-24）**：真实 22 条目录 4 个样例（通知/安全环保通知/论文/修改）全部 `rule` + `fast_rule`、模型未调用；路由定向 10 passed；全量复跑见 T2-2 验收。 |
+
+## 2026-12-24 20:43 P2/T2-4 真实访谈：领域包与任务包被误判互斥（S-486）
+
+> T2-4 真实会话 `f1bb43e9-42c8-445b-b495-5b17f5048c24` 的 `need_brief.domains` 含安全环保，规则已经选中 `ehs-expert`，但确认卡最终只列了公文写作和写作任务，领域包落进 `missing`；`conflicts` 记录 `compatible_with` 冲突，保留 `writing-task`、丢弃 `ehs-expert`。
+
+| 编号 | 现象 | 根因 | 修法 | 状态 |
+|---|---|---|---|---|
+| S-486 | 安全环保通知的 `route_plan` 丢掉领域包，并把它记为“与已选包互斥”。 | 真实种子中领域包只列可搭配的文体包（`ehs-expert.compatible_with=[gongwen,...]`），任务包同时列文体和领域（`writing-task.compatible_with=[...,ehs-expert,...]`）；T2-3 的 `_pair_incompatibility` 要求两端列表都包含对方，于是领域×任务总被判冲突。 | 改为“任一方明确列出另一方即可组合”，仍保留双方列表都不含对方时的冲突；不放宽 `excludes`；补 `test_compatible_with_accepts_one_declared_side_for_domain_and_task`。 | **已修（自验，2026-12-24）**：路由相关 68 passed；修复后真实 22 条目录 + 真实 need_brief 探针三包 `gongwen/ehs-expert/writing-task`、`fast_rule`、`missing=[]`、`conflicts=[]`、模型未调用；真实会话继续修改后 `route_plan` 同样三包（`real/real-continue.json`）；全量 `check.sh` 1054 passed。未改种子、未写 `kbx_*`。 |
+
+## 2026-12-24 20:55 P2/T2-5 UI 实测：点“手动多选”或技能项后浮层自行关闭（S-487）
+
+> 浏览器拦截接口实测：打开技能面板后点“手动多选”，列表重绘，但浮层立即关闭，技能项不可见；点任一技能项也会同样关闭。
+
+| 编号 | 现象 | 根因 | 修法 | 状态 |
+|---|---|---|---|---|
+| S-487 | 技能面板点选手势后浮层消失，无法继续多选。 | 点击处理重绘 `#skList`，随后事件继续冒泡到 `document` 的点击关闭判断；原按钮已脱离 DOM，`closest('.sheet')` 失败被误判为点击外部。 | 模式行与技能项 `onclick` 先 `stopPropagation()` 再重绘；浮层保持打开，应用/关闭逻辑不变。 | **已修（自验，2026-12-24）**：匹配到该根因后修复；390/1440 真实页与 6 档拦截探针全部 PASS，`ui-probe` 12 项检查全过；全站 136 项巡检 `FAIL:0`；提交 `d23d985`。 |
+
+## 2026-12-24 21:25 P2/T2-6 版本留痕：旧版正文不能取“已交付”的对话摘要（S-488）
+
+> T2-6 自检旧版本正文来源：工作流最后一条 assistant 消息是“已通过终审并交付”的短摘要，真正的正文在写作 case 的 `draft.text`（如 UX/U5 会话 `5f4053e5…` 的 case `965dfadc…`，正文 1,485 字、对话摘要仅 77 字）。若把摘要当旧版正文，“保留已写继续”会拿着摘要继续写。
+
+| 编号 | 现象 | 根因 | 修法 | 状态 |
+|---|---|---|---|---|
+| S-488 | 已写正文切换时，旧版本正文可能取到交付摘要而不是正稿 | `writing_prep` 原先把 transcript 最后一条 assistant 消息当正文；写作流程的最后一条 assistant 消息是打包交付摘要，不是 draft | `finish`/`_body_for_version` 优先用 `writing_pipeline.case_id` 读 `WritingCaseStore` 的 `draft.text`；仅当 case 缺失时再降级到 `last_body`/transcript；补“case draft 优先于摘要”测试 | **已修（自验，2026-12-24）**：`test_writing_switch.py` 9 passed（含 S-488 用例）；相关 5 文件 72 passed；ruff/compileall 全过。详见 `docs/evidence/kb2/P2/T2-6/`。 |
+
+## 2026-12-24 21:35 P2/T2-6 真实链路：确认后的 route_plan 冻结挡住了写后切换（S-489）
+
+> 真实测试会话 `f1bb43e9…` 确认并写出一版后，`route_plan.frozen=true`；此时调用 `/api/chat/prep/switch` 返回“方案已确认，技能选择已冻结，不能再调整”。T2-6 需要“确认后先冻结，写后换包再确认”，两种语义冲突。
+
+| 编号 | 现象 | 根因 | 修法 | 状态 |
+|---|---|---|---|---|
+| S-489 | 已写正文（且 route_plan 已冻结）的会话无法发起换技能，前端也拿不到“重写/保留”选择。 | `request_switch` 沿用了 `adjust_route` 的冻结拒绝条件，把“确认后冻结”误用在写后切换入口。 | `request_switch` 仅在 `status=writing` 拒绝；无正文时仍执行确认前冻结约束；有正文时允许把目标路线登记为 `switch_pending`，由 decide 再走重写/保留确认。测试的写后 state 显式置 `route_plan.frozen=true`。 | **已修（自验，2026-12-24）**：`test_writing_switch.py` 9 passed（写后用例带 frozen）；真实会话重新验证见 `docs/evidence/kb2/P2/T2-6/`。 |
+
+## 2026-12-25 P4/T4-1 真实材料矩阵发现
+
+| 编号 | 现象 | 根因 | 修法 | 状态 |
+|---|---|---|---|---|
+| S-490 | 用现有生产数据副本启动 2.0 代码时，默认写作 Workflow 校验失败：`review_initial2`/`review_detailed2` 的节点配置与内置骨架不一致，写作流程设置 503。 | T3-5 给 A5/A6 加审校清单引用时，旧 Workflow 迁移只补了 `review_initial`/`review_detailed`（及并发节点 params），漏了第二轮的 `review_initial2`/`review_detailed2` 输入；旧库第二轮输入仍是旧文本。 | `writing.py` 的 `_ensure_review_checklist_inputs` 同修第二轮两个节点；测试 `test_old_workflow_gets_review_checklist_migration` 改为四节点旧输入后仍可迁移并通过骨架校验。 | **已修（开发实例，2026-12-25）**：`test_writing_review.py` 9 passed；旧生产库副本 `/api/product/settings/workflow` 由 503 恢复 200。 |
+| S-491 | 领域包 `ehs-expert`/`computer-expert` 在真实目录路由时 `roles=[]`，T3-6 就绪检查把 `web_search` 误算成 A3 必用并在调用模型前拦住整条写作。 | SkillStore 的 registry/SKILL.md 归一结果及旧安装仓库都没有保留 `roles` 等扩展 frontmatter；T1-3 只更新了 2.0 种子源文件，旧 revision 未升级（计划内约定）；`ProductSkillService` 的 catalog 只读安装归一结果，没有回落到内置种子声明。 | catalog 记录先补读安装包 SKILL.md frontmatter，再以内置种子声明的 `roles/requires_tools/kb_scope/preferred_sources/review_profile/primary` 等补齐空缺（不覆盖用户已确认值）；`test_skills.py` 增加“旧包缺 roles 仍从种子读到”的用例。 | **已修（开发实例，2026-12-25）**：`test_skills.py` 8 passed；真实运行 A 的 route_plan 出现 `ehs-expert roles=A2/A5/A6/A7`，T3-6 就绪不再误拦 A3。 |
+| S-492 | 真实“按推荐”续答后，A1 输出的 `need_brief.domains=[]` 覆盖了上一轮已识别的“安全环保”，自动路由丢掉领域包，A3/A5/A6/A7 的专业检索与审校全部失效。 | `_normalize_need_brief` 只在 `domains` 字段缺失时沿用旧值；A1 在确认轮把空数组当作“未提及”正常输出，代码无法区分“确认推荐”与“明确清空领域”。 | 在识别到用户本轮为整体接受（`ACCEPT_RE`，有上一轮 frontier）时，若 A1 返回空 domains 且上一轮已有领域，按最多 3 个原样继承；用户明确改领域/去掉领域时不命中 ACCEPT_RE，不继承。`test_need_brief.py` 覆盖空 domains 续答。 | **已修（开发实例，2026-12-25）**：`test_need_brief.py` 5 passed；真实运行 A 第二轮保留 `ehs-expert`，路由为三包。 |
+| S-493 | 真实计算机论文写作在写前方案已按论文结构成文后，`spec.sections` 仍是通用公文的“背景与依据/主要内容/具体要求/落实与保障”，第一轮终审以“缺少这三节”判 fail，两轮也过不了。 | `prepare_case` 只让固定文种档案（`profile.sections`）覆盖 spec.sections；论文/技术规范等无固定档案的体裁走 A2 已确认计划，但门禁仍按旧 spec 判章节。 | 无固定档案时，`prepare_case` 用 `prep.plan.sections` 的标题（去重、保序）作为门禁与打包的章节；固定档案（通知/方案/对外介绍等）仍用档案骨架。新增 `planned_sections` 与用例。 | **已修并复验（T4-1，2026-12-25）**：`test_writing_multi_skill.py` 9 passed；T4-1 论文/技术规范最终均 `delivered`、A8 通过，验收证据见 `docs/evidence/kb2/P4/T4-1/`。 |
+
+## 2026-12-25 P4/T4-1 质量观察（转 T4-4）
+
+| 编号 | 现象 | 根因 | 修法 | 状态 |
+|---|---|---|---|---|
+| S-494 | 计算机论文、技术规范的真实交付物 `待人工确认疑点清单` 头部“体裁”显示“其他”；A1 `need_brief.genre` 已是“学术论文/技术规范书”，正文结构与路由正确。 | `prepare_case` 仍用 `legacy_spec.parse_async` 的 genre 显示值；它未识别这两个新体裁，只有 A1 的 `need_brief` 有正确文种，未同步回 `spec.genre`。 | `prepare_case` 在 `spec.genre` 缺省或为“其他”时用 `need_brief.genre.name` 回填；补头部测试与规范书离线重放。 | **已修（T4-4，2026-12-25）**：T4-4 论文交付物头部为“体裁：学术论文”；T4-1 规范书 prep 重放头部由“其他”变为“技术规范书”；`test_writing_quality.py` 4 passed。证据见 `docs/evidence/kb2/P4/T4-4/`。 |
+| S-495 | 计算机论文把 arXiv 编号 `2005.11401` 与会议年份 `2020` 误报为数字冲突；终审仍交付，待人工确认清单保留该条。 | 数字审核只摘日期/路径，没把 arXiv 编号当文献标识；A6/A8 提示词也未明确标识编号与数值指标的区别。 | `draft.REF_RE` 摘掉 arXiv 编号；A6/A8 提示词明确标识编号/年份不是可比较指标，同时保留真实数字不一致检查；补正反例测试。 | **已修（T4-4，2026-12-25）**：T4-4 论文数字审核 0 行、A6 不再提 arXiv；T4-1 旧稿 1 条冲突行留档对照；`test_writing_core.py` 的 arXiv 正反例通过。证据见 `docs/evidence/kb2/P4/T4-4/`。 |
+
+## 2026-12-25 P4/T4-2 修改/审校/润色实测发现
+
+> 真实模型四例（修改/审校/审校→修订/润色）暴露：任务打包 operation 输入不接受 `task`；审校/修改/润色 A8 仍在用写作终审提示词；润色 A7 用通用修订提示词；A8 复签看不到逐条改动；失败任务把交付摘要写回正文；润色结构门禁把术语定义/列表正文当标题。全部当场修复并复跑，四例最终 `delivered`、A8 `all_pass=true`，详见 `docs/evidence/kb2/P4/T4-2/ACCEPTANCE.md`。
+
+| 编号 | 现象 | 根因 | 修法 | 状态 |
+|---|---|---|---|---|
+| S-496 | 真实审校在打包节点报 `Invalid fields: task`，`pack_task_case` 走不到，交付为空。 | `product.writing.task.pack` / `task.pack.fail` 的输入类型仍是只有 `case_id` 的 `WritingCaseInput`，而任务图节点参数带了 `task`。 | 新增 `WritingTaskPackInput`（`case_id`+`task`），两个任务打包 operation 改用它；`test_task_pack_node_params_match_operation_input` 校验任务图节点参数是输入字段子集。 | **已修（自验，2026-12-25）**：失败安装包归档 `runs/attempt-review-pack-error/`；修复后四例任务均能打包。 |
+| S-497 | 审校 A8 用写作终审清单检查原稿，因原稿自身的章节/引用/术语问题判本次审校 fail；审校本应只签《审校意见》完整性。 | `_task_final_node` 对 review 仍沿用写作终审提示词 `review_final.md`；系统提示要求原稿通过成稿验收。 | 新增 `task_review_final.md`；review 的 A8 只查 A5/A6 意见完整性、定位/依据/待核实/结论，不因原稿有高风险问题判 fail；`_set_agent_system_prompt` 换提示词时保留模型/工具/超时；补 `test_review_final_uses_opinion_prompt_not_draft_acceptance`。 | **已修（自验，2026-12-25）**：失败归档 `runs/attempt-a8-prompt-error/`；真实论文审校 7 项 0 fail，仅 `review_md`。 |
+| S-498 | 修改/润色 A8 仍按写作终审验收原稿；润色因原稿既有问题失败。 | revise/polish 没有自己的 A8 复签提示词，沿用写作终审清单。 | 新增 `task_revise_final.md` / `task_polish_final.md`，A8 只复签修改/润色是否应用、应改项是否落实、保留项是否被改坏；补提示词测试。 | **已修（自验，2026-12-25）**：`runs/review_revise/`、`runs/polish/` A8 通过。 |
+| S-499 | 润色 A7 把论文重构成 4.1/4.2/5.1 小节、补引用、改标题；另一次润色给条款补了规范性“应”，强度被提高。 | 润色沿用通用修订提示词 `revise.md`，输入又带原写作 brief 的 `must_include`，模型按写作要求补结构/引用；润色约束不足。 | 新增 `task_polish.md`；润色 A7 输入只用 `skill_block`（技能与任务包规则）和原稿，不把原写作 `must_include` 当润色清单；禁增删标题/编号/段落、补引用/术语/定义、改规范性用语；A8 加对应检查。 | **已修（自验，2026-12-25）**：失败归档 `runs/attempt-polish-a7-structure/`；最终论文润色 11 处均语言层，结构与规范性用语项 pass。 |
+| S-500 | 润色/修改 A8 只收到“修订已应用；改动 N 处”，看不到逐条改前→改后，无法核对对照。 | `collect_revision` 返回了 `changes` 列表，但 A8 输入只引用 `summary`。 | `collect_revision` 返回 `changes_text`；修改/润色 A8 输入并入 `{{ task_collect.result.changes_text }}`；补测试断言。 | **已修（自验，2026-12-25）**：`test_revise_task_keeps_original_modified_and_diff` 断言 `changes_text`。 |
+| S-501 | 失败的审校任务把 76 字交付摘要写进 `last_body`；再切润色时拿摘要当原稿。 | `finish` 在失败任务拿不到 case_id 时用本轮 assistant 摘要覆盖 `last_body`；审校失败在打包前 case_id 未回写。 | `finish` 对非 write 任务在 case draft 取不到时保留上一版 `last_body`；补 `test_failed_task_keeps_previous_body_instead_of_delivery_summary`。 | **已修（自验，2026-12-25）**：失败归档 `runs/attempt-polish-summary-source/`（原稿仅 76 字）。 |
+| S-502 | 润色结构门禁把 `3.1 实时数据库 指……`、`一、培训时间地点。……` 整行当标题，语言层润色正文被误判结构改动并回退。 | `_HEADING_RE` 的 `\d+[、.]`/汉字序号匹配整行；`_structure_headings` 比较整行含正文。 | `_structure_headings` 只提取编号+短标题（正文可润色），`5.7、5.8、5.9所列……` 这类引用不当标题；真实增删标题/改标题仍拦截；补 `test_structure_headings_ignore_body_changes_but_catch_structure_edits`。 | **已修（自验，2026-12-25）**：失败归档 `runs/attempt-polish-structure-gate/`；最终论文润色结构项 pass。 |
+
+## 2026-12-25 P4/T4-2 质量观察（转 T4-4）
+
+| 编号 | 现象 | 根因 | 修法 | 状态 |
+|---|---|---|---|---|
+| S-503 | 直接贴稿修改时，`original_draft` 是本轮用户消息全文，`原稿.md` 与修改对照的“任务”区带上了“请修改下面这份通知原稿……原稿如下：”的要求段；A8 对未变化对照条目录 1 条 warn。修改稿本身已清理，两处修改与保留项正确。 | 贴稿路径 `base_draft = original_text`，未从消息中分离“要求”与“原稿”；A7 的改动清单也列了未变化项。 | 贴稿按“原稿如下”等标记提取干净原稿；修订/润色对照按原稿到成稿真实差异生成，过滤未变化项与中间标记；对照“任务”行只留要求段；同步提示词与内置写作图。 | **已修（T4-4，2026-12-25）**：T4-4 直接贴稿修改原稿 693 字且不含要求段，对照只列 2 条真实改动，A8 通过；`test_writing_quality.py` 覆盖。证据见 `docs/evidence/kb2/P4/T4-4/`。 |
+
+## 2026-12-25 P4/T4-3 旧功能与整中枢页面回归发现
+
+| 编号 | 现象 | 根因 | 修法 | 状态 |
+|---|---|---|---|---|
+| S-504 | 2.0 代码只在隔离 dev（18765）运行、尚未部署生产时，`tools/ui/matrix.py` 仍固定访问生产 `127.0.0.1:8765`，T4-3 的“多档 0 问题”实际测的是旧进程而不是 2.0 候选代码。 | matrix 只有写死的三处生产 URL，同目录 `audit.py` 已支持 `KB_WEB_BASE`，matrix 漏了这个入口。 | 增加 `KB_WEB_BASE`（默认仍是 8765），三处导航统一走 `WEB_BASE`；不新增服务/端口、不改巡检项。 | **已修（自验，2026-12-25）**：`KB_WEB_BASE=http://127.0.0.1:18765` 跑 dev，119 项全部 `ok`、末行“有问题的页面/视口: 0”、exit 0；audit 同环境 136 项 `FAIL: 0`。证据见 `docs/evidence/kb2/P4/T4-3/`。 |
+
+## 2026-12-25 T5-1 真实候选复装发现
+
+| 编号 | 现象 | 根因 | 修法 | 状态 |
+|---|---|---|---|---|
+| S-505 | 卸载已安装的 `find-skills` 后，再次用同一 HTTPS 链接安装，返回 `install_failed`：`SkillDataError: 写入已存在技能必须携带当前 revision`；技能目录无同名技能。 | `ExtensionCenter.uninstall_skill` 只删除 SkillStore 的 registry/`SKILL.md`，未清理 `kbx_skill_*` 中同名技能记录；链接安装器按新装写入，遇到旧元数据要求提供 revision。 | T5-2：`SkillMetaStore.forget_installed` 清理 `kbx_skill_meta`/`kbx_skill_install`/`kbx_skill_alias` 当前索引，保留 `kbx_skill_version` 历史并写审计；卸载与安装时清理陈旧索引；`ExtensionCenter.uninstall_skill` 接入。 | **已修（T5-2，2026-12-25）**：真实 dev 安装→卸载→重装成功，卸载后 meta/install/alias=0、version=1、audit `skill.uninstall.cleanup`；旧残留场景单元测试通过；定向 70、全量 1178+103 passed。证据 `docs/evidence/kb2/P5/T5-2/`。 |
+
+## 2026-12-25 T5-1 真实对话发现：候选只进 event_reply、最终正文只剩摘要（S-506）
+
+| 编号 | 现象 | 根因 | 修法 | 状态 |
+|---|---|---|---|---|
+| S-506 | 真实 Web 对话按名字搜索技能时，模型调用 `skill_search_candidates` 后把完整候选清单放进 `event_reply` 工具参数，最终 assistant 正文只写“已列出 6 个候选/等你确认”；页面/历史看不到候选详情。 | Web 对话走 `debug_agent` 的 debug mock，平台事件工具 `event_reply` 被自动授权；模型把发送当主回复，工具是模拟发送而 Web 页只显示最终正文。 | `_default_chat_runner` 的 payload 传 `mock.unsupported_apis=['send_message']`，Web 对话不再暴露 `event_reply`/`platform_send_message`；补载荷断言；工具提示与默认提示词要求候选直接写进最终正文。 | **已修（T5-1 自验，2026-12-25）**：真实 Web 对话 `find-skills` 最终正文含 6 个候选的来源/许可/更新时间/简介/安装链接，未出现 `event_reply`；`skill-creator` 再验同样直接列候选；T5-1 相关定向 170 passed、全量 1169+103 passed。证据见 `docs/evidence/kb2/P5/T5-1/chat/`。 |
+
+## 2026-12-25 T5-2 巡检发现：UI 校验脚本与 2.0 页面选择器不一致（S-507）
+
+| 编号 | 现象 | 根因 | 修法 | 状态 |
+|---|---|---|---|---|
+| S-507 | T5-2 在隔离 dev/生产跑 `kb-next/tools/ui/audit.py --quick` 时，`agent` 页三档都报 `writing_skill_options`，`docs` 页三档都报 `title`；dev 另有 2 个设置页 `goto` 超时。T5-2 未改模板/样式/前端脚本。 | 当前 2.0 `writing.html` 技能行使用 `data-pick`，且自动模式只显示“自动/手动”两行，技能行要切到“手动多选”才渲染；巡检仍直接找 `#skList .sk-row[data-id]`；巡检页清单期望文档页标题“文档库”，而按用户口径外层固定为“文档管理”；T5-2 时 dev 慢请求导致设置页 45s 超时。 | T6-1：`kb-next/tools/ui/audit.py` 的 docs 页期望标题改“文档管理”；技能选项先点“手动多选”再数 `#skList .sk-row[data-pick]`；巡检项与页面/模板/样式均不改。 | **已修（T6-1 自验，2026-12-25）**：真实隔离 dev 上 `agent,docs` 三档 6 项 `FAIL: 0`；kb-next 全量 5 档 × 20 页 = **100 项 `FAIL: 0`**（含 12 个设置页，设置页 45s 超时未再现）；证据见 `docs/evidence/kb2/P6/T6-1/ui-audit-kbnext.txt` 与 `ui-shots/audit.json`。 |
+
+## 2026-12-25 T5-3 新增种子发现：新内置包缺 kbx 索引，改名/启停报未安装（S-508）
+
+| 编号 | 现象 | 根因 | 修法 | 状态 |
+|---|---|---|---|---|
+| S-508 | 新增 `power-expert`/`engineering-expert` 种子后，dev `/api/skills` 能看到 25 条，扩展卡也显示已安装；但改名/启停 POST 返回 `skill_not_found`“技能尚未安装”。 | `ProductSkillService.ensure_seeded` 只把包发布到 SkillStore；`kbx_skill_meta/install/alias` 只在 URL 安装路径写入，启动种子没有补录缺少索引的包，改名/启停读不到当前元数据。 | T5-3：`ensure_seeded(sync_meta=True)` 启动补录；新增 `sync_seed_meta()` 按当前 revision 只补缺失的 `kbx_skill_meta/install/alias`，已有行（改名/启停/升级）一律跳过，写 `skill.seed` 审计；补 `test_seed_meta_backfills_missing_rows_without_overwriting`。 | **已修（T5-3 自验，2026-12-25）**：dev 重启后 25 条 meta/install、`power-expert` 改名/停/启/改回成功（审计 68–71），再次运行补录返回 `created=[]`；定向 74、全量 1183+103 passed。证据见 `docs/evidence/kb2/P5/T5-3/`。 |
+
+## 2026-12-25 T6-1 验收观测：历史巡检在并发负载下星图就绪偶发超时（S-509）
+
+| 编号 | 现象 | 根因 | 修法 | 状态 |
+|---|---|---|---|---|
+| S-509 | 首轮 `tools/ui/audit.py` 在并发负载下跑到 600x960/nebula 报“知识星图未就绪或实时数据未加载”（universe=true，live=false）；同配置 `--profiles 600x960 --pages nebula` 单跑与整轮复跑均 PASS（136/136）。 | 历史巡检最多等星图实时数据 21s（30×700ms）；当时同时跑数据探针/全量测试/生产快照，dev 进程 CPU 85%、机器 load 3.4，星图实时数据未在 21s 内就绪。不是数据缺失或 2.0 功能回归。 | 不改产品与历史巡检；降低并发后整轮复跑通过。2.0 外壳巡检 `kb-next/tools/ui/audit.py` 100 项与文档四分区实测均独立 PASS。 | **已复核（T6-1，2026-12-25）**：定向与整轮 136 项 `FAIL: 0`；证据见 `docs/evidence/kb2/P6/T6-1/ui-audit-root.txt`。 |
+
+## 2026-12-25 T6-3 切换观测：每日 06:00 自动重启会在人工确认前加载已提交的新版本（S-510）
+
+| 编号 | 现象 | 根因 | 修法 | 状态 |
+|---|---|---|---|---|
+| S-510 | T6-2 于 04:59 提交 2.0.0 后，既有 `/etc/cron.d/trim-kb` 的 06:00 `restart_app.sh daily-cron` 自动重启 `kb-next`，生产在用户 07:31 确认 T6-3 之前已加载 2.0.0；旧站 07:34 才由本轮重启对齐。 | 生产直接运行工作树，每日 06:00 重启会加载最新已提交代码；需要人工确认的切换在版本提交之后，且确认前未暂停 daily-cron。 | 本次不改 cron/发布代码；建议以后需人工闸门的版本发布，把版本提交放在 T6-3 批准之后，或在批准窗口临时停用 06:00 重启；由 T6-4 交付时请用户确认是否按此调整发布流程。 | **待修（流程，需用户确认处理方式）**：T6-3 已在本轮按用户 07:31 确认补齐旧站并验证，生产 2.0.0 正常，无功能/数据损坏；cron 未改。 |

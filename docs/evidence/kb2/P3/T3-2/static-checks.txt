@@ -1,0 +1,7 @@
+compileall=0
+All checks passed!
+ruff=0
+OK: 78 个 kb_core 文件，无 Flask/Quart/LangBot/旧模型管理器/自调用
+no_flask=0
+OK: 扫描产品壳 53 个文件，无云端跳转；首屏无上游品牌
+no_cloud=0

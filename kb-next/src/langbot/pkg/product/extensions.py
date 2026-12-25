@@ -878,16 +878,32 @@ class ExtensionCenter:
             await connector.delete_plugin(author, name, delete_data=False)
         except Exception as exc:
             raise ExtensionError(f'卸载失败：{str(exc)[:300]}', 'extension_uninstall_failed') from exc
+        await self._revoke_writing_authorization(plugin_id)
         self._audit('extension.uninstall', plugin_id, ['plugin_id'])
         return {'id': plugin_id, 'removed': True}
 
-    async def install_skill_zip(self, file_bytes: bytes, filename: str) -> dict:
+    async def install_skill_zip(
+        self,
+        file_bytes: bytes,
+        filename: str,
+        *,
+        source: str = 'user',
+        prepared: bool = False,
+        name: str = '',
+    ) -> dict:
         if not filename.lower().endswith('.zip'):
             raise ExtensionError('技能只接受 .zip 包', 'extension_skill_invalid')
         if not file_bytes or len(file_bytes) > MAX_PACKAGE_BYTES:
             raise ExtensionError('技能包大小非法', 'extension_skill_invalid')
         try:
-            rewritten, name = self._prepare_skill_zip(file_bytes)
+            if prepared:
+                rewritten = file_bytes
+                skill_name = str(name or '').strip()
+                if not skill_name:
+                    raise ExtensionError('技能包缺少 name', 'extension_skill_invalid')
+                name = skill_name
+            else:
+                rewritten, name = self._prepare_skill_zip(file_bytes, source=source)
         except ExtensionError:
             raise
         except Exception as exc:
@@ -909,7 +925,13 @@ class ExtensionCenter:
         self._audit('extension.skill.install', name, ['license', 'source'])
         return {'name': name, 'published': published}
 
-    def _prepare_skill_zip(self, file_bytes: bytes) -> tuple[bytes, str]:
+    def _prepare_skill_zip(
+        self,
+        file_bytes: bytes,
+        *,
+        source: str = 'user',
+        allow_missing_license: bool = False,
+    ) -> tuple[bytes, str]:
         extracted = _safe_extract_zip(file_bytes)
         try:
             root = _archive_plugin_root(extracted)
@@ -931,36 +953,49 @@ class ExtensionCenter:
             has_license_file = any(
                 part.name.upper().startswith('LICENSE') for part in root.rglob('*') if part.is_file()
             )
-            if not valid_license(license_name) and not has_license_file:
+            if (
+                not valid_license(license_name)
+                and not has_license_file
+                and not allow_missing_license
+            ):
                 raise ExtensionError(
                     '技能缺少许可证声明（frontmatter license 或 LICENSE 文件）', 'extension_license_missing'
                 )
-            # 上传包统一登记为 user 来源，并补齐许可证文件；正文不改写。
-            rewritten = self._rewrite_skill_zip(file_bytes, license_name, has_license_file)
+            # 上传登记 user、URL 安装登记 external；只改来源并补许可证文件，正文不改写。
+            rewritten = self._rewrite_skill_zip(
+                file_bytes, license_name, has_license_file, source=source
+            )
             return rewritten, name
         finally:
             shutil.rmtree(extracted, ignore_errors=True)
 
-    def _rewrite_skill_zip(self, file_bytes: bytes, license_name: str, has_license_file: bool) -> bytes:
+    def _rewrite_skill_zip(
+        self,
+        file_bytes: bytes,
+        license_name: str,
+        has_license_file: bool,
+        *,
+        source: str = 'user',
+    ) -> bytes:
         buffer = io.BytesIO()
-        with zipfile.ZipFile(io.BytesIO(file_bytes)) as source, zipfile.ZipFile(
+        with zipfile.ZipFile(io.BytesIO(file_bytes)) as source_zip, zipfile.ZipFile(
             buffer, 'w', zipfile.ZIP_DEFLATED
         ) as target:
-            entries = [item.filename for item in source.infolist() if not item.is_dir()]
+            entries = [item.filename for item in source_zip.infolist() if not item.is_dir()]
             skill_names = [
                 name for name in entries
                 if name.rsplit('/', 1)[-1] == 'SKILL.md' and name.count('/') <= 1
             ]
             skill_path = skill_names[0] if skill_names else 'SKILL.md'
             prefix = skill_path.rsplit('/', 1)[0] + '/' if '/' in skill_path else ''
-            for item in source.infolist():
+            for item in source_zip.infolist():
                 if item.filename == skill_path:
-                    text = source.read(item.filename).decode('utf-8')
+                    text = source_zip.read(item.filename).decode('utf-8')
                     match = re.match(r'^---\s*\n(.*?)\n---\s*\n', text, re.S)
                     meta = yaml.safe_load(match.group(1)) if match else {}
                     if not isinstance(meta, dict):
                         meta = {}
-                    meta['source'] = 'user'
+                    meta['source'] = source
                     body = text[match.end():] if match else text
                     payload = (
                         '---\n'
@@ -970,30 +1005,60 @@ class ExtensionCenter:
                     )
                     target.writestr(item, payload)
                 else:
-                    target.writestr(item, source.read(item.filename))
+                    target.writestr(item, source_zip.read(item.filename))
             if not has_license_file:
-                target.writestr(prefix + 'LICENSE', f'License: {license_name}\n')
+                if license_name:
+                    target.writestr(prefix + 'LICENSE', f'License: {license_name}\n')
         return buffer.getvalue()
 
     async def uninstall_skill(self, name: str) -> dict:
         service = self._skills_service()
         catalog = await service.catalog()
         row = catalog.get(name)
-        if row is None:
-            raise ExtensionError('技能尚未安装', 'extension_not_found')
         builtin_names = {spec['name'] for spec in service.specs()}
         if name in builtin_names:
             raise ExtensionError('内置技能不能卸载', 'extension_builtin')
         repository = service._repository()
         context = await service._context()
+        from .skill_meta import SkillMetaStore, SkillScope, default_skill_meta_db_path
+
+        meta_store = SkillMetaStore(
+            default_skill_meta_db_path(),
+            SkillScope(str(context.workspace_uuid), str(context.instance_uuid)),
+        )
+        meta_store.ensure_schema()
+        if row is None:
+            # 历史版本的卸载只删 SkillStore，留下 kbx_skill_* 当前索引；清理接口
+            # 需要可幂等重试，否则同名重装会一直报 revision_conflict（S-505）。
+            stale = meta_store.forget_installed(
+                name,
+                actor='local-service',
+                action='skill.uninstall.cleanup',
+                reason='stale_metadata_without_installed_skill',
+            )
+            if not stale['removed']:
+                raise ExtensionError('技能尚未安装', 'extension_not_found')
+            self._audit('extension.skill.uninstall', name, ['metadata'])
+            return {
+                'name': name,
+                'removed': True,
+                'metadata_only': True,
+                'metadata_cleanup': stale,
+            }
         try:
             await repository.delete_skill(context, name)
         except Exception as exc:
             raise ExtensionError(f'卸载技能失败：{str(exc)[:300]}', 'extension_skill_uninstall_failed') from exc
         await service.catalog(force=True)
         await service._refresh_manager(context)
+        cleanup = meta_store.forget_installed(
+            name,
+            actor='local-service',
+            action='skill.uninstall.cleanup',
+            reason='skill_removed_from_repository',
+        )
         self._audit('extension.skill.uninstall', name, ['name'])
-        return {'name': name, 'removed': True}
+        return {'name': name, 'removed': True, 'metadata_cleanup': cleanup}
 
     # ------------------------------------------------------------------ 列表
     def _skills_service(self) -> ProductSkillService:
@@ -1120,6 +1185,8 @@ class ExtensionCenter:
         keys = (
             'id', 'name', 'kind', 'doctype', 'summary', 'triggers', 'tools', 'source',
             'legacy_id', 'revision', 'enabled', 'default_enabled', 'package', 'chars', 'aliases',
+            'license', 'version', 'purpose', 'applicable', 'not_applicable',
+            'name_confirmed', 'suggested_name',
         )
         rows = []
         for row in catalog.values():
@@ -1177,6 +1244,91 @@ class ExtensionCenter:
             'chat_tools': merged,
         }
 
+    # ------------------------------------------------------------------ 写作授权
+    def _writing_store(self):
+        from .settings.store import ProductSettingsStore
+
+        store = getattr(self.ap, 'product_settings', None)
+        if store is None:
+            store = ProductSettingsStore(self.ap)
+            self.ap.product_settings = store
+        return store
+
+    async def _writing_grants(self) -> dict[str, list[str]]:
+        from .writing_tools import normalize_grants
+
+        try:
+            values = await self._writing_store().values()
+        except Exception as exc:  # noqa: BLE001 - 读取失败按尚无写作授权处理
+            logger.warning('读取写作插件授权失败：%s', exc)
+            return {}
+        return normalize_grants(values.get('writing_tool_grants_json'))
+
+    async def _revoke_writing_authorization(self, plugin_id: str) -> None:
+        try:
+            await self._writing_store().update(
+                'writing_tool_grants_json',
+                lambda current: {
+                    str(key): value
+                    for key, value in (current or {}).items()
+                    if str(key) != plugin_id
+                },
+            )
+        except Exception as exc:  # noqa: BLE001 - 卸载后撤销授权失败不阻断卸载
+            logger.warning('卸载后撤销写作授权失败：%s', exc)
+
+    async def set_writing_authorization(self, plugin_id: str, enabled: bool) -> dict:
+        """单独授权/取消授权给写作角色；不读取也不修改对话助手的工具白名单。"""
+
+        author, name = self._split_plugin_id(plugin_id)
+        setting = await self._setting(author, name)
+        if setting is None:
+            raise ExtensionError('插件尚未安装', 'extension_not_found')
+        if getattr(setting, 'tombstoned_at', None):
+            raise ExtensionError('插件已下架，不能写作授权', 'extension_unavailable')
+        tools: list[str] = []
+        if enabled:
+            if not setting.enabled:
+                raise ExtensionError('请先启用插件，再开启写作授权', 'extension_disabled')
+            pending = bool(permission_status(self.ap, setting).get('pending_confirmation'))
+            if pending:
+                raise ExtensionError(
+                    '插件权限尚未确认，不能开启写作授权；请先到扩展中心确认权限',
+                    'extension_permission_pending',
+                )
+            connector = self._require_runtime()
+            info = await connector.get_plugin_info(author, name)
+            if not info:
+                raise ExtensionError('运行时没有这个插件的注册信息', 'extension_not_found')
+            tools = _tool_names_from_components(info.get('components') or [])
+            if not tools:
+                raise ExtensionError('这个插件没有工具组件，不能做写作授权', 'extension_no_tools')
+        await self._writing_store().update(
+            'writing_tool_grants_json',
+            lambda current: {
+                **{
+                    str(key): value
+                    for key, value in (current or {}).items()
+                    if str(key) != plugin_id
+                },
+                **({plugin_id: sorted(set(tools))} if enabled else {}),
+            },
+        )
+        self._audit(
+            'extension.writing_authorize' if enabled else 'extension.writing_unauthorize',
+            plugin_id,
+            ['tools'],
+        )
+        grants = await self._writing_grants()
+        return {
+            'plugin_id': plugin_id,
+            'role': 'writing',
+            'tools': sorted(set(tools)),
+            'authorized': bool(enabled),
+            'writing_authorized': bool(grants.get(plugin_id)),
+            'writing_tool_grants': grants,
+        }
+
     async def snapshot(self) -> dict:
         entries, invalid = self.catalog()
         plugins = await self.plugins()
@@ -1231,17 +1383,31 @@ class ExtensionCenter:
         for row in plugins:
             tools = set(row.get('tools') or [])
             row['chat_attached'] = bool(tools) and tools <= chat_tools
+        writing_grants = await self._writing_grants()
+        for row in plugins:
+            granted = set(writing_grants.get(str(row.get('id') or '')) or [])
+            row['writing_authorized'] = bool(granted)
+            row['writing_tools'] = sorted(granted)
+            row['writing_effective'] = bool(granted) and bool(row.get('enabled'))
         for row in catalog_rows:
             installed = plugins_by_id.get(str(row.get('plugin_id') or ''))
             if installed:
                 row['tools'] = installed.get('tools') or []
                 row['chat_attached'] = bool(installed.get('chat_attached'))
         skills = await self.skills()
+        try:
+            from .skill_install import get_installer
+
+            skill_settings = await get_installer(self.ap).get_settings()
+        except Exception:  # noqa: BLE001 - 设置读取失败不阻断扩展中心
+            skill_settings = {'auto_install': True, 'ask_name': True}
         return {
             'ok': True,
             'skills': skills,
+            'skill_settings': skill_settings,
             'plugins': plugins,
             'catalog': catalog_rows,
+            'writing_tool_grants': writing_grants,
             'tool_labels': TOOL_LABELS,
             'skill_source_labels': SKILL_SOURCE_LABELS,
             'skill_kind_labels': SKILL_KIND_LABELS,

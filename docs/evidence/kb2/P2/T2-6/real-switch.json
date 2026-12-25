@@ -1,0 +1,108 @@
+{
+  "keep": {
+    "pending_ok": true,
+    "ok": true,
+    "session_id": "f1bb43e9-42c8-445b-b495-5b17f5048c24",
+    "skills": [
+      "lunwen",
+      "writing-task"
+    ],
+    "after": {
+      "status": "awaiting_confirm",
+      "body_written": false,
+      "requested_skills": [
+        "lunwen",
+        "writing-task"
+      ],
+      "route_skills": [
+        "lunwen",
+        "writing-task"
+      ],
+      "version_no": 2,
+      "versions": 1,
+      "switch": null,
+      "old_version": {
+        "version": 1,
+        "status": "failed",
+        "archived_reason": "switch_keep",
+        "route_skills": [
+          "gongwen",
+          "ehs-expert",
+          "writing-task"
+        ],
+        "skills": [
+          "gongwen",
+          "ehs-expert",
+          "writing-task"
+        ],
+        "skill_names": [
+          "公文写作",
+          "安全环保专家",
+          "写作"
+        ],
+        "case_id": "b4f177e8a90a4b27804948a8b12889d8",
+        "body_chars": 933,
+        "body_excerpt": "安全环保部关于开展2026年冬季安全生产培训的通知\n\n各下属生产单位：\n\n通知缘由\n\n为做好2026年冬季安全生产工作，针对冬季低温、雨雪冰冻等季节性因素给生产现场带来的安全生产风险，依据《2026年冬季安全生产培训安排》（安全环保部会议材料）和年度培训计划【无检索依据，属于推演内容，需人工确认】，安全环保部决定举办2026年冬季安全生产培训。现将培训时间地点、参训范围、名单报送和培训后隐患排查等有关事项通知如下：\n\n有关事项\n\n一、培训时间和地点。2026年12月29日（周",
+        "outputs": 3
+      }
+    },
+    "db_after": {
+      "status": "awaiting_confirm",
+      "skills": [
+        "lunwen",
+        "writing-task"
+      ],
+      "requested_skills": [
+        "lunwen",
+        "writing-task"
+      ],
+      "base_draft_len": 933,
+      "base_draft_version": 1,
+      "last_body_len": 0,
+      "case_id": "",
+      "version_no": 2,
+      "versions_len": 1,
+      "switch_pending": false
+    }
+  },
+  "rewrite": {
+    "pending_ok": true,
+    "ok": true,
+    "session_id": "ed26f76c-5660-42a5-b026-bf32aed29e63",
+    "skills": [
+      "gongwen",
+      "ehs-expert",
+      "writing-task"
+    ],
+    "after": {
+      "status": "awaiting_confirm",
+      "body_written": false,
+      "requested_skills": [
+        "gongwen",
+        "ehs-expert",
+        "writing-task"
+      ],
+      "route_skills": [
+        "gongwen",
+        "ehs-expert",
+        "writing-task"
+      ],
+      "version_no": 2,
+      "versions": 1,
+      "switch": null,
+      "old_version": {
+        "version": 1,
+        "status": "completed",
+        "archived_reason": "switch_rewrite",
+        "route_skills": [],
+        "skills": [],
+        "skill_names": [],
+        "case_id": "74a84c6af8bd4a3a9ba1f184ee4d7122",
+        "body_chars": 1391,
+        "body_excerpt": "知识中枢企业版：让知识在企业里分权可用、写作有据可查\n\n【小节】是什么\n\n知识中枢是一套局域网私有部署的知识与写作工具：你给材料，它出成稿，还告诉你每句话的根据在哪。它读的是企业自己的资料，每句都能点回原文。\n\n它已经在一个可核对的基线上运行：8,957 份文档、14.7 万知识块、13,219 个图谱节点、819 页知识页；其中 7,888 份已解析入库，失败 0 份，这些数字每日自动更新。\n\n企业版不是另造一套系统。它建立在现有知识中枢和现有平台体系之上，为身份信息补上组",
+        "outputs": 5
+      }
+    }
+  },
+  "pass": true
+}

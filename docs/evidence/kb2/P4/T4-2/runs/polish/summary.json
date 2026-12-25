@@ -1,0 +1,338 @@
+{
+  "ok": true,
+  "case": "polish",
+  "session_id": "20321c53-84bb-4a6a-b72c-4ed5dbfd8b65",
+  "task_type": "polish",
+  "task_package": "polish-task",
+  "task_roles": [
+    "A7",
+    "A8"
+  ],
+  "route": {
+    "skills": [
+      {
+        "id": "lunwen",
+        "role": "writing",
+        "name": "论文与研究报告",
+        "task": [
+          "write",
+          "revise",
+          "review",
+          "polish"
+        ],
+        "roles": [],
+        "reason": "用户指定",
+        "confidence": 1.0,
+        "deliverable": "docx"
+      },
+      {
+        "id": "computer-expert",
+        "role": "domain",
+        "name": "计算机专家",
+        "task": [
+          "write",
+          "revise",
+          "review"
+        ],
+        "roles": [
+          "A2",
+          "A5",
+          "A6",
+          "A7"
+        ],
+        "reason": "用户指定",
+        "confidence": 1.0,
+        "deliverable": ""
+      },
+      {
+        "id": "polish-task",
+        "role": "task",
+        "name": "润色",
+        "task": [
+          "polish"
+        ],
+        "roles": [
+          "A7",
+          "A8"
+        ],
+        "reason": "用户指定",
+        "confidence": 1.0,
+        "deliverable": "润色稿+改动对照"
+      }
+    ],
+    "path": "manual",
+    "model": {
+      "attempts": 0,
+      "elapsed_ms": 0,
+      "failures": [],
+      "name": "",
+      "reason": "确认前手动调整，未调用模型",
+      "status": "not_called",
+      "uuid": ""
+    },
+    "conflicts": [],
+    "missing": [],
+    "frozen": false,
+    "frozen_at": null,
+    "task_type": "polish",
+    "task_package": "polish-task",
+    "task_roles": [
+      "A7",
+      "A8"
+    ],
+    "base_draft_chars": 0,
+    "plan": null,
+    "plan_text": null,
+    "review_context": null,
+    "status": "awaiting_confirm"
+  },
+  "confirm_elapsed_s": 32.97,
+  "case_status": "delivered",
+  "original_chars": 5730,
+  "final_chars": 5740,
+  "final": {
+    "all_pass": true,
+    "verdict": null,
+    "items": [
+      {
+        "id": "llm-1",
+        "name": "润色是否实际应用、稿件是否完整",
+        "verdict": "pass",
+        "note": "润色稿为完整全文（标题、摘要、关键词、1—6章、3.1—3.4、4.1—4.3、5.1—5.3、参考文献齐全），无占位说明或空缺。"
+      },
+      {
+        "id": "llm-2",
+        "name": "改动是否仅在语言表达与衔接",
+        "verdict": "pass",
+        "note": "逐条核对11处改动：补结构助词「的」（摘要、5.2）、动词连接「与」改「并」（摘要）、语序调整（引言第1段）、名词化改动宾（引言第2段）、并列分句标点与「以及」、顿号改逗号（4.1）、「该三项」改「上述三项」（4.3）、「由……高于」改「则是……高于」（4.3）、删重复词「形式」（5.1）、补动词并断句（5.3），均属语法、标点、搭配层面。"
+      },
+      {
+        "id": "llm-3",
+        "name": "结构、标题、编号、段落顺序是否一致",
+        "verdict": "pass",
+        "note": "各级标题文字、章号（1—6）、小节号（3.1—3.4、4.1—4.3、5.1—5.3）、条目编号（1）—（6）及段落顺序与原文完全一致，无合并、拆分或重排。"
+      },
+      {
+        "id": "llm-4",
+        "name": "事实、数字、日期、单位、引文、待核实标记是否未变",
+        "verdict": "pass",
+        "note": "44.5、34.5、50.1、36.6、60.5、44.7、40.4、40.7、46.8、41.5、57.9、41.1、50.6、44.1、55.2、66.1、45.5、50.0、56.8、45.2、52.2 等数值逐格一致；2018年12月快照、2100万段/100词、400M、BERT-base、FAISS、DPR、4.3%、NeurIPS 2020、arXiv:2005.11401v4 及「—」「未报告」「数值待核」「基线口径待核」等标记均原样保留。"
+      },
+      {
+        "id": "llm-5",
+        "name": "原稿是否保留、对照是否逐条可核对且覆盖实际改动",
+        "verdict": "pass",
+        "note": "原稿完整保留；对照列出11处「改前→改后→理由」，与润色稿实际修改位置一一对应；比读全文未发现未列入对照的额外改动。"
+      },
+      {
+        "id": "llm-6",
+        "name": "规范性用语及强度是否未变",
+        "verdict": "pass",
+        "note": "原文无「应/必须/不得/宜」类规范条款，仅存描述性「可微访问」「可检索」「可使用」「不能直接外推」「不作推断」，润色稿均未增删或改变强度。"
+      },
+      {
+        "id": "llm-7",
+        "name": "是否混入内容修改、引文增补、术语补全或结构重排",
+        "verdict": "pass",
+        "note": "未新增文献或引用，未补写原文外文献与实验数据，「待核实」处一律维持原状，无术语补全或结构调整。"
+      },
+      {
+        "id": "llm-8",
+        "name": "表述统一的可选项（非复签要件）",
+        "verdict": "warn",
+        "note": "改动说明称「访问并精确操作」与引言统一，但第2节「对知识的访问与精确操作能力有限」与5.3节相关表述仍为「与」，属可选的进一步统一，不构成失败。"
+      }
+    ],
+    "findings": null
+  },
+  "gate_final": null,
+  "deliverables": [
+    "diff_md",
+    "original_md",
+    "polished_docx",
+    "task_history_md"
+  ],
+  "outputs": [
+    {
+      "key": "polished_docx",
+      "name": "4bac3fdc8b614993897933d0715bcc20_润色稿.docx",
+      "path": "/vol2/@appdata/trim.knowledgehub/rag-stack/docs/evidence/kb2/P4/T4-2/runs/polish/artifact-4bac3fdc8b614993897933d0715bcc20_润色稿.docx",
+      "sha256": "d82bb9447347711988ecd917a28aca460de75508b22c2ad104081193773e1791",
+      "size": 43465
+    },
+    {
+      "key": "diff_md",
+      "name": "润色对照.md",
+      "path": "/vol2/@appdata/trim.knowledgehub/rag-stack/docs/evidence/kb2/P4/T4-2/runs/polish/artifact-润色对照.md",
+      "sha256": "1524a2cafb7e616762d0bebee6c72606521b2501db974070b030a0a592709ad8",
+      "size": 17600
+    },
+    {
+      "key": "original_md",
+      "name": "原稿.md",
+      "path": "/vol2/@appdata/trim.knowledgehub/rag-stack/docs/evidence/kb2/P4/T4-2/runs/polish/artifact-原稿.md",
+      "sha256": "ca5c58480739b927568754927ea117c1429523ee8b65072ec2b058aa037800df",
+      "size": 13345
+    },
+    {
+      "key": "task_history_md",
+      "name": "修订历史.md",
+      "path": "/vol2/@appdata/trim.knowledgehub/rag-stack/docs/evidence/kb2/P4/T4-2/runs/polish/artifact-修订历史.md",
+      "sha256": "a8f4572812872bde29ef246b56a6a4ed885f2e302ccddde9b8a792645f79f658",
+      "size": 3049
+    }
+  ],
+  "pipeline_status": null,
+  "checks": {
+    "has_polished_docx": true,
+    "has_diff": true,
+    "has_original": true,
+    "has_history": true,
+    "a8_pass": true,
+    "numbers_identical": true,
+    "headings_identical": true,
+    "numbers_original": {
+      "2020": 4,
+      "2": 9,
+      "44.5": 4,
+      "1": 41,
+      "4": 7,
+      "5": 8,
+      "11": 4,
+      "3.4": 2,
+      "3": 2,
+      "3.1": 1,
+      "400": 1,
+      "2018": 2,
+      "12": 2,
+      "2100": 1,
+      "100": 3,
+      "3.2": 1,
+      "3.3": 1,
+      "4.1": 1,
+      "0": 3,
+      "4.2": 1,
+      "2005.11401": 4,
+      "34.5": 1,
+      "50.1": 1,
+      "37.4": 1,
+      "36.6": 1,
+      "60.5": 1,
+      "44.7": 1,
+      "40.4": 1,
+      "40.7": 1,
+      "46.8": 1,
+      "41.5": 1,
+      "57.9": 3,
+      "41.1": 1,
+      "50.6": 1,
+      "44.1": 1,
+      "55.2": 2,
+      "66.1": 1,
+      "45.5": 2,
+      "50.0": 1,
+      "6": 4,
+      "56.8": 2,
+      "68.0": 2,
+      "45.2": 2,
+      "52.2": 2,
+      "4.3": 2,
+      "5.1": 1,
+      "5.2": 1,
+      "4.3%": 2,
+      "5.3": 1
+    },
+    "numbers_polished": {
+      "2020": 4,
+      "2": 9,
+      "44.5": 4,
+      "1": 41,
+      "4": 7,
+      "5": 8,
+      "11": 4,
+      "3.4": 2,
+      "3": 2,
+      "3.1": 1,
+      "400": 1,
+      "2018": 2,
+      "12": 2,
+      "2100": 1,
+      "100": 3,
+      "3.2": 1,
+      "3.3": 1,
+      "4.1": 1,
+      "0": 3,
+      "4.2": 1,
+      "2005.11401": 4,
+      "34.5": 1,
+      "50.1": 1,
+      "37.4": 1,
+      "36.6": 1,
+      "60.5": 1,
+      "44.7": 1,
+      "40.4": 1,
+      "40.7": 1,
+      "46.8": 1,
+      "41.5": 1,
+      "57.9": 3,
+      "41.1": 1,
+      "50.6": 1,
+      "44.1": 1,
+      "55.2": 2,
+      "66.1": 1,
+      "45.5": 2,
+      "50.0": 1,
+      "6": 4,
+      "56.8": 2,
+      "68.0": 2,
+      "45.2": 2,
+      "52.2": 2,
+      "4.3": 2,
+      "5.1": 1,
+      "5.2": 1,
+      "4.3%": 2,
+      "5.3": 1
+    },
+    "headings_original": [
+      "1 引言",
+      "2 相关工作",
+      "3 方法",
+      "3.1 记忆构成",
+      "3.2 检索器",
+      "3.3 生成与两种形式",
+      "3.4 训练分工与可复现性",
+      "4 实验与结果",
+      "4.1 评测设置",
+      "4.2 原文表",
+      "4.3 结果归纳",
+      "5 讨论",
+      "5.1 两种形式的差异",
+      "5.2 语言生成与事实核查",
+      "5.3 边界与局限",
+      "6 结论"
+    ],
+    "headings_polished": [
+      "1 引言",
+      "2 相关工作",
+      "3 方法",
+      "3.1 记忆构成",
+      "3.2 检索器",
+      "3.3 生成与两种形式",
+      "3.4 训练分工与可复现性",
+      "4 实验与结果",
+      "4.1 评测设置",
+      "4.2 原文表",
+      "4.3 结果归纳",
+      "5 讨论",
+      "5.1 两种形式的差异",
+      "5.2 语言生成与事实核查",
+      "5.3 边界与局限",
+      "6 结论"
+    ],
+    "changed": true
+  },
+  "error": "",
+  "history_status": "completed",
+  "history_task_type": "polish",
+  "history_base_draft_chars": 0
+}

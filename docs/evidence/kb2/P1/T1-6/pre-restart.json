@@ -1,0 +1,68 @@
+{
+  "db": "/vol2/@appdata/trim.knowledgehub/rag-stack/data/product/langbot.db",
+  "tables": {
+    "kbx_skill_meta": {
+      "count": 22,
+      "sha256": "785df7c2c5f10d1cb9a0c8646abf145cf86c6b55b4c558cc10b93f0a1c66b2cf"
+    },
+    "kbx_skill_install": {
+      "count": 22,
+      "sha256": "4515a24fb901bed9f836f75130f820ec3ae2453f52cadff0df37cd741f6921ae"
+    },
+    "kbx_skill_version": {
+      "count": 22,
+      "sha256": "a8bf217aebdd3b5b5eb3a15107f98d9d7ab94a0a1512700108e3c69859ef5894"
+    },
+    "kbx_skill_alias": {
+      "count": 22,
+      "sha256": "8903f9bc040021c51ba2b2307d54b535a93c4756ff2fc64c18a8c5d45fa6d530"
+    },
+    "kbx_skill_settings": {
+      "count": 0,
+      "sha256": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+    },
+    "kbx_audit_log": {
+      "count": 52,
+      "sha256": "044206e357596d4b23611db86e1cde7b03cca104dd546061e56ca0817d53b683"
+    },
+    "kbx_writing_state": {
+      "count": 5,
+      "sha256": "438634f100f27b06f18bdc00e9c7987dae3be3f4473263dc2a159e4a3f8381df"
+    }
+  },
+  "install_license_nonempty": 8,
+  "max_audit_id": 52,
+  "chat_agent": {
+    "uuid": "c79faaf4-5963-464e-a158-f5739525985f",
+    "name": "知识中枢对话助手",
+    "has_skill_install_url": false,
+    "allowed_tools": [
+      "kb_search",
+      "kb_ingest",
+      "kb_stats",
+      "kb_list_folders",
+      "doc_read",
+      "doc_write",
+      "doc_revise",
+      "doc_render",
+      "doc_from_template",
+      "doc_template_list",
+      "doc_template_outline",
+      "doc_add_image",
+      "doc_check",
+      "doc_rules",
+      "pdf_write",
+      "ppt_write",
+      "xlsx_write",
+      "diagram_make",
+      "skill_list",
+      "skill_load",
+      "skill_read_file",
+      "activate",
+      "std_check",
+      "web_search",
+      "profile_get",
+      "profile_set"
+    ]
+  }
+}

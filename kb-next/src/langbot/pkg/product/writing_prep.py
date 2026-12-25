@@ -13,6 +13,7 @@ import asyncio
 import hashlib
 import json
 import logging
+import math
 import re
 import time
 import uuid
@@ -23,11 +24,20 @@ from kb_core import materials as kb_materials
 from kb_core.writing import spec as legacy_spec
 
 from .writing import (
+    ROLE_TOOL_NAMES,
+    TASK_LABELS,
+    TASK_ROLE_SUBSETS,
     _parse_json_object,
+    canonical_task,
+    clean_public_product_names,
+    extract_pasted_draft,
     load_profiles,
     prompts_dir,
     select_profile,
+    task_from_route_plan,
 )
+from .writing_readiness import build_readiness
+from .writing_review import domain_retrieval_scope
 
 logger = logging.getLogger(__name__)
 
@@ -68,20 +78,23 @@ PREP_ALLOWED_TOOLS = {
     ),
 }
 PREP_MAX_TOOL_ITERATIONS = {'interview': 3, 'plan': 1, 'evidence': 2}
-DEFAULT_MIN_ROUNDS = 2
+DEFAULT_MIN_ROUNDS = 1
 DEFAULT_MAX_ROUNDS = 3
 MAX_AGENT_TOOLS_ITERATIONS = 3
-PREP_AGENT_VERSION = '20261221-3'
+PREP_AGENT_VERSION = '20261224-2'
 # 2026-12-20 首次发布的三只写前 Agent 的提示词指纹；仅当指令仍是旧默认时迁移，
 # 用户手工改过的提示词保留（版本标记后不再自动覆盖）。
 PREP_LEGACY_PROMPT_SHA256 = {
     'interview': {
         '714943d67ee29fe4a6e544220b9ed492ac6c014a67ce174d646a7ebf3d707384',
         '828219b95eef8cdf573923f776a663c6b49ae3097e2414652d47b18310db5b07',
+        'a2f3f11e6c7cbe7f0df673555dbe06366301b692397f062e8fecedc015463c22',
+        'a28214b0c13874adca85375bef8e74e0d89c9bf1a9f8cf1b1c55d35c2bd13b58',
     },
     'plan': {
         'bf70bb552929427c61e05d7a988cbe8a7234994d5e122c3068cbce22f4990140',
         'f8e08bc2e3256a11b0e051f1e0afbe0d317c302ca86628482826adca00f3ca21',
+        'f87dfc35d9bb6eecfb0efc4c5c2fc5086819898c568b2e361d997cc531e9db3b',
     },
     'evidence': {
         '9b5eb1c24f923851a23bdd6bbb3a064b8acd2f6ace08f6166de74e5e6c0c0849',
@@ -92,10 +105,26 @@ PREP_AGENT_TIMEOUT_SECONDS = 180
 MAX_INTERVIEW_INPUT = 18000
 MAX_MATERIAL_CHARS = 14000
 CONFIRM_RE = re.compile(r'^\s*(确认|开始写|开始写作|确认并开始写作|可以[，, ]?开始)\s*[。.!！]?\s*$')
+ACCEPT_RE = re.compile(
+    r'^\s*(?:'
+    r'(?:是|对|好|可以|行|同意|没问题)(?:\s*[，,。.!！]\s*|\s+)?'
+    r'(?:(?:就|都|全部)?按(?:你的|您的|你|您)?推荐(?:的)?(?:来)?|按此|按以上|确认理解)?'
+    r'|(?:就|都|全部)?按(?:你的|您的|你|您)?推荐(?:的)?(?:来)?'
+    r'|按此|按以上|确认理解'
+    r')\s*[。.!！]?\s*$'
+)
 
 
 class ProductWritingPrepError(RuntimeError):
     """写作前访谈或准备失败。"""
+
+
+class ProductWritingPrepReadinessError(ProductWritingPrepError):
+    """T3-6：写前角色所需技能/工具未就绪，本次在调用角色前停下。"""
+
+    def __init__(self, message: str, readiness: dict[str, Any]) -> None:
+        super().__init__(message)
+        self.readiness = readiness
 
 
 def _now() -> str:
@@ -178,6 +207,466 @@ def _normalize_brief(value: Any, previous: dict[str, Any] | None = None) -> dict
     return base
 
 
+# T2-1：need_brief 的路由输入字段。已知档案/文体包会归一；模型给出的安全
+# 自定义 id 先保留，T2-2 路由时再按真实目录校验；非法格式不落状态。
+TASK_TYPE_LABELS = {
+    'write': '写作',
+    'revise': '修改',
+    'review': '审校',
+    'polish': '润色',
+}
+TASK_TYPE_ALIASES = {
+    'write': 'write',
+    'writing': 'write',
+    'draft': 'write',
+    '起草': 'write',
+    '撰写': 'write',
+    '写作': 'write',
+    '新写': 'write',
+    '从头写': 'write',
+    '写一篇': 'write',
+    '写一份': 'write',
+    'revise': 'revise',
+    'revision': 'revise',
+    '修改': 'revise',
+    '修订': 'revise',
+    '改写': 'revise',
+    '改稿': 'revise',
+    'review': 'review',
+    '审核': 'review',
+    '审查': 'review',
+    '审校': 'review',
+    '审稿': 'review',
+    '复核': 'review',
+    '合规审查': 'review',
+    '立项审核': 'review',
+    'polish': 'polish',
+    '润色': 'polish',
+    '校对': 'polish',
+}
+# 当前写作档案 → 文体包。promo 不是技能包，沿用独立档案 id；polish 没有文种包。
+PROFILE_GENRE = {
+    'minutes': ('gongwen', '会议纪要'),
+    'notice': ('gongwen', '通知'),
+    'plan': ('fangan', '方案'),
+    'polish': ('', '修改稿'),
+    'promo': ('promo', '对外介绍'),
+    'report': ('gongwen', '报告'),
+    'request': ('gongwen', '请示'),
+    'review': ('gongwen', '审查意见'),
+    'standard': ('guifan', '标准'),
+    'summary': ('gongwen', '总结'),
+    'default': ('gongwen', '公文'),
+}
+GENRE_ALIASES = {
+    'gongwen': ('gongwen', '公文'),
+    '公文': ('gongwen', '公文'),
+    '通知': ('gongwen', '通知'),
+    '通报': ('gongwen', '通报'),
+    '报告': ('gongwen', '报告'),
+    '请示': ('gongwen', '请示'),
+    '函': ('gongwen', '函'),
+    '会议纪要': ('gongwen', '会议纪要'),
+    '纪要': ('gongwen', '会议纪要'),
+    '批复': ('gongwen', '批复'),
+    '意见': ('gongwen', '意见'),
+    '总结': ('gongwen', '总结'),
+    '审查意见': ('gongwen', '审查意见'),
+    '方案': ('fangan', '方案'),
+    '技术方案': ('fangan', '技术方案'),
+    '实施方案': ('fangan', '实施方案'),
+    '立项建议书': ('fangan', '立项建议书'),
+    '可行性研究报告': ('fangan', '可行性研究报告'),
+    '可研报告': ('fangan', '可研报告'),
+    '标准': ('guifan', '标准'),
+    '技术标准': ('guifan', '技术标准'),
+    '技术规范': ('guifan', '技术规范'),
+    'lunwen': ('lunwen', '论文'),
+    '论文': ('lunwen', '论文'),
+    '学术论文': ('lunwen', '学术论文'),
+    '研究报告': ('lunwen', '研究报告'),
+    'jishu-wendang': ('jishu-wendang', '技术文档'),
+    '技术文档': ('jishu-wendang', '技术文档'),
+    'zhidu': ('zhidu', '制度'),
+    '制度': ('zhidu', '制度'),
+    '办法': ('zhidu', '办法'),
+    '规定': ('zhidu', '规定'),
+    'zhaobiao': ('zhaobiao', '招标文件'),
+    '招标文件': ('zhaobiao', '招标文件'),
+    'biaoshu': ('biaoshu', '投标文件'),
+    '投标文件': ('biaoshu', '投标文件'),
+    'promo': ('promo', '对外介绍'),
+    '对外介绍': ('promo', '对外介绍'),
+    '宣传介绍': ('promo', '宣传介绍'),
+    '产品介绍': ('promo', '产品介绍'),
+    '企业介绍': ('promo', '企业介绍'),
+    '单位介绍': ('promo', '单位介绍'),
+    '修改稿': ('', '修改稿'),
+}
+# 模型如果输出旧档案 id，先映射到当前文体包。
+GENRE_PROFILE_IDS = {
+    'minutes': ('gongwen', '会议纪要'),
+    'notice': ('gongwen', '通知'),
+    'plan': ('fangan', '方案'),
+    'polish': ('', '修改稿'),
+    'promo': ('promo', '对外介绍'),
+    'report': ('gongwen', '报告'),
+    'request': ('gongwen', '请示'),
+    'review': ('gongwen', '审查意见'),
+    'standard': ('guifan', '标准'),
+    'summary': ('gongwen', '总结'),
+    'default': ('gongwen', '公文'),
+}
+DOMAIN_ALIASES = {
+    'ehs-expert': ('ehs-expert', '安全环保'),
+    'anquan-huanbao': ('ehs-expert', '安全环保'),
+    '安全环保': ('ehs-expert', '安全环保'),
+    '安全': ('ehs-expert', '安全'),
+    '环保': ('ehs-expert', '环保'),
+    'computer-expert': ('computer-expert', '计算机'),
+    'jisuanji': ('computer-expert', '计算机'),
+    '计算机': ('computer-expert', '计算机'),
+    '软件': ('computer-expert', '软件'),
+    '人工智能': ('computer-expert', '人工智能'),
+    '算法': ('computer-expert', '算法'),
+    'legal-finance-expert': ('legal-finance-expert', '法律财务'),
+    'falv-caiwu': ('legal-finance-expert', '法律财务'),
+    '法律财务': ('legal-finance-expert', '法律财务'),
+    '法律': ('legal-finance-expert', '法律'),
+    '财务': ('legal-finance-expert', '财务'),
+}
+FORMAT_ALIASES = {
+    'word': 'docx',
+    'doc': 'docx',
+    'wps': 'docx',
+    'docx': 'docx',
+    'pdf': 'pdf',
+    'md': 'markdown',
+    'markdown': 'markdown',
+    'txt': 'txt',
+    'text': 'txt',
+    'html': 'html',
+}
+_SAFE_GENRE_ID = re.compile(r'^[a-z0-9][a-z0-9-]{0,63}$')
+
+
+def _known_genre(value: Any) -> tuple[str, str] | None:
+    """把模型给的 id/名称映射到当前档案或已知文体包。"""
+
+    raw = str(value or '').strip()
+    if not raw:
+        return None
+    folded = raw.casefold()
+    if folded in GENRE_ALIASES:
+        return GENRE_ALIASES[folded]
+    if folded in GENRE_PROFILE_IDS:
+        return GENRE_PROFILE_IDS[folded]
+    return None
+
+
+def _genre_name_to_known(name: str) -> tuple[str, str] | None:
+    text = str(name or '').strip()
+    if not text:
+        return None
+    for candidate in (text, text.removesuffix('工作流')):
+        found = _known_genre(candidate)
+        if found:
+            return found
+    # A1 偶尔写“关于……的通知”或带修饰的文种名；按最长匹配，避免“意见”
+    # 抢在“审查意见”前面、或“报告”抢在“可行性研究报告”前面。
+    matches = [(key, value) for key, value in GENRE_ALIASES.items() if len(key) >= 2 and key in text]
+    if matches:
+        return max(matches, key=lambda item: len(item[0]))[1]
+    return None
+
+
+def _canonical_task_type(value: Any) -> str:
+    if isinstance(value, dict):
+        for key in ('id', 'type', 'name', 'label', 'task'):
+            found = _canonical_task_type(value.get(key))
+            if found:
+                return found
+        return ''
+    raw = str(value or '').strip()
+    if not raw:
+        return ''
+    folded = raw.casefold()
+    if folded in TASK_TYPE_ALIASES:
+        return TASK_TYPE_ALIASES[folded]
+    # 形如 “write / 写作” 或 “A1：起草” 的输出
+    for key, target in TASK_TYPE_ALIASES.items():
+        if key and key in raw:
+            return target
+    return ''
+
+
+def _seed_task_type(profile: dict[str, Any], spec_task_type: Any = '', previous: Any = '') -> str:
+    profile_id = str((profile or {}).get('id') or '')
+    if profile_id == 'review':
+        return 'review'
+    if profile_id == 'polish':
+        found = _canonical_task_type(spec_task_type) or _canonical_task_type(previous)
+        return found if found in ('revise', 'review', 'polish') else 'polish'
+    found = _canonical_task_type(spec_task_type) or _canonical_task_type(previous)
+    if found:
+        return found
+    if profile_id == 'default':
+        return 'write'
+    return 'write'
+
+
+def _seed_genre(
+    profile: dict[str, Any], *, spec_genre: Any = '', brief: dict[str, Any] | None = None
+) -> dict[str, Any]:
+    profile = profile if isinstance(profile, dict) else {}
+    brief = brief if isinstance(brief, dict) else {}
+    profile_id = str(profile.get('id') or '')
+    spec_name = str(spec_genre or '').strip()
+    brief_name = str(brief.get('doc_type') or '').strip()
+    candidate_name = spec_name if spec_name and spec_name != '其他' else brief_name
+    if not candidate_name:
+        candidate_name = str(profile.get('doc') or '').strip()
+    known = _genre_name_to_known(candidate_name)
+    if known is None and profile_id in PROFILE_GENRE:
+        known = PROFILE_GENRE[profile_id]
+    if known is None:
+        known = ('', candidate_name)
+    genre_id, mapped_name = known
+    name = candidate_name or mapped_name
+    confidence = 0.85 if (spec_name and spec_name != '其他') or brief_name else 0.6
+    return {'id': genre_id, 'name': name, 'confidence': confidence}
+
+
+def _constraints_from_brief(brief: dict[str, Any] | None) -> list[str]:
+    brief = brief if isinstance(brief, dict) else {}
+    out = _str_list(brief.get('must_include'), 12)
+    for item in _str_list(brief.get('must_avoid'), 8):
+        text = item if item.startswith('不要：') else f'不要：{item}'
+        if text not in out:
+            out.append(text)
+    return out[:16]
+
+
+def _clean_constraints(value: Any, limit: int = 20) -> list[str]:
+    if isinstance(value, str):
+        raw: list[Any] = [value]
+    elif isinstance(value, list):
+        raw = value
+    else:
+        raw = []
+    out: list[str] = []
+    for item in raw:
+        if isinstance(item, dict):
+            text = item.get('text') or item.get('constraint') or item.get('name') or item.get('value') or ''
+        else:
+            text = item
+        text = str(text or '').strip()[:500]
+        if text and text not in out:
+            out.append(text)
+        if len(out) >= limit:
+            break
+    return out
+
+
+def _normalize_domains(value: Any, previous: Any) -> list[dict[str, str]]:
+    if value is None:
+        return [dict(item) for item in previous or [] if isinstance(item, dict)]
+    rows = value if isinstance(value, list) else [value]
+    out: list[dict[str, str]] = []
+    seen: set[str] = set()
+    for item in rows:
+        raw_id = raw_name = ''
+        if isinstance(item, dict):
+            raw_id = str(item.get('id') or '').strip()
+            raw_name = str(item.get('name') or item.get('label') or '').strip()
+        else:
+            raw_name = str(item or '').strip()
+        known = DOMAIN_ALIASES.get(raw_id.casefold()) or DOMAIN_ALIASES.get(raw_name.casefold())
+        if known is None:
+            known = DOMAIN_ALIASES.get(raw_name)
+        if known is not None:
+            domain_id, default_name = known
+            # A1 有时只回 id（或回 domain 别名）；不要把 ehs-expert 原样当展示名。
+            if raw_name and not re.fullmatch(r'[A-Za-z0-9_.-]+', raw_name):
+                name = raw_name
+            else:
+                name = default_name
+        else:
+            domain_id = raw_id if _SAFE_GENRE_ID.match(raw_id) else ''
+            name = raw_name
+        if not name and not domain_id:
+            continue
+        if not name:
+            name = domain_id
+        key = domain_id or name.casefold()
+        if key in seen:
+            continue
+        seen.add(key)
+        out.append({'id': domain_id, 'name': name[:100]})
+        if len(out) >= 3:
+            break
+    return out
+
+
+def _clean_format(value: Any, fallback: str = '') -> str:
+    raw = str(value or '').strip().casefold()
+    if raw in FORMAT_ALIASES:
+        return FORMAT_ALIASES[raw]
+    if re.fullmatch(r'[a-z0-9][a-z0-9.+-]{0,15}', raw):
+        return raw
+    return fallback
+
+
+def _seed_need_brief(
+    profile: dict[str, Any],
+    *,
+    brief: dict[str, Any] | None = None,
+    spec: dict[str, Any] | None = None,
+    task_type: Any = '',
+) -> dict[str, Any]:
+    profile = profile if isinstance(profile, dict) else {}
+    brief = brief if isinstance(brief, dict) else {}
+    spec = spec if isinstance(spec, dict) else {}
+    resolved = _seed_task_type(profile, spec.get('task_type') or task_type)
+    genre = _seed_genre(profile, spec_genre=spec.get('genre') or '', brief=brief)
+    audience = str(spec.get('audience') or brief.get('audience') or '').strip()[:500]
+    constraints = _clean_constraints(spec.get('constraints')) or _constraints_from_brief(brief)
+    return {
+        'genre': genre,
+        'domains': [],
+        'task': {'id': resolved, 'name': TASK_TYPE_LABELS[resolved]},
+        'audience': audience,
+        'format': _clean_format(brief.get('format'), 'docx'),
+        'constraints': constraints,
+    }
+
+
+def _normalize_genre(value: Any, previous: Any, profile: dict[str, Any], brief: dict[str, Any]) -> dict[str, Any]:
+    seed = _seed_genre(profile, brief=brief)
+    base = dict(previous) if isinstance(previous, dict) else dict(seed)
+    if not isinstance(value, dict):
+        if isinstance(value, str) and value.strip():
+            value = {'name': value}
+        else:
+            return base
+    raw_id = str(value.get('id') or value.get('genre_id') or '').strip()
+    raw_name = str(value.get('name') or value.get('label') or value.get('doc_type') or '').strip()
+    known = None
+    if raw_name:
+        known = _genre_name_to_known(raw_name)
+    if known is None and raw_id:
+        known = _known_genre(raw_id)
+    if known is None and raw_id and _SAFE_GENRE_ID.match(raw_id.casefold()):
+        # 自定义文体包可以在后续路由里再校验；这里只接受可安全存储的 id。
+        known = (raw_id.casefold(), raw_name or _seed_genre(profile, brief=brief).get('name') or '')
+    if known is not None:
+        genre_id, mapped_name = known
+        name = raw_name or base.get('name') or mapped_name
+        base.update({'id': genre_id, 'name': str(name or mapped_name)[:100]})
+    elif raw_name:
+        base.update({'name': raw_name[:100]})
+    confidence = base.get('confidence', seed.get('confidence', 0.5))
+    try:
+        numeric = float(value.get('confidence', confidence))
+        if math.isfinite(numeric):
+            confidence = max(0.0, min(1.0, numeric))
+    except (TypeError, ValueError):
+        pass
+    base['confidence'] = round(float(confidence), 3)
+    if not str(base.get('id') or '').strip():
+        base['id'] = ''
+    if not str(base.get('name') or '').strip():
+        base['name'] = str(seed.get('name') or '')
+    return base
+
+
+def _normalize_need_brief(
+    value: Any,
+    previous: dict[str, Any] | None = None,
+    *,
+    profile: dict[str, Any] | None = None,
+    brief: dict[str, Any] | None = None,
+    task_type: Any = '',
+) -> dict[str, Any]:
+    """把 A1 的 need_brief 与旧需求单收成稳定结构。
+
+    非法/缺字段不抛错：能回退到旧 brief、旧 need_brief 或档案初值。A1 明确给出
+    的非空字段优先；旧会话没有 need_brief 时由旧 brief + 档案补出，旧流程继续用
+    原 ``brief``，不需要迁移会话。
+    """
+
+    profile = profile if isinstance(profile, dict) else {}
+    brief = brief if isinstance(brief, dict) else {}
+    previous = previous if isinstance(previous, dict) else {}
+    data = value if isinstance(value, dict) else {}
+    seed = _seed_need_brief(profile, brief=brief, task_type=task_type)
+    base = dict(previous) if previous else dict(seed)
+    # A1 的 task 字段优先于入口的规则初值；旧字段仍在 brief 里。
+    resolved = _canonical_task_type(data.get('task_type') or data.get('task'))
+    if not resolved:
+        resolved = _canonical_task_type(task_type) or _canonical_task_type(previous.get('task'))
+    if not resolved:
+        resolved = seed['task']['id']
+    base['task'] = {'id': resolved, 'name': TASK_TYPE_LABELS[resolved]}
+    if 'genre' in data:
+        base['genre'] = _normalize_genre(data.get('genre'), base.get('genre'), profile, brief)
+    elif str(brief.get('doc_type') or '').strip():
+        # A1 只更新了旧 brief 时，旧文种仍是本轮最终值。
+        base['genre'] = _normalize_genre(
+            {'name': brief.get('doc_type')}, base.get('genre'), profile, brief
+        )
+    elif not isinstance(base.get('genre'), dict):
+        base['genre'] = seed['genre']
+    if 'domains' in data:
+        base['domains'] = _normalize_domains(data.get('domains'), base.get('domains') or [])
+    elif not isinstance(base.get('domains'), list):
+        base['domains'] = []
+    for key in ('audience',):
+        raw = data.get(key)
+        current = raw.strip() if isinstance(raw, str) else ''
+        if not current:
+            current = str(brief.get(key) or '').strip()
+        if current:
+            base[key] = current[:500]
+        elif not str(base.get(key) or '').strip():
+            base[key] = seed.get(key) or ''
+    if 'constraints' in data:
+        base['constraints'] = _clean_constraints(data.get('constraints'))
+    else:
+        brief_constraints = _constraints_from_brief(brief)
+        if brief_constraints:
+            base['constraints'] = brief_constraints
+        elif not isinstance(base.get('constraints'), list):
+            base['constraints'] = seed.get('constraints') or []
+    if not base.get('constraints'):
+        base['constraints'] = _constraints_from_brief(brief)
+    fmt = _clean_format(data.get('format'), '') or _clean_format(brief.get('format'), '')
+    if fmt:
+        base['format'] = fmt
+    elif not _clean_format(base.get('format'), ''):
+        base['format'] = 'docx'
+    # 固定字段顺序，便于证据与刷新后的稳定对照。
+    genre = base.get('genre') if isinstance(base.get('genre'), dict) else seed['genre']
+    try:
+        confidence = float(genre.get('confidence') or 0)
+        if not math.isfinite(confidence):
+            confidence = 0.0
+    except (TypeError, ValueError):
+        confidence = 0.0
+    return {
+        'genre': {
+            'id': str(genre.get('id') or ''),
+            'name': str(genre.get('name') or ''),
+            'confidence': round(max(0.0, min(1.0, confidence)), 3),
+        },
+        'domains': _normalize_domains(base.get('domains'), []),
+        'task': {'id': resolved, 'name': TASK_TYPE_LABELS[resolved]},
+        'audience': str(base.get('audience') or ''),
+        'format': _clean_format(base.get('format'), 'docx'),
+        'constraints': _clean_constraints(base.get('constraints')),
+    }
+
+
 def _dialogue_lines(state: dict[str, Any], limit: int = 8) -> str:
     rows = state.get('dialogue') if isinstance(state.get('dialogue'), list) else []
     lines = []
@@ -198,6 +687,109 @@ def _clean_visible(text: Any, limit: int = 12000) -> str:
     return value
 
 
+def _clip(text: Any, limit: int) -> str:
+    value = re.sub(r'\s+', ' ', str(text or '')).strip()
+    if len(value) > limit:
+        value = value[: max(1, limit - 1)].rstrip() + '…'
+    return value
+
+
+def is_accept_text(text: Any) -> bool:
+    """用户是否在整体接受上一轮的推荐答案（不是确认开始写作）。"""
+
+    return bool(ACCEPT_RE.match(str(text or '')))
+
+
+def _requests_external_intro(text: Any) -> bool:
+    """用户是否明确把稿子改成面向客户的介绍。"""
+
+    value = str(text or '')
+    if any(marker in value for marker in
+           ('对外介绍', '宣传介绍', '产品介绍', '企业介绍', '单位介绍')):
+        return True
+    return '介绍' in value and any(
+        marker in value
+        for marker in ('给客户', '给用户', '给外部', '面向客户', '面向用户', '对外', '宣传')
+    )
+
+
+def _maybe_switch_to_intro(state: dict[str, Any], user_text: str) -> tuple[dict[str, Any], bool]:
+    """访谈中用户把“总结”改成“给客户介绍”时，切到对外介绍文种。
+
+    文种只在开头选一次；不处理方向变更就会出现用户明确说“给客户看”，
+    方案却仍套“总结/汇报材料五节”的问题（U1 基线 bea6f86a）。
+    """
+
+    current = state.get('profile') if isinstance(state.get('profile'), dict) else {}
+    if str(current.get('id') or '') == 'promo':
+        return state, False
+    if str(current.get('id') or '') not in ('summary', 'default', ''):
+        return state, False
+    user_texts = [str(state.get('original_text') or ''), str(user_text or '')]
+    for item in state.get('dialogue') or []:
+        if isinstance(item, dict) and item.get('role') == 'user':
+            user_texts.append(str(item.get('text') or ''))
+    if not _requests_external_intro('\n'.join(user_texts)):
+        return state, False
+    try:
+        promo = load_profiles().get('promo')
+    except Exception:  # noqa: BLE001 - profile 读取失败不拦住本轮访谈
+        return state, False
+    if not isinstance(promo, dict):
+        return state, False
+    switched = dict(state)
+    switched['profile_id'] = str(promo.get('id') or 'promo')
+    switched['profile'] = promo
+    switched['profile_name'] = str(promo.get('name') or promo.get('id') or '')
+    brief = dict(switched.get('brief') or {})
+    brief['doc_type'] = str(promo.get('doc') or '对外介绍')
+    switched['brief'] = clean_public_product_names(brief)
+    switched['task_type'] = 'write'
+    if isinstance(switched.get('need_brief'), dict):
+        switched['need_brief'] = clean_public_product_names(
+            _normalize_need_brief(
+                {'genre': {'id': 'promo', 'name': '对外介绍', 'confidence': 0.95}},
+                switched.get('need_brief'),
+                profile=promo,
+                brief=switched['brief'],
+                task_type='write',
+            )
+        )
+    return switched, True
+
+
+_PROMO_FORBIDDEN = ('待确认', '待定', '待补', '占位')
+
+
+def _sanitize_promo_plan(plan: dict[str, Any], profile: dict[str, Any]) -> dict[str, Any]:
+    """对外介绍方案不把内部占位/待定要求写成必须写项。"""
+
+    if str((profile or {}).get('id') or '') != 'promo':
+        return plan
+
+    def bad(value: Any) -> bool:
+        return any(marker in str(value or '') for marker in _PROMO_FORBIDDEN)
+
+    cleaned = dict(plan)
+    cleaned['must_include'] = [item for item in (plan.get('must_include') or []) if not bad(item)]
+    sections = []
+    for section in plan.get('sections') or []:
+        if not isinstance(section, dict):
+            continue
+        item = dict(section)
+        points = item.get('key_points')
+        if isinstance(points, list):
+            item['key_points'] = [point for point in points if not bad(point)]
+        sections.append(item)
+    cleaned['sections'] = sections
+    avoid = list(plan.get('must_avoid') or [])
+    rule = '不写“待确认/待定/待补/占位/还需要补齐/尚未具备”等内部字样，不留【】占位；信息未定就整句不写'
+    if rule not in avoid:
+        avoid.append(rule)
+    cleaned['must_avoid'] = avoid
+    return clean_public_product_names(cleaned)
+
+
 def _material_text_from_list(materials: Any) -> str:
     rows = materials if isinstance(materials, list) else []
     parts = []
@@ -213,64 +805,103 @@ def _material_text_from_list(materials: Any) -> str:
     return '\n\n'.join(parts)
 
 
-def _render_plan_text(brief: dict[str, Any], plan: dict[str, Any], evidence: dict[str, Any]) -> str:
+def _render_plan_text(
+    brief: dict[str, Any],
+    plan: dict[str, Any],
+    evidence: dict[str, Any],
+    *,
+    task: str = '',
+) -> str:
     """Render a readable confirmation card body; no extra model call."""
 
-    lines = ['【写作方案已备好，正文还没有开始】']
-    if brief.get('task'):
-        lines.append(f'任务：{brief["task"]}')
-    if brief.get('doc_type'):
-        lines.append(f'文种：{brief["doc_type"]}')
-    if brief.get('audience'):
-        lines.append(f'给谁看：{brief["audience"]}')
-    if brief.get('purpose'):
-        lines.append(f'要达成：{brief["purpose"]}')
-    if brief.get('reader_action'):
-        lines.append(f'读者要做：{brief["reader_action"]}')
-    title = str(plan.get('title') or '').strip()
+    # 确认卡只保留用户必须拍板/必须知道的几行；长任务、章节目标、逐条证据
+    # 留在 brief/plan 里给写手看，不再整段倒给用户。U1 基线单条曾到 2,158 字。
+    task_kind = canonical_task(task) or 'write'
+    action = {
+        'write': '写正文',
+        'revise': '执行修改',
+        'review': '开始审校',
+        'polish': '开始润色',
+    }.get(task_kind, '写正文')
+    lines = [f'【方案已备好，确认后{action}】']
+    task = _clip(brief.get('task'), 90)
+    if task:
+        lines.append(f'写什么：{task}')
+    meta = []
+    doc_type = _clip(brief.get('doc_type'), 20)
+    if doc_type:
+        meta.append(f'文种：{doc_type}')
+    audience = _clip(brief.get('audience'), 30)
+    if audience:
+        meta.append(f'给谁看：{audience}')
+    if meta:
+        lines.append('；'.join(meta))
+    purpose = _clip(brief.get('purpose'), 50)
+    if purpose:
+        lines.append(f'要达到：{purpose}')
+    title = _clip(plan.get('title'), 45)
     if title:
         lines.append(f'拟定标题：{title}')
-    if plan.get('central_message'):
-        lines.append(f'全文一句话：{plan["central_message"]}')
     sections = plan.get('sections') if isinstance(plan.get('sections'), list) else []
-    if sections:
-        lines.append('')
-        lines.append('结构：')
-        for index, section in enumerate(sections[:12], 1):
-            if not isinstance(section, dict):
-                continue
-            name = str(section.get('title') or f'第{index}部分')
-            goal = str(section.get('goal') or '').strip()
-            suffix = f'——{goal[:160]}' if goal else ''
-            lines.append(f'{index}. {name}{suffix}')
-    must = _str_list(brief.get('must_include'), 12)
+    names = []
+    for section in sections[:8]:
+        if not isinstance(section, dict):
+            continue
+        name = _clip(section.get('title'), 16)
+        if name:
+            names.append(name)
+    if names:
+        lines.append('结构：' + '；'.join(f'{index}. {name}' for index, name in enumerate(names, 1)))
+    must = [_clip(item, 28) for item in _str_list(brief.get('must_include'), 4)]
     if must:
-        lines.append('')
         lines.append('必须写：' + '；'.join(must))
-    avoid = _str_list(brief.get('must_avoid'), 12)
+    avoid = [_clip(item, 28) for item in _str_list(brief.get('must_avoid'), 2)]
     if avoid:
-        lines.append('不能写：' + '；'.join(avoid))
+        lines.append('不写：' + '；'.join(avoid))
     items = evidence.get('items') if isinstance(evidence.get('items'), list) else []
     gaps = evidence.get('gaps') if isinstance(evidence.get('gaps'), list) else []
-    lines.append('')
-    lines.append(f'证据：已找到 {len(items)} 条，缺口 {len(gaps)} 条。')
-    if not items:
-        lines.append('目前没有可用依据，确认后不会生成定稿；建议先补充素材或放宽“必须有依据”的要求。')
-    for gap in gaps[:6]:
-        if isinstance(gap, dict):
-            need = str(gap.get('need') or gap.get('reason') or '').strip()
-            if need:
-                lines.append(f'- 缺口：{need[:200]}')
-    open_questions = _str_list(brief.get('open_questions'), 8)
+    if task_kind != 'write':
+        lines.append(
+            '原文：'
+            + ('已读取，确认后按原稿处理。' if not items else '已读取原稿与可用素材。')
+        )
+    elif not items:
+        lines.append('证据：没有找到可用依据，确认后也不会生成定稿；建议先补素材或放宽依据要求。')
+    else:
+        suffix = f'，缺口 {len(gaps)} 条' if gaps else '，无缺口'
+        lines.append(f'证据：已找到 {len(items)} 条{suffix}')
+    open_questions = [_clip(item, 40) for item in _str_list(brief.get('open_questions'), 2)]
     if open_questions:
         lines.append('待确认：' + '；'.join(open_questions))
-    lines.extend(
-        [
-            '',
-            '确认后才会开始写正文。点下方「确认并开始写作」；要改需求直接回复，我会重新整理方案。',
-        ]
-    )
+    button = {
+        'write': '确认并开始写作',
+        'revise': '确认并开始修改',
+        'review': '确认并开始审校',
+        'polish': '确认并开始润色',
+    }.get(task_kind, '确认并开始写作')
+    lines.append(f'点下方「{button}」开始；要改直接回复。')
     return '\n'.join(lines).strip()
+
+
+def _task_fallback_plan(state: dict[str, Any], task: str) -> tuple[dict[str, Any], dict[str, Any]]:
+    """审校/润色不需要 A2/A3 时，给确认卡一个确定性的空计划。"""
+
+    brief = state.get('brief') if isinstance(state.get('brief'), dict) else {}
+    title = {
+        'review': '审校意见',
+        'polish': '润色稿',
+        'revise': str(brief.get('doc_type') or '修改稿'),
+    }.get(task, str(brief.get('doc_type') or '文稿'))
+    plan = {
+        'title': title,
+        'sections': [],
+        'task': task,
+        'notes': [
+            f'{TASK_LABELS.get(task, task)}任务复用已有原稿，'
+            '不重做需求访谈，也不重新生成方案章节骨架。'
+        ],
+    }
+    return plan, {'items': [], 'gaps': []}
 
 
 class ProductWritingPrepService:
@@ -284,6 +915,9 @@ class ProductWritingPrepService:
         self._agent_lock = asyncio.Lock()
         self._locks: dict[str, asyncio.Lock] = {}
         self._prompt_cache: dict[str, str] = {}
+        # T3-4：写前角色按本次运行临时追加的插件工具与审计上下文；
+        # 以 conversation_id 为键，避免并发写前会话互相覆盖。
+        self._prep_call_overrides: dict[str, dict[str, Any]] = {}
 
     # ------------------------------------------------------------------ helpers
     def _lock(self, conversation_uuid: str) -> asyncio.Lock:
@@ -313,9 +947,130 @@ class ProductWritingPrepService:
         return bool(CONFIRM_RE.match(str(text or '')))
 
     @staticmethod
+    def requested_ids(state: dict[str, Any] | None) -> list[str]:
+        """回显/切换比较都用同一口径：手工列表优先，旧会话回退到单选 skill。"""
+
+        if not isinstance(state, dict):
+            return []
+        requested = _str_list(state.get('requested_skills'), 8)
+        if 'requested_skills' not in state:
+            legacy_skill = str(state.get('skill') or '').strip()
+            requested = [legacy_skill] if legacy_skill else []
+        return requested
+
+    @staticmethod
+    def has_written_body(state: dict[str, Any] | None) -> bool:
+        if not isinstance(state, dict):
+            return False
+        if state.get('body_written'):
+            return True
+        return state.get('status') in ('completed', 'failed') and bool(state.get('confirmed_at'))
+
+    @staticmethod
+    def switch_guard(
+        state: dict[str, Any] | None, requested: list[str] | None
+    ) -> tuple[str, str]:
+        """写后换包护栏：返回 ``(code, message)``；空 code 表示可以继续。"""
+
+        if not ProductWritingPrepService.has_written_body(state):
+            return '', ''
+        current = ProductWritingPrepService.requested_ids(state)
+        if isinstance((state or {}).get('switch_pending'), dict):
+            return (
+                'switch_pending',
+                '技能切换还未确认，请先选择“按新包重写”或“保留已写继续”。',
+            )
+        incoming = None if requested is None else _str_list(requested, 8)
+        if incoming is None:
+            if current:
+                return (
+                    'switch_required',
+                    '这篇稿已有正文，改用自动匹配前请先确认按新包重写或保留已写继续。',
+                )
+            return '', ''
+        if incoming != current:
+            return (
+                'switch_required',
+                '这篇稿已有正文，换技能前请先确认“按新包重写”或“保留已写继续”。',
+            )
+        return '', ''
+
+    @staticmethod
+    def _plan_skill_names(plan: Any, fallback: Any = None) -> list[str]:
+        names: list[str] = []
+        if isinstance(plan, dict):
+            for item in plan.get('skills') or []:
+                if not isinstance(item, dict):
+                    continue
+                name = str(item.get('name') or item.get('id') or '').strip()
+                if name and name not in names:
+                    names.append(name)
+        if not names:
+            for item in _str_list(fallback, 8):
+                if item not in names:
+                    names.append(item)
+        return names
+
+    @staticmethod
+    def _version_view(item: dict[str, Any]) -> dict[str, Any]:
+        route_plan = item.get('route_plan') if isinstance(item.get('route_plan'), dict) else None
+        skills = _str_list(item.get('skills'), 8)
+        body = str(item.get('body') or '')
+        outputs = [dict(row) for row in (item.get('outputs') or []) if isinstance(row, dict)]
+        return {
+            'version': _as_int(item.get('version'), 1),
+            'created_at': str(item.get('created_at') or ''),
+            'archived_at': str(item.get('archived_at') or ''),
+            'archived_reason': str(item.get('archived_reason') or ''),
+            'status': str(item.get('status') or ''),
+            'route_version': str(item.get('route_version') or ''),
+            'route_plan': route_plan,
+            'skills': skills,
+            'skill_names': ProductWritingPrepService._plan_skill_names(route_plan, skills),
+            'requested_skills': _str_list(item.get('requested_skills'), 8),
+            'case_id': str(item.get('case_id') or ''),
+            'outputs': outputs,
+            'body_excerpt': body[:240],
+            'body_chars': len(body),
+        }
+
+    @staticmethod
+    def _switch_view(state: dict[str, Any]) -> dict[str, Any] | None:
+        pending = state.get('switch_pending')
+        if not isinstance(pending, dict):
+            return None
+        plan = pending.get('route_plan') if isinstance(pending.get('route_plan'), dict) else {}
+        to_skills = _str_list([item.get('id') for item in plan.get('skills') or [] if isinstance(item, dict)], 8)
+        current_names = ProductWritingPrepService._plan_skill_names(state.get('route_plan'), state.get('skills'))
+        return {
+            'status': 'pending',
+            'asked_at': str(pending.get('asked_at') or ''),
+            'from_version': _as_int(pending.get('from_version'), _as_int(state.get('version_no'), 1)),
+            'from_skills': _str_list(state.get('skills'), 8),
+            'from_skill_names': current_names,
+            'to_skills': to_skills,
+            'to_skill_names': ProductWritingPrepService._plan_skill_names(plan, to_skills),
+            'route_version': str(plan.get('route_version') or ''),
+            'message': '这篇稿已有正文，换技能前请确认：按新包重写，或保留已写继续。旧版本会保留。',
+            'actions': [
+                {'id': 'rewrite', 'label': '按新包重写'},
+                {'id': 'keep', 'label': '保留已写继续'},
+                {'id': 'cancel', 'label': '取消'},
+            ],
+        }
+
+    @staticmethod
     def view(state: dict[str, Any] | None) -> dict[str, Any] | None:
         if not isinstance(state, dict):
             return None
+        need_brief = state.get('need_brief') if isinstance(state.get('need_brief'), dict) else {}
+        state_task = need_brief.get('task') if isinstance(need_brief.get('task'), dict) else {}
+        task_type = str(state.get('task_type') or state_task.get('id') or '')
+        requested_skills = _str_list(state.get('requested_skills'), 8)
+        if 'requested_skills' not in state:
+            # 旧会话只有单选 skill；用同一字段回显，避免刷新后旧选择突然消失。
+            legacy_skill = str(state.get('skill') or '').strip()
+            requested_skills = [legacy_skill] if legacy_skill else []
         return {
             'status': str(state.get('status') or ''),
             'round': max(0, _as_int(state.get('answer_rounds'), 0))
@@ -324,6 +1079,25 @@ class ProductWritingPrepService:
             'max_rounds': _as_int(state.get('max_rounds'), DEFAULT_MAX_ROUNDS),
             'plan_ready': state.get('status') == 'awaiting_confirm',
             'prep_id': str(state.get('prep_id') or ''),
+            # T2-1 的固化字段：刷新后页面/后续路由从这里恢复，不改旧事件含义。
+            'task_type': task_type,
+            'task_package': str(state.get('task_package') or ''),
+            'task_roles': _str_list(state.get('task_roles'), 8),
+            'need_brief': need_brief,
+            # T2-4：确认卡展示与刷新恢复都读这份持久化结果；旧会话缺省为空。
+            'route_plan': state.get('route_plan') if isinstance(state.get('route_plan'), dict) else None,
+            'skills': _str_list(state.get('skills'), 8),
+            'requested_skills': requested_skills,
+            'route_version': str(state.get('route_version') or ''),
+            # T2-6：已写正文状态、版本历史与待确认的换技能请求。
+            'body_written': ProductWritingPrepService.has_written_body(state),
+            'version_no': max(1, _as_int(state.get('version_no'), 1)),
+            'versions': [
+                ProductWritingPrepService._version_view(item)
+                for item in (state.get('versions') or [])
+                if isinstance(item, dict)
+            ],
+            'switch': ProductWritingPrepService._switch_view(state),
         }
 
     # ------------------------------------------------------------------ agents
@@ -581,6 +1355,7 @@ class ProductWritingPrepService:
         attachments: list[dict[str, Any]],
         model_uuid: str,
         skill: str,
+        requested_skills: list[str] | None = None,
         profile_id: str,
         min_rounds: int,
         max_rounds: int,
@@ -593,6 +1368,7 @@ class ProductWritingPrepService:
             'attachments': attachments,
             'model_uuid': model_uuid,
             'skill': skill,
+            'requested_skills': list(requested_skills or []),
             'profile_id': profile_id,
             'answer_rounds': 0,
             'min_rounds': min_rounds,
@@ -602,6 +1378,14 @@ class ProductWritingPrepService:
             'dialogue': [],
             'timings': {},
             'plan_text': '',
+            'route_plan': None,
+            'skills': [],
+            'route_version': '',
+            # T2-6：已写正文后的技能切换必须留痕，旧版本与旧 route_plan 都保留。
+            'version_no': 1,
+            'versions': [],
+            'body_written': False,
+            'switch_pending': None,
         }
 
     async def _append(
@@ -634,20 +1418,176 @@ class ProductWritingPrepService:
     ) -> str:
         agent_uuid = await self._agent_uuid(role)
         context = await self.webchat._request_context()
-        result = await self.ap.agent_service.debug_agent(
-            context,
-            agent_uuid,
-            {
-                'text': str(text or '')[:MAX_INTERVIEW_INPUT],
-                'conversation_id': conversation_id,
-                # Prep 不是要回真实平台消息：用非 message 事件，避免 event_reply 把
-                # 正文（问题/JSON）发进模拟渠道而不作为最终文本返回。
-                'event_type': 'prep.turn',
-            },
-            prompt_extra=str(prompt_extra or ''),
-            model_uuid=str(model_uuid or ''),
-        )
+        override = self._prep_call_overrides.pop(conversation_id, None)
+        allowed_tools = None
+        if isinstance(override, dict) and override.get('allowed_tools') is not None:
+            allowed_tools = list(override.get('allowed_tools') or [])
+        audit_context = override.get('audit_context') if isinstance(override, dict) else None
+        kwargs: dict[str, Any] = {
+            'prompt_extra': str(prompt_extra or ''),
+            'model_uuid': str(model_uuid or ''),
+        }
+        if allowed_tools is not None:
+            kwargs['allowed_tools'] = allowed_tools
+
+        async def call():
+            return await self.ap.agent_service.debug_agent(
+                context,
+                agent_uuid,
+                {
+                    'text': str(text or '')[:MAX_INTERVIEW_INPUT],
+                    'conversation_id': conversation_id,
+                    # Prep 不是要回真实平台消息：用非 message 事件，避免 event_reply 把
+                    # 正文（问题/JSON）发进模拟渠道而不作为最终文本返回。
+                    'event_type': 'prep.turn',
+                },
+                **kwargs,
+            )
+
+        if isinstance(audit_context, dict) and audit_context:
+            from .writing_tool_audit import writing_tool_context
+
+            with writing_tool_context(audit_context):
+                result = await call()
+        else:
+            result = await call()
         return str((result or {}).get('final_text') or '')
+
+    async def _configured_prep_tools(self, role: str) -> list[str]:
+        allowed = [str(item) for item in PREP_ALLOWED_TOOLS.get(role, ())]
+        try:
+            agent_uuid = await self._agent_uuid(role)
+            execution = await self.webchat._execution_context()
+            agent = await self.ap.agent_service.get_agent(execution, agent_uuid)
+            config = (agent or {}).get('config') if isinstance(agent, dict) else {}
+            tools = [
+                str(item)
+                for item in (config or {}).get('allowed_tools') or []
+                if str(item) in set(allowed)
+            ]
+            return tools
+        except Exception as exc:  # noqa: BLE001 - 读取不到时退回角色默认只读集
+            logger.debug('读取写前角色工具配置失败（%s）：%s', role, exc)
+            return allowed
+
+    async def _prep_role_tool_plan(self, state: dict[str, Any], role: str) -> dict[str, Any]:
+        from .writing_tools import plugin_runtime_snapshot, role_required_tools, role_tool_plan
+
+        base = await self._configured_prep_tools(role)
+        stage = 'A3' if role == 'evidence' else ('A1' if role == 'interview' else 'A2')
+        required = role_required_tools(state.get('route_plan'), stage)
+        if any(tool not in ROLE_TOOL_NAMES for tool in required):
+            snapshot = await plugin_runtime_snapshot(self.ap)
+        else:
+            snapshot = {'grants': {}, 'plugins': {}, 'runtime': {}}
+        return role_tool_plan(
+            role,
+            base,
+            state.get('route_plan'),
+            snapshot,
+            stage=stage,
+            host_tool_names=ROLE_TOOL_NAMES,
+            role_host_allowed=set(base),
+        )
+
+    # ------------------------------------------------------------------ route_plan
+    @staticmethod
+    def _route_error_plan(error: str, elapsed_ms: int) -> dict[str, Any]:
+        """路由服务异常时不阻断旧写作流程，但要在确认卡上明示兜底。"""
+
+        return {
+            'route_version': '',
+            'skills': [],
+            'missing': [],
+            'unbound': [],
+            'conflicts': [],
+            'needs_clarification': False,
+            'fallback': {
+                'used': True,
+                'role': 'writing',
+                'kind': 'route_error',
+                'profile_id': 'default',
+                'name': '现有默认写作档案',
+                'reason': (
+                    '技能路由暂不可用，先沿用现有默认写作档案继续；'
+                    '可稍后在确认卡调整，或到设置检查技能目录。'
+                ),
+            },
+            'tools_needed': [],
+            'source': 'fallback',
+            'path': 'error',
+            'confidence': 0.0,
+            'catalog_snapshot': '',
+            'catalog_size': 0,
+            'model': {
+                'uuid': '',
+                'name': '',
+                'elapsed_ms': 0,
+                'attempts': 0,
+                'status': 'not_called',
+                'reason': '技能路由不可用',
+                'failures': [],
+            },
+            'fallback_reason': str(error or '')[:300],
+            'route_ms': max(0, int(elapsed_ms)),
+            'error': str(error or '')[:300],
+        }
+
+    async def _build_route_plan(
+        self,
+        state: dict[str, Any],
+        *,
+        explicit: list[str] | None = None,
+        allow_auto: bool = True,
+    ) -> dict[str, Any] | None:
+        """读当前目录并路由；只在确认前调用，解释文案不另调模型。"""
+
+        route_service = getattr(self.webchat, 'route', None)
+        if route_service is None or not callable(getattr(route_service, 'route', None)):
+            return None
+        ids = explicit
+        if ids is None:
+            requested = state.get('requested_skills')
+            if isinstance(requested, list):
+                ids = [str(item or '').strip() for item in requested if str(item or '').strip()]
+            else:
+                ids = [str(state.get('skill') or '')] if str(state.get('skill') or '').strip() else []
+        started = time.monotonic()
+        try:
+            plan = await route_service.route(
+                state.get('need_brief') if isinstance(state.get('need_brief'), dict) else {},
+                text=str(state.get('original_text') or ''),
+                model_uuid=str(state.get('model_uuid') or ''),
+                explicit=ids or None,
+                allow_auto=allow_auto,
+            )
+        except Exception as exc:  # noqa: BLE001 - 路由失败不能阻断旧的写作准备
+            logger.exception('技能路由失败，沿用现有默认写作档案')
+            return self._route_error_plan(str(exc), int((time.monotonic() - started) * 1000))
+        return plan if isinstance(plan, dict) else None
+
+    async def _manual_skill_problems(self, requested: list[str]) -> list[str]:
+        """新请求字段 ``skills`` 的选择校验；旧单选 ``skill`` 保持原兼容路径。"""
+
+        route_service = getattr(self.webchat, 'route', None)
+        validator = getattr(route_service, 'validate_explicit', None)
+        if not callable(validator):
+            return []
+        try:
+            rows = await validator(requested)
+        except Exception as exc:  # noqa: BLE001 - 校验服务失败要给明确反馈
+            raise ProductWritingPrepError(f'校验技能选择失败：{str(exc)[:200]}') from exc
+        return [str(item) for item in (rows or []) if str(item or '').strip()]
+
+    @staticmethod
+    def _store_route_plan(state: dict[str, Any], plan: dict[str, Any]) -> None:
+        state['route_plan'] = plan
+        state['skills'] = [
+            str(item.get('id') or '')
+            for item in (plan.get('skills') or [])
+            if isinstance(item, dict) and str(item.get('id') or '').strip()
+        ]
+        state['route_version'] = str(plan.get('route_version') or '')
 
     # ------------------------------------------------------------------ entry points
     async def run_message(
@@ -659,6 +1599,7 @@ class ProductWritingPrepService:
         materials: list[dict[str, Any]] | None = None,
         model_uuid: str = '',
         skill: str = '',
+        skills: list[str] | None = None,
     ) -> AsyncIterator[dict[str, Any]]:
         """Handle one user message in the pre-writing conversation.
 
@@ -670,20 +1611,64 @@ class ProductWritingPrepService:
         conversation_uuid = str(conversation.get('uuid') or '')
         if not conversation_uuid:
             raise ProductWritingPrepError('缺少会话')
+        provided_skills: list[str] | None = None
+        if skills is not None:
+            provided_skills = []
+            for value in skills:
+                if not isinstance(value, str):
+                    raise ProductWritingPrepError('skills 每一项必须是技能 id 字符串')
+                skill_id = value.strip()
+                if skill_id and skill_id not in provided_skills:
+                    provided_skills.append(skill_id)
+            if len(provided_skills) > 8:
+                raise ProductWritingPrepError('一次最多指定 8 个技能包')
         async with self._lock(conversation_uuid):
             execution = await self.webchat._execution_context()
             current = await self.webchat.conversations.get(execution.workspace_uuid, conversation_uuid)
             if current is None:
                 raise ProductWritingPrepError('会话不存在')
+            requested = (
+                list(provided_skills)
+                if provided_skills is not None
+                else ([str(skill).strip()] if str(skill or '').strip() else [])
+            )
+            if provided_skills:
+                problems = await self._manual_skill_problems(provided_skills)
+                if problems:
+                    raise ProductWritingPrepError('；'.join(dict.fromkeys(problems))[:500])
             state = self._state_from_conversation(current)
             if state and state.get('status') == 'writing':
                 raise ProductWritingPrepError('这篇稿正在写作中，等当前流程结束再发')
+            if self.has_written_body(state):
+                incoming = (
+                    list(provided_skills)
+                    if provided_skills is not None
+                    else ([str(skill).strip()] if str(skill or '').strip() else None)
+                )
+                code, message = self.switch_guard(state, incoming)
+                if code:
+                    raise ProductWritingPrepError(message)
             active = self.is_active(state)
             if active:
                 state = dict(state or {})
                 state['status'] = 'interviewing'
                 state['answer_rounds'] = _as_int(state.get('answer_rounds'), 0) + 1
+                # 用户继续改需求时旧路由已过期；等本轮 A1 完成后再按新需求重算。
+                state['route_plan'] = None
+                state['skills'] = []
+                state['requested_skills'] = list(requested)
+                state['route_version'] = ''
             else:
+                versions: list[dict[str, Any]] = []
+                version_no = 1
+                if state and self.has_written_body(state):
+                    versions = [
+                        dict(item) for item in (state.get('versions') or []) if isinstance(item, dict)
+                    ]
+                    versions.append(
+                        await self._archive_version(state, current, reason='new_request')
+                    )
+                    version_no = max(1, _as_int(state.get('version_no'), 1)) + 1
                 attachments = list(attachments or [])
                 route = self.webchat.router.classify(str(text or ''), attachments)
                 spec = await legacy_spec.parse_async(str(text or ''))
@@ -699,17 +1684,39 @@ class ProductWritingPrepService:
                     attachments=attachments,
                     model_uuid=str(model_uuid or ''),
                     skill=str(skill or ''),
+                    requested_skills=requested,
                     profile_id=str(profile.get('id') or ''),
                     min_rounds=min_rounds,
                     max_rounds=max_rounds,
                 )
+                state['versions'] = versions
+                state['version_no'] = version_no
                 state['profile_name'] = str(profile.get('name') or profile.get('id') or '')
                 state['profile'] = profile
+                if str(profile.get('id') or '') == 'promo':
+                    state['brief']['doc_type'] = str(profile.get('doc') or '对外介绍')
+                state['task_type'] = _seed_task_type(profile, spec.get('task_type') or '')
+                state['need_brief'] = _seed_need_brief(profile, brief=state['brief'], spec=spec)
+            state, switched_to_intro = _maybe_switch_to_intro(state, str(text or ''))
+            if switched_to_intro:
+                logger.info('访谈方向切换为对外介绍：%s', state.get('profile_id'))
+            # 旧会话没有 need_brief/task_type 时，从旧 brief + 档案补出默认值；
+            # 有值则保持，旧流程仍读旧 brief，不迁移历史数据。
+            profile_now = state.get('profile') if isinstance(state.get('profile'), dict) else {}
+            state_need = state.get('need_brief') if isinstance(state.get('need_brief'), dict) else {}
+            state_task = state_need.get('task') if isinstance(state_need.get('task'), dict) else {}
+            task_hint = state.get('task_type') or state_task.get('id')
+            state['task_type'] = _seed_task_type(profile_now, previous=task_hint)
+            state['need_brief'] = _normalize_need_brief(
+                state.get('need_brief'),
+                profile=profile_now,
+                brief=state.get('brief') if isinstance(state.get('brief'), dict) else {},
+                task_type=state['task_type'],
+            )
             state['answer_rounds'] = _as_int(state.get('answer_rounds'), 0)
             if model_uuid:
                 state['model_uuid'] = str(model_uuid)
-            if skill:
-                state['skill'] = str(skill)
+            state['skill'] = str(skill or '')
             await self._append(conversation_uuid, 'user', str(text or ''), attachments=attachments)
             yield {'type': 'progress', 'text': '需求访谈官正在整理本轮问题…'}
             yield {
@@ -721,7 +1728,12 @@ class ProductWritingPrepService:
             t0 = time.monotonic()
             await self._persist(conversation_uuid, state)
             visible, next_state = await self._interview_turn(
-                current, state, str(text or ''), attachments or [], materials or []
+                current,
+                state,
+                str(text or ''),
+                attachments or [],
+                materials or [],
+                force_close=switched_to_intro,
             )
             state = next_state
             interview_elapsed_ms = int((time.monotonic() - t0) * 1000)
@@ -733,7 +1745,12 @@ class ProductWritingPrepService:
             max_rounds = _as_int(state.get('max_rounds'), DEFAULT_MAX_ROUNDS)
             # 用户回答不足最少轮数时，只要没有必须问的决策，就用一次“确认理解”
             # 收尾；这是后端兜底，不依赖模型每次都严格守轮数。
-            if ready and answer_rounds < min_rounds:
+            interview_task_now = canonical_task(state.get('task_type')) or 'write'
+            if (
+                ready
+                and answer_rounds < min_rounds
+                and interview_task_now == 'write'
+            ):
                 ready = False
                 forced = '在整理方案前，再确认一下：以上需求理解是否准确？回“是”按此整理，或直接说要改的地方。'
                 visible = (visible + '\n\n' if visible else '') + forced
@@ -772,12 +1789,72 @@ class ProductWritingPrepService:
                 'elapsed_ms': interview_elapsed_ms,
             }
 
+            # T2-4：A1 访谈完成、进入 A2/A3 前路由一次；只新增 route_plan，
+            # 不改现有的方案/证据提示词与写入逻辑。解释由确定性数据生成。
+            route_plan = await self._build_route_plan(state)
+            if route_plan is not None:
+                self._store_route_plan(state, route_plan)
+                if state.get('requested_skills'):
+                    writing = next(
+                        (
+                            item
+                            for item in route_plan.get('skills') or []
+                            if isinstance(item, dict) and item.get('role') == 'writing'
+                        ),
+                        None,
+                    )
+                    state['skill'] = str((writing or {}).get('id') or '')
+
+            # T3-3：已选任务包决定写前角色子集；write 仍跑 A2+A3，修改只跑
+            # A2，审校/润色直接进入轻量确认；A1 始终先做需求澄清。
+            route_task, route_task_row = task_from_route_plan(route_plan)
+            prep_task = route_task or canonical_task(state.get('task_type')) or 'write'
+            state['task_type'] = prep_task
+            state['task_package'] = str(
+                route_task_row.get('id') or state.get('task_package') or ''
+            )
+            state['task_roles'] = list(
+                route_task_row.get('roles')
+                or TASK_ROLE_SUBSETS.get(prep_task, TASK_ROLE_SUBSETS['write'])
+            )
+            need = dict(state.get('need_brief') or {})
+            need_task = dict(need.get('task') or {})
+            need_task.update({'id': prep_task, 'name': TASK_LABELS.get(prep_task, prep_task)})
+            need['task'] = need_task
+            state['need_brief'] = need
+            need_plan = prep_task in ('write', 'revise')
+            need_evidence = prep_task == 'write'
+
             # 需求清空：方案与证据并行；不再询问、不提前写正文。
             state['status'] = 'planning'
             await self._persist(conversation_uuid, state)
-            yield {'type': 'progress', 'text': '方案架构师与证据资料官正在并行准备…'}
+            if route_plan is not None:
+                yield {'type': 'route_plan', 'route_plan': route_plan}
+                yield {'type': 'writing_prep', 'prep': self.view(state)}
+            progress_text = {
+                'write': '方案架构师与证据资料官正在并行准备…',
+                'revise': '方案架构师正在整理修改方案…',
+                'review': '审校任务不需要重新写方案，准备确认审校范围…',
+                'polish': '润色任务不需要重新写方案，准备确认润色范围…',
+            }.get(prep_task, '准备确认…')
+            yield {'type': 'progress', 'text': progress_text}
             t1 = time.monotonic()
+            active_prep_roles = [
+                role
+                for role, enabled in (('plan', need_plan), ('evidence', need_evidence))
+                if enabled
+            ]
             for role in ('plan', 'evidence'):
+                if role not in active_prep_roles:
+                    yield {
+                        'type': 'role_progress',
+                        'role': role,
+                        'label': PREP_LABELS[role],
+                        'state': 'skipped',
+                    }
+            for role in ('plan', 'evidence'):
+                if role not in active_prep_roles:
+                    continue
                 yield {
                     'type': 'role_progress',
                     'role': role,
@@ -785,10 +1862,21 @@ class ProductWritingPrepService:
                     'state': 'started',
                 }
             try:
-                plan, evidence = await self._plan_and_evidence(current, state, materials or [])
+                if active_prep_roles:
+                    plan, evidence = await self._plan_and_evidence(
+                        current,
+                        state,
+                        materials or [],
+                        include_plan=need_plan,
+                        include_evidence=need_evidence,
+                    )
+                else:
+                    plan, evidence = _task_fallback_plan(state, prep_task)
             except Exception:
                 plan_elapsed_ms = int((time.monotonic() - t1) * 1000)
                 for role in ('plan', 'evidence'):
+                    if role not in active_prep_roles:
+                        continue
                     yield {
                         'type': 'role_progress',
                         'role': role,
@@ -803,6 +1891,8 @@ class ProductWritingPrepService:
                 raise
             plan_elapsed_ms = int((time.monotonic() - t1) * 1000)
             for role in ('plan', 'evidence'):
+                if role not in active_prep_roles:
+                    continue
                 yield {
                     'type': 'role_progress',
                     'role': role,
@@ -812,7 +1902,9 @@ class ProductWritingPrepService:
                 }
             state['plan'] = plan
             state['evidence'] = evidence
-            state['plan_text'] = _render_plan_text(state.get('brief') or {}, plan, evidence)
+            state['plan_text'] = _render_plan_text(
+                state.get('brief') or {}, plan, evidence, task=prep_task
+            )
             state['status'] = 'awaiting_confirm'
             state['timings']['plan_evidence_ms'] = int((time.monotonic() - t1) * 1000)
             state['frontier'] = []
@@ -835,6 +1927,8 @@ class ProductWritingPrepService:
         user_text: str,
         attachments: list[dict[str, Any]],
         materials: list[dict[str, Any]],
+        *,
+        force_close: bool = False,
     ) -> tuple[str, dict[str, Any]]:
         skill_block, _reason = await self._skill_context(
             str(state.get('original_text') or user_text), str(state.get('skill') or ''), include_grilling=True
@@ -847,6 +1941,30 @@ class ProductWritingPrepService:
             f'章节：{"、".join(profile.get("sections") or [])}'
         )
         rows = _dialogue_lines(state)
+        prior_frontier = _str_list(state.get('frontier'), 12)
+        accept_hint = ''
+        accepted_previous = bool(prior_frontier and is_accept_text(user_text))
+        if accepted_previous:
+            accept_hint = (
+                '\n【用户已整体接受上一轮推荐】把上一轮推荐答案全部落入 brief，'
+                '置 ready=true，不要再提问；只有用户明确提出的新方向才保留为待确认。'
+            )
+        if force_close:
+            accept_hint += (
+                '\n【用户已把方向改为对外介绍】本轮直接按“对外介绍”收尾：'
+                '把用户新给的要求落入 brief，置 ready=true，不要再向用户提问；'
+                '事实性缺口记入 open_questions，交由方案/证据环节处理。'
+            )
+        interview_task = canonical_task(state.get('task_type')) or 'write'
+        task_hint = ''
+        if interview_task != 'write':
+            task_hint = (
+                f'\n【任务类型】{TASK_LABELS.get(interview_task, interview_task)}；'
+                '这是基于已有原稿的任务，只做轻量确认（修改目标、约束、不可动项），'
+                '最多确认一轮，不要重做完整需求访谈，不要追问文种骨架或重写需求单；'
+                '把原稿与不可动项保留在 brief 里。若对话中还没有原稿正文，必须先向用户要原稿，'
+                '置 ready=false；不能把“请审校/修改/润色”这句请求本身当成原稿。'
+            )
         prompt = '\n\n'.join(
             [
                 '【本轮写作访谈输入】',
@@ -858,6 +1976,8 @@ class ProductWritingPrepService:
                 '【当前需求单】\n' + json.dumps(state.get('brief') or {}, ensure_ascii=False),
                 '【最近问答】\n' + rows,
                 f'【本轮用户输入】\n{user_text}',
+                accept_hint,
+                task_hint,
                 '请继续按角色规则访谈；只输出问题或收尾说明，并在末尾附【访谈状态】JSON。',
             ]
         )
@@ -899,10 +2019,59 @@ class ProductWritingPrepService:
         )
         ready = _as_bool(parsed.get('ready'))
         frontier = _str_list(parsed.get('frontier'), 12)
+        profile = state.get('profile') if isinstance(state.get('profile'), dict) else {}
+        raw_need = parsed.get('need_brief')
+        if raw_need is None and isinstance(parsed.get('brief'), dict):
+            raw_need = parsed['brief'].get('need_brief')
+        task_hint = parsed.get('task_type')
+        if not task_hint and isinstance(raw_need, dict):
+            task_hint = raw_need.get('task')
+        if not task_hint and isinstance(parsed.get('brief'), dict):
+            task_hint = parsed['brief'].get('task_type')
+        task_type = (
+            _canonical_task_type(task_hint)
+            or _canonical_task_type(state.get('task_type'))
+            or _seed_task_type(profile)
+        )
+        need_brief = _normalize_need_brief(
+            raw_need,
+            state.get('need_brief') if isinstance(state.get('need_brief'), dict) else None,
+            profile=profile,
+            brief=brief,
+            task_type=task_type,
+        )
+        # A1 在“按推荐”续答时可能只回空 domains；那表示未改变，不是清除。
+        # 用户明确换领域时不会走 ACCEPT_RE，故不会把明确的清空又补回来。
+        previous_need = state.get('need_brief') if isinstance(state.get('need_brief'), dict) else {}
+        if accepted_previous and not need_brief.get('domains'):
+            inherited = [dict(item) for item in (previous_need.get('domains') or []) if isinstance(item, dict)]
+            if inherited:
+                need_brief['domains'] = inherited[:3]
+        # A1 的最终文种/读者/格式同步回旧需求单，旧方案/证据/确认卡继续可读。
+        genre_name = str((need_brief.get('genre') or {}).get('name') or '').strip()
+        if genre_name:
+            brief['doc_type'] = genre_name
+        if need_brief.get('audience'):
+            brief['audience'] = str(need_brief['audience'])
+        if need_brief.get('format'):
+            brief['format'] = str(need_brief['format'])
+        if str(profile.get('id') or state.get('profile_id') or '') == 'promo':
+            visible = clean_public_product_names(visible)
+            brief = clean_public_product_names(brief)
+            frontier = clean_public_product_names(frontier)
+            need_brief = clean_public_product_names(need_brief)
         state = dict(state)
         state['brief'] = brief
         state['frontier'] = frontier
         state['ready'] = ready
+        state['task_type'] = task_type
+        state['need_brief'] = need_brief
+        if force_close:
+            # 用户改口成对外介绍时，本轮就是确认轮：模型即使又列了问题，
+            # 也不能让用户再答一轮；直接进入方案/证据，缺口交给方案卡提示。
+            state['ready'] = True
+            state['frontier'] = []
+            visible = ''
         state['dialogue'] = self._append_dialogue(state.get('dialogue'), 'user', user_text)
         # 将模型给出的可见文字交给调用方写 transcript。
         return _clean_visible(visible), state
@@ -912,6 +2081,9 @@ class ProductWritingPrepService:
         conversation: dict[str, Any],
         state: dict[str, Any],
         materials: list[dict[str, Any]],
+        *,
+        include_plan: bool = True,
+        include_evidence: bool = True,
     ) -> tuple[dict[str, Any], dict[str, Any]]:
         brief = state.get('brief') if isinstance(state.get('brief'), dict) else {}
         profile = state.get('profile') if isinstance(state.get('profile'), dict) else {}
@@ -921,51 +2093,131 @@ class ProductWritingPrepService:
         )
         model_uuid = str(state.get('model_uuid') or '')
         prep_id = str(state.get('prep_id') or '')
+        evidence_plan: dict[str, Any] = {}
+        evidence_conversation_id = f'prep:{prep_id}:evidence:{uuid.uuid4().hex}'
+        evidence_override: dict[str, Any] | None = None
+        if include_evidence:
+            evidence_plan = await self._prep_role_tool_plan(state, 'evidence')
+            plugin_denied = [
+                row
+                for row in evidence_plan.get('denied') or []
+                if str(row.get('reason') or '')
+                not in {'host_not_selected', 'host_role_blocked'}
+            ]
+            if evidence_plan.get('plugin') or plugin_denied:
+                try:
+                    execution = await self.webchat._execution_context()
+                    from .writing_tool_audit import record_tool_plan
+
+                    record_tool_plan(
+                        self.ap,
+                        execution,
+                        {'evidence': evidence_plan},
+                        run_id=prep_id,
+                        conversation_id=str(conversation.get('uuid') or ''),
+                    )
+                except Exception as exc:  # noqa: BLE001 - 审计失败不阻断写前准备
+                    logger.warning('写前 A3 工具授权审计失败：%s', exc)
+            readiness = build_readiness(
+                tool_snapshot={'roles': {'evidence': evidence_plan}},
+            )
+            if readiness['blocking']:
+                raise ProductWritingPrepReadinessError(readiness['summary'], readiness)
         plan_context = {
             'brief': brief,
             'profile': profile,
             'user_materials': material_block,
         }
+        if str(state.get('base_draft') or '').strip():
+            plan_context['base_draft'] = str(state.get('base_draft') or '')[:16000]
+        if isinstance(state.get('review_context'), dict) and state['review_context']:
+            plan_context['review_context'] = state['review_context']
         plan_user = '请基于以下输入完成方案：\n' + json.dumps(plan_context, ensure_ascii=False, indent=1)
         evidence_brief = dict(brief) if isinstance(brief, dict) else {}
         evidence_brief['evidence_queries'] = _str_list(evidence_brief.get('evidence_queries'), 4)
+        retrieval_scope = domain_retrieval_scope(state.get('route_plan'))
         evidence_context = {
             'brief': evidence_brief,
             'profile': profile,
             'user_materials': material_block,
             'search_budget': 4,
+            'retrieval_scope': retrieval_scope,
         }
         evidence_user = (
-            '请基于以下输入整理证据；最多 4 次检索、只做一轮工具调用，然后立即输出 JSON：\n'
+            '请基于以下输入整理证据；按 retrieval_scope 的 kb_scope/preferred_sources '
+            '检索和给来源，内部知识库优先、外部来源只补证；最多 4 次检索、只做一轮工具调用，'
+            '然后立即输出 JSON：\n'
             + json.dumps(evidence_context, ensure_ascii=False, indent=1)
         )
-        plan_text, evidence_text = await asyncio.gather(
-            self._call_agent(
-                'plan',
-                text=plan_user,
-                prompt_extra=genre_block,
-                model_uuid=model_uuid,
-                conversation_id=f'prep:{prep_id}:plan:{uuid.uuid4().hex}',
-            ),
-            self._call_agent(
-                'evidence',
-                text=evidence_user,
-                prompt_extra='',
-                model_uuid=model_uuid,
-                conversation_id=f'prep:{prep_id}:evidence:{uuid.uuid4().hex}',
-            ),
-        )
-        plan = _parse_json_object(plan_text)
-        evidence = _parse_json_object(evidence_text)
+        plan_text = '{}'
+        evidence_text = '{}'
+        if include_evidence and evidence_plan.get('plugin'):
+            evidence_override = {
+                'allowed_tools': list(evidence_plan.get('allowed') or []),
+                'audit_context': {
+                    'run_id': prep_id,
+                    'role': 'evidence',
+                    'role_stage': 'A3',
+                    'case_id': '',
+                    'conversation_id': str(conversation.get('uuid') or ''),
+                },
+            }
+            self._prep_call_overrides[evidence_conversation_id] = evidence_override
+        try:
+            if include_plan and include_evidence:
+                plan_text, evidence_text = await asyncio.gather(
+                    self._call_agent(
+                        'plan',
+                        text=plan_user,
+                        prompt_extra=genre_block,
+                        model_uuid=model_uuid,
+                        conversation_id=f'prep:{prep_id}:plan:{uuid.uuid4().hex}',
+                    ),
+                    self._call_agent(
+                        'evidence',
+                        text=evidence_user,
+                        prompt_extra='',
+                        model_uuid=model_uuid,
+                        conversation_id=evidence_conversation_id,
+                    ),
+                )
+            elif include_plan:
+                plan_text = await self._call_agent(
+                    'plan',
+                    text=plan_user,
+                    prompt_extra=genre_block,
+                    model_uuid=model_uuid,
+                    conversation_id=f'prep:{prep_id}:plan:{uuid.uuid4().hex}',
+                )
+            elif include_evidence:
+                evidence_text = await self._call_agent(
+                    'evidence',
+                    text=evidence_user,
+                    prompt_extra='',
+                    model_uuid=model_uuid,
+                    conversation_id=evidence_conversation_id,
+                )
+        finally:
+            if evidence_override is not None:
+                self._prep_call_overrides.pop(evidence_conversation_id, None)
+        plan = _parse_json_object(plan_text) if include_plan else {}
+        evidence = _parse_json_object(evidence_text) if include_evidence else {}
         if not isinstance(plan, dict):
             logger.warning('方案官返回无法解析的 JSON，尾部：%s', plan_text[-600:])
             raise ProductWritingPrepError('方案官没有返回可解析的方案 JSON，请重试')
-        if not isinstance(evidence, dict):
+        if include_evidence and not isinstance(evidence, dict):
             logger.warning('证据官返回无法解析的 JSON，尾部：%s', evidence_text[-600:])
             raise ProductWritingPrepError('证据官没有返回可解析的证据 JSON，请重试')
-        plan.setdefault('sections', [])
+        if include_plan:
+            plan = _sanitize_promo_plan(plan, profile)
+            plan.setdefault('sections', [])
+        else:
+            plan = {}
+        evidence = dict(evidence or {})
         evidence.setdefault('items', [])
         evidence.setdefault('gaps', [])
+        if include_evidence:
+            evidence['retrieval_scope'] = retrieval_scope
         return plan, evidence
 
     # ------------------------------------------------------------------ confirm / finish
@@ -980,23 +2232,520 @@ class ProductWritingPrepService:
             if not isinstance(state.get('brief'), dict) or not isinstance(state.get('plan'), dict):
                 raise ProductWritingPrepError('需求单或方案不完整，不能开始写作')
             state = dict(state)
+            confirmed_at = _now()
+            # T3-6：确认后若在调用模型前因缺技能包/缺工具停住，要能退回确认卡重试，
+            # 不能把这次未开始的运行记成已写正文。这里记下确认前的状态用于回滚。
+            state['_confirm_retry'] = {
+                'body_written': bool(state.get('body_written')),
+                'confirmed_at': str(state.get('confirmed_at') or ''),
+                'finished_at': str(state.get('finished_at') or ''),
+                'case_id': str(state.get('case_id') or ''),
+            }
+            route_task, route_task_row = task_from_route_plan(state.get('route_plan'))
+            task = route_task or canonical_task(state.get('task_type')) or 'write'
+            state['task_type'] = task
+            state['task_package'] = str(route_task_row.get('id') or state.get('task_package') or '')
+            state['task_roles'] = list(
+                route_task_row.get('roles')
+                or state.get('task_roles')
+                or TASK_ROLE_SUBSETS.get(task, TASK_ROLE_SUBSETS['write'])
+            )
+            need = dict(state.get('need_brief') or {})
+            need_task = dict(need.get('task') or {})
+            need_task.update({'id': task, 'name': TASK_LABELS.get(task, task)})
+            need['task'] = need_task
+            state['need_brief'] = need
+            if task != 'write' and not str(state.get('base_draft') or '').strip():
+                # 直接贴稿做修改/审校/润色：把本轮原文作为原稿交给运行时；
+                # 已有写后保留稿时继续使用 base_draft。贴稿消息先去指令段。
+                state['base_draft'] = extract_pasted_draft(
+                    str(state.get('original_text') or '')
+                )
+                state['base_draft_version'] = _as_int(state.get('version_no'), 1)
+            if isinstance(state.get('route_plan'), dict):
+                # 确认后这次运行只认这份快照；目录变化或后续自动路由都不能覆盖它。
+                frozen = json.loads(json.dumps(state['route_plan'], ensure_ascii=False))
+                frozen['frozen'] = True
+                frozen['frozen_at'] = confirmed_at
+                state['route_plan'] = frozen
             state['status'] = 'writing'
-            state['confirmed_at'] = _now()
+            state['confirmed_at'] = confirmed_at
             await self._persist(conversation_uuid, state)
             return state
 
-    async def finish(self, conversation_uuid: str, *, status: str, error: str = '') -> None:
+    async def reopen_after_readiness(
+        self, conversation_uuid: str, *, error: str = ''
+    ) -> dict[str, Any] | None:
+        """T3-6：缺技能包/缺工具导致运行未启动时，退回确认卡并保留原版本状态。"""
+
+        async with self._lock(conversation_uuid):
+            execution = await self.webchat._execution_context()
+            current = await self.webchat.conversations.get(
+                execution.workspace_uuid, conversation_uuid
+            )
+            state = self._state_from_conversation(current)
+            if not state or not isinstance(state.get('_confirm_retry'), dict):
+                return None
+            state = dict(state)
+            retry = state.pop('_confirm_retry')
+            state['status'] = 'awaiting_confirm'
+            state['body_written'] = bool(retry.get('body_written'))
+            state['confirmed_at'] = str(retry.get('confirmed_at') or '')
+            state['finished_at'] = str(retry.get('finished_at') or '')
+            if retry.get('case_id'):
+                state['case_id'] = str(retry.get('case_id') or '')
+            state.pop('error', None)
+            route_plan = state.get('route_plan')
+            if isinstance(route_plan, dict):
+                route_plan = dict(route_plan)
+                route_plan['frozen'] = False
+                route_plan.pop('frozen_at', None)
+                state['route_plan'] = route_plan
+            if error:
+                state['last_readiness_error'] = str(error)[:500]
+            await self._persist(conversation_uuid, state)
+            return state
+
+    @staticmethod
+    def _clean_skill_ids(skills: Any) -> list[str]:
+        if not isinstance(skills, list):
+            raise ProductWritingPrepError('skills 必须是技能 id 数组')
+        requested: list[str] = []
+        for value in skills:
+            skill_id = str(value or '').strip()
+            if skill_id and skill_id not in requested:
+                requested.append(skill_id)
+        if len(requested) > 8:
+            raise ProductWritingPrepError('一次最多调整 8 个技能包')
+        return requested
+
+    async def _route_plan_for_selection(
+        self,
+        state: dict[str, Any],
+        requested: list[str],
+        *,
+        allow_auto: bool,
+        label: str = '调整技能',
+    ) -> dict[str, Any]:
+        route_service = getattr(self.webchat, 'route', None)
+        if route_service is None or not callable(getattr(route_service, 'route', None)):
+            raise ProductWritingPrepError('技能路由服务尚未初始化')
+        try:
+            plan = await route_service.route(
+                state.get('need_brief') if isinstance(state.get('need_brief'), dict) else {},
+                text=str(state.get('original_text') or ''),
+                model_uuid=str(state.get('model_uuid') or ''),
+                explicit=requested or None,
+                allow_auto=allow_auto,
+            )
+        except Exception as exc:  # noqa: BLE001 - 调整/切换接口要把失败原因还给页面
+            raise ProductWritingPrepError(f'{label}失败：{str(exc)[:200]}') from exc
+        if not isinstance(plan, dict):
+            raise ProductWritingPrepError(f'{label}失败：路由没有返回结果')
+        if requested:
+            problems: list[str] = []
+            for row in plan.get('missing') or []:
+                if isinstance(row, dict) and row.get('source') == 'user':
+                    problems.append(str(row.get('reason') or '指定的技能包不可用'))
+            for row in plan.get('unbound') or []:
+                if isinstance(row, dict) and row.get('source') == 'user':
+                    problems.append(str(row.get('reason') or '指定的技能包已停用'))
+            if plan.get('needs_clarification'):
+                for row in plan.get('conflicts') or []:
+                    if isinstance(row, dict) and row.get('unresolved'):
+                        problems.append(str(row.get('reason') or '技能选择存在冲突'))
+            if problems:
+                raise ProductWritingPrepError('；'.join(dict.fromkeys(problems))[:500])
+        adjusted = json.loads(json.dumps(plan, ensure_ascii=False))
+        adjusted['frozen'] = False
+        if requested:
+            adjusted['edited_by_user'] = True
+            adjusted['edited_at'] = _now()
+        return adjusted
+
+    @staticmethod
+    def _apply_route_plan(
+        state: dict[str, Any], plan: dict[str, Any], requested: list[str]
+    ) -> dict[str, Any]:
+        next_state = dict(state)
+        ProductWritingPrepService._store_route_plan(next_state, plan)
+        next_state['requested_skills'] = list(requested)
+        writing = next(
+            (
+                item
+                for item in plan.get('skills') or []
+                if isinstance(item, dict) and item.get('role') == 'writing'
+            ),
+            None,
+        )
+        next_state['skill'] = str((writing or {}).get('id') or '')
+        return next_state
+
+    async def adjust_route(self, conversation: dict[str, Any], skills: Any) -> dict[str, Any]:
+        """确认前按用户列表重建生效集合；不调用模型，确认后拒绝改动。"""
+
+        conversation_uuid = str(conversation.get('uuid') or '')
+        async with self._lock(conversation_uuid):
+            execution = await self.webchat._execution_context()
+            current = await self.webchat.conversations.get(execution.workspace_uuid, conversation_uuid)
+            state = self._state_from_conversation(current)
+            if not state:
+                raise ProductWritingPrepError('缺少写作准备状态')
+            if state.get('status') == 'writing' or (
+                isinstance(state.get('route_plan'), dict) and state['route_plan'].get('frozen')
+            ):
+                raise ProductWritingPrepError('方案已确认，技能选择已冻结，不能再调整')
+            if state.get('status') != 'awaiting_confirm':
+                raise ProductWritingPrepError('确认卡尚未准备好，暂时不能调整技能')
+            requested = self._clean_skill_ids(skills)
+            plan = await self._route_plan_for_selection(state, requested, allow_auto=False)
+            next_state = self._apply_route_plan(state, plan, requested)
+            await self._persist(conversation_uuid, next_state)
+            return next_state
+
+    async def request_switch(self, conversation: dict[str, Any], skills: Any) -> dict[str, Any]:
+        """未写正文直接改；已写正文只登记待确认切换，绝不先改当前路线。"""
+
+        conversation_uuid = str(conversation.get('uuid') or '')
+        async with self._lock(conversation_uuid):
+            execution = await self.webchat._execution_context()
+            current = await self.webchat.conversations.get(execution.workspace_uuid, conversation_uuid)
+            state = self._state_from_conversation(current)
+            if not state:
+                raise ProductWritingPrepError('缺少写作准备状态')
+            if state.get('status') == 'writing':
+                raise ProductWritingPrepError('这篇稿正在写作中，等当前流程结束再发')
+            requested = self._clean_skill_ids(skills)
+            written = self.has_written_body(state)
+            if not written:
+                # “确认后冻结”约束的是确认前直接调整；写完后换包必须走
+                # 本方法先登记 switch_pending，不能因为旧 route_plan 已冻结就拒绝。
+                if isinstance(state.get('route_plan'), dict) and state['route_plan'].get('frozen'):
+                    raise ProductWritingPrepError('方案已确认，技能选择已冻结，不能再调整')
+                if state.get('status') != 'awaiting_confirm':
+                    raise ProductWritingPrepError('确认卡尚未准备好，暂时不能调整技能')
+                plan = await self._route_plan_for_selection(state, requested, allow_auto=not requested)
+                next_state = self._apply_route_plan(state, plan, requested)
+                await self._persist(conversation_uuid, next_state)
+                return next_state
+
+            # 写后换包：先把目标路线算出来并校验，但不改当前 route_plan/skills。
+            plan = await self._route_plan_for_selection(
+                state,
+                requested,
+                allow_auto=not requested,
+                label='校验技能切换',
+            )
+            current_requested = self.requested_ids(state)
+            if set(requested) == set(current_requested):
+                # 选择没有变化；若之前有悬起的切换，撤销它。
+                if state.get('switch_pending'):
+                    next_state = dict(state)
+                    next_state['switch_pending'] = None
+                    await self._persist(conversation_uuid, next_state)
+                    return next_state
+                return state
+            next_state = dict(state)
+            next_state['switch_pending'] = {
+                'id': uuid.uuid4().hex,
+                'asked_at': _now(),
+                'from_version': max(1, _as_int(state.get('version_no'), 1)),
+                'requested_skills': list(requested),
+                'route_plan': plan,
+            }
+            await self._persist(conversation_uuid, next_state)
+            return next_state
+
+    @staticmethod
+    def _pipeline_from_conversation(conversation: dict[str, Any] | None) -> dict[str, Any]:
+        meta = (conversation or {}).get('meta')
+        if not isinstance(meta, dict):
+            return {}
+        pipeline = meta.get('writing_pipeline')
+        return pipeline if isinstance(pipeline, dict) else {}
+
+    def _case_draft_text(self, case_id: str) -> str:
+        """旧版本正文取写作 case 的 draft，不拿“已交付”的简短对话摘要冒充正文。"""
+
+        value = str(case_id or '').strip()
+        if not value:
+            return ''
+        writing = getattr(self.webchat, 'writing', None)
+        cases = getattr(writing, 'cases', None)
+        if cases is None:
+            return ''
+        try:
+            case = cases.get(value)
+        except Exception:  # noqa: BLE001 - case 不存在时仍可用 state.last_body/对话兜底
+            return ''
+        if not isinstance(case, dict):
+            return ''
+        draft = case.get('draft') if isinstance(case.get('draft'), dict) else {}
+        return str(draft.get('text') or '')
+
+    def _case_task_context(self, case_id: str) -> dict[str, Any]:
+        """读回本次任务的问题清单与终审结果，供“审校→确认→修订→复签”接续。"""
+
+        value = str(case_id or '').strip()
+        if not value:
+            return {}
+        writing = getattr(self.webchat, 'writing', None)
+        cases = getattr(writing, 'cases', None)
+        if cases is None:
+            return {}
+        try:
+            case = cases.get(value)
+        except Exception:  # noqa: BLE001 - 旧测试/缺 case 时保持空上下文
+            return {}
+        if not isinstance(case, dict):
+            return {}
+        task = canonical_task(case.get('task_type')) or 'write'
+        reviews = case.get('reviews') if isinstance(case.get('reviews'), dict) else {}
+        findings: list[dict[str, Any]] = []
+        for stage in ('initial', 'detailed'):
+            record = (reviews.get(stage) or {}).get('1') or {}
+            for issue in record.get('issues') or []:
+                if not isinstance(issue, dict):
+                    continue
+                findings.append(
+                    {
+                        'stage': stage,
+                        'severity': str(issue.get('severity') or ''),
+                        'loc': str(issue.get('loc') or ''),
+                        'problem': str(issue.get('problem') or ''),
+                        'fix': str(issue.get('fix') or ''),
+                    }
+                )
+        final = ((case.get('finals') or {}).get('1') or {}) if isinstance(case.get('finals'), dict) else {}
+        return {
+            'task_type': task,
+            'case_id': value,
+            'original_draft': str(case.get('original_draft') or '')[:16000],
+            'draft': str((case.get('draft') or {}).get('text') or '')[:16000],
+            'findings': findings[:40],
+            'final': {
+                'all_pass': bool(final.get('all_pass')),
+                'items': [
+                    {
+                        'name': str(item.get('name') or ''),
+                        'verdict': str(item.get('verdict') or ''),
+                        'note': str(item.get('note') or ''),
+                    }
+                    for item in (final.get('items') or [])
+                    if isinstance(item, dict)
+                ][:20],
+            },
+        }
+
+    async def _body_for_version(
+        self, state: dict[str, Any], conversation: dict[str, Any]
+    ) -> str:
+        body = str(state.get('last_body') or '')
+        if body.strip():
+            return body
+        pipeline = self._pipeline_from_conversation(conversation)
+        body = self._case_draft_text(str(state.get('case_id') or pipeline.get('case_id') or ''))
+        if body.strip():
+            return body
+        conversation_uuid = str((conversation or {}).get('uuid') or '')
+        if not conversation_uuid:
+            return ''
+        try:
+            execution = await self.webchat._execution_context()
+            rows = await self.webchat.conversations.list_messages(
+                execution.workspace_uuid, conversation_uuid, limit=100
+            )
+        except Exception:  # noqa: BLE001 - 旧测试/旧会话可能没有消息列表
+            return ''
+        for row in reversed(rows or []):
+            if not isinstance(row, dict) or row.get('role') != 'assistant':
+                continue
+            content = str(row.get('content') or '').strip()
+            if content:
+                return content
+        return ''
+
+    async def _archive_version(
+        self,
+        state: dict[str, Any],
+        conversation: dict[str, Any],
+        *,
+        reason: str,
+    ) -> dict[str, Any]:
+        pipeline = self._pipeline_from_conversation(conversation)
+        body = await self._body_for_version(state, conversation)
+        return {
+            'version': max(1, _as_int(state.get('version_no'), 1)),
+            'created_at': str(state.get('created_at') or ''),
+            'archived_at': _now(),
+            'archived_reason': str(reason or ''),
+            'status': str(state.get('status') or ''),
+            'route_plan': json.loads(json.dumps(state.get('route_plan'), ensure_ascii=False))
+            if isinstance(state.get('route_plan'), dict)
+            else None,
+            'route_version': str(state.get('route_version') or ''),
+            'skills': list(state.get('skills') or []),
+            'requested_skills': self.requested_ids(state),
+            'skill': str(state.get('skill') or ''),
+            'brief': json.loads(json.dumps(state.get('brief'), ensure_ascii=False))
+            if isinstance(state.get('brief'), dict)
+            else {},
+            'plan': json.loads(json.dumps(state.get('plan'), ensure_ascii=False))
+            if isinstance(state.get('plan'), dict)
+            else {},
+            'evidence': json.loads(json.dumps(state.get('evidence'), ensure_ascii=False))
+            if isinstance(state.get('evidence'), dict)
+            else {},
+            'case_id': str(state.get('case_id') or pipeline.get('case_id') or ''),
+            'outputs': [
+                dict(row)
+                for row in (
+                    state.get('outputs')
+                    if isinstance(state.get('outputs'), list)
+                    else pipeline.get('outputs') or []
+                )
+                if isinstance(row, dict)
+            ],
+            'body': body,
+        }
+
+    async def decide_switch(self, conversation: dict[str, Any], action: str) -> dict[str, Any]:
+        """处理写后换包确认：重写/保留/取消；旧版本先归档，再进入下一次确认。"""
+
+        conversation_uuid = str(conversation.get('uuid') or '')
+        clean_action = str(action or '').strip().lower()
+        if clean_action not in ('rewrite', 'keep', 'cancel'):
+            raise ProductWritingPrepError('切换动作只能是 rewrite / keep / cancel')
+        async with self._lock(conversation_uuid):
+            execution = await self.webchat._execution_context()
+            current = await self.webchat.conversations.get(execution.workspace_uuid, conversation_uuid)
+            state = self._state_from_conversation(current)
+            if not state:
+                raise ProductWritingPrepError('缺少写作准备状态')
+            pending = state.get('switch_pending')
+            if not isinstance(pending, dict):
+                raise ProductWritingPrepError('没有待确认的技能切换')
+            if clean_action == 'cancel':
+                next_state = dict(state)
+                next_state['switch_pending'] = None
+                await self._persist(conversation_uuid, next_state)
+                return next_state
+            if not self.has_written_body(state):
+                raise ProductWritingPrepError('当前没有已写正文，不需要切换确认')
+            plan = pending.get('route_plan')
+            if not isinstance(plan, dict):
+                raise ProductWritingPrepError('待确认的切换缺少新技能路线')
+            body = await self._body_for_version(state, current)
+            if clean_action == 'keep' and not body.strip():
+                raise ProductWritingPrepError('找不到上一版正文，不能保留继续；请选择“按新包重写”')
+            old_version = max(1, _as_int(state.get('version_no'), 1))
+            snapshot = await self._archive_version(state, current, reason=f'switch_{clean_action}')
+            versions = [dict(item) for item in (state.get('versions') or []) if isinstance(item, dict)]
+            versions.append(snapshot)
+            requested = self._clean_skill_ids(pending.get('requested_skills') or [])
+            old_task = canonical_task(state.get('task_type')) or 'write'
+            new_task, _new_task_row = task_from_route_plan(plan)
+            new_task = new_task or old_task
+            next_state = dict(state)
+            next_state['versions'] = versions
+            next_state['version_no'] = old_version + 1
+            next_state['prep_id'] = uuid.uuid4().hex
+            next_state['status'] = 'awaiting_confirm'
+            next_state['ready'] = True
+            next_state['body_written'] = False
+            next_state['switch_pending'] = None
+            next_state['confirmed_at'] = ''
+            next_state['finished_at'] = ''
+            next_state['error'] = ''
+            next_state['frontier'] = []
+            next_state['last_body'] = ''
+            next_state['case_id'] = ''
+            next_state['outputs'] = []
+            next_state['switched_at'] = _now()
+            next_state['switch_action'] = clean_action
+            next_state['base_draft'] = body if clean_action == 'keep' else ''
+            next_state['base_draft_version'] = old_version if clean_action == 'keep' else 0
+            next_state = self._apply_route_plan(next_state, plan, requested)
+            next_state['task_type'] = new_task
+            next_state['task_package'] = str(_new_task_row.get('id') or '')
+            next_state['task_roles'] = list(
+                _new_task_row.get('roles')
+                or TASK_ROLE_SUBSETS.get(new_task, TASK_ROLE_SUBSETS['write'])
+            )
+            need = dict(next_state.get('need_brief') or {})
+            need_task = dict(need.get('task') or {})
+            need_task.update({'id': new_task, 'name': TASK_LABELS.get(new_task, new_task)})
+            need['task'] = need_task
+            next_state['need_brief'] = need
+            if old_task == 'review' and new_task in ('revise', 'polish') and clean_action == 'keep':
+                # 审校意见必须先经用户确认才进入修订；保留意见清单供 A4/A7 使用。
+                next_state['review_context'] = dict(state.get('task_context') or {})
+            elif old_task != 'review' or new_task not in ('revise', 'polish'):
+                next_state.pop('review_context', None)
+            if new_task != old_task:
+                # 任务类型变了，旧任务的方案标题/章节不能再冒充新任务的确认卡。
+                fallback_plan, fallback_evidence = _task_fallback_plan(next_state, new_task)
+                next_state['plan'] = fallback_plan
+                next_state['evidence'] = fallback_evidence
+                next_state['plan_text'] = _render_plan_text(
+                    next_state.get('brief') or {},
+                    fallback_plan,
+                    fallback_evidence,
+                    task=new_task,
+                )
+            await self._persist(conversation_uuid, next_state)
+            return next_state
+
+    async def finish(
+        self,
+        conversation_uuid: str,
+        *,
+        status: str,
+        error: str = '',
+        body: str = '',
+        pipeline: dict[str, Any] | None = None,
+    ) -> dict[str, Any] | None:
         execution = await self.webchat._execution_context()
         current = await self.webchat.conversations.get(execution.workspace_uuid, conversation_uuid)
         state = self._state_from_conversation(current)
         if not state:
-            return
+            return None
         state = dict(state)
+        state.pop('_confirm_retry', None)
         state['status'] = status
         if error:
             state['error'] = str(error)[:500]
         state['finished_at'] = _now()
+        text = str(body or '')
+        pipe = pipeline if isinstance(pipeline, dict) else self._pipeline_from_conversation(current)
+        case_id = str(pipe.get('case_id') or state.get('case_id') or '')
+        draft_text = self._case_draft_text(case_id)
+        if draft_text.strip():
+            text = draft_text
+        elif canonical_task(state.get('task_type')) != 'write':
+            # 非 write 任务失败在打包前时，case_id 可能还没回写；不能用本轮
+            # 交付摘要覆盖上一版正文，否则“审校后继续修订/润色”会拿摘要当原稿。
+            previous = str(state.get('last_body') or '')
+            if previous.strip():
+                text = previous
+        if text.strip():
+            state['last_body'] = text
+        if case_id:
+            state['case_id'] = case_id
+        task_context = self._case_task_context(case_id)
+        if task_context:
+            state['task_context'] = task_context
+            state['last_task'] = str(task_context.get('task_type') or '')
+        if isinstance(pipe.get('outputs'), list):
+            state['outputs'] = [dict(row) for row in pipe['outputs'] if isinstance(row, dict)]
+        state['body_written'] = bool(state.get('confirmed_at')) and (
+            status in ('completed', 'failed')
+            or bool(text.strip())
+            or bool(state.get('case_id'))
+            or bool(state.get('outputs'))
+        )
         await self._persist(conversation_uuid, state)
+        return state
 
     @staticmethod
     def evidence_materials(state: dict[str, Any]) -> list[dict[str, Any]]:
@@ -1037,6 +2786,7 @@ __all__ = [
     'PREP_PROMPT_FILES',
     'PREP_ROLE_ORDER',
     'ProductWritingPrepError',
+    'ProductWritingPrepReadinessError',
     'ProductWritingPrepService',
     'STATE_KEY',
     'parse_state',

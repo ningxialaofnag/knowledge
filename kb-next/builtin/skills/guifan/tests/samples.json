@@ -1,0 +1,25 @@
+{
+  "package": "guifan",
+  "kind": "writing",
+  "doctype": "guifan",
+  "samples": [
+    {
+      "input": "编制一份网络安全技术规范，指标要可验证、验收可判定。",
+      "expected": {
+        "kind": "writing",
+        "doctype": "guifan",
+        "task": "write",
+        "trigger": "技术规范"
+      }
+    },
+    {
+      "input": "审校这份技术规范书，检查指标、引用和验收条款。",
+      "expected": {
+        "kind": "writing",
+        "doctype": "guifan",
+        "task": "review",
+        "trigger": "技术规范书"
+      }
+    }
+  ]
+}

@@ -171,6 +171,7 @@ class AgentService:
         prompt_extra: str = '',
         skill_catalog: dict[str, typing.Any] | None = None,
         model_uuid: str = '',
+        allowed_tools: list[str] | None = None,
     ) -> dict[str, typing.Any]:
         """Execute one synthetic event against a configured Agent.
 
@@ -207,6 +208,11 @@ class AgentService:
         config = agent.get('config')
         if not isinstance(config, dict):
             raise ValueError('Agent configuration is invalid')
+        if allowed_tools is not None:
+            # T3-4：写前角色按本次路由临时追加插件工具；只改本次运行的副本，
+            # 不写回 Agent 配置，也不影响对话助手的 allowed_tools。
+            config = copy.deepcopy(config)
+            config['allowed_tools'] = [str(name) for name in allowed_tools if str(name)]
         _, runner_id, runner_config = RunnerConfigResolver.resolve_agent_config(config)
         if not runner_id:
             raise ValueError('Agent has no configured runner')

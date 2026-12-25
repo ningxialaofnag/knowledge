@@ -1,0 +1,4 @@
+find-skills-search: tool_calls=['skill_search_candidates'] event_reply=False
+skill-creator-search: tool_calls=['skill_search_candidates'] event_reply=False
+skill-creator-install: tool_calls=['skill_install_url'] event_reply=False
+find-skills-reinstall-s505: tool_calls=['skill_install_url', 'skill_list', 'event_reply'] event_reply=True

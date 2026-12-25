@@ -1,0 +1,1851 @@
+[
+  {
+    "type": "session",
+    "ts": 1798134039499,
+    "session_id": "3ccbeffd-0125-468f-9434-ad49f95e4a16",
+    "conversation": {
+      "id": "3ccbeffd-0125-468f-9434-ad49f95e4a16",
+      "uuid": "3ccbeffd-0125-468f-9434-ad49f95e4a16",
+      "workspace_uuid": "6f0f0085-5f0a-43a4-9ce1-73771e3bb48b",
+      "title": "T4-4 修改：冬季安全生产培训通知修订复验",
+      "kind": "writing",
+      "source": "web",
+      "channel": "web",
+      "agent_uuid": null,
+      "model_uuid": null,
+      "material_sid": "3ccbeffd-0125-468f-9434-ad49f95e4a16",
+      "legacy": false,
+      "read_only": false,
+      "archived": false,
+      "created_at": 1798134012,
+      "updated_at": 1798134039,
+      "updated": 1798134039,
+      "created_at_iso": "2026-12-24T17:40:12.090056+00:00",
+      "updated_at_iso": "2026-12-24T17:40:39.464157+00:00",
+      "meta": {
+        "writing_pipeline": {
+          "version": 1,
+          "fast": false,
+          "task": "revise",
+          "status": "awaiting_confirm",
+          "round": 0,
+          "started_at": "2026-12-25 01:40:14",
+          "updated_at": "2026-12-25 01:40:39",
+          "roles": [
+            {
+              "id": "A1",
+              "role": "interview",
+              "label": "需求访谈官",
+              "short": "访谈",
+              "state": "completed",
+              "round": 0,
+              "elapsed_ms": 3180,
+              "error": ""
+            },
+            {
+              "id": "A2",
+              "role": "plan",
+              "label": "方案架构师",
+              "short": "方案",
+              "state": "completed",
+              "round": 0,
+              "elapsed_ms": 9109,
+              "error": ""
+            },
+            {
+              "id": "A3",
+              "role": "evidence",
+              "label": "证据资料官",
+              "short": "证据",
+              "state": "skipped",
+              "round": 1,
+              "elapsed_ms": null,
+              "error": ""
+            },
+            {
+              "id": "A4",
+              "role": "draft",
+              "label": "起草",
+              "short": "起草",
+              "state": "pending",
+              "round": 0,
+              "elapsed_ms": null,
+              "error": ""
+            },
+            {
+              "id": "A5",
+              "role": "initial",
+              "label": "结构审",
+              "short": "结构审",
+              "state": "pending",
+              "round": 0,
+              "elapsed_ms": null,
+              "error": ""
+            },
+            {
+              "id": "A6",
+              "role": "detailed",
+              "label": "事实审",
+              "short": "事实审",
+              "state": "pending",
+              "round": 0,
+              "elapsed_ms": null,
+              "error": ""
+            },
+            {
+              "id": "A7",
+              "role": "revise",
+              "label": "修订润色",
+              "short": "修订",
+              "state": "pending",
+              "round": 0,
+              "elapsed_ms": null,
+              "error": ""
+            },
+            {
+              "id": "A8",
+              "role": "final",
+              "label": "终审",
+              "short": "终审",
+              "state": "pending",
+              "round": 0,
+              "elapsed_ms": null,
+              "error": ""
+            }
+          ],
+          "outputs": [],
+          "case_id": ""
+        }
+      }
+    },
+    "prep": {
+      "status": "awaiting_confirm",
+      "round": 1,
+      "min_rounds": 1,
+      "max_rounds": 3,
+      "plan_ready": true,
+      "prep_id": "58704608a0044806a8bd7019594284e4",
+      "task_type": "revise",
+      "task_package": "revise-task",
+      "task_roles": [
+        "A1",
+        "A2",
+        "A4",
+        "A7",
+        "A8"
+      ],
+      "need_brief": {
+        "genre": {
+          "id": "gongwen",
+          "name": "通知",
+          "confidence": 0.95
+        },
+        "domains": [
+          {
+            "id": "ehs-expert",
+            "name": "安全环保"
+          }
+        ],
+        "task": {
+          "id": "revise",
+          "name": "修改"
+        },
+        "audience": "各生产单位（安全员、班组长）",
+        "format": "docx",
+        "constraints": [
+          "只执行用户提出的三条修改：培训内容补充“急救常识与应急疏散演练”、工作要求新增请假报备条、其余不动",
+          "其余事实、数字、日期、联系方式、章节结构保持不变，不得编造新材料"
+        ]
+      },
+      "route_plan": {
+        "route_version": "route-v2",
+        "skills": [
+          {
+            "id": "gongwen",
+            "role": "writing",
+            "name": "公文写作",
+            "task": [
+              "write",
+              "revise",
+              "review",
+              "polish"
+            ],
+            "roles": [],
+            "deliverable": "docx",
+            "requires_tools": [],
+            "kb_scope": "",
+            "preferred_sources": "",
+            "review_profile": "",
+            "revision": "sha256:757076e2f11a7064c9df47819af2c829e64f2d913521a14055fc1576ff296a03",
+            "digest": "sha256:c696eeec0f27d01d15bbec542ed9531ee6436bd96536c7c46c0939f1330c0ee3",
+            "enabled": true,
+            "reason": "文体 id 命中：gongwen；文体名命中：通知；触发词命中：通知",
+            "confidence": 1.0,
+            "source": "rule"
+          },
+          {
+            "id": "ehs-expert",
+            "role": "domain",
+            "name": "安全环保专家",
+            "task": [
+              "write",
+              "revise",
+              "review"
+            ],
+            "roles": [
+              "A2",
+              "A5",
+              "A6",
+              "A7"
+            ],
+            "deliverable": "",
+            "requires_tools": [
+              "kb_search",
+              "web_search"
+            ],
+            "kb_scope": "安全环保类知识库;法规标准库",
+            "preferred_sources": "知识中枢知识库;公开法规与标准",
+            "review_profile": "ehs",
+            "revision": "sha256:275e464750f7726799fe237107423fa06dfbfe80805f30ee5a748ba0db61f890",
+            "digest": "sha256:76cce467f3b4af676baed9472cb3fda025229a72c971399895702163b5fa631e",
+            "enabled": true,
+            "reason": "领域 id 命中：ehs-expert；领域命中：安全环保；触发词命中：安全环保、安全生产",
+            "confidence": 1.0,
+            "source": "rule"
+          },
+          {
+            "id": "revise-task",
+            "role": "task",
+            "name": "修改",
+            "task": [
+              "revise"
+            ],
+            "roles": [
+              "A1",
+              "A2",
+              "A4",
+              "A7",
+              "A8"
+            ],
+            "deliverable": "修改稿+改动对照",
+            "requires_tools": [],
+            "kb_scope": "",
+            "preferred_sources": "",
+            "review_profile": "",
+            "revision": "sha256:96a3e4f645274ea2535a08ca663d9d5a706096674ac4632dbc739f1f76f12c82",
+            "digest": "sha256:87b7753a8d51fcd2ea1ac38d14dbe27fb03caaf5890040e9945574ae21b9ab64",
+            "enabled": true,
+            "reason": "任务匹配：revise；触发词命中：修改、修订",
+            "confidence": 1.0,
+            "source": "rule"
+          }
+        ],
+        "missing": [],
+        "unbound": [],
+        "conflicts": [],
+        "needs_clarification": false,
+        "fallback": {
+          "used": false,
+          "role": "writing",
+          "kind": "default_profile",
+          "profile_id": "default",
+          "name": "现有默认写作档案",
+          "reason": ""
+        },
+        "tools_needed": [
+          "kb_search",
+          "web_search"
+        ],
+        "source": "rule",
+        "path": "fast_rule",
+        "confidence": 1.0,
+        "catalog_snapshot": "snap-bde1111078ba7eaf",
+        "catalog_size": 20,
+        "model": {
+          "uuid": "",
+          "name": "",
+          "elapsed_ms": 0,
+          "attempts": 0,
+          "status": "not_called",
+          "reason": "规则快路径命中",
+          "failures": []
+        },
+        "fallback_reason": "",
+        "route_ms": 601
+      },
+      "skills": [
+        "gongwen",
+        "ehs-expert",
+        "revise-task"
+      ],
+      "requested_skills": [],
+      "route_version": "route-v2",
+      "body_written": false,
+      "version_no": 1,
+      "versions": [],
+      "switch": null
+    },
+    "pipeline": {
+      "version": 1,
+      "fast": false,
+      "task": "revise",
+      "status": "awaiting_confirm",
+      "round": 0,
+      "started_at": "2026-12-25 01:40:14",
+      "updated_at": "2026-12-25 01:40:39",
+      "roles": [
+        {
+          "id": "A1",
+          "role": "interview",
+          "label": "需求访谈官",
+          "short": "访谈",
+          "state": "completed",
+          "round": 0,
+          "elapsed_ms": 3180,
+          "error": ""
+        },
+        {
+          "id": "A2",
+          "role": "plan",
+          "label": "方案架构师",
+          "short": "方案",
+          "state": "completed",
+          "round": 0,
+          "elapsed_ms": 9109,
+          "error": ""
+        },
+        {
+          "id": "A3",
+          "role": "evidence",
+          "label": "证据资料官",
+          "short": "证据",
+          "state": "skipped",
+          "round": 1,
+          "elapsed_ms": null,
+          "error": ""
+        },
+        {
+          "id": "A4",
+          "role": "draft",
+          "label": "起草",
+          "short": "起草",
+          "state": "pending",
+          "round": 0,
+          "elapsed_ms": null,
+          "error": ""
+        },
+        {
+          "id": "A5",
+          "role": "initial",
+          "label": "结构审",
+          "short": "结构审",
+          "state": "pending",
+          "round": 0,
+          "elapsed_ms": null,
+          "error": ""
+        },
+        {
+          "id": "A6",
+          "role": "detailed",
+          "label": "事实审",
+          "short": "事实审",
+          "state": "pending",
+          "round": 0,
+          "elapsed_ms": null,
+          "error": ""
+        },
+        {
+          "id": "A7",
+          "role": "revise",
+          "label": "修订润色",
+          "short": "修订",
+          "state": "pending",
+          "round": 0,
+          "elapsed_ms": null,
+          "error": ""
+        },
+        {
+          "id": "A8",
+          "role": "final",
+          "label": "终审",
+          "short": "终审",
+          "state": "pending",
+          "round": 0,
+          "elapsed_ms": null,
+          "error": ""
+        }
+      ],
+      "outputs": [],
+      "case_id": ""
+    }
+  },
+  {
+    "type": "route",
+    "ts": 1798134039500,
+    "kind": "writing",
+    "is_task": true,
+    "task_type": "修改",
+    "genre": "",
+    "reason": "确认写作方案",
+    "hint": ""
+  },
+  {
+    "type": "writing_prep",
+    "ts": 1798134039523,
+    "prep": {
+      "status": "writing",
+      "round": 1,
+      "min_rounds": 1,
+      "max_rounds": 3,
+      "plan_ready": false,
+      "prep_id": "58704608a0044806a8bd7019594284e4",
+      "task_type": "revise",
+      "task_package": "revise-task",
+      "task_roles": [
+        "A1",
+        "A2",
+        "A4",
+        "A7",
+        "A8"
+      ],
+      "need_brief": {
+        "genre": {
+          "id": "gongwen",
+          "name": "通知",
+          "confidence": 0.95
+        },
+        "domains": [
+          {
+            "id": "ehs-expert",
+            "name": "安全环保"
+          }
+        ],
+        "task": {
+          "id": "revise",
+          "name": "修改"
+        },
+        "audience": "各生产单位（安全员、班组长）",
+        "format": "docx",
+        "constraints": [
+          "只执行用户提出的三条修改：培训内容补充“急救常识与应急疏散演练”、工作要求新增请假报备条、其余不动",
+          "其余事实、数字、日期、联系方式、章节结构保持不变，不得编造新材料"
+        ]
+      },
+      "route_plan": {
+        "route_version": "route-v2",
+        "skills": [
+          {
+            "id": "gongwen",
+            "role": "writing",
+            "name": "公文写作",
+            "task": [
+              "write",
+              "revise",
+              "review",
+              "polish"
+            ],
+            "roles": [],
+            "deliverable": "docx",
+            "requires_tools": [],
+            "kb_scope": "",
+            "preferred_sources": "",
+            "review_profile": "",
+            "revision": "sha256:757076e2f11a7064c9df47819af2c829e64f2d913521a14055fc1576ff296a03",
+            "digest": "sha256:c696eeec0f27d01d15bbec542ed9531ee6436bd96536c7c46c0939f1330c0ee3",
+            "enabled": true,
+            "reason": "文体 id 命中：gongwen；文体名命中：通知；触发词命中：通知",
+            "confidence": 1.0,
+            "source": "rule"
+          },
+          {
+            "id": "ehs-expert",
+            "role": "domain",
+            "name": "安全环保专家",
+            "task": [
+              "write",
+              "revise",
+              "review"
+            ],
+            "roles": [
+              "A2",
+              "A5",
+              "A6",
+              "A7"
+            ],
+            "deliverable": "",
+            "requires_tools": [
+              "kb_search",
+              "web_search"
+            ],
+            "kb_scope": "安全环保类知识库;法规标准库",
+            "preferred_sources": "知识中枢知识库;公开法规与标准",
+            "review_profile": "ehs",
+            "revision": "sha256:275e464750f7726799fe237107423fa06dfbfe80805f30ee5a748ba0db61f890",
+            "digest": "sha256:76cce467f3b4af676baed9472cb3fda025229a72c971399895702163b5fa631e",
+            "enabled": true,
+            "reason": "领域 id 命中：ehs-expert；领域命中：安全环保；触发词命中：安全环保、安全生产",
+            "confidence": 1.0,
+            "source": "rule"
+          },
+          {
+            "id": "revise-task",
+            "role": "task",
+            "name": "修改",
+            "task": [
+              "revise"
+            ],
+            "roles": [
+              "A1",
+              "A2",
+              "A4",
+              "A7",
+              "A8"
+            ],
+            "deliverable": "修改稿+改动对照",
+            "requires_tools": [],
+            "kb_scope": "",
+            "preferred_sources": "",
+            "review_profile": "",
+            "revision": "sha256:96a3e4f645274ea2535a08ca663d9d5a706096674ac4632dbc739f1f76f12c82",
+            "digest": "sha256:87b7753a8d51fcd2ea1ac38d14dbe27fb03caaf5890040e9945574ae21b9ab64",
+            "enabled": true,
+            "reason": "任务匹配：revise；触发词命中：修改、修订",
+            "confidence": 1.0,
+            "source": "rule"
+          }
+        ],
+        "missing": [],
+        "unbound": [],
+        "conflicts": [],
+        "needs_clarification": false,
+        "fallback": {
+          "used": false,
+          "role": "writing",
+          "kind": "default_profile",
+          "profile_id": "default",
+          "name": "现有默认写作档案",
+          "reason": ""
+        },
+        "tools_needed": [
+          "kb_search",
+          "web_search"
+        ],
+        "source": "rule",
+        "path": "fast_rule",
+        "confidence": 1.0,
+        "catalog_snapshot": "snap-bde1111078ba7eaf",
+        "catalog_size": 20,
+        "model": {
+          "uuid": "",
+          "name": "",
+          "elapsed_ms": 0,
+          "attempts": 0,
+          "status": "not_called",
+          "reason": "规则快路径命中",
+          "failures": []
+        },
+        "fallback_reason": "",
+        "route_ms": 601,
+        "frozen": true,
+        "frozen_at": "2026-12-25 01:40:39"
+      },
+      "skills": [
+        "gongwen",
+        "ehs-expert",
+        "revise-task"
+      ],
+      "requested_skills": [],
+      "route_version": "route-v2",
+      "body_written": false,
+      "version_no": 1,
+      "versions": [],
+      "switch": null
+    }
+  },
+  {
+    "type": "pipeline",
+    "ts": 1798134039535,
+    "pipeline": {
+      "version": 1,
+      "fast": false,
+      "task": "revise",
+      "status": "writing",
+      "round": 1,
+      "started_at": "2026-12-25 01:40:14",
+      "updated_at": "2026-12-25 01:40:39",
+      "roles": [
+        {
+          "id": "A1",
+          "role": "interview",
+          "label": "需求访谈官",
+          "short": "访谈",
+          "state": "completed",
+          "round": 0,
+          "elapsed_ms": 3180,
+          "error": ""
+        },
+        {
+          "id": "A2",
+          "role": "plan",
+          "label": "方案架构师",
+          "short": "方案",
+          "state": "completed",
+          "round": 0,
+          "elapsed_ms": 9109,
+          "error": ""
+        },
+        {
+          "id": "A3",
+          "role": "evidence",
+          "label": "证据资料官",
+          "short": "证据",
+          "state": "skipped",
+          "round": 1,
+          "elapsed_ms": null,
+          "error": ""
+        },
+        {
+          "id": "A4",
+          "role": "draft",
+          "label": "起草",
+          "short": "起草",
+          "state": "pending",
+          "round": 0,
+          "elapsed_ms": null,
+          "error": ""
+        },
+        {
+          "id": "A5",
+          "role": "initial",
+          "label": "结构审",
+          "short": "结构审",
+          "state": "pending",
+          "round": 0,
+          "elapsed_ms": null,
+          "error": ""
+        },
+        {
+          "id": "A6",
+          "role": "detailed",
+          "label": "事实审",
+          "short": "事实审",
+          "state": "pending",
+          "round": 0,
+          "elapsed_ms": null,
+          "error": ""
+        },
+        {
+          "id": "A7",
+          "role": "revise",
+          "label": "修订润色",
+          "short": "修订",
+          "state": "pending",
+          "round": 0,
+          "elapsed_ms": null,
+          "error": ""
+        },
+        {
+          "id": "A8",
+          "role": "final",
+          "label": "终审",
+          "short": "终审",
+          "state": "pending",
+          "round": 0,
+          "elapsed_ms": null,
+          "error": ""
+        }
+      ],
+      "outputs": [],
+      "case_id": ""
+    }
+  },
+  {
+    "type": "role_progress",
+    "ts": 1798134039739,
+    "role": "prepare",
+    "label": "准备规格、profile 与素材",
+    "state": "started",
+    "node_id": "prepare"
+  },
+  {
+    "type": "role_progress",
+    "ts": 1798134039891,
+    "role": "prepare",
+    "label": "准备规格、profile 与素材",
+    "state": "completed",
+    "node_id": "prepare",
+    "elapsed_ms": 151
+  },
+  {
+    "type": "role_progress",
+    "ts": 1798134039891,
+    "role": "has_source",
+    "label": "有可处理的原文或素材？",
+    "state": "started",
+    "node_id": "has_source"
+  },
+  {
+    "type": "role_progress",
+    "ts": 1798134039891,
+    "role": "has_source",
+    "label": "有可处理的原文或素材？",
+    "state": "completed",
+    "node_id": "has_source",
+    "elapsed_ms": 0
+  },
+  {
+    "type": "pipeline",
+    "ts": 1798134039991,
+    "pipeline": {
+      "version": 1,
+      "fast": false,
+      "task": "revise",
+      "status": "writing",
+      "round": 1,
+      "started_at": "2026-12-25 01:40:14",
+      "updated_at": "2026-12-25 01:40:39",
+      "roles": [
+        {
+          "id": "A1",
+          "role": "interview",
+          "label": "需求访谈官",
+          "short": "访谈",
+          "state": "completed",
+          "round": 0,
+          "elapsed_ms": 3180,
+          "error": ""
+        },
+        {
+          "id": "A2",
+          "role": "plan",
+          "label": "方案架构师",
+          "short": "方案",
+          "state": "completed",
+          "round": 0,
+          "elapsed_ms": 9109,
+          "error": ""
+        },
+        {
+          "id": "A3",
+          "role": "evidence",
+          "label": "证据资料官",
+          "short": "证据",
+          "state": "skipped",
+          "round": 1,
+          "elapsed_ms": null,
+          "error": ""
+        },
+        {
+          "id": "A4",
+          "role": "draft",
+          "label": "起草",
+          "short": "起草",
+          "state": "running",
+          "round": 1,
+          "elapsed_ms": null,
+          "error": ""
+        },
+        {
+          "id": "A5",
+          "role": "initial",
+          "label": "结构审",
+          "short": "结构审",
+          "state": "pending",
+          "round": 0,
+          "elapsed_ms": null,
+          "error": ""
+        },
+        {
+          "id": "A6",
+          "role": "detailed",
+          "label": "事实审",
+          "short": "事实审",
+          "state": "pending",
+          "round": 0,
+          "elapsed_ms": null,
+          "error": ""
+        },
+        {
+          "id": "A7",
+          "role": "revise",
+          "label": "修订润色",
+          "short": "修订",
+          "state": "pending",
+          "round": 0,
+          "elapsed_ms": null,
+          "error": ""
+        },
+        {
+          "id": "A8",
+          "role": "final",
+          "label": "终审",
+          "short": "终审",
+          "state": "pending",
+          "round": 0,
+          "elapsed_ms": null,
+          "error": ""
+        }
+      ],
+      "outputs": [],
+      "case_id": ""
+    }
+  },
+  {
+    "type": "role_progress",
+    "ts": 1798134039891,
+    "role": "draft",
+    "label": "起草",
+    "state": "started",
+    "node_id": "task_draft",
+    "model_uuid": "7f9e6e0e-efc7-4537-b78b-152a8ce5888f",
+    "round": 1
+  },
+  {
+    "type": "pipeline",
+    "ts": 1798134046063,
+    "pipeline": {
+      "version": 1,
+      "fast": false,
+      "task": "revise",
+      "status": "writing",
+      "round": 1,
+      "started_at": "2026-12-25 01:40:14",
+      "updated_at": "2026-12-25 01:40:45",
+      "roles": [
+        {
+          "id": "A1",
+          "role": "interview",
+          "label": "需求访谈官",
+          "short": "访谈",
+          "state": "completed",
+          "round": 0,
+          "elapsed_ms": 3180,
+          "error": ""
+        },
+        {
+          "id": "A2",
+          "role": "plan",
+          "label": "方案架构师",
+          "short": "方案",
+          "state": "completed",
+          "round": 0,
+          "elapsed_ms": 9109,
+          "error": ""
+        },
+        {
+          "id": "A3",
+          "role": "evidence",
+          "label": "证据资料官",
+          "short": "证据",
+          "state": "skipped",
+          "round": 1,
+          "elapsed_ms": null,
+          "error": ""
+        },
+        {
+          "id": "A4",
+          "role": "draft",
+          "label": "起草",
+          "short": "起草",
+          "state": "completed",
+          "round": 1,
+          "elapsed_ms": 5990,
+          "error": ""
+        },
+        {
+          "id": "A5",
+          "role": "initial",
+          "label": "结构审",
+          "short": "结构审",
+          "state": "pending",
+          "round": 0,
+          "elapsed_ms": null,
+          "error": ""
+        },
+        {
+          "id": "A6",
+          "role": "detailed",
+          "label": "事实审",
+          "short": "事实审",
+          "state": "pending",
+          "round": 0,
+          "elapsed_ms": null,
+          "error": ""
+        },
+        {
+          "id": "A7",
+          "role": "revise",
+          "label": "修订润色",
+          "short": "修订",
+          "state": "pending",
+          "round": 0,
+          "elapsed_ms": null,
+          "error": ""
+        },
+        {
+          "id": "A8",
+          "role": "final",
+          "label": "终审",
+          "short": "终审",
+          "state": "pending",
+          "round": 0,
+          "elapsed_ms": null,
+          "error": ""
+        }
+      ],
+      "outputs": [],
+      "case_id": ""
+    }
+  },
+  {
+    "type": "role_progress",
+    "ts": 1798134045881,
+    "role": "draft",
+    "label": "起草",
+    "state": "completed",
+    "node_id": "task_draft",
+    "model_uuid": "7f9e6e0e-efc7-4537-b78b-152a8ce5888f",
+    "round": 1,
+    "elapsed_ms": 5990
+  },
+  {
+    "type": "role_progress",
+    "ts": 1798134045882,
+    "role": "gate",
+    "label": "接收修改稿",
+    "state": "started",
+    "node_id": "task_capture"
+  },
+  {
+    "type": "role_progress",
+    "ts": 1798134045973,
+    "role": "gate",
+    "label": "接收修改稿",
+    "state": "completed",
+    "node_id": "task_capture",
+    "elapsed_ms": 91
+  },
+  {
+    "type": "role_progress",
+    "ts": 1798134045973,
+    "role": "review_parallel",
+    "label": "并发双审（结构审 + 事实审）",
+    "state": "started",
+    "node_id": "review_parallel"
+  },
+  {
+    "type": "role_progress",
+    "ts": 1798134059139,
+    "role": "review_parallel",
+    "label": "并发双审（结构审 + 事实审）",
+    "state": "completed",
+    "node_id": "review_parallel",
+    "elapsed_ms": 13166
+  },
+  {
+    "type": "role_progress",
+    "ts": 1798134059139,
+    "role": "gate",
+    "label": "初审门禁",
+    "state": "started",
+    "node_id": "gate_initial"
+  },
+  {
+    "type": "role_progress",
+    "ts": 1798134059259,
+    "role": "gate",
+    "label": "初审门禁",
+    "state": "completed",
+    "node_id": "gate_initial",
+    "elapsed_ms": 119
+  },
+  {
+    "type": "role_progress",
+    "ts": 1798134059259,
+    "role": "gate",
+    "label": "详审门禁",
+    "state": "started",
+    "node_id": "gate_detailed"
+  },
+  {
+    "type": "role_progress",
+    "ts": 1798134059363,
+    "role": "gate",
+    "label": "详审门禁",
+    "state": "completed",
+    "node_id": "gate_detailed",
+    "elapsed_ms": 103
+  },
+  {
+    "type": "pipeline",
+    "ts": 1798134059493,
+    "pipeline": {
+      "version": 1,
+      "fast": false,
+      "task": "revise",
+      "status": "writing",
+      "round": 1,
+      "started_at": "2026-12-25 01:40:14",
+      "updated_at": "2026-12-25 01:40:59",
+      "roles": [
+        {
+          "id": "A1",
+          "role": "interview",
+          "label": "需求访谈官",
+          "short": "访谈",
+          "state": "completed",
+          "round": 0,
+          "elapsed_ms": 3180,
+          "error": ""
+        },
+        {
+          "id": "A2",
+          "role": "plan",
+          "label": "方案架构师",
+          "short": "方案",
+          "state": "completed",
+          "round": 0,
+          "elapsed_ms": 9109,
+          "error": ""
+        },
+        {
+          "id": "A3",
+          "role": "evidence",
+          "label": "证据资料官",
+          "short": "证据",
+          "state": "skipped",
+          "round": 1,
+          "elapsed_ms": null,
+          "error": ""
+        },
+        {
+          "id": "A4",
+          "role": "draft",
+          "label": "起草",
+          "short": "起草",
+          "state": "completed",
+          "round": 1,
+          "elapsed_ms": 5990,
+          "error": ""
+        },
+        {
+          "id": "A5",
+          "role": "initial",
+          "label": "结构审",
+          "short": "结构审",
+          "state": "pending",
+          "round": 0,
+          "elapsed_ms": null,
+          "error": ""
+        },
+        {
+          "id": "A6",
+          "role": "detailed",
+          "label": "事实审",
+          "short": "事实审",
+          "state": "pending",
+          "round": 0,
+          "elapsed_ms": null,
+          "error": ""
+        },
+        {
+          "id": "A7",
+          "role": "revise",
+          "label": "修订润色",
+          "short": "修订",
+          "state": "running",
+          "round": 1,
+          "elapsed_ms": null,
+          "error": ""
+        },
+        {
+          "id": "A8",
+          "role": "final",
+          "label": "终审",
+          "short": "终审",
+          "state": "pending",
+          "round": 0,
+          "elapsed_ms": null,
+          "error": ""
+        }
+      ],
+      "outputs": [],
+      "case_id": ""
+    }
+  },
+  {
+    "type": "role_progress",
+    "ts": 1798134059363,
+    "role": "revise",
+    "label": "修订",
+    "state": "started",
+    "node_id": "task_revise",
+    "model_uuid": "7f9e6e0e-efc7-4537-b78b-152a8ce5888f",
+    "round": 1
+  },
+  {
+    "type": "pipeline",
+    "ts": 1798134067175,
+    "pipeline": {
+      "version": 1,
+      "fast": false,
+      "task": "revise",
+      "status": "writing",
+      "round": 1,
+      "started_at": "2026-12-25 01:40:14",
+      "updated_at": "2026-12-25 01:41:07",
+      "roles": [
+        {
+          "id": "A1",
+          "role": "interview",
+          "label": "需求访谈官",
+          "short": "访谈",
+          "state": "completed",
+          "round": 0,
+          "elapsed_ms": 3180,
+          "error": ""
+        },
+        {
+          "id": "A2",
+          "role": "plan",
+          "label": "方案架构师",
+          "short": "方案",
+          "state": "completed",
+          "round": 0,
+          "elapsed_ms": 9109,
+          "error": ""
+        },
+        {
+          "id": "A3",
+          "role": "evidence",
+          "label": "证据资料官",
+          "short": "证据",
+          "state": "skipped",
+          "round": 1,
+          "elapsed_ms": null,
+          "error": ""
+        },
+        {
+          "id": "A4",
+          "role": "draft",
+          "label": "起草",
+          "short": "起草",
+          "state": "completed",
+          "round": 1,
+          "elapsed_ms": 5990,
+          "error": ""
+        },
+        {
+          "id": "A5",
+          "role": "initial",
+          "label": "结构审",
+          "short": "结构审",
+          "state": "pending",
+          "round": 0,
+          "elapsed_ms": null,
+          "error": ""
+        },
+        {
+          "id": "A6",
+          "role": "detailed",
+          "label": "事实审",
+          "short": "事实审",
+          "state": "pending",
+          "round": 0,
+          "elapsed_ms": null,
+          "error": ""
+        },
+        {
+          "id": "A7",
+          "role": "revise",
+          "label": "修订润色",
+          "short": "修订",
+          "state": "completed",
+          "round": 1,
+          "elapsed_ms": 7719,
+          "error": ""
+        },
+        {
+          "id": "A8",
+          "role": "final",
+          "label": "终审",
+          "short": "终审",
+          "state": "pending",
+          "round": 0,
+          "elapsed_ms": null,
+          "error": ""
+        }
+      ],
+      "outputs": [],
+      "case_id": ""
+    }
+  },
+  {
+    "type": "role_progress",
+    "ts": 1798134067082,
+    "role": "revise",
+    "label": "修订",
+    "state": "completed",
+    "node_id": "task_revise",
+    "model_uuid": "7f9e6e0e-efc7-4537-b78b-152a8ce5888f",
+    "round": 1,
+    "elapsed_ms": 7719
+  },
+  {
+    "type": "role_progress",
+    "ts": 1798134067082,
+    "role": "gate",
+    "label": "收集修订稿与改动对照",
+    "state": "started",
+    "node_id": "task_collect"
+  },
+  {
+    "type": "role_progress",
+    "ts": 1798134067162,
+    "role": "gate",
+    "label": "收集修订稿与改动对照",
+    "state": "completed",
+    "node_id": "task_collect",
+    "elapsed_ms": 79
+  },
+  {
+    "type": "pipeline",
+    "ts": 1798134067226,
+    "pipeline": {
+      "version": 1,
+      "fast": false,
+      "task": "revise",
+      "status": "writing",
+      "round": 1,
+      "started_at": "2026-12-25 01:40:14",
+      "updated_at": "2026-12-25 01:41:07",
+      "roles": [
+        {
+          "id": "A1",
+          "role": "interview",
+          "label": "需求访谈官",
+          "short": "访谈",
+          "state": "completed",
+          "round": 0,
+          "elapsed_ms": 3180,
+          "error": ""
+        },
+        {
+          "id": "A2",
+          "role": "plan",
+          "label": "方案架构师",
+          "short": "方案",
+          "state": "completed",
+          "round": 0,
+          "elapsed_ms": 9109,
+          "error": ""
+        },
+        {
+          "id": "A3",
+          "role": "evidence",
+          "label": "证据资料官",
+          "short": "证据",
+          "state": "skipped",
+          "round": 1,
+          "elapsed_ms": null,
+          "error": ""
+        },
+        {
+          "id": "A4",
+          "role": "draft",
+          "label": "起草",
+          "short": "起草",
+          "state": "completed",
+          "round": 1,
+          "elapsed_ms": 5990,
+          "error": ""
+        },
+        {
+          "id": "A5",
+          "role": "initial",
+          "label": "结构审",
+          "short": "结构审",
+          "state": "pending",
+          "round": 0,
+          "elapsed_ms": null,
+          "error": ""
+        },
+        {
+          "id": "A6",
+          "role": "detailed",
+          "label": "事实审",
+          "short": "事实审",
+          "state": "pending",
+          "round": 0,
+          "elapsed_ms": null,
+          "error": ""
+        },
+        {
+          "id": "A7",
+          "role": "revise",
+          "label": "修订润色",
+          "short": "修订",
+          "state": "completed",
+          "round": 1,
+          "elapsed_ms": 7719,
+          "error": ""
+        },
+        {
+          "id": "A8",
+          "role": "final",
+          "label": "终审",
+          "short": "终审",
+          "state": "running",
+          "round": 1,
+          "elapsed_ms": null,
+          "error": ""
+        }
+      ],
+      "outputs": [],
+      "case_id": ""
+    }
+  },
+  {
+    "type": "role_progress",
+    "ts": 1798134067162,
+    "role": "final",
+    "label": "终审",
+    "state": "started",
+    "node_id": "review_final",
+    "model_uuid": "7f9e6e0e-efc7-4537-b78b-152a8ce5888f",
+    "round": 1
+  },
+  {
+    "type": "pipeline",
+    "ts": 1798134073287,
+    "pipeline": {
+      "version": 1,
+      "fast": false,
+      "task": "revise",
+      "status": "writing",
+      "round": 1,
+      "started_at": "2026-12-25 01:40:14",
+      "updated_at": "2026-12-25 01:41:13",
+      "roles": [
+        {
+          "id": "A1",
+          "role": "interview",
+          "label": "需求访谈官",
+          "short": "访谈",
+          "state": "completed",
+          "round": 0,
+          "elapsed_ms": 3180,
+          "error": ""
+        },
+        {
+          "id": "A2",
+          "role": "plan",
+          "label": "方案架构师",
+          "short": "方案",
+          "state": "completed",
+          "round": 0,
+          "elapsed_ms": 9109,
+          "error": ""
+        },
+        {
+          "id": "A3",
+          "role": "evidence",
+          "label": "证据资料官",
+          "short": "证据",
+          "state": "skipped",
+          "round": 1,
+          "elapsed_ms": null,
+          "error": ""
+        },
+        {
+          "id": "A4",
+          "role": "draft",
+          "label": "起草",
+          "short": "起草",
+          "state": "completed",
+          "round": 1,
+          "elapsed_ms": 5990,
+          "error": ""
+        },
+        {
+          "id": "A5",
+          "role": "initial",
+          "label": "结构审",
+          "short": "结构审",
+          "state": "pending",
+          "round": 0,
+          "elapsed_ms": null,
+          "error": ""
+        },
+        {
+          "id": "A6",
+          "role": "detailed",
+          "label": "事实审",
+          "short": "事实审",
+          "state": "pending",
+          "round": 0,
+          "elapsed_ms": null,
+          "error": ""
+        },
+        {
+          "id": "A7",
+          "role": "revise",
+          "label": "修订润色",
+          "short": "修订",
+          "state": "completed",
+          "round": 1,
+          "elapsed_ms": 7719,
+          "error": ""
+        },
+        {
+          "id": "A8",
+          "role": "final",
+          "label": "终审",
+          "short": "终审",
+          "state": "completed",
+          "round": 1,
+          "elapsed_ms": 5981,
+          "error": ""
+        }
+      ],
+      "outputs": [],
+      "case_id": ""
+    }
+  },
+  {
+    "type": "role_progress",
+    "ts": 1798134073143,
+    "role": "final",
+    "label": "终审",
+    "state": "completed",
+    "node_id": "review_final",
+    "model_uuid": "7f9e6e0e-efc7-4537-b78b-152a8ce5888f",
+    "round": 1,
+    "elapsed_ms": 5981
+  },
+  {
+    "type": "role_progress",
+    "ts": 1798134073143,
+    "role": "gate",
+    "label": "终审门禁",
+    "state": "started",
+    "node_id": "gate_final"
+  },
+  {
+    "type": "role_progress",
+    "ts": 1798134073222,
+    "role": "gate",
+    "label": "终审门禁",
+    "state": "completed",
+    "node_id": "gate_final",
+    "elapsed_ms": 78
+  },
+  {
+    "type": "role_progress",
+    "ts": 1798134073222,
+    "role": "gate",
+    "label": "第一轮全部通过？",
+    "state": "started",
+    "node_id": "round1_pass"
+  },
+  {
+    "type": "role_progress",
+    "ts": 1798134073223,
+    "role": "gate",
+    "label": "第一轮全部通过？",
+    "state": "completed",
+    "node_id": "round1_pass",
+    "elapsed_ms": 0
+  },
+  {
+    "type": "role_progress",
+    "ts": 1798134073223,
+    "role": "deliver",
+    "label": "生成任务交付物",
+    "state": "started",
+    "node_id": "pack_pass"
+  },
+  {
+    "type": "role_progress",
+    "ts": 1798134073386,
+    "role": "deliver",
+    "label": "生成任务交付物",
+    "state": "completed",
+    "node_id": "pack_pass",
+    "elapsed_ms": 163
+  },
+  {
+    "type": "role_progress",
+    "ts": 1798134073386,
+    "role": "reply_pass",
+    "label": "交付任务结果",
+    "state": "started",
+    "node_id": "reply_pass"
+  },
+  {
+    "type": "file",
+    "ts": 1798134073394,
+    "path": "/vol2/@appdata/trim.knowledgehub/rag-stack/kb-next-dev/kb-root/data/product/writing/runs/baf6f28d71094403966bc356eee3f1f8/revise/baf6f28d71094403966bc356eee3f1f8_修改稿.docx",
+    "name": "baf6f28d71094403966bc356eee3f1f8_修改稿.docx",
+    "kind": "docx",
+    "artifact_id": "art_5de4f1d547df47f790dcca93d386e8de"
+  },
+  {
+    "type": "file",
+    "ts": 1798134073394,
+    "path": "/vol2/@appdata/trim.knowledgehub/rag-stack/kb-next-dev/kb-root/data/product/writing/runs/baf6f28d71094403966bc356eee3f1f8/revise/修改对照.md",
+    "name": "修改对照.md",
+    "kind": "md",
+    "artifact_id": "art_8db77d9d11ab4e62944706ca5bcb5816"
+  },
+  {
+    "type": "file",
+    "ts": 1798134073394,
+    "path": "/vol2/@appdata/trim.knowledgehub/rag-stack/kb-next-dev/kb-root/data/product/writing/runs/baf6f28d71094403966bc356eee3f1f8/revise/原稿.md",
+    "name": "原稿.md",
+    "kind": "md",
+    "artifact_id": "art_c40b97499dcc4492871c46829e57f4a4"
+  },
+  {
+    "type": "file",
+    "ts": 1798134073394,
+    "path": "/vol2/@appdata/trim.knowledgehub/rag-stack/kb-next-dev/kb-root/data/product/writing/runs/baf6f28d71094403966bc356eee3f1f8/revise/修订历史.md",
+    "name": "修订历史.md",
+    "kind": "md",
+    "artifact_id": "art_688a014bd69a4edaa968ad181b335181"
+  },
+  {
+    "type": "text",
+    "ts": 1798134073394,
+    "text": "修改任务已完成：已保留原稿、修改稿与改动对照；A8 复签已通过。"
+  },
+  {
+    "type": "role_progress",
+    "ts": 1798134073394,
+    "role": "reply_pass",
+    "label": "交付任务结果",
+    "state": "completed",
+    "node_id": "reply_pass",
+    "elapsed_ms": 8
+  },
+  {
+    "type": "pipeline",
+    "ts": 1798134073574,
+    "pipeline": {
+      "version": 1,
+      "fast": false,
+      "task": "revise",
+      "status": "ended",
+      "round": 1,
+      "started_at": "2026-12-25 01:40:14",
+      "updated_at": "2026-12-25 01:41:13",
+      "roles": [
+        {
+          "id": "A1",
+          "role": "interview",
+          "label": "需求访谈官",
+          "short": "访谈",
+          "state": "completed",
+          "round": 0,
+          "elapsed_ms": 3180,
+          "error": ""
+        },
+        {
+          "id": "A2",
+          "role": "plan",
+          "label": "方案架构师",
+          "short": "方案",
+          "state": "completed",
+          "round": 0,
+          "elapsed_ms": 9109,
+          "error": ""
+        },
+        {
+          "id": "A3",
+          "role": "evidence",
+          "label": "证据资料官",
+          "short": "证据",
+          "state": "skipped",
+          "round": 1,
+          "elapsed_ms": null,
+          "error": ""
+        },
+        {
+          "id": "A4",
+          "role": "draft",
+          "label": "起草",
+          "short": "起草",
+          "state": "completed",
+          "round": 1,
+          "elapsed_ms": 5990,
+          "error": ""
+        },
+        {
+          "id": "A5",
+          "role": "initial",
+          "label": "结构审",
+          "short": "结构审",
+          "state": "pending",
+          "round": 0,
+          "elapsed_ms": null,
+          "error": ""
+        },
+        {
+          "id": "A6",
+          "role": "detailed",
+          "label": "事实审",
+          "short": "事实审",
+          "state": "pending",
+          "round": 0,
+          "elapsed_ms": null,
+          "error": ""
+        },
+        {
+          "id": "A7",
+          "role": "revise",
+          "label": "修订润色",
+          "short": "修订",
+          "state": "completed",
+          "round": 1,
+          "elapsed_ms": 7719,
+          "error": ""
+        },
+        {
+          "id": "A8",
+          "role": "final",
+          "label": "终审",
+          "short": "终审",
+          "state": "completed",
+          "round": 1,
+          "elapsed_ms": 5981,
+          "error": ""
+        }
+      ],
+      "outputs": [
+        {
+          "key": "revised_docx",
+          "label": "修改稿（Word）",
+          "name": "baf6f28d71094403966bc356eee3f1f8_修改稿.docx",
+          "kind": "docx",
+          "artifact_id": "art_5de4f1d547df47f790dcca93d386e8de",
+          "path": "/vol2/@appdata/trim.knowledgehub/rag-stack/kb-next-dev/kb-root/data/product/writing/runs/baf6f28d71094403966bc356eee3f1f8/revise/baf6f28d71094403966bc356eee3f1f8_修改稿.docx",
+          "size": 38428,
+          "sha256": "d4f2c64e1ce8c53a934473aa597d20769d46d8a8fd560e5687da897f916d0fa2"
+        },
+        {
+          "key": "diff_md",
+          "label": "改动对照（Markdown）",
+          "name": "修改对照.md",
+          "kind": "md",
+          "artifact_id": "art_8db77d9d11ab4e62944706ca5bcb5816",
+          "path": "/vol2/@appdata/trim.knowledgehub/rag-stack/kb-next-dev/kb-root/data/product/writing/runs/baf6f28d71094403966bc356eee3f1f8/revise/修改对照.md",
+          "size": 4244,
+          "sha256": "675a9329ec18d6530293a32ef5a5ef7c3670355f813cfba04df316a4083c09c0"
+        },
+        {
+          "key": "original_md",
+          "label": "原稿（Markdown）",
+          "name": "原稿.md",
+          "kind": "md",
+          "artifact_id": "art_c40b97499dcc4492871c46829e57f4a4",
+          "path": "/vol2/@appdata/trim.knowledgehub/rag-stack/kb-next-dev/kb-root/data/product/writing/runs/baf6f28d71094403966bc356eee3f1f8/revise/原稿.md",
+          "size": 1718,
+          "sha256": "c6fc19c150d03b2ff7a999c413de70176ea334765e92b00070c3d6004c0476ee"
+        },
+        {
+          "key": "task_history_md",
+          "label": "审改记录（Markdown）",
+          "name": "修订历史.md",
+          "kind": "md",
+          "artifact_id": "art_688a014bd69a4edaa968ad181b335181",
+          "path": "/vol2/@appdata/trim.knowledgehub/rag-stack/kb-next-dev/kb-root/data/product/writing/runs/baf6f28d71094403966bc356eee3f1f8/revise/修订历史.md",
+          "size": 6228,
+          "sha256": "0ac426c06e04f297f5fb96416e192b4c2371799d9758ac90978cb5c8c17d3af8"
+        }
+      ],
+      "case_id": "baf6f28d71094403966bc356eee3f1f8"
+    }
+  },
+  {
+    "type": "writing_prep",
+    "ts": 1798134073597,
+    "prep": {
+      "status": "completed",
+      "round": 1,
+      "min_rounds": 1,
+      "max_rounds": 3,
+      "plan_ready": false,
+      "prep_id": "58704608a0044806a8bd7019594284e4",
+      "task_type": "revise",
+      "task_package": "revise-task",
+      "task_roles": [
+        "A1",
+        "A2",
+        "A4",
+        "A7",
+        "A8"
+      ],
+      "need_brief": {
+        "genre": {
+          "id": "gongwen",
+          "name": "通知",
+          "confidence": 0.95
+        },
+        "domains": [
+          {
+            "id": "ehs-expert",
+            "name": "安全环保"
+          }
+        ],
+        "task": {
+          "id": "revise",
+          "name": "修改"
+        },
+        "audience": "各生产单位（安全员、班组长）",
+        "format": "docx",
+        "constraints": [
+          "只执行用户提出的三条修改：培训内容补充“急救常识与应急疏散演练”、工作要求新增请假报备条、其余不动",
+          "其余事实、数字、日期、联系方式、章节结构保持不变，不得编造新材料"
+        ]
+      },
+      "route_plan": {
+        "route_version": "route-v2",
+        "skills": [
+          {
+            "id": "gongwen",
+            "role": "writing",
+            "name": "公文写作",
+            "task": [
+              "write",
+              "revise",
+              "review",
+              "polish"
+            ],
+            "roles": [],
+            "deliverable": "docx",
+            "requires_tools": [],
+            "kb_scope": "",
+            "preferred_sources": "",
+            "review_profile": "",
+            "revision": "sha256:757076e2f11a7064c9df47819af2c829e64f2d913521a14055fc1576ff296a03",
+            "digest": "sha256:c696eeec0f27d01d15bbec542ed9531ee6436bd96536c7c46c0939f1330c0ee3",
+            "enabled": true,
+            "reason": "文体 id 命中：gongwen；文体名命中：通知；触发词命中：通知",
+            "confidence": 1.0,
+            "source": "rule"
+          },
+          {
+            "id": "ehs-expert",
+            "role": "domain",
+            "name": "安全环保专家",
+            "task": [
+              "write",
+              "revise",
+              "review"
+            ],
+            "roles": [
+              "A2",
+              "A5",
+              "A6",
+              "A7"
+            ],
+            "deliverable": "",
+            "requires_tools": [
+              "kb_search",
+              "web_search"
+            ],
+            "kb_scope": "安全环保类知识库;法规标准库",
+            "preferred_sources": "知识中枢知识库;公开法规与标准",
+            "review_profile": "ehs",
+            "revision": "sha256:275e464750f7726799fe237107423fa06dfbfe80805f30ee5a748ba0db61f890",
+            "digest": "sha256:76cce467f3b4af676baed9472cb3fda025229a72c971399895702163b5fa631e",
+            "enabled": true,
+            "reason": "领域 id 命中：ehs-expert；领域命中：安全环保；触发词命中：安全环保、安全生产",
+            "confidence": 1.0,
+            "source": "rule"
+          },
+          {
+            "id": "revise-task",
+            "role": "task",
+            "name": "修改",
+            "task": [
+              "revise"
+            ],
+            "roles": [
+              "A1",
+              "A2",
+              "A4",
+              "A7",
+              "A8"
+            ],
+            "deliverable": "修改稿+改动对照",
+            "requires_tools": [],
+            "kb_scope": "",
+            "preferred_sources": "",
+            "review_profile": "",
+            "revision": "sha256:96a3e4f645274ea2535a08ca663d9d5a706096674ac4632dbc739f1f76f12c82",
+            "digest": "sha256:87b7753a8d51fcd2ea1ac38d14dbe27fb03caaf5890040e9945574ae21b9ab64",
+            "enabled": true,
+            "reason": "任务匹配：revise；触发词命中：修改、修订",
+            "confidence": 1.0,
+            "source": "rule"
+          }
+        ],
+        "missing": [],
+        "unbound": [],
+        "conflicts": [],
+        "needs_clarification": false,
+        "fallback": {
+          "used": false,
+          "role": "writing",
+          "kind": "default_profile",
+          "profile_id": "default",
+          "name": "现有默认写作档案",
+          "reason": ""
+        },
+        "tools_needed": [
+          "kb_search",
+          "web_search"
+        ],
+        "source": "rule",
+        "path": "fast_rule",
+        "confidence": 1.0,
+        "catalog_snapshot": "snap-bde1111078ba7eaf",
+        "catalog_size": 20,
+        "model": {
+          "uuid": "",
+          "name": "",
+          "elapsed_ms": 0,
+          "attempts": 0,
+          "status": "not_called",
+          "reason": "规则快路径命中",
+          "failures": []
+        },
+        "fallback_reason": "",
+        "route_ms": 601,
+        "frozen": true,
+        "frozen_at": "2026-12-25 01:40:39"
+      },
+      "skills": [
+        "gongwen",
+        "ehs-expert",
+        "revise-task"
+      ],
+      "requested_skills": [],
+      "route_version": "route-v2",
+      "body_written": true,
+      "version_no": 1,
+      "versions": [],
+      "switch": null
+    }
+  },
+  {
+    "type": "run_end",
+    "ts": 1798134073581,
+    "run_id": "f7a62297-6365-4abf-970c-ba3a96e38daa",
+    "status": "completed",
+    "reason": "",
+    "steps": 15,
+    "elapsed_ms": 34045
+  }
+]

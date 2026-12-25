@@ -1,0 +1,11 @@
+2026-12-24 19:56:09 CST
+--- services ---
+active
+active
+active
+active
+--- /api/version ---
+{"commit":"378f6a6","edition":"kb-next","ok":true,"product":"\u77e5\u8bc6\u4e2d\u67a2","profile":"prod","time":"2026-12-24 19:56:09","version":"1.6.6"}
+
+--- /healthz summary ---
+{'code': 0, 'status': 'ok', 'service': 'kb-next', 'version': '1.6.6', 'knowledge_ready': True}

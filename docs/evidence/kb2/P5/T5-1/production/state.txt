@@ -1,0 +1,13 @@
+2026-12-25 03:04:15 CST
+kb-api=active
+kb-app-legacy=active
+kb-next=active
+kb-next-gw=active
+MainPID=863785
+ActiveEnterTimestamp=Thu 2026-12-24 21:35:07 CST
+{"commit":"c2be28a","edition":"kb-next","ok":true,"product":"\u77e5\u8bc6\u4e2d\u67a2","profile":"prod","time":"2026-12-25 03:04:15","version":"1.6.6"}
+
+{"code": 0, "msg": "ok", "version": "1.6.6", "knowledge_ready": true}
+dev_18765_listeners=0
+production_skills=22
+production_has_skill_creator=false

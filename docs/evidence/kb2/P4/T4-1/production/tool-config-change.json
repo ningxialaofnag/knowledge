@@ -1,0 +1,67 @@
+{
+  "changed": [
+    {
+      "node_id": "review_initial",
+      "role": "initial",
+      "old": [],
+      "new": [
+        "kb_search",
+        "web_search"
+      ]
+    },
+    {
+      "node_id": "review_detailed",
+      "role": "detailed",
+      "old": [],
+      "new": [
+        "kb_search",
+        "web_search"
+      ]
+    },
+    {
+      "node_id": "revise1",
+      "role": "revise",
+      "old": [],
+      "new": [
+        "kb_search",
+        "web_search"
+      ]
+    }
+  ],
+  "after_roles": [
+    {
+      "node_id": "draft",
+      "role": "draft",
+      "tools": []
+    },
+    {
+      "node_id": "review_initial",
+      "role": "initial",
+      "tools": [
+        "kb_search",
+        "web_search"
+      ]
+    },
+    {
+      "node_id": "review_detailed",
+      "role": "detailed",
+      "tools": [
+        "kb_search",
+        "web_search"
+      ]
+    },
+    {
+      "node_id": "revise1",
+      "role": "revise",
+      "tools": [
+        "kb_search",
+        "web_search"
+      ]
+    },
+    {
+      "node_id": "review_final",
+      "role": "final",
+      "tools": []
+    }
+  ]
+}

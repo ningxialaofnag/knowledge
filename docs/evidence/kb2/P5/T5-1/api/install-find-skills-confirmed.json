@@ -1,0 +1,35 @@
+{
+  "catalog_refreshed": true,
+  "decision": "installed",
+  "installed": true,
+  "naming": {
+    "alternatives": [
+      "外部技能（2）",
+      "外部技能（3）"
+    ],
+    "applicable": "用于外部技能相关文稿的起草、改写、审校与交付。",
+    "name_confirmed": false,
+    "not_applicable": "不负责其他文种的格式与独立审校，也不授予插件或工具权限。",
+    "purpose": "用于外部技能相关文稿的起草、改写、审校与交付；具体用法以技能正文为准。",
+    "suggested_name": "外部技能"
+  },
+  "ok": true,
+  "restart_required": false,
+  "skill": {
+    "audit_id": 53,
+    "display_name": "外部技能",
+    "final_url": "https://raw.githubusercontent.com/vercel-labs/skills/main/skills/find-skills/SKILL.md",
+    "license": "",
+    "license_confirmed_local_use": true,
+    "license_declared": false,
+    "name": "find-skills",
+    "name_confirmed": false,
+    "revision": "sha256:9704ef0a14b5e6855d2f375aa4764c53f70c9b389ae1513b86defe97492bc9d3",
+    "sha256": "2485b6e740167ad0deed5da91140edd8dc67709765baf7c8d05fe8b6e4a2da19",
+    "source": "external",
+    "source_kind": "url",
+    "source_url": "https://raw.githubusercontent.com/vercel-labs/skills/main/skills/find-skills/SKILL.md",
+    "suggested_name": "外部技能",
+    "version": "0.0.0"
+  }
+}

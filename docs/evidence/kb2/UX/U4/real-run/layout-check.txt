@@ -1,0 +1,58 @@
+{
+  "docx": "/vol2/@appdata/trim.knowledgehub/rag-stack/docs/evidence/kb2/UX/U4/real-run/知识中枢企业版_定稿.docx",
+  "body_chars_no_space": 1574,
+  "title": {
+    "text": "知识中枢企业版：让企业知识能被找到、被用上、被管住",
+    "style": "Normal",
+    "font": "微软雅黑",
+    "size": 24.0,
+    "bold": true,
+    "color": "1F3A5F"
+  },
+  "headings": [
+    "是什么",
+    "解决什么问题",
+    "能带来什么",
+    "怎么做到",
+    "怎么开始"
+  ],
+  "heading_style": {
+    "text": "是什么",
+    "style": "Heading 1",
+    "font": "微软雅黑",
+    "size": 15.0,
+    "bold": true,
+    "color": "1F3A5F"
+  },
+  "margins_cm": {
+    "top": 2.6,
+    "bottom": 2.6,
+    "left": 2.8,
+    "right": 2.8
+  },
+  "forbidden_counts": {
+    "LangBot": 0,
+    "朗布特": 0,
+    "DSH": 0,
+    "工作概况": 0,
+    "主要做法": 0,
+    "成效与数据": 0,
+    "存在问题": 0,
+    "下一年度打算": 0,
+    "待确认": 0,
+    "待定": 0,
+    "待补": 0,
+    "占位": 0,
+    "还需要补齐": 0,
+    "尚未具备": 0,
+    "【": 0
+  },
+  "checks": {
+    "five_customer_headings_styled": true,
+    "no_forbidden_terms": true,
+    "length_1200_1600": true,
+    "title_24pt_blue_bold": true,
+    "heading_15pt_blue_bold": true,
+    "promo_margins": true
+  }
+}

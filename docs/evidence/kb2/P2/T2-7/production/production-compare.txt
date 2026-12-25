@@ -1,0 +1,23 @@
+T2-7 生产只读快照对比（before = T2-6 验收后 production-after；after = T2-7 全部测试/UI 巡检后）
+技能七表: SAME
+install 许可非空: SAME
+max audit id: SAME
+写作准备会话: SAME
+准备提示词: SAME
+
+技能表计数: {"kbx_skill_meta": 22, "kbx_skill_install": 22, "kbx_skill_version": 22, "kbx_skill_alias": 22, "kbx_skill_settings": 0, "kbx_audit_log": 52, "kbx_writing_state": 5}
+写作准备会话数: 29
+状态计数: {"awaiting_confirm": 5, "completed": 17, "failed": 4, "interviewing": 3}
+with_route_plan: 2
+frozen_route_plans: 0
+
+四服务/版本/健康检查：
+$ systemctl is-active kb-next kb-next-gw kb-app-legacy kb-api
+active
+active
+active
+active
+$ curl -sS http://127.0.0.1:8765/api/version
+{"commit":"2d90db6","edition":"kb-next","ok":true,"product":"\u77e5\u8bc6\u4e2d\u67a2","profile":"prod","time":"2026-12-24 22:14:43","version":"1.6.6"}
+$ curl -sS http://127.0.0.1:8765/healthz
+{"code":0,"knowledge_ready":true,"msg":"ok","resources":{"application_tasks":{"completed":5,"id_index":15,"running":10,"total":15},"asyncio_tasks":29,"blocking_executor":{"active_scopes":0,"completed_total":21745,"global_rejected_total":0,"inflight":0,"max_inflight_per_scope":4,"max_pending":128,"max_workers":8,"pending":0,"rejected_total":0,"running":0,"scope_rejected_total":0,"submitted_total":21745},"database_pool":{},"directory":{},"event_loop":{"last_lag_ms":0.4665480009862222,"max_lag_ms":978.5340779999387,"recent_max_lag_ms":452.5155199953588,"recent_p95_lag_ms":279.80579900031444,"running":true,"samples_total":2315},"gc":{"collect_interval_seconds":1800.0,"collected_total":267,"collections_total":1,"freeze_after_seconds":0.0,"frozen":false,"frozen_objects":0,"last_collected":267,"last_duration_ms":359.55339900101535,"max_duration_ms":359.55339900101535,"process":{"gen0":{"collected_total":54781,"collections_total":141081,"duration_ms_total":22265.43058,"max_duration_ms":348.396484,"uncollectable_total":0},"gen1":{"collected_total":11209,"collections_total":12825,"duration_ms_total":18806.311557,"max_duration_ms":72.789915,"uncollectable_total":0},"gen2":{"collected_total":25979,"collections_total":200,"duration_ms_total":80627.868984,"max_duration_ms":611.538566,"uncollectable_total":0}},"running":true},"models":{"embeddings":0,"llms":1,"providers":2,"rerankers":0},"query_pool":{"active_workspaces":0,"cached":0,"queued":0},"runtime_ops":{"dropped_total":0,"last_error":null,"sent_total":0},"runtimes":{"bots":1,"mcp_dispatch_tasks":0,"mcp_host_tasks":0,"mcp_projection_reconcile_active":0,"mcp_projection_retirements":0,"mcp_sessions":0,"message_aggregation_buffers":0,"message_aggregation_scopes":0,"pipelines":0,"plugin_installations":0,"plugin_runtime_connected":true},"telemetry":{"executions_in_flight":0,"records_buffered":0,"records_dropped":0,"records_sent":0}},"service":"kb-next","status":"ok","version":"1.6.6"}

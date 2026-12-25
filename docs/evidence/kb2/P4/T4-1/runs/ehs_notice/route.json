@@ -1,0 +1,98 @@
+{
+  "skills": [
+    {
+      "id": "gongwen",
+      "role": "writing",
+      "name": "公文写作",
+      "reason": "文体 id 命中：gongwen；文体名命中：通知；触发词命中：通知",
+      "confidence": 1.0,
+      "requires_tools": [],
+      "roles": [],
+      "kb_scope": "",
+      "preferred_sources": ""
+    },
+    {
+      "id": "ehs-expert",
+      "role": "domain",
+      "name": "安全环保专家",
+      "reason": "领域 id 命中：ehs-expert；领域命中：安全环保；触发词命中：安全环保、安全生产",
+      "confidence": 1.0,
+      "requires_tools": [
+        "kb_search",
+        "web_search"
+      ],
+      "roles": [
+        "A2",
+        "A5",
+        "A6",
+        "A7"
+      ],
+      "kb_scope": "安全环保类知识库;法规标准库",
+      "preferred_sources": "知识中枢知识库;公开法规与标准"
+    },
+    {
+      "id": "writing-task",
+      "role": "task",
+      "name": "写作",
+      "reason": "任务匹配：write；触发词命中：写一份",
+      "confidence": 0.95,
+      "requires_tools": [],
+      "roles": [
+        "A1",
+        "A2",
+        "A3",
+        "A4",
+        "A5",
+        "A6",
+        "A7",
+        "A8"
+      ],
+      "kb_scope": "",
+      "preferred_sources": ""
+    }
+  ],
+  "path": "fast_rule",
+  "model": {
+    "attempts": 0,
+    "elapsed_ms": 0,
+    "failures": [],
+    "name": "",
+    "reason": "规则快路径命中",
+    "status": "not_called",
+    "uuid": ""
+  },
+  "conflicts": [],
+  "missing": [],
+  "unbound": [],
+  "frozen": null,
+  "catalog_snapshot": "snap-bde1111078ba7eaf",
+  "route_ms": 455,
+  "need_brief": {
+    "audience": "各生产单位（安全员、班组长）",
+    "constraints": [
+      "参训人员限各生产单位安全员、班组长",
+      "参训人员名单于2026年12月20日前报送至报名邮箱safe@example.com",
+      "培训结束后一周内（2026年12月29日前）完成现场隐患排查并将整改台账报送至报名邮箱safe@example.com",
+      "培训时间2026年12月22日（星期二）上午9:00，地点办公楼三楼会议室",
+      "培训期间遵守会场纪律"
+    ],
+    "domains": [
+      {
+        "id": "ehs-expert",
+        "name": "安全环保"
+      }
+    ],
+    "format": "docx",
+    "genre": {
+      "confidence": 0.95,
+      "id": "gongwen",
+      "name": "通知"
+    },
+    "task": {
+      "id": "write",
+      "name": "写作"
+    }
+  },
+  "status": "awaiting_confirm",
+  "frozen_at": null
+}

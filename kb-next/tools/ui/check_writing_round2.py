@@ -145,6 +145,21 @@ PIPELINE_DONE = _pipeline(
     {role: 'completed' for _stage, role, _label, _short in ROLE_DATA},
     OUTPUTS,
 )
+PIPELINE_FAST = _pipeline(
+    'completed',
+    {
+        'interview': 'completed',
+        'plan': 'completed',
+        'evidence': 'completed',
+        'draft': 'completed',
+        'initial': 'skipped',
+        'detailed': 'skipped',
+        'revise': 'skipped',
+        'final': 'completed',
+    },
+    OUTPUTS,
+)
+PIPELINE_FAST['fast'] = True
 FAIL_OUTPUTS = [
     {
         'key': 'notice',
@@ -201,6 +216,13 @@ MESSAGES_DONE = [
         'content': '《华东公司关于举办2026年冬季安全生产培训的通知》已通过终审。定稿和核查表见下方输出物。',
     },
 ]
+MESSAGES_FAST = [
+    {'role': 'user', 'content': '给客户写一份知识中枢企业版对外介绍，清楚说明是什么、能带来什么。'},
+    {
+        'role': 'assistant',
+        'content': '《知识中枢企业版介绍》已通过独立终审。短稿快速通道完成，定稿见下方输出物。',
+    },
+]
 MESSAGES_FAILED = [
     {'role': 'user', 'content': '以华东公司名义写一份冬季安全生产培训通知。'},
     {
@@ -222,7 +244,9 @@ def _new_page(browser, base: str, width: int, height: int, *, embed: bool, state
     sessions = [] if state == 'empty' else [
         {
             'id': 'ui-writing-test',
-            'title': '冬季安全生产培训通知',
+            # 真实会话标题经常是用户原话（30 字左右）。用长标题巡检顶栏，
+            # 防止手机 320/390 顶栏把页面撑出横向滚动。
+            'title': '请根据我的跟 DSH 的对话，就今天的对话，帮我总结一下咱们这个知识中枢企业版',
             'kind': 'writing',
             'source': 'web',
             'created_at': 1797818400,
@@ -234,6 +258,7 @@ def _new_page(browser, base: str, width: int, height: int, *, embed: bool, state
         'confirm': 'awaiting_confirm',
         'active': 'writing',
         'done': 'completed',
+        'fast': 'completed',
         'failed': 'completed',
     }.get(state, 'completed')
     message_map = {
@@ -241,6 +266,7 @@ def _new_page(browser, base: str, width: int, height: int, *, embed: bool, state
         'confirm': MESSAGES_CONFIRM,
         'active': MESSAGES_ACTIVE,
         'done': MESSAGES_DONE,
+        'fast': MESSAGES_FAST,
         'failed': MESSAGES_FAILED,
     }
     pipeline_map = {
@@ -248,14 +274,15 @@ def _new_page(browser, base: str, width: int, height: int, *, embed: bool, state
         'confirm': PIPELINE_CONFIRM,
         'active': PIPELINE_ACTIVE,
         'done': PIPELINE_DONE,
+        'fast': PIPELINE_FAST,
         'failed': PIPELINE_FAILED,
     }
-    outputs = {'done': OUTPUTS, 'failed': FAIL_OUTPUTS}.get(state, [])
+    outputs = {'done': OUTPUTS, 'fast': OUTPUTS, 'failed': FAIL_OUTPUTS}.get(state, [])
     history = {
         'ok': True,
         'session': {
             'id': 'ui-writing-test',
-            'title': '冬季安全生产培训通知',
+            'title': '请根据我的跟 DSH 的对话，就今天的对话，帮我总结一下咱们这个知识中枢企业版',
             'kind': 'writing',
             'source': 'web',
             'meta': {},
@@ -264,7 +291,7 @@ def _new_page(browser, base: str, width: int, height: int, *, embed: bool, state
         'prep': {
             'status': prep_status,
             'round': 1 if state == 'prep' else 2,
-            'min_rounds': 2,
+            'min_rounds': 1,
             'max_rounds': 3,
             'plan_ready': state == 'confirm',
             'prep_id': 'ui-prep',
@@ -363,6 +390,7 @@ def _probe(page) -> dict[str, Any]:
             newBtnVisible: vis(q('#newBtn')),
             menuBtnVisible: vis(q('#menuBtn')),
             prepBarVisible: vis(q('#prepBar')),
+            prepAcceptVisible: vis(q('#prepAccept')),
             prepConfirmVisible: vis(q('#prepConfirm')),
           };
         }"""
@@ -400,8 +428,11 @@ def _check_state(state: dict[str, Any], state_name: str, mode: str, width: int) 
         if not state['emptyDockHidden']:
             failures.append(f'{name}: 空态不应显示流水线')
         return failures
-    if state['pipelineSteps'] != 8:
-        failures.append(f'{name}: 流水线不是 8 个角色（{state["pipelineSteps"]}）')
+    expected_steps = 5 if state_name == 'fast' else 8
+    if state['pipelineSteps'] != expected_steps:
+        failures.append(
+            f'{name}: 流水线应显示 {expected_steps} 个角色（实际 {state["pipelineSteps"]}）'
+        )
     if state['dockHidden']:
         failures.append(f'{name}: 对话态流水线被隐藏')
     if state['flowDockRect'] and state['composerRect']:
@@ -416,6 +447,8 @@ def _check_state(state: dict[str, Any], state_name: str, mode: str, width: int) 
             failures.append(f'{name}: 写前不应显示输出物')
         if not state['prepBarVisible']:
             failures.append(f'{name}: 写前轮次条未显示')
+        if not state['prepAcceptVisible']:
+            failures.append(f'{name}: 访谈中应显示“按推荐”按钮')
         if state['prepConfirmVisible']:
             failures.append(f'{name}: 访谈未完成时不应出现确认并开始写作按钮')
     elif state_name == 'confirm':
@@ -423,6 +456,8 @@ def _check_state(state: dict[str, Any], state_name: str, mode: str, width: int) 
             failures.append(f'{name}: 方案待确认摘要不对：{state["pipelineSummary"]!r}')
         if not state['prepBarVisible'] or not state['prepConfirmVisible']:
             failures.append(f'{name}: 方案备好后必须显示确认并开始写作按钮')
+        if state['prepAcceptVisible']:
+            failures.append(f'{name}: 方案待确认时不应显示“按推荐”按钮')
         if not state['outputsHidden']:
             failures.append(f'{name}: 确认前不应显示输出物')
     elif state_name == 'active':
@@ -437,6 +472,13 @@ def _check_state(state: dict[str, Any], state_name: str, mode: str, width: int) 
     elif state_name == 'done':
         if state['pipelineSummary'] != '全部完成 · 8/8':
             failures.append(f'{name}: 完成态摘要不对：{state["pipelineSummary"]!r}')
+        if state['outputLinks'] != 5:
+            failures.append(f'{name}: 输出物应为 5 个，实际 {state["outputLinks"]}')
+        if any('/api/chat/file?' not in href for href in state['outputHrefs']):
+            failures.append(f'{name}: 输出物链接格式不对')
+    elif state_name == 'fast':
+        if state['pipelineSummary'] != '全部完成 · 5/5':
+            failures.append(f'{name}: 快速通道完成态摘要不对：{state["pipelineSummary"]!r}')
         if state['outputLinks'] != 5:
             failures.append(f'{name}: 输出物应为 5 个，实际 {state["outputLinks"]}')
         if any('/api/chat/file?' not in href for href in state['outputHrefs']):
@@ -639,7 +681,7 @@ def run(base: str, out: Path) -> dict[str, Any]:
         try:
             for width, height in PROFILES:
                 for mode, embed in (('standalone', False), ('embed', True)):
-                    for state_name in ('empty', 'prep', 'confirm', 'active', 'done', 'failed'):
+                    for state_name in ('empty', 'prep', 'confirm', 'active', 'done', 'fast', 'failed'):
                         context, page, errors = _new_page(
                             browser, base, width, height, embed=embed, state=state_name
                         )

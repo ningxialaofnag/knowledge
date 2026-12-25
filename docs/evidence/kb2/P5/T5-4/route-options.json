@@ -1,0 +1,467 @@
+{
+  "ok": true,
+  "options": [
+    {
+      "id": "biaoshu",
+      "role": "writing",
+      "name": "投标文件编制",
+      "enabled": true,
+      "aliases": [],
+      "legacy_id": "biaoshu",
+      "summary": "逐条应答、偏离说清、业绩佐证、报价自洽（触发词：投标、投标文件、标书、应答、技术响应、商务响应、述标）",
+      "triggers": [
+        "投标",
+        "投标文件",
+        "标书",
+        "应答",
+        "技术响应",
+        "商务响应",
+        "述标"
+      ],
+      "revision": "sha256:3f37f0f9045d61716a1955810882f256eb5cdefe311ccc0837e737795b6439a4",
+      "digest": "sha256:8d127ac4d454f8bce3c651137d42c6ba020396f73933815ebd6f46af71174c95"
+    },
+    {
+      "id": "capital-21c",
+      "role": "writing",
+      "name": "21世纪资本论",
+      "enabled": true,
+      "aliases": [
+        "21世纪资本论"
+      ],
+      "legacy_id": "21世纪资本论",
+      "summary": "从《21世纪资本论》提炼的写法与打法（触发词：资本、不平等、分配、财富、皮凯蒂）",
+      "triggers": [
+        "资本",
+        "不平等",
+        "分配",
+        "财富",
+        "皮凯蒂"
+      ],
+      "revision": "sha256:fb4ecd718f89e46bbf261237927ba392a77a9b56f1f81c4068fa5bcf1878fbf9",
+      "digest": "sha256:86395e627e318ba43d09601f8620fbc82822771c9178b7095b3879e2b90af8f2"
+    },
+    {
+      "id": "excel",
+      "role": "writing",
+      "name": "台账与统计表",
+      "enabled": true,
+      "aliases": [],
+      "legacy_id": "excel",
+      "summary": "一表一用、字段可填、状态可枚举、数字能算（触发词：台账、清单、统计表、汇总表、花名册、进度表、对照表、明细表、预算表、工作表）",
+      "triggers": [
+        "台账",
+        "清单",
+        "统计表",
+        "汇总表",
+        "花名册",
+        "进度表",
+        "对照表",
+        "明细表",
+        "预算表",
+        "工作表"
+      ],
+      "revision": "sha256:82f2236d04ae944eb146fef3ea2163fd777a956683f8ad42aa1be93a0a422210",
+      "digest": "sha256:46c0010c18c75172db0f0e79d364a6837c4009e81944c728ec983d9ea349d50d"
+    },
+    {
+      "id": "ext-route-demo",
+      "role": "writing",
+      "name": "星际探险写作",
+      "enabled": true,
+      "aliases": [],
+      "legacy_id": "",
+      "summary": "用于星际探险题材的虚构故事写作与审校，突出设定、人物动机和场景推进。",
+      "triggers": [
+        "星际探险",
+        "太空冒险"
+      ],
+      "revision": "sha256:0bd2f3cc6639fba8bcdf2776ea7fa6b433c9df95c6a4c8804245d599aa51ae47",
+      "digest": "sha256:b1520bcbc1d51f80488d412816e804d164acd78b704ab2157b34fef0e6391507"
+    },
+    {
+      "id": "fangan",
+      "role": "writing",
+      "name": "方案与立项建议书",
+      "enabled": true,
+      "aliases": [],
+      "legacy_id": "fangan",
+      "summary": "目标可量化、路线讲得清、投资算得准、进度排得开（触发词：方案、实施方案、建设方案、技术方案、立项建议书、可研、可行性研究、规划）",
+      "triggers": [
+        "方案",
+        "实施方案",
+        "建设方案",
+        "技术方案",
+        "立项建议书",
+        "可研",
+        "可行性研究",
+        "规划"
+      ],
+      "revision": "sha256:68be3fd02c18d54f4441a9a89ed90ba93d65e8feb73172f7485ee0f58f01a478",
+      "digest": "sha256:3799252177c9d9e7f8bc38d386fade2615af23928c1b20fb776b98bbf99a2371"
+    },
+    {
+      "id": "gongwen",
+      "role": "writing",
+      "name": "公文写作",
+      "enabled": true,
+      "aliases": [],
+      "legacy_id": "gongwen",
+      "summary": "文种选对、要素齐全、一事一文、格式合规（触发词：公文、通知、请示、报告、函、纪要、意见、批复、通报、决定、红头）",
+      "triggers": [
+        "公文",
+        "通知",
+        "请示",
+        "报告",
+        "函",
+        "纪要",
+        "意见",
+        "批复",
+        "通报",
+        "决定",
+        "红头"
+      ],
+      "revision": "sha256:abc4e3e93ba2595ad212bf7372205a54a0d91f7a3bd3c966a7b684ed0d37f990",
+      "digest": "sha256:891aaf4f4eb1c9ea13ca37aa32bcd9a5db43f109ca754cb5db9b07e19ac5f07e"
+    },
+    {
+      "id": "guifan",
+      "role": "writing",
+      "name": "技术规范编制",
+      "enabled": true,
+      "aliases": [],
+      "legacy_id": "guifan",
+      "summary": "指标可验证、用语分等级、引用有出处、验收可判定（触发词：技术规范、技术规范书、技术条件、技术标准、规范书、技术要求）",
+      "triggers": [
+        "技术规范",
+        "技术规范书",
+        "技术条件",
+        "技术标准",
+        "规范书",
+        "技术要求"
+      ],
+      "revision": "sha256:976a0f731bfcd5f3238ef5b0390a0af9c2c6e22f6d2334e6af00ad128c12c2ee",
+      "digest": "sha256:a5b5c4a067bedd62ca4c6236a10451329007c64e695d9cb5c3cb20169eb7659d"
+    },
+    {
+      "id": "jishu-wendang",
+      "role": "writing",
+      "name": "技术文档",
+      "enabled": true,
+      "aliases": [],
+      "legacy_id": "jishu-wendang",
+      "summary": "结构完备、接口可对接、步骤可照做、故障可定位（触发词：技术文档、设计方案、详细设计、接口文档、运维手册、用户手册、测试报告、技术报告）",
+      "triggers": [
+        "技术文档",
+        "设计方案",
+        "详细设计",
+        "接口文档",
+        "运维手册",
+        "用户手册",
+        "测试报告",
+        "技术报告"
+      ],
+      "revision": "sha256:de559452aa34c1304c781bccda70161fd71929d53d322319e81d9efabfae2399",
+      "digest": "sha256:4fa293a06550e2a55969b19261c12bbab22d2ebf258ce818ae56ff648066ee49"
+    },
+    {
+      "id": "lunwen",
+      "role": "writing",
+      "name": "论文与研究报告",
+      "enabled": true,
+      "aliases": [],
+      "legacy_id": "lunwen",
+      "summary": "一个硬论点、方法可复现、结果有对照、结论有边界（触发词：论文、期刊、学术、研究报告、技术论文、投稿、摘要、文献综述）",
+      "triggers": [
+        "论文",
+        "期刊",
+        "学术",
+        "研究报告",
+        "技术论文",
+        "投稿",
+        "摘要",
+        "文献综述"
+      ],
+      "revision": "sha256:8795e8ab522212a7598b973989d7a7ab5ffa7c2de4dea8f43a4508d8491a6ec4",
+      "digest": "sha256:ffb9fd82f80d785768c39b1b33ce6a2c1cae7915d64e9b466228b9ec56d76632"
+    },
+    {
+      "id": "ppt",
+      "role": "writing",
+      "name": "汇报材料（PPT）",
+      "enabled": true,
+      "aliases": [],
+      "legacy_id": "ppt",
+      "summary": "一页一个观点、每页有结论、图和表替掉长句（触发词：PPT、ppt、幻灯片、演示文稿、汇报材料、宣讲、路演、述职、培训课件、工作总结汇报）",
+      "triggers": [
+        "PPT",
+        "ppt",
+        "幻灯片",
+        "演示文稿",
+        "汇报材料",
+        "宣讲",
+        "路演",
+        "述职",
+        "培训课件",
+        "工作总结汇报"
+      ],
+      "revision": "sha256:669e8aef369f1c7e2b1a05f8cdb0633108ac06b8f542ac96818a975c17f8e180",
+      "digest": "sha256:7ec33422434f9f3ff8810aa8bf9c6608d7244b5b8d0a815564fd4126394f3ff8"
+    },
+    {
+      "id": "shige",
+      "role": "writing",
+      "name": "诗歌写作",
+      "enabled": true,
+      "aliases": [],
+      "legacy_id": "",
+      "summary": "用于现代诗和古体诗的写作、修改、审校与润色：从具体意象和真实情绪起笔，控制节奏与留白，避免口号式和直白解释。用户提到诗歌、诗、诗词、现代诗、古体诗、押韵或意象时使用；触发词：诗歌、诗、诗词、现代诗、古体诗、押韵、意象、新诗。",
+      "triggers": [
+        "诗歌",
+        "诗",
+        "诗词",
+        "现代诗",
+        "古体诗",
+        "押韵",
+        "意象",
+        "新诗"
+      ],
+      "revision": "sha256:37893358e47270b4fde787583c8b699769b617f73b578abd0a7869ab37948944",
+      "digest": "sha256:086385bac52e88a2de51e864c8e3e76bf431b03889352f680ea4851974475e02"
+    },
+    {
+      "id": "xiaoshuo",
+      "role": "writing",
+      "name": "小说与故事写作",
+      "enabled": true,
+      "aliases": [],
+      "legacy_id": "",
+      "summary": "用于小说、短篇故事和长篇连载的写作、修改、审校与润色：先立住人物欲望与核心冲突，再按场景推进，确保每一章都有变化和悬念。用户提到小说、故事、人物设定、情节大纲或网文时使用；触发词：小说、故事、短篇故事、长篇小说、人物小传、情节大纲、网文、同人。",
+      "triggers": [
+        "小说",
+        "故事",
+        "短篇故事",
+        "长篇小说",
+        "人物小传",
+        "情节大纲",
+        "网文",
+        "同人"
+      ],
+      "revision": "sha256:c71578dc0bcb817269ffa4739902913e52e2d9662ad64db4434559543dee25b0",
+      "digest": "sha256:8465a683b8905996b2df4d400d1adc3f1d93d523f40730bc7c1b48370dcb5f87"
+    },
+    {
+      "id": "zhaobiao",
+      "role": "writing",
+      "name": "招标文件编制",
+      "enabled": true,
+      "aliases": [],
+      "legacy_id": "zhaobiao",
+      "summary": "评审能打分、资格不歧视、条款无漏洞、废标有依据（触发词：招标、招标文件、采购文件、询价、竞争性谈判、评标、投标人须知）",
+      "triggers": [
+        "招标",
+        "招标文件",
+        "采购文件",
+        "询价",
+        "竞争性谈判",
+        "评标",
+        "投标人须知"
+      ],
+      "revision": "sha256:0572040547b5b3a3463b63769dc73e58c742025b5b708d7f14f7e2d358d8d557",
+      "digest": "sha256:c336537feea785bd7b779ede85a9da547139ee3ad25a1dc5b461ab8214436df5"
+    },
+    {
+      "id": "zhidu",
+      "role": "writing",
+      "name": "制度起草",
+      "enabled": true,
+      "aliases": [],
+      "legacy_id": "zhidu",
+      "summary": "章条体例、条款可执行、职责不交叉、罚则能落地（触发词：制度、管理办法、规定、细则、工作规则、管理规范、暂行办法、章程）",
+      "triggers": [
+        "制度",
+        "管理办法",
+        "规定",
+        "细则",
+        "工作规则",
+        "管理规范",
+        "暂行办法",
+        "章程"
+      ],
+      "revision": "sha256:e6703052502dfe9c96a95285dce021fef313194f9bfd7ab12f216d5521a6188a",
+      "digest": "sha256:61414e2342cff1590a273dce6255130d593022f534c9f22d6569c8f8c1e36bf9"
+    },
+    {
+      "id": "computer-expert",
+      "role": "domain",
+      "name": "计算机专家",
+      "enabled": true,
+      "aliases": [],
+      "legacy_id": "",
+      "summary": "用于计算机方向的写作与审校：补充术语、算法描述、实验设计、技术参数与引用规范，用于计算机论文、技术规范和技术文档。用户提到计算机论文、算法、实验、技术参数、软件架构或程序开发时使用；触发词：计算机论文、算法、实验、技术参数、软件架构、程序开发。",
+      "triggers": [
+        "计算机论文",
+        "算法",
+        "实验",
+        "技术参数",
+        "软件架构",
+        "程序开发"
+      ],
+      "revision": "sha256:3dd84d4d8b2e00524f26827729da123cff3825d480c2a46a117d4d36b3555692",
+      "digest": "sha256:0e6108ac02ec9bf58b3fed271a6b7d5259b6d87bfc233e2f807e756a83897fb4"
+    },
+    {
+      "id": "ehs-expert",
+      "role": "domain",
+      "name": "安全环保专家",
+      "enabled": true,
+      "aliases": [],
+      "legacy_id": "",
+      "summary": "用于安全环保方向的写作与审校：补充安全生产、环境保护、环评、排污与应急预案的专业要点、检索范围和检查清单，帮助识别合规与现场风险。用户提到安全环保、环评、排污、应急预案或职业健康时使用；触发词：安全环保、安全生产、环境保护、环评、排污、应急预案、职业健康。",
+      "triggers": [
+        "安全环保",
+        "安全生产",
+        "环境保护",
+        "环评",
+        "排污",
+        "应急预案",
+        "职业健康"
+      ],
+      "revision": "sha256:8af54319e6fc8bdfadfb1f07a02a1b14059cd49c52d9f4ffb24af8058aff7879",
+      "digest": "sha256:1cbf958822a92a301562afc6219eec7e31e996762d757dbf018f21aa60130fe4"
+    },
+    {
+      "id": "engineering-expert",
+      "role": "domain",
+      "name": "工程与项目管理专家",
+      "enabled": true,
+      "aliases": [],
+      "legacy_id": "",
+      "summary": "用于工程建设与项目管理方向的写作与审校：补充可行性研究、投资估算、进度与质量、招标技术、施工组织、竣工验收与运维移交等专业要点、检索范围和检查清单。用户提到工程管理、项目管理、工程造价、施工组织、进度计划或竣工验收时使用；触发词：工程管理、项目管理、工程造价、施工组织、进度计划、竣工验收、建设管理、技术经济。",
+      "triggers": [
+        "工程管理",
+        "项目管理",
+        "工程造价",
+        "施工组织",
+        "进度计划",
+        "竣工验收",
+        "建设管理",
+        "技术经济"
+      ],
+      "revision": "sha256:0a521a096e9c0c04524334e47e40ec888b0898dc161a4c5eba133ba6d3a5a5ca",
+      "digest": "sha256:301d7513084c33f15550e623151cb2aa02869094aca7b726693b0023a3d40b7d"
+    },
+    {
+      "id": "legal-finance-expert",
+      "role": "domain",
+      "name": "法律财务专家",
+      "enabled": true,
+      "aliases": [],
+      "legacy_id": "",
+      "summary": "用于法律与财务方向的写作与审校：补充法律法规引用、合同条款、合规审查、税务发票与预算口径的专业要点和检查清单。用户提到法律、财务、合同、合规、发票、税务或预算时使用；触发词：法律、财务、合同、合规、发票、税务、预算。",
+      "triggers": [
+        "法律",
+        "财务",
+        "合同",
+        "合规",
+        "发票",
+        "税务",
+        "预算"
+      ],
+      "revision": "sha256:3abd9eb3a4fe5b2bdfe0041aede0c31f31b4a413b6562c20bcf3f07a5b70dea8",
+      "digest": "sha256:080520522bca9310bd3e5a096dc60bb6a8c6bfa367d1a9e502d9de3737af67ad"
+    },
+    {
+      "id": "power-expert",
+      "role": "domain",
+      "name": "电力能源专家",
+      "enabled": true,
+      "aliases": [],
+      "legacy_id": "",
+      "summary": "用于电力与能源方向的写作与审校：补充电源结构、电网接入、发电运行、能耗与碳排、能源政策与项目测算等专业要点、检索范围和检查清单。用户提到电力、能源、火电、新能源、电网或双碳时使用；触发词：电力、能源、火电、新能源、电网、双碳、电力系统、能源政策。",
+      "triggers": [
+        "电力",
+        "能源",
+        "火电",
+        "新能源",
+        "电网",
+        "双碳",
+        "电力系统",
+        "能源政策"
+      ],
+      "revision": "sha256:dac72525b3043e9f252f991686824d4c09066eafd24f34a8cbad38f6edd777d2",
+      "digest": "sha256:b2e4f1cc4becaf938e7bf487da2c8878608f27f7dffaaea16bbe53771b06d5e7"
+    },
+    {
+      "id": "polish-task",
+      "role": "task",
+      "name": "润色",
+      "enabled": true,
+      "aliases": [],
+      "legacy_id": "",
+      "summary": "用于润色已有稿件：只改语言表达与衔接，不改事实、数字、结构与结论，保留改动记录，由 A8 复签。用户要润色、调整措辞或打磨文字时使用；触发词：润色、措辞、语句通顺、文字打磨、语感。",
+      "triggers": [
+        "润色",
+        "措辞",
+        "语句通顺",
+        "文字打磨",
+        "语感"
+      ],
+      "revision": "sha256:ac932e76f27c40ce4b85c2d5e5193d8f6bce9651ff3295d031e82b665dde9949",
+      "digest": "sha256:332830d4d04fe152fa07e365d9d1430eba96d37ac5c1adbe25ace892b824d2b3"
+    },
+    {
+      "id": "review-task",
+      "role": "task",
+      "name": "审校",
+      "enabled": true,
+      "aliases": [],
+      "legacy_id": "",
+      "summary": "用于审校已有稿件：只出《审校意见》，不自动改稿；A5 结构审、A6 事实审与 A8 终审签审校意见完整、问题有依据，用户确认后才可进入修订与复签。用户要审校、审阅、校对或复审时使用；触发词：审校、审阅、校对、复审。",
+      "triggers": [
+        "审校",
+        "审阅",
+        "校对",
+        "复审"
+      ],
+      "revision": "sha256:a21cbf9ad2f5665738a053bbda4f84069101f9b8e0d3865dcce76c4e2ab5ddb0",
+      "digest": "sha256:44776ee827ab6f5bb8559c368d2e3f6c9af2518dda4ea86cf8178e7ea870d02f"
+    },
+    {
+      "id": "revise-task",
+      "role": "task",
+      "name": "修改",
+      "enabled": true,
+      "aliases": [],
+      "legacy_id": "",
+      "summary": "用于修改已有稿件：先读原稿并轻量澄清，再出修改方案、保留原稿与修改稿，按 A7 修订并由 A8 复签，必要时补审。用户要修改、修订或改写现有内容时使用；触发词：修改、改一改、修订、改写、调整结构。",
+      "triggers": [
+        "修改",
+        "改一改",
+        "修订",
+        "改写",
+        "调整结构"
+      ],
+      "revision": "sha256:f83c77f8a10c7d0233e0ca8b126569fde97f2e00c1fccd2a0431e43e82d22e96",
+      "digest": "sha256:eb4196cceab838bc4fab070bf1f539e78f04e82b703e71c0f81b16463aa5af2d"
+    },
+    {
+      "id": "writing-task",
+      "role": "task",
+      "name": "写作",
+      "enabled": true,
+      "aliases": [],
+      "legacy_id": "",
+      "summary": "用于新写一篇/一份内容：按 A1–A8 全链路做需求访谈、方案、取证、起草、审校、修订与终审，并在门禁通过后交付。用户要从零起草新稿时使用；触发词：写一篇、写一份、起草、新写、从头写。",
+      "triggers": [
+        "写一篇",
+        "写一份",
+        "起草",
+        "新写",
+        "从头写"
+      ],
+      "revision": "sha256:4ba5010b4cf63c184339c5afebba997c52875c66e98f845286b3910b8fe59e78",
+      "digest": "sha256:f22cfd1ac629d41ce76d313374cc2806bd4417d7ef642d6a53f81a4ff89ba46e"
+    }
+  ]
+}

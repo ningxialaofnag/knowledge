@@ -1,0 +1,28 @@
+种子技能（kb-next builtin/skills + builtin/user_skills）: 13
+  biaoshu, excel, fangan, gongwen, grilling, guifan, jiancha, jishu-wendang, lunwen, ppt, zhaobiao, zhidu, capital-21c
+kbx_skill_meta: 22
+meta name | display_name | source | kind | task | domain
+biaoshu | 投标文件编制 | builtin | writing | write,revise,review,polish | 投标,采购
+capital-21c | 21世纪资本论 | user | writing | write,revise,review,polish | 经济,社会
+computer-expert | 计算机专家 | builtin | domain | write,revise,review | 计算机,软件,人工智能
+ehs-expert | 安全环保专家 | builtin | domain | write,revise,review | 安全,环保
+excel | 台账与统计表 | builtin | writing | write,revise,review,polish | 统计,管理
+fangan | 方案与立项建议书 | builtin | writing | write,revise,review,polish | 规划,建设
+gongwen | 公文写作 | builtin | writing | write,revise,review,polish | 公文,行政
+grilling | 写作需求访谈 | builtin | task | write | 写作,需求
+guifan | 技术规范编制 | builtin | writing | write,revise,review,polish | 技术标准,规范
+jiancha | 交付前质检与退稿意见 | builtin | task | review | 质检,审校
+jishu-wendang | 技术文档 | builtin | writing | write,revise,review,polish | 技术,软件
+legal-finance-expert | 法律财务专家 | builtin | domain | write,revise,review | 法律,财务
+lunwen | 论文与研究报告 | builtin | writing | write,revise,review,polish | 学术,研究
+polish-task | 润色 | builtin | task | polish | 写作,任务
+ppt | 汇报材料（PPT） | builtin | writing | write,revise,review,polish | 汇报,演示
+review-task | 审校 | builtin | task | review | 写作,任务
+revise-task | 修改 | builtin | task | revise | 写作,任务
+shige | 诗歌写作 | builtin | writing | write,revise,review,polish | 文学,创作
+writing-task | 写作 | builtin | task | write | 写作,任务
+xiaoshuo | 小说与故事写作 | builtin | writing | write,revise,review,polish | 文学,创作
+zhaobiao | 招标文件编制 | builtin | writing | write,revise,review,polish | 采购,招标
+zhidu | 制度起草 | builtin | writing | write,revise,review,polish | 制度,管理
+seed_not_in_meta: 无
+meta_not_in_seed: computer-expert, ehs-expert, legal-finance-expert, polish-task, review-task, revise-task, shige, writing-task, xiaoshuo

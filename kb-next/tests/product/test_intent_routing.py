@@ -77,6 +77,14 @@ def test_attachments_alone_do_not_trigger_writing():
     assert result['is_task'] is False
 
 
+def test_natural_write_one_phrase_routes_direct_intro_to_writing():
+    text = '帮我给用户写一个知识中枢企业版的对外介绍，一两千字，发给客户看'
+    result = ROUTER.classify(text)
+    assert result['kind'] == 'writing'
+    assert result['is_task'] is True
+    assert result['genre'] in {'对外介绍', '产品介绍'}
+
+
 def test_routing_config_can_override_without_code(tmp_path):
     path = tmp_path / 'routing.json'
     path.write_text(

@@ -1,0 +1,198 @@
+{
+  "session_id": "5f4053e5-4ca8-49f3-8ff7-2a11931d3997",
+  "profiles": {
+    "390x844": {
+      "label": "手机 390",
+      "pass": true,
+      "initial": {
+        "boxVisible": false,
+        "boxText": "",
+        "buttons": [],
+        "barOn": true,
+        "barText": "第 1 版已生成 · 换技能会先确认，旧版本会保留\n换技能",
+        "prepStatus": "completed",
+        "prepSwitch": "",
+        "prepVersion": 1,
+        "skillBarText": "技能：自动（推荐）",
+        "overflow": 0,
+        "bodyOverflow": 0,
+        "off": [],
+        "viewport": {
+          "w": 390,
+          "h": 844
+        }
+      },
+      "prompt": {
+        "boxVisible": true,
+        "boxText": "已写正文，换技能前请确认\n当前第 1 版会先保留\n这篇稿已有正文，换技能前请确认：按新包重写，或保留已写继续。旧版本会保留。\n当前技能：（沿用默认）\n换到：\n公文写作\n安全环保专家\n写作\n按新包重写\n保留已写继续\n取消",
+        "buttons": [
+          "rewrite",
+          "keep",
+          "cancel"
+        ],
+        "barOn": true,
+        "barText": "第 1 版已生成 · 换技能会先确认，旧版本会保留\n换技能\n已写正文，换技能前请确认\n当前第 1 版会先保留\n这篇稿已有正文，换技能前请确认：按新包重写，或保留已写继续。旧版本会保留。\n当前技能：（沿用默认）\n换到：\n公文写作\n安全环保专家\n写作\n按新包重写\n保留已写继续\n取消",
+        "prepStatus": "completed",
+        "prepSwitch": "pending",
+        "prepVersion": 1,
+        "skillBarText": "技能：自动（推荐）",
+        "overflow": 0,
+        "bodyOverflow": 0,
+        "off": [],
+        "viewport": {
+          "w": 390,
+          "h": 844
+        }
+      },
+      "refreshed": {
+        "boxVisible": true,
+        "boxText": "已写正文，换技能前请确认\n当前第 1 版会先保留\n这篇稿已有正文，换技能前请确认：按新包重写，或保留已写继续。旧版本会保留。\n当前技能：（沿用默认）\n换到：\n公文写作\n安全环保专家\n写作\n按新包重写\n保留已写继续\n取消",
+        "buttons": [
+          "rewrite",
+          "keep",
+          "cancel"
+        ],
+        "barOn": true,
+        "barText": "第 1 版已生成 · 换技能会先确认，旧版本会保留\n换技能\n已写正文，换技能前请确认\n当前第 1 版会先保留\n这篇稿已有正文，换技能前请确认：按新包重写，或保留已写继续。旧版本会保留。\n当前技能：（沿用默认）\n换到：\n公文写作\n安全环保专家\n写作\n按新包重写\n保留已写继续\n取消",
+        "prepStatus": "completed",
+        "prepSwitch": "pending",
+        "prepVersion": 1,
+        "skillBarText": "技能：自动（推荐）",
+        "overflow": 0,
+        "bodyOverflow": 0,
+        "off": [],
+        "viewport": {
+          "w": 390,
+          "h": 844
+        }
+      },
+      "cancelled": {
+        "boxVisible": false,
+        "boxText": "",
+        "buttons": [],
+        "barOn": true,
+        "barText": "第 1 版已生成 · 换技能会先确认，旧版本会保留\n换技能",
+        "prepStatus": "completed",
+        "prepSwitch": "",
+        "prepVersion": 1,
+        "skillBarText": "技能：自动（推荐）",
+        "overflow": 0,
+        "bodyOverflow": 0,
+        "off": [],
+        "viewport": {
+          "w": 390,
+          "h": 844
+        }
+      },
+      "pending_ok": true,
+      "refresh_ok": true,
+      "cancel_ok": true,
+      "stream_calls": [],
+      "errors": [],
+      "before_cancel_status": "completed",
+      "after_cancel": {
+        "status": "completed",
+        "body_written": true,
+        "switch": null
+      },
+      "screenshot": "real/390x844-switch-prompt.png"
+    },
+    "1440x900": {
+      "label": "桌面 1440",
+      "pass": true,
+      "initial": {
+        "boxVisible": false,
+        "boxText": "",
+        "buttons": [],
+        "barOn": true,
+        "barText": "第 1 版已生成 · 换技能会先确认，旧版本会保留\n换技能",
+        "prepStatus": "completed",
+        "prepSwitch": "",
+        "prepVersion": 1,
+        "skillBarText": "技能：自动（推荐）",
+        "overflow": 0,
+        "bodyOverflow": 0,
+        "off": [],
+        "viewport": {
+          "w": 1440,
+          "h": 900
+        }
+      },
+      "prompt": {
+        "boxVisible": true,
+        "boxText": "已写正文，换技能前请确认\n当前第 1 版会先保留\n这篇稿已有正文，换技能前请确认：按新包重写，或保留已写继续。旧版本会保留。\n当前技能：（沿用默认）\n换到：\n公文写作\n安全环保专家\n写作\n按新包重写\n保留已写继续\n取消",
+        "buttons": [
+          "rewrite",
+          "keep",
+          "cancel"
+        ],
+        "barOn": true,
+        "barText": "第 1 版已生成 · 换技能会先确认，旧版本会保留\n换技能\n已写正文，换技能前请确认\n当前第 1 版会先保留\n这篇稿已有正文，换技能前请确认：按新包重写，或保留已写继续。旧版本会保留。\n当前技能：（沿用默认）\n换到：\n公文写作\n安全环保专家\n写作\n按新包重写\n保留已写继续\n取消",
+        "prepStatus": "completed",
+        "prepSwitch": "pending",
+        "prepVersion": 1,
+        "skillBarText": "技能：自动（推荐）",
+        "overflow": 0,
+        "bodyOverflow": 0,
+        "off": [],
+        "viewport": {
+          "w": 1440,
+          "h": 900
+        }
+      },
+      "refreshed": {
+        "boxVisible": true,
+        "boxText": "已写正文，换技能前请确认\n当前第 1 版会先保留\n这篇稿已有正文，换技能前请确认：按新包重写，或保留已写继续。旧版本会保留。\n当前技能：（沿用默认）\n换到：\n公文写作\n安全环保专家\n写作\n按新包重写\n保留已写继续\n取消",
+        "buttons": [
+          "rewrite",
+          "keep",
+          "cancel"
+        ],
+        "barOn": true,
+        "barText": "第 1 版已生成 · 换技能会先确认，旧版本会保留\n换技能\n已写正文，换技能前请确认\n当前第 1 版会先保留\n这篇稿已有正文，换技能前请确认：按新包重写，或保留已写继续。旧版本会保留。\n当前技能：（沿用默认）\n换到：\n公文写作\n安全环保专家\n写作\n按新包重写\n保留已写继续\n取消",
+        "prepStatus": "completed",
+        "prepSwitch": "pending",
+        "prepVersion": 1,
+        "skillBarText": "技能：自动（推荐）",
+        "overflow": 0,
+        "bodyOverflow": 0,
+        "off": [],
+        "viewport": {
+          "w": 1440,
+          "h": 900
+        }
+      },
+      "cancelled": {
+        "boxVisible": false,
+        "boxText": "",
+        "buttons": [],
+        "barOn": true,
+        "barText": "第 1 版已生成 · 换技能会先确认，旧版本会保留\n换技能",
+        "prepStatus": "completed",
+        "prepSwitch": "",
+        "prepVersion": 1,
+        "skillBarText": "技能：自动（推荐）",
+        "overflow": 0,
+        "bodyOverflow": 0,
+        "off": [],
+        "viewport": {
+          "w": 1440,
+          "h": 900
+        }
+      },
+      "pending_ok": true,
+      "refresh_ok": true,
+      "cancel_ok": true,
+      "stream_calls": [],
+      "errors": [],
+      "before_cancel_status": "completed",
+      "after_cancel": {
+        "status": "completed",
+        "body_written": true,
+        "switch": null
+      },
+      "screenshot": "real/1440x900-switch-prompt.png"
+    }
+  },
+  "pass": true
+}

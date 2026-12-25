@@ -22,11 +22,24 @@ MATERIALS = [
 
 def test_intent_and_rule_spec():
     assert I.is_writing_request("帮我写一份关于机房改造的请示")
+    assert I.is_writing_request("帮我给用户写一个知识中枢企业版的对外介绍，一两千字")
+    assert I.is_writing_request("给客户写一篇产品介绍，1500字")
     assert not I.is_writing_request("请示怎么写？有什么要求")
     spec = S.parse("起草一份关于2026年科技项目立项的请示，不超过2000字，按公司公文格式")
     assert spec["genre"] == "请示"
     assert "请示缘由" in spec["sections"]
     assert any("篇幅" in c for c in spec["constraints"])
+
+
+def test_intro_genre_and_customer_skeleton():
+    assert I.detect_genre("给客户写一篇知识中枢企业版产品介绍") == "产品介绍"
+    assert I.detect_genre("给用户做个介绍，一两千字") == "对外介绍"
+    assert I.detect_genre("写一封介绍信") == ""
+    assert S.skeleton_for("产品介绍") == ["是什么", "解决什么问题", "能带来什么", "怎么做到", "怎么开始"]
+    spec = S.parse("给用户做个介绍，介绍我们的企业版")
+    assert spec["genre"] == "对外介绍"
+    assert spec["sections"] == ["是什么", "解决什么问题", "能带来什么", "怎么做到", "怎么开始"]
+    assert spec["audience"] == "外部客户或潜在用户"
 
 
 def test_workflow_profile_and_gates():
@@ -67,6 +80,29 @@ def test_audit_and_revision_are_deterministic():
     assert revised["applied"] == 1
     assert "500万元" in revised["text"]
     assert "改前" in revised["diff_md"]
+
+
+def test_arxiv_identifier_is_not_a_numeric_conflict() -> None:
+    materials = [
+        {
+            "lib": R.LIB_INTERNAL,
+            "title": "RAG 论文摘录",
+            "source": "RAG-材料.md",
+            "anchor": "#chunk=0",
+            "std_no": "",
+            "impl_date": "",
+            "text": "该论文为 NeurIPS 2020 接收论文，代码在 HuggingFace Transformers 中开源。",
+        }
+    ]
+    text = "该论文为 NeurIPS 2020 接收论文，arXiv:2005.11401v4，代码在 HuggingFace Transformers 中开源。"
+    rows = A._check_numbers(text, materials)
+    assert not any("2005" in str(row.get("不符合点") or "") for row in rows)
+    # 真正的数值不一致仍要报出来。
+    bad = A._check_numbers(
+        "该论文为 NeurIPS 2021 接收论文，代码在 HuggingFace Transformers 中开源。",
+        materials,
+    )
+    assert any("2021" in str(row.get("不符合点") or "") for row in bad)
 
 
 def test_route_internal_first(monkeypatch):

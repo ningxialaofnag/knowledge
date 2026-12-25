@@ -1,0 +1,86 @@
+{
+  "route_version": "route-v2",
+  "skills": [
+    {
+      "id": "ext-route-demo",
+      "role": "writing",
+      "name": "星际探险写作",
+      "task": [
+        "write",
+        "revise",
+        "review",
+        "polish"
+      ],
+      "roles": [],
+      "deliverable": "",
+      "requires_tools": [],
+      "kb_scope": "",
+      "preferred_sources": "",
+      "review_profile": "",
+      "revision": "sha256:0bd2f3cc6639fba8bcdf2776ea7fa6b433c9df95c6a4c8804245d599aa51ae47",
+      "digest": "sha256:b1520bcbc1d51f80488d412816e804d164acd78b704ab2157b34fef0e6391507",
+      "enabled": true,
+      "reason": "文体 id 命中：ext-route-demo；文体名命中：星际探险写作；触发词命中：星际探险",
+      "confidence": 1.0,
+      "source": "rule"
+    },
+    {
+      "id": "writing-task",
+      "role": "task",
+      "name": "写作",
+      "task": [
+        "write"
+      ],
+      "roles": [
+        "A1",
+        "A2",
+        "A3",
+        "A4",
+        "A5",
+        "A6",
+        "A7",
+        "A8"
+      ],
+      "deliverable": "docx",
+      "requires_tools": [],
+      "kb_scope": "",
+      "preferred_sources": "",
+      "review_profile": "",
+      "revision": "sha256:4ba5010b4cf63c184339c5afebba997c52875c66e98f845286b3910b8fe59e78",
+      "digest": "sha256:f22cfd1ac629d41ce76d313374cc2806bd4417d7ef642d6a53f81a4ff89ba46e",
+      "enabled": true,
+      "reason": "任务匹配：write；触发词命中：写一篇",
+      "confidence": 0.95,
+      "source": "rule"
+    }
+  ],
+  "missing": [],
+  "unbound": [],
+  "conflicts": [],
+  "needs_clarification": false,
+  "fallback": {
+    "used": false,
+    "role": "writing",
+    "kind": "default_profile",
+    "profile_id": "default",
+    "name": "现有默认写作档案",
+    "reason": ""
+  },
+  "tools_needed": [],
+  "source": "rule",
+  "path": "fast_rule",
+  "confidence": 0.95,
+  "catalog_snapshot": "snap-43fb5ab8e7438556",
+  "catalog_size": 23,
+  "model": {
+    "uuid": "",
+    "name": "",
+    "elapsed_ms": 0,
+    "attempts": 0,
+    "status": "not_called",
+    "reason": "规则快路径命中",
+    "failures": []
+  },
+  "fallback_reason": "",
+  "route_ms": 349
+}

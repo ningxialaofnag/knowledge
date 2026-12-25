@@ -1,0 +1,562 @@
+{
+  "base": "http://127.0.0.1:8765",
+  "session_id": "79789c8b-bac4-402c-b6e9-3020e3066bb9",
+  "title": "UX/U4 真实复跑：知识中枢企业版对外介绍快速通道",
+  "turns": [
+    {
+      "kind": "初始请求（总结）",
+      "elapsed_ms": 18329,
+      "text": "我已经调取了今天与 DSH 的对话（含《知识中枢企业版技术改造方案》《知识中枢企业版开发手册》）作为素材。开写前需要你确认三个要点，回复“都按推荐”即可：\n\nQ1 内容口径：今天后半段你已决定“企业版转交另一条线、咱们只做个人版2.0”。本次总结是否只按企业版改造方案来写，把转交决定不写入正文？（建议：只写方案，不写转交和个人版2.0）\n\nQ2 读者与用途：这份总结是给谁看、用来做什么？（建议：供本单位领导/内部汇报使用，说明企业版改造的定位和价值）\n\nQ3 “成效与数据”一节：企业版尚未实施，没有实测数据。（建议：写方案中已定的可验收目标 G1–G8、三层边界与 P0–P5 分期路线；“存在问题”写方案里待拍板的 6 项和待 DSH 核对的 10 项，不编造运行数据）",
+      "chars": 339,
+      "prep": {
+        "status": "interviewing",
+        "round": 1,
+        "min_rounds": 1,
+        "max_rounds": 3,
+        "plan_ready": false,
+        "prep_id": "f5aa20920d22411c83140369c2c8e7df"
+      },
+      "route": "writing",
+      "files": [],
+      "role_events": [
+        {
+          "role": "interview",
+          "label": "需求访谈官",
+          "state": "started",
+          "round": null,
+          "elapsed_ms": null,
+          "ts": 1798102498012
+        },
+        {
+          "role": "interview",
+          "label": "需求访谈官",
+          "state": "waiting",
+          "round": null,
+          "elapsed_ms": 16919,
+          "ts": 1798102514941
+        }
+      ],
+      "run_end": {
+        "type": "run_end",
+        "ts": 1798102514968,
+        "run_id": "",
+        "status": "completed",
+        "reason": "",
+        "steps": 1,
+        "elapsed_ms": 18285,
+        "_client_elapsed_ms": 18329
+      },
+      "errors": []
+    },
+    {
+      "kind": "改口（给用户做个介绍）",
+      "elapsed_ms": 23347,
+      "text": "【方案已备好，确认后开始写正文】\n写什么：撰写《知识中枢企业版》对外介绍材料，向客户说清产品能干什么、能为企业带来什么、怎么做到、怎么开始\n文种：对外介绍；给谁看：外部客户（潜在企业用户），可直接发给客户阅读\n要达到：让客户快速理解知识中枢企业版的定位、价值与实现方式\n拟定标题：知识中枢企业版：让企业知识能被找到、被用上、被管住\n结构：1. 是什么；2. 解决什么问题；3. 能带来什么；4. 怎么做到；5. 怎么开始\n必须写：是什么；解决什么问题；能带来什么；怎么做到\n不写：不得写“存在问题”“下一年度打算”两部分；不得把内部待拍板事项、待核对事项写入正文\n证据：已找到 9 条，缺口 5 条\n点下方「确认并开始写作」开始；要改直接回复。",
+      "chars": 322,
+      "prep": {
+        "status": "awaiting_confirm",
+        "round": 1,
+        "min_rounds": 1,
+        "max_rounds": 3,
+        "plan_ready": true,
+        "prep_id": "f5aa20920d22411c83140369c2c8e7df"
+      },
+      "route": "writing",
+      "files": [],
+      "role_events": [
+        {
+          "role": "interview",
+          "label": "需求访谈官",
+          "state": "started",
+          "round": null,
+          "elapsed_ms": null,
+          "ts": 1798102515094
+        },
+        {
+          "role": "interview",
+          "label": "需求访谈官",
+          "state": "completed",
+          "round": null,
+          "elapsed_ms": 10816,
+          "ts": 1798102525923
+        },
+        {
+          "role": "plan",
+          "label": "方案架构师",
+          "state": "started",
+          "round": null,
+          "elapsed_ms": null,
+          "ts": 1798102525940
+        },
+        {
+          "role": "evidence",
+          "label": "证据资料官",
+          "state": "started",
+          "round": null,
+          "elapsed_ms": null,
+          "ts": 1798102525948
+        },
+        {
+          "role": "plan",
+          "label": "方案架构师",
+          "state": "completed",
+          "round": null,
+          "elapsed_ms": 12319,
+          "ts": 1798102538261
+        },
+        {
+          "role": "evidence",
+          "label": "证据资料官",
+          "state": "completed",
+          "round": null,
+          "elapsed_ms": 12319,
+          "ts": 1798102538269
+        }
+      ],
+      "run_end": {
+        "type": "run_end",
+        "ts": 1798102538297,
+        "run_id": "",
+        "status": "completed",
+        "reason": "",
+        "steps": 1,
+        "elapsed_ms": 23249,
+        "_client_elapsed_ms": 23347
+      },
+      "errors": []
+    }
+  ],
+  "card": "【方案已备好，确认后开始写正文】\n写什么：撰写《知识中枢企业版》对外介绍材料，向客户说清产品能干什么、能为企业带来什么、怎么做到、怎么开始\n文种：对外介绍；给谁看：外部客户（潜在企业用户），可直接发给客户阅读\n要达到：让客户快速理解知识中枢企业版的定位、价值与实现方式\n拟定标题：知识中枢企业版：让企业知识能被找到、被用上、被管住\n结构：1. 是什么；2. 解决什么问题；3. 能带来什么；4. 怎么做到；5. 怎么开始\n必须写：是什么；解决什么问题；能带来什么；怎么做到\n不写：不得写“存在问题”“下一年度打算”两部分；不得把内部待拍板事项、待核对事项写入正文\n证据：已找到 9 条，缺口 5 条\n点下方「确认并开始写作」开始；要改直接回复。",
+  "card_chars": 322,
+  "state_before": {
+    "profile_id": "promo",
+    "profile_name": "对外介绍工作流",
+    "profile_sections": [
+      "是什么",
+      "解决什么问题",
+      "能带来什么",
+      "怎么做到",
+      "怎么开始"
+    ],
+    "brief": {
+      "task": "撰写《知识中枢企业版》对外介绍材料，向客户说清产品能干什么、能为企业带来什么、怎么做到、怎么开始",
+      "doc_type": "对外介绍",
+      "audience": "外部客户（潜在企业用户），可直接发给客户阅读",
+      "purpose": "让客户快速理解知识中枢企业版的定位、价值与实现方式",
+      "reader_action": "看懂产品价值，并知道如何接入或开始试点",
+      "length": "1000–2000 字（建议 1200–1500 字）",
+      "tone": "面向客户，通俗平实、结论先行、少术语",
+      "format": "Word",
+      "must_include": [
+        "是什么",
+        "解决什么问题",
+        "能带来什么",
+        "怎么做到",
+        "怎么开始",
+        "客户视角的完整体验链路：在客户OA侧边栏点击“智能写作”，免登进入平台智能体，按本人组织与权限检索知识库，先出确认卡再成稿，最后回到OA",
+        "相互衔接的三方面边界：现有平台与知识中枢之间的衔接；知识中枢与客户OA及主数据之间的衔接（客户主数据尚未接通时，仍可正常使用）；底层数据与运行环境相互隔离，备份和升级互不影响",
+        "可验收目标 G1–G8 与分期推进安排",
+        "权限与可见范围按组织、角色判定；后台提供管理页面；全程操作留痕，并可审计",
+        "一期已实现的范围内，客户可以先看到什么、先用什么",
+        "客户如何开始：接入前提、起步顺序、需要客户配合的事项"
+      ],
+      "must_avoid": [
+        "不得写“存在问题”“下一年度打算”两部分",
+        "不得把内部待拍板事项、待核对事项写入正文",
+        "不得写入内部转交安排、个人版2.0等内部决定",
+        "不得声称企业版已上线或有实测运行数据",
+        "不出现 DSH、A1–A8、MVP-E、G1–G8 等内部代号和编号式表述，改用通俗说法",
+        "不输出表格、对照表、进度表或代码块"
+      ],
+      "evidence_queries": [
+        "企业版要解决的企业痛点与产品定位的客户化表述",
+        "可验收目标 G1–G8 的具体条目与验收口径",
+        "一期范围的做/不做清单，哪些能力客户可先用",
+        "分期推进 P0–P5 各阶段任务与时间安排",
+        "三层边界与客户OA、主数据集成设计要点（Directory Provider 分级、主数据未接通不阻塞）",
+        "角色两层与权限映射、可见集合判定规则",
+        "后台管理页面、审计事件与越权测试项的可对外表述",
+        "客户接入与试点起步步骤、需客户配合的前置条件"
+      ],
+      "open_questions": []
+    },
+    "plan_sections": [
+      "是什么",
+      "解决什么问题",
+      "能带来什么",
+      "怎么做到",
+      "怎么开始"
+    ],
+    "answer_rounds": 1,
+    "status": "awaiting_confirm"
+  },
+  "confirm": {
+    "elapsed_ms": 75251,
+    "text": "《知识中枢企业版：让企业知识能被找到、被用上、被管住》已通过起草与独立终审（短稿快速通道）并完成交付；附定稿、合规差异核查表、待人工确认清单、本次素材索引和修订历史。",
+    "chars": 83,
+    "prep": {
+      "status": "writing",
+      "round": 1,
+      "min_rounds": 1,
+      "max_rounds": 3,
+      "plan_ready": false,
+      "prep_id": "f5aa20920d22411c83140369c2c8e7df"
+    },
+    "route": "writing",
+    "files": [
+      {
+        "path": "/vol2/1000/输出文件/知识中枢输出文件/writing_v2/9afe392b32744e7c9c0e55ee35636745/知识中枢企业版_让企业知识能被找到、被用上、被管住_定稿.docx",
+        "name": "知识中枢企业版_让企业知识能被找到、被用上、被管住_定稿.docx",
+        "kind": "docx",
+        "artifact_id": "art_ac07352c15bc4547abcf03691bef42e4"
+      },
+      {
+        "path": "/vol2/1000/输出文件/知识中枢输出文件/writing_v2/9afe392b32744e7c9c0e55ee35636745/合规差异核查表.xlsx",
+        "name": "合规差异核查表.xlsx",
+        "kind": "xlsx",
+        "artifact_id": "art_39c6c4acfa4847a48eca396052f34d5c"
+      },
+      {
+        "path": "/vol2/1000/输出文件/知识中枢输出文件/writing_v2/9afe392b32744e7c9c0e55ee35636745/待人工确认疑点清单.md",
+        "name": "待人工确认疑点清单.md",
+        "kind": "md",
+        "artifact_id": "art_784337809ffa4cc58d8c4f1146dbc5df"
+      },
+      {
+        "path": "/vol2/1000/输出文件/知识中枢输出文件/writing_v2/9afe392b32744e7c9c0e55ee35636745/素材索引清单.md",
+        "name": "素材索引清单.md",
+        "kind": "md",
+        "artifact_id": "art_7c69fcfc925d48e582c8142bae4d864c"
+      },
+      {
+        "path": "/vol2/1000/输出文件/知识中枢输出文件/writing_v2/9afe392b32744e7c9c0e55ee35636745/修订历史.md",
+        "name": "修订历史.md",
+        "kind": "md",
+        "artifact_id": "art_480613d80aff446ba8245b6abefd954c"
+      }
+    ],
+    "role_events": [
+      {
+        "role": "prepare",
+        "label": "准备规格、profile 与素材",
+        "state": "started",
+        "round": null,
+        "elapsed_ms": null,
+        "ts": 1798102538582
+      },
+      {
+        "role": "prepare",
+        "label": "准备规格、profile 与素材",
+        "state": "completed",
+        "round": null,
+        "elapsed_ms": 158,
+        "ts": 1798102538740
+      },
+      {
+        "role": "has_material",
+        "label": "有可用素材？",
+        "state": "started",
+        "round": null,
+        "elapsed_ms": null,
+        "ts": 1798102538740
+      },
+      {
+        "role": "has_material",
+        "label": "有可用素材？",
+        "state": "completed",
+        "round": null,
+        "elapsed_ms": 0,
+        "ts": 1798102538740
+      },
+      {
+        "role": "draft",
+        "label": "起草",
+        "state": "started",
+        "round": 1,
+        "elapsed_ms": null,
+        "ts": 1798102538740
+      },
+      {
+        "role": "draft",
+        "label": "起草",
+        "state": "completed",
+        "round": 1,
+        "elapsed_ms": 45832,
+        "ts": 1798102584572
+      },
+      {
+        "role": "selfcheck",
+        "label": "强制自检（核查表）",
+        "state": "started",
+        "round": null,
+        "elapsed_ms": null,
+        "ts": 1798102584572
+      },
+      {
+        "role": "selfcheck",
+        "label": "强制自检（核查表）",
+        "state": "completed",
+        "round": null,
+        "elapsed_ms": 12412,
+        "ts": 1798102596985
+      },
+      {
+        "role": "gate",
+        "label": "起草门禁",
+        "state": "started",
+        "round": null,
+        "elapsed_ms": null,
+        "ts": 1798102596985
+      },
+      {
+        "role": "gate",
+        "label": "起草门禁",
+        "state": "completed",
+        "round": null,
+        "elapsed_ms": 77,
+        "ts": 1798102597062
+      },
+      {
+        "role": "gate",
+        "label": "正文是否不足 200 字？",
+        "state": "started",
+        "round": null,
+        "elapsed_ms": null,
+        "ts": 1798102597062
+      },
+      {
+        "role": "gate",
+        "label": "正文是否不足 200 字？",
+        "state": "completed",
+        "round": null,
+        "elapsed_ms": 0,
+        "ts": 1798102597062
+      },
+      {
+        "role": "final",
+        "label": "终审",
+        "state": "started",
+        "round": 1,
+        "elapsed_ms": null,
+        "ts": 1798102597062
+      },
+      {
+        "role": "final",
+        "label": "终审",
+        "state": "completed",
+        "round": 1,
+        "elapsed_ms": 15702,
+        "ts": 1798102612764
+      },
+      {
+        "role": "gate",
+        "label": "终审门禁",
+        "state": "started",
+        "round": null,
+        "elapsed_ms": null,
+        "ts": 1798102612764
+      },
+      {
+        "role": "gate",
+        "label": "终审门禁",
+        "state": "completed",
+        "round": null,
+        "elapsed_ms": 152,
+        "ts": 1798102612917
+      },
+      {
+        "role": "gate",
+        "label": "第一轮全部通过？",
+        "state": "started",
+        "round": null,
+        "elapsed_ms": null,
+        "ts": 1798102612917
+      },
+      {
+        "role": "gate",
+        "label": "第一轮全部通过？",
+        "state": "completed",
+        "round": null,
+        "elapsed_ms": 0,
+        "ts": 1798102612917
+      },
+      {
+        "role": "deliver",
+        "label": "打包并登记交付物",
+        "state": "started",
+        "round": null,
+        "elapsed_ms": null,
+        "ts": 1798102612917
+      },
+      {
+        "role": "deliver",
+        "label": "打包并登记交付物",
+        "state": "completed",
+        "round": null,
+        "elapsed_ms": 391,
+        "ts": 1798102613309
+      },
+      {
+        "role": "reply_pass",
+        "label": "交付成稿",
+        "state": "started",
+        "round": null,
+        "elapsed_ms": null,
+        "ts": 1798102613309
+      },
+      {
+        "role": "reply_pass",
+        "label": "交付成稿",
+        "state": "completed",
+        "round": null,
+        "elapsed_ms": 9,
+        "ts": 1798102613318
+      }
+    ],
+    "run_end": {
+      "type": "run_end",
+      "ts": 1798102613492,
+      "run_id": "5fd81dc6-1cf2-45e8-bb1b-e3ead7ccb1be",
+      "status": "completed",
+      "reason": "",
+      "steps": 12,
+      "elapsed_ms": 75083,
+      "_client_elapsed_ms": 75251
+    },
+    "errors": []
+  },
+  "pipeline": {
+    "status": "completed",
+    "fast": true,
+    "round": 1,
+    "roles": [
+      {
+        "id": "A1",
+        "role": "interview",
+        "label": "需求访谈官",
+        "state": "completed",
+        "round": 0,
+        "elapsed_ms": 10816
+      },
+      {
+        "id": "A2",
+        "role": "plan",
+        "label": "方案架构师",
+        "state": "completed",
+        "round": 0,
+        "elapsed_ms": 12319
+      },
+      {
+        "id": "A3",
+        "role": "evidence",
+        "label": "证据资料官",
+        "state": "completed",
+        "round": 0,
+        "elapsed_ms": 12319
+      },
+      {
+        "id": "A4",
+        "role": "draft",
+        "label": "起草",
+        "state": "completed",
+        "round": 1,
+        "elapsed_ms": 45832
+      },
+      {
+        "id": "A5",
+        "role": "initial",
+        "label": "结构审",
+        "state": "skipped",
+        "round": 1,
+        "elapsed_ms": null
+      },
+      {
+        "id": "A6",
+        "role": "detailed",
+        "label": "事实审",
+        "state": "skipped",
+        "round": 1,
+        "elapsed_ms": null
+      },
+      {
+        "id": "A7",
+        "role": "revise",
+        "label": "修订润色",
+        "state": "skipped",
+        "round": 1,
+        "elapsed_ms": null
+      },
+      {
+        "id": "A8",
+        "role": "final",
+        "label": "终审",
+        "state": "completed",
+        "round": 1,
+        "elapsed_ms": 15702
+      }
+    ],
+    "outputs": [
+      {
+        "key": "docx",
+        "label": "定稿（Word）",
+        "name": "知识中枢企业版_让企业知识能被找到、被用上、被管住_定稿.docx",
+        "kind": "docx",
+        "artifact_id": "art_ac07352c15bc4547abcf03691bef42e4",
+        "path": "/vol2/1000/输出文件/知识中枢输出文件/writing_v2/9afe392b32744e7c9c0e55ee35636745/知识中枢企业版_让企业知识能被找到、被用上、被管住_定稿.docx",
+        "size": 40357,
+        "sha256": "261e2f2bc292a7e9c085f698ac8aacba701f327c2a07d2e885e3d7640ce38d78"
+      },
+      {
+        "key": "audit_xlsx",
+        "label": "合规差异核查表（Excel）",
+        "name": "合规差异核查表.xlsx",
+        "kind": "xlsx",
+        "artifact_id": "art_39c6c4acfa4847a48eca396052f34d5c",
+        "path": "/vol2/1000/输出文件/知识中枢输出文件/writing_v2/9afe392b32744e7c9c0e55ee35636745/合规差异核查表.xlsx",
+        "size": 5493,
+        "sha256": "23499d619f5f207a763f016ce892c799ad6eb6cef28874d79d6c1ebc3ca028d6"
+      },
+      {
+        "key": "pending_md",
+        "label": "待人工确认清单（Markdown）",
+        "name": "待人工确认疑点清单.md",
+        "kind": "md",
+        "artifact_id": "art_784337809ffa4cc58d8c4f1146dbc5df",
+        "path": "/vol2/1000/输出文件/知识中枢输出文件/writing_v2/9afe392b32744e7c9c0e55ee35636745/待人工确认疑点清单.md",
+        "size": 421,
+        "sha256": "4953ca2bebecc8f7205a1f9fe139fcd712bc8d41b59077dfaf17d082a4c72ee4"
+      },
+      {
+        "key": "materials_md",
+        "label": "素材索引清单（Markdown）",
+        "name": "素材索引清单.md",
+        "kind": "md",
+        "artifact_id": "art_7c69fcfc925d48e582c8142bae4d864c",
+        "path": "/vol2/1000/输出文件/知识中枢输出文件/writing_v2/9afe392b32744e7c9c0e55ee35636745/素材索引清单.md",
+        "size": 4047,
+        "sha256": "eef20291b6eb7522a9b872b7047a247247064de36656ee6a8f54abd1754345ce"
+      },
+      {
+        "key": "history_md",
+        "label": "修订历史（Markdown）",
+        "name": "修订历史.md",
+        "kind": "md",
+        "artifact_id": "art_480613d80aff446ba8245b6abefd954c",
+        "path": "/vol2/1000/输出文件/知识中枢输出文件/writing_v2/9afe392b32744e7c9c0e55ee35636745/修订历史.md",
+        "size": 5075,
+        "sha256": "ef55ffbda1088c2a907e2c3d84bbdc50056eeedf626be5cca0520cfe3bf0f9b3"
+      }
+    ],
+    "case_id": "9afe392b32744e7c9c0e55ee35636745"
+  },
+  "state_after": {
+    "profile_id": "promo",
+    "profile_name": "对外介绍工作流",
+    "status": "completed",
+    "error": null,
+    "timings": {
+      "interview_turn_ms": 10816,
+      "plan_evidence_ms": 12338
+    }
+  }
+}

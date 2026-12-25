@@ -170,7 +170,7 @@ def extract_output_files(
 
 
 class HostToolLoader(loader.ToolLoader):
-    """把 26 个 ``kb_core`` 内置工具暴露为 Host 工具源。"""
+    """把 ``kb_core`` 内置工具与产品技能安装工具暴露为 Host 工具源。"""
 
     name = 'host'
 
@@ -225,6 +225,23 @@ class HostToolLoader(loader.ToolLoader):
             func=lambda parameters: {},
         )
 
+    @staticmethod
+    def _product_llm_tools() -> list[resource_tool.LLMTool]:
+        try:
+            from ....product import skill_tools
+        except Exception:  # noqa: BLE001 - 产品模块未就绪时不阻断基础 Host 工具
+            return []
+        return [
+            resource_tool.LLMTool(
+                name=item['name'],
+                human_desc=item['description'],
+                description=item['description'],
+                parameters=copy.deepcopy(item['parameters']),
+                func=lambda parameters: {},
+            )
+            for item in skill_tools.definitions()
+        ]
+
     async def initialize(self):
         self._ensure_loaded()
         self._ensure_executor()
@@ -232,16 +249,32 @@ class HostToolLoader(loader.ToolLoader):
     async def get_tools(self, bound_plugins: list[str] | None = None) -> list[resource_tool.LLMTool]:
         del bound_plugins
         self._ensure_loaded()
-        return [self._llm_tool(spec) for spec in registry_module.registry.all()]
+        return [
+            *[self._llm_tool(spec) for spec in registry_module.registry.all()],
+            *self._product_llm_tools(),
+        ]
 
     async def get_tool(self, name: str) -> resource_tool.LLMTool | None:
         self._ensure_loaded()
         spec = registry_module.registry.get(name) if isinstance(name, str) else None
-        return self._llm_tool(spec) if spec is not None else None
+        if spec is not None:
+            return self._llm_tool(spec)
+        return next(
+            (tool for tool in self._product_llm_tools() if tool.name == name),
+            None,
+        )
 
     async def has_tool(self, name: str) -> bool:
         self._ensure_loaded()
-        return isinstance(name, str) and registry_module.registry.get(name) is not None
+        if not isinstance(name, str):
+            return False
+        if registry_module.registry.get(name) is not None:
+            return True
+        try:
+            from ....product import skill_tools
+        except Exception:  # noqa: BLE001
+            return False
+        return skill_tools.has_tool(name)
 
     def _schedule_awaitable(self, awaitable: typing.Any, loop: asyncio.AbstractEventLoop | None) -> None:
         if loop is not None and loop.is_running():
@@ -396,6 +429,12 @@ class HostToolLoader(loader.ToolLoader):
 
     async def invoke_tool(self, name: str, parameters: dict, query: pipeline_query.Query) -> typing.Any:
         self._ensure_loaded()
+        try:
+            from ....product import skill_tools
+        except Exception:  # noqa: BLE001
+            skill_tools = None
+        if skill_tools is not None and skill_tools.has_tool(name):
+            return await skill_tools.invoke(self.ap, name, parameters)
         executor = self._ensure_executor()
         loop = asyncio.get_running_loop()
         started_at = time.time()

@@ -1,0 +1,23 @@
+# T5-4 开工卡：新包无代码接入与阶段闭环
+
+- **任务**：P5/T5-4（T5-3 已 PASS）；验证安装新技能包后不改核心代码、不重启即可进入目录、路由/手动选择、确认卡和写作调用；写 P5 阶段门。
+- **当前批准范围**：个人版知识中枢 2.0 原计划 P5/T5-4；正式公文 A1–A8 主链路保持不动；未批准生产部署。
+- **当前项目依据**：`docs/任务级执行计划-知识中枢2.0-个人版.md` §T5-4、`docs/执行计划-知识中枢2.0-个人版.md` §7、`docs/开发手册-知识中枢2.0-个人版.md` §6.2/§6.3/§6.6/§7。
+- **本期要做**：
+  - 新装一个外部纯文本技能包（含 `SKILL.md`、样例、许可），不重启进程，验证 `ProductSkillService.catalog`、`ProductWritingRouteService.options`、自动路由、手动选择和 `ProductSkillPreloader` 立即识别。
+  - 用真实目录/路由/预加载/写作准备服务验证 route_plan → 确认卡字段 → 技能注入 → `prepare_case`；验证包内 `compatible_with` 可让它与既有任务包组合。
+  - 在隔离 dev（18765）真实安装 `find-skills`，记录安装前后技能列表与路由候选列表、进程启动时间；确认 `restart_required=false` 且进程未重启。
+  - 用该新包的 route_plan 渲染真实确认卡，390/1440 两档检查列表和卡片可见、无横向溢出、控制台无错。
+  - 写 P5 阶段门与证据索引。
+- **本期不做**：
+  - 不改 A1–A8 节点、角色、门禁；不改路由/主流程代码；不改 22 条生产技能正文；不改已有核心包。
+  - 不新增服务、端口、表、页面或市场后台；不执行包内脚本。
+  - 不部署、不重启生产、不改生产数据；不推镜像、不打正式包。
+- **验收方法/命令**：
+  - `tests/product/test_skill_route_install_chain.py`（新增：URL 安装→目录→自动/手动路由→确认卡→注入→写作准备）。
+  - 相关链 `test_skill_install` 等 10 个文件；全量 `./scripts/check.sh`。
+  - 隔离 dev（18765）真实安装 find-skills，`/api/skills`、`/api/chat/prep/route/options`、进程启动时间。
+  - `ui_probe.py` 两档真实确认卡；生产只读 `/api/skills`、`systemctl show kb-next`。
+- **允许改动**：只新增测试 `kb-next/tests/product/test_skill_route_install_chain.py`、`docs/evidence/kb2/P5/T5-4/`、证据索引与交接；不改生产核心代码。
+- **计划外/待确认**：外部包应与任务包组合时需在 `SKILL.md` 声明 `compatible_with`（或不冲突的 `excludes`）；这是现有元数据契约，未改路由规则。S-507 留 P6/T6-1，S-483 仍在。
+- **测试隔离**：真实 dev 只用隔离数据副本（`kb-next-dev`）与 18765；生产只读、不部署、不重启。

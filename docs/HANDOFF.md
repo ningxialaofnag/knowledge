@@ -175,6 +175,542 @@
 
 > **铁律（最高优先级，2026-12-20 用户定）**：只做当前项目的技术方案、开发手册、施工计划、用户明确纠偏范围内的工作；各项目以自己当前的文档为准，不写死版本号；计划外一律不做，除非用户点名通知。没有用户明确命令，不改文件/配置/服务/端口，不另起独立进程/端口，不换壳；智能体必须融在知识中枢同一软件内。每次开工、接管、交接、动作前先核对本铁律；交接单和开工卡必须写明当前批准范围。
 
+## 2026-12-25 09:05 P6/T6-4 交付完成与 P6 阶段门 PASS（工程交付）
+
+- **任务**：P6/T6-4；2.0 用户交付包、证据索引、数据完整性、已知问题、使用说明变化与下一步；P6 阶段门与项目树收口。
+- **用户最终验收**：07:37 的“是否验收通过”提问在会话重启时中断，未获明确答复；09:00 用户指示“继续”。按用户 2.0 自主交付口径完成工程收口，**不伪造用户签收**；交付后保留复核/返工渠道。T6-4 证据与 P6 阶段门均如实记录此状态。
+- **结果**：**P6 PASS（工程交付）**。UX、P1–P5、P6/T6-1～T6-4 全部有验收证据；生产运行 2.0.0/cf57bed，四服务 active，设备入口与数据完整；交付说明、证据索引、已知问题与下一步齐备；85 个本地链接 0 缺失。
+- **交付物**：[P6 阶段门](</vol2/@appdata/trim.knowledgehub/rag-stack/docs/evidence/kb2/P6/STAGE-GATE.md>)、[T6-4 交付卡](</vol2/@appdata/trim.knowledgehub/rag-stack/docs/evidence/kb2/P6/T6-4/ACCEPTANCE.md>)、[2.0 用户交付说明](</vol2/@appdata/trim.knowledgehub/rag-stack/docs/交付-知识中枢2.0-个人版.md>)；交付说明 §6 列 S-510（待修流程）、S-483、S-475、S-194、S-424、S-456、S-426 与 P1 遗留。
+- **边界**：本轮只收口文档/证据/看板/Timeline；未改业务代码/配置/服务/数据/端口；不推镜像、不打正式包；S-510 未处理，待用户决定；S-483 未擅动。
+- **提交/证据**：本轮收口提交见本轮提交；交接标签 `handoff-lead-20261225-0910`。证据 `docs/evidence/kb2/P6/STAGE-GATE.md`、`docs/evidence/kb2/P6/T6-4/`。
+- **下一步**：用户按交付说明复核，如需调整继续返工；S-510 由用户决定；2.0 工程交付完成，项目树收口。
+
+## 2026-12-25 07:55 P6/T6-4 2.0 交付包已就绪（待用户最终验收）
+
+- **任务**：P6/T6-4（T6-3 已验收）；2.0 验收清单、证据索引、数据完整性报告、已知问题、使用说明变化与下一步，交用户最终验收；用户确认后写 P6 阶段门并收口项目树。
+- **交付物**：[交付-知识中枢2.0-个人版.md](</vol2/@appdata/trim.knowledgehub/rag-stack/docs/交付-知识中枢2.0-个人版.md>)（含结果、使用变化 §3、验收清单/证据 §4、数据完整性 §5、已知问题 §6、边界 §7、下一步 §8）；T6-4 证据与验收卡在 `docs/evidence/kb2/P6/T6-4/`。
+- **交付内容**：2.0 写作自动路由/多技能、24 条技能（旧 22 全保留）、外部技能搜索/验收/安装、四类写作任务、体验改版（4→2 条输入、5,766→947 字、160→69.4/76.3 秒、客户五节 1,398 字）；整座知识库/图谱/文档/WPS/分类/设置/渠道回归通过。证据索引含 UX、P1–P5 阶段门、T6-1/T6-2/T6-3 验收卡；85 个本地链接检查 0 缺失（`T6-4/link-check.txt`）。
+- **当前状态**：生产 **2.0.0 / cf57bed**（T6-3）；T6-4 **实现闭环完成，验收闭环待用户确认**；不代签，不计 P6 阶段门 PASS。
+- **已知问题**：S-510（发布流程：06:00 自动重启提前加载，待用户决定是否调整）、S-483（git 私有 ref）、S-475（通用 A7/A8 口径）、S-194（图片 OCR）、S-424（规格同步桥 warning）、S-456（旧巡检脚本断言）、S-426（历史 dev 模型 500）、P1 存量许可/候选搜索限制；详见交付说明 §6 与 ISSUES。
+- **边界**：T6-4 只交文档/证据，未改代码/配置/服务/数据/端口；未推镜像、未打正式包；A1–A8 未改。
+- **证据**：`docs/evidence/kb2/P6/T6-4/`（OPENING-CARD、ACCEPTANCE、commands、link-check）。
+- **下一步**：用户回复最终验收结论；确认后写 `docs/evidence/kb2/P6/STAGE-GATE.md`、把 Timeline/看板 T6-4 与 P6 父卡/项目树收口、标记 2.0 交付完成；如用户要求处理 S-510 一并执行。
+
+## 2026-12-25 07:45 P6/T6-3 生产切到 2.0.0 完成
+
+- **任务**：P6/T6-3（T6-2 已验收）；把生产从 1.6.6 切到 **2.0.0**，验证四服务、入口、版本/提交与数据，保留回退点。用户 2026-12-25 **07:31** 在确认面板选择“确认切换（推荐）”。
+- **结果**：**PASS**。核心直连、局域网网关、旧站 8770、`/api/version`、`/api/about`、`/api/product/status` 均 **2.0.0 / cf57bed**；飞牛桌面全新登录点“知识中枢”图标后，新壳/智能写作 frame 均可用，frame 内 API 也是 2.0.0；四服务 active。
+- **时间线（重要）**：T6-2 版本提交 `cf57bed` 在 **04:59** 完成；既有 `/etc/cron.d/trim-kb` daily-cron 在 **06:00:01** 运行 `restart_app.sh daily-cron`，`kb-next` 于 06:00:10 以 `MainPID 1342177` 启动并输出 `Current Version: v2.0.0`、24 skills、plugin runtime ready（**这是既有每日重启，不是本轮动作**）。用户 07:31 确认后，本轮未重复重启 `kb-next`；07:34:12 重启 `kb-app-legacy`（PID 240016→1416051）让 8770/LAN 对齐 2.0.0；`kb-next-gw`（448924）、`kb-api`（1681）未重启。
+- **验证**：核心、LAN、旧站三处版本接口；`/healthz` code=0、旧站 `/health` status=ok/2.0.0、8766 `/health` ok；新壳/LAN/写作页 1440×900、390×844 均 200、console error **0**；数据 docs 6548、nodes 31627、edges 163153、kpages 6952 与 T6-1 一致，chunks 153207→153217（后台入库）；skills 22→**24**（仅新增 `power-expert`/`engineering-expert` 两个 2.0 领域包，旧 22 全部保留、13 个 legacy_id 保留），kbx meta/install/version/alias 24/24/24/24、audit 52→54（两条 `skill.seed`）、writing_state 5、会话 282、bots 1、WPS 4058 文件/154 目录/0 失败；`kb_ver --check` 2.0.0。T6-1 快照脚本的 `skills_22` 是旧基线硬编码，T6-3 专用 `verify_post_switch.py` 以旧快照为基线 22 项 **PASS**。
+- **备份/回退**：03:30 切换前产品备份 `.../20261225_033001_product.OgXYC7`（sha `a08304ae…`）与 07:34 运行中快照 `.../20261225_073353_t6-3-before.pTC9p8`（sha `83b1eafe…`）均校验；`restore.sh` 在临时目录恢复 448 文件、逐文件校验、SQLite integrity ok。生产回退命令、P0 历史回退点与“完整 2.0 功能之前代码回退需另验”的边界见 `docs/evidence/kb2/P6/T6-3/rollback.md`；**未执行生产回退**。
+- **边界/遗留**：未改业务代码/A1–A8/提示词/表结构，未新增服务/端口，未推镜像、未打正式包；S-483 仍在。发现并登记 **S-510（待修，流程）**：版本提交后既有 06:00 自动重启会在人工确认前加载新版本；本次用户后续确认、生产/数据正常，cron 未改。
+- **提交/证据**：本轮收口提交见本轮提交；交接标签 `handoff-lead-20261225-0745`。证据 `docs/evidence/kb2/P6/T6-3/`（OPENING-CARD、ACCEPTANCE、commands、backup-current/verify、before-legacy-restart、restart-legacy、restart-source、after-switch、entry-versions、ui-entry-check、fnos-entry-version、fnos-entry.png、production-after、post-switch-verify、skills-audit、restore-check、rollback）。
+- **下一步**：**P6/T6-4 用户交付与最终验收**（2.0 验收清单、证据索引、数据完整性报告、已知问题 S-483/S-510、使用说明变化、下一步；等用户最终验收；随后 P6 阶段门与项目树收尾）。
+
+## 2026-12-25 05:05 P6/T6-2 2.0.0 版本与文档收口完成
+
+- **任务**：P6/T6-2（T6-1 已验收）；按用户明确 2.0 口径把版本升到 **2.0.0**，同步全部版本源、CHANGELOG、HANDOFF、ISSUES、方案/手册/执行计划状态；不推镜像、不打正式包。
+- **结果**：**PASS**。`./scripts/kb_ver.sh 2.0.0` 全版本一致：`config.py`、`kb-next/pyproject.toml`、`product/version.py`、`langbot/__init__.py`、`kb_core/__init__.py`、`uv.lock`、egg-info 与 CHANGELOG 顶部均为 **2.0.0**；`builtin/extensions.json` 5 个内置扩展与 `kb-next/docs/UPSTREAM.md` 同步；`.venv` 包元数据 1.6.6→**2.0.0**；CHANGELOG `[2.0.0]` 记录 UX 与 P1–P5 交付、关键修复与部署说明。
+- **文档**：`docs/PLAN-知识中枢2.0-个人版.md`、`开发手册`、`执行计划`、`任务级执行计划` 状态更新为已实施/T6-2 完成、下一步 T6-3；`kb-next/README.md` 与 `kb-next/docs/HANDOFF.md` 标注 2.0.0 与生产仍 1.6.6；S-474 补 T6-2 复验记录。正式公文 A1–A8 未改，未改业务代码/提示词/技能/表。
+- **验证**：`./scripts/kb_ver.sh --check` 通过（2.0.0）；`test_version_records.py` + `test_upstream.py` **10 passed**；全量 `check.sh`（`UV_NO_SYNC=1`）**EXIT=0**：product/native **1185 passed**、kb_core/legacy **103 passed**。生产只读：`/api/version` **1.6.6**、四服务 active、MainPID/启动时间与 T6-1 一致；docs 6548/chunks 153207/nodes 31627/edges 163153/kpages 6952、kbx 七表、bots、WPS、skills 22 条均与 T6-1 一致；无新增服务/端口。`/api/version` 的 commit 随工作树 HEAD 显示新值，不代表已加载 2.0。
+- **边界/观察**：**生产未部署、未重启、未改数据**；`/api/version` 仍 1.6.6（T6-3 切换）。内置扩展目录按设计每次读取 `extensions.json`，生产接口已显示 2.0.0（服务未重启），T6-3 重启后与产品版本对齐；非数据/主链路改动。未推镜像、未打正式包。S-483 仍在。
+- **提交/证据**：本轮收口提交见本轮提交；交接标签 `handoff-lead-20261225-0505`。证据 `docs/evidence/kb2/P6/T6-2/`（OPENING-CARD、kb_ver、version-check、tests-version、uv-sync、check-full、production-before/after-services、production-after.json、production-compare、production-builtin-extensions、ACCEPTANCE）。
+- **下一步**：**P6/T6-3 生产切到 2.0**（备份 → 先提交 → 按需重启 `kb-next`/网关 → 验证四服务、入口、`/api/about` 提交与数据；失败按 P0 回退点恢复；若用户要求切换前再确认则停下等待）；随后 T6-4 最终交付与阶段门。
+
+## 2026-12-25 04:51 P6/T6-1 整座中枢 2.0 全量验收完成
+
+- **任务**：P6/T6-1（P5 阶段门已过）；知识库检索/入库/统计、图谱、文档管理四分区、WPS、分类、设置、用户壳/嵌入页、渠道、写作四类任务、技能/插件全量回归；当前数据完整性、UI 全页多档巡检、四服务/端口。
+- **结果**：**PASS**。生产当前数据完整：docs 6548 / chunks 153207 / BM25 153207（04:49:11 重建）/ 图谱 31627 节点 163153 边 / 知识页 6952 / lancedb 5 个表；检索 3 条真实查询 `hybrid` 各 5 命中（133/137/146ms），命中《2026年冬季安全生产培训安排》，`/api/get` 可读；知识页/评估/分类（30 星系）/WPS（authorized、files 4058、folders 154、failed 0）正常；dev 技能 24（writing 13/task 6/domain 5）、扩展中心 plugin_runtime connected；渠道仍 1 个微信机器人。
+- **UI**：2.0 外壳 `kb-next/tools/ui/audit.py` 5 档 × 20 页 = **100 项 FAIL:0**；历史全档 `tools/ui/audit.py` 17 档 × 8 页 = **136 项 FAIL:0**；`tools/ui/matrix.py` 5 宽度 8 页 + 设置页签 + agent-side = **119 项、0 问题**；文档管理四分区 1440×900/390×844 两档均可见可用、无溢出、0 console error。
+- **写作四类任务**：沿用 T4-1/T4-2 真实交付（新建/修改/审校/润色，A8 通过）；本轮在 dev 核对修改会话 `d3b89b75…`（6 消息/4 输出）与审校-润色会话 `20321c53…`（16 消息/4 输出）的 prep/pipeline/输出恢复；**本轮未重新调用模型**。8 套模板 + 公文版式回归通过。
+- **缺陷**：**S-507 已修**（`kb-next/tools/ui/audit.py` docs 标题“文档管理”、技能选项先切“手动多选”再数 `data-pick`）；**S-509 登记并复核**（首轮历史巡检 600x960/nebula 在并发负载下 21s 未就绪，定向与整轮复跑 136/136 PASS，非产品缺陷）。未改 A1–A8、页面、模板、样式。
+- **验证**：`check.sh`（`UV_NO_SYNC=1`）**EXIT=0**：product/native **1185 passed**、kb_core/legacy **103 passed**；生产 before→after：docs 6548→6548、chunks 153203→153207（后台入库/重编译）、BM25 153186→153207、节点/边/知识页/库计数/渠道/端口不变；dev before→after 探针计数完全一致。
+- **边界**：隔离 dev 18765（`kb-next-dev/kb-root` 数据副本，`LANGBOT_DATA_ROOT` 指副本 `data/product`、WPS 只读已有授权、插件运行时 5402 避让生产 5401），收尾已停，无 18765/5402 监听；**生产未部署、未重启、未改数据**：`kb-next` MainPID 863785、启动 2026-12-24 21:35:07、版本 1.6.6，四服务 active；未新增服务/端口/表、未推镜像、未打正式包。S-483 仍在。
+- **提交/证据**：S-507 修复与 T6-1 开工在自动快照 `9b7c04e`/`c522a97`；本轮收口提交见本次提交；交接标签 `handoff-lead-20261225-0455`。证据 `docs/evidence/kb2/P6/T6-1/`（ACCEPTANCE、OPENING-CARD、commands、acceptance/dev-before/after、ui-audit-kbnext/root、ui-matrix、ui-docs-sections、production-before/after、check-full）。
+- **下一步**：**P6/T6-2 2.0 版本与文档收口**（升 2.0.0、版本源/CHANGELOG/HANDOFF/ISSUES/方案与手册状态；不推镜像、不打正式包），随后 T6-3 生产切换与 T6-4 最终交付。
+
+## 2026-12-25 03:56 P5/T5-4 新包无代码接入与 P5 阶段门完成
+
+- **任务**：P5/T5-4（T5-3 已验收）；安装新包后不改路由/主流程代码、不重启即可进入目录、路由/手动选择、确认卡和写作调用；写 P5 阶段门。
+- **结果**：**PASS**。新增 `tests/product/test_skill_route_install_chain.py` **2** 个集成用例：URL 安装 `ext-route-demo` 后，同一 `ProductSkillService` 立即读到（source=external、kind=writing），`options()` 含该包，自动路由选出 `ext-route-demo` + `writing-task`（source=rule、fast_rule），手动 `explicit` 仅选该包（source=user、manual），模糊文体进入模型候选并可被模型选中；`ProductSkillPreloader` 注入新包正文，`prepare_case` 记录 `skill_injection.source=route_plan` 与冻结快照。产品代码 **0** 改动。
+- **真实 dev**：隔离 18765 安装公开 `vercel-labs/skills` 的 `find-skills`（缺许可，用户确认本地自用，未补写许可）；安装前 `/api/skills` **24** 条、路由候选 **22** 条，安装后 **25** 条、候选 **23** 条；`restart_required=false`，dev PID 仍 **1228608**、启动 **2026-12-25 03:50:56**；收尾已停 dev、无 18765 监听，保留安装态。
+- **确认卡**：新包 `route_plan` 渲染到真实页面，390/1440 两档均显示“星际探险写作”与“写作”，候选列表含新包，无横向溢出、0 控制台错误；见 `docs/evidence/kb2/P5/T5-4/shots/`。
+- **接入契约**：新包按规范声明 `kind`/名称/描述/触发词/任务/版本；要与既有任务包组合时声明 `compatible_with`（现有 `excludes`/`compatible_with` 规则未改）。未声明时仍可进入目录与手动选择，但不与任务包硬拼。
+- **验证**：T5-4 定向 **2 passed**、相关链 **138 passed**；全量 `check.sh`（`UV_NO_SYNC=1`）**EXIT=0**：product/native **1185 passed**、kb_core/legacy **103 passed**。P5 阶段门 PASS。
+- **生产边界**：**生产未部署、未重启、未改数据**：`kb-next` MainPID **863785**、启动 **2026-12-24 21:35:07**、版本 **1.6.6**；技能仍 **22** 条，无 `find-skills`/`ext-route-demo`。未改 A1–A8 主链路，未新增服务/端口/表。
+- **提交/证据**：提交 `571a31f`；证据 `docs/evidence/kb2/P5/T5-4/`、阶段门 `docs/evidence/kb2/P5/STAGE-GATE.md`。
+- **下一步**：**P6/T6-1 整座中枢 2.0 全量验收**（全量回归、数据前后对照、多档 UI、四服务/端口核对）；S-507 留 T6-1，S-483 仍在。
+
+## 2026-12-25 03:44 P5/T5-3 补充核心文种与领域包完成
+
+- **任务**：P5/T5-3（T5-2 已验收）；按现有 13 与真实需要补论文、技术规范、技术文档、小说、诗歌等文种/领域包；每个包带样例；不重写已有包 id/显示名/触发词。
+- **结果**：**PASS**。新增 **4** 个核心包：`xiaoshuo`（小说与故事写作）、`shige`（诗歌写作）、`power-expert`（电力能源专家）、`engineering-expert`（工程与项目管理专家）；8 个既有写作文种包（`biaoshu`/`fangan`/`gongwen`/`guifan`/`jishu-wendang`/`lunwen`/`zhaobiao`/`zhidu`）补齐样例。10 个写作文种包与 5 个领域包各有 2 条样例，领域包带 `references/checklist.md`，包内无脚本；核心包清单 24 条（23 内置 + 1 迁入用户技能）。
+- **S-508 已修**：新增种子发布到 SkillStore 后没有 `kbx_skill_meta/install/alias`，改名/启停报“技能尚未安装”。`ensure_seeded(sync_meta=True)` 启动补录，新增 `sync_seed_meta()` 只补缺失行、不覆盖已有改名/启停/升级，写 `skill.seed` 审计。真实 dev 从 23 条到 **25** 条、meta/install 各 25；`power-expert` 改名/停/启/改回成功（审计 68–71），再次补录 `created=[]`。
+- **验证**：目录体检 23 个 builtin 包 **0 错误 / 0 待确认 / 8 提示**，退出 0；T5-3 定向 **74 passed**、相关 **37 passed**；全量 `check.sh`（`UV_NO_SYNC=1` 复用现有 venv）**EXIT=0**，product/native **1183 passed**、kb_core/legacy **103 passed**。`builtin/extensions.json` 更新为 `23+1`；wheel `data-files` 补齐新包与新样例。
+- **卸载口径**：新核心包随 2.0 种子发布，按 T1-9 既有规则内置技能不可卸载（真实 `DELETE power-expert` 返回 `400 extension_builtin`）；外部包安装→卸载→重装仍由 T5-2 覆盖。未改变内置保护规则。
+- **边界/生产**：真实 dev 只在隔离 18765（数据根 `kb-next-dev/kb-root/data/product`）执行，结束时已停、无 18765 监听。**生产未部署、未重启、未改数据**：`kb-next` MainPID **863785**、启动 **2026-12-24 21:35:07**、版本 **1.6.6**、`/healthz` ok；技能仍 **22** 条，`kbx_skill_meta/install/version/alias` 各 **22**、audit **52**、最大审计 52。未改 A1–A8 主链路，未新增服务/端口/角色/表，未推镜像、未打正式包。
+- **代码/证据提交**：代码 `78bf310`；证据与台账为本轮提交；交接标签 `handoff-lead-20261225-0345`。证据目录 `docs/evidence/kb2/P5/T5-3/`，核心包清单 `kb-next/docs/技能包清单-2.0核心.md`。
+- **下一步**：**P5/T5-4 新包无代码接入与阶段闭环**（安装新包后不改代码/不重启可被路由/手动选择、列表/确认卡可见、写 P5 阶段门）；S-507 留 P6/T6-1，S-483 仍在。
+
+## 2026-12-25 03:28 P5/T5-2 外部包验收流程完成
+
+- **任务**：P5/T5-2（T5-1 已验收）；按《通用技能包兼容规范》做外部包统一验收：目录体检、样例、许可、脚本、凭据、路径、大小；标准/非标准/有脚本/缺许可/不可信包分支；不自动执行脚本；不可信包不自动装；审计完整。
+- **结果**：**PASS**。统一验收探针 **10/10**：标准包、缺 description 先改造预览后确认安装、脚本转插件且脚本标记未执行、缺许可先确认再装、凭据/越界路径/条目超限/单文件超限拒绝、缺样例提示、安装→卸载→重装；凭据值/URL query 不进审计。`skill_catalog_check` 补凭据扫描与 `tests` 样例定位（`--require-samples`）。真实 `builtin/skills` 目录体检 19 包 **0 错误/0 待确认/16 提示**（legacy_kind 4、sample_missing 12），退出 0。
+- **S-505 已修**：`SkillMetaStore.forget_installed` 清理 `kbx_skill_meta`/`install`/`alias` 当前索引并保留 `kbx_skill_version` 历史；卸载与安装时清理陈旧索引并写审计。真实 dev（T5-1 数据副本）初始 23 条但有 `find-skills` 陈旧元数据：重装触发 `skill.install.stale_cleanup` 成功（审计 57，目录 24）；卸载回 23、meta/install/alias 各 0、版本历史 1 条（审计 61）；再装成功（审计 62–64）；收尾卸载恢复 23（审计 65）。`kbx_skill_version` 只增不删。
+- **审计**：成功 `skill.install.url` + `skill.install.acceptance`；拒绝 `skill.install.rejected`；自动分支 `skill.install.branch`；改造 `skill.transform.preview/install`；卸载 `skill.uninstall.cleanup`。验收审计记录字段/许可/凭据·路径·大小·脚本检查/样例状态。
+- **验证**：T5-2 定向 **70 passed**；相关链 **133 passed**；全量 `check.sh` **EXIT=0**（product/native **1178 passed**、kb_core/legacy **103 passed**）。
+- **UI**：T5-2 未改任何模板/样式/前端脚本。按流程试跑 `tools/ui/audit.py --quick` 发现当前 2.0 页面与巡检选择器既有不一致（`writing_skill_options` 查 `data-id` 而当前用 `data-pick`；docs 标题旧期望“文档库”而当前按用户口径为“文档管理”），dev 另有 2 个设置页超时；登记 **S-507**，不阻断 T5-2，留 P6/T6-1 全量 UI 验收统一同步。`settings-agent_ext` 相关巡检 PASS。
+- **边界/生产**：真实网络安装/卸载只在隔离 dev 18765（数据根 `kb-next-dev/kb-root/data/product`）执行，结束时 dev 23 条、无 `find-skills`、已停。**生产未部署、未重启、未改数据**：四服务 active，`kb-next` MainPID **863785**、启动 **2026-12-24 21:35:07**、版本 **1.6.6**、`/healthz` ok；技能 22 条，`kbx_skill_*` 22/22/22/22、audit 52，与 T5-1 基线一致。未改 A1–A8 主链路，未新增服务/端口/角色/表。
+- **代码/证据提交**：代码提交 `94ab661`（验收/审计/S-505）；证据与台账为本轮提交；交接标签 `handoff-lead-20261225-0332`。证据目录 `docs/evidence/kb2/P5/T5-2/`。
+- **下一步**：**P5/T5-3 补充核心文种与领域包**；每个新增包带样例，独立安装/改名/启停/卸载，目录体检 0 错误，不改已有包 id。S-507 留 P6/T6-1；S-483 仍在。
+
+## 2026-12-25 03:06 P5/T5-1 按名字找候选全流程完成
+
+- **任务**：P5/T5-1（P4 阶段门已过）；对话/设置按名称搜索技能候选，展示来源、许可、更新时间、简介；用户确认后安装；无外网/无结果给 HTTPS/zip 入口；不新造市场/后台；入口不误判写作。
+- **结果**：**PASS**。真实对话调用 `skill_search_candidates`，按 `find-skills` / `skill-creator` 找到候选并把来源、许可、更新时间、简介、安装链接直接写进最终正文；用户确认“仅本地自用”后调用 `skill_install_url`，`skill-creator` 装入隔离 dev（23 条技能，source=external，无需重启），生产仍 22 条。设置页真实搜索、候选卡、来源链接/安装按钮与 390/1440 两档布局均通过。
+- **元数据**：复用现有必应检索（GitHub 站内 + 通用，无直链时补 `{名称} skill`），GitHub blob 转 raw；来源指到仓库，许可区分“包内 frontmatter”和“仓库 LICENSE”，缺省写“未声明/未核实”，`Complete terms in LICENSE.txt` 标为无效 SPDX；更新时间取 GitHub 文件提交 API，失败回退 Atom 再写“未核实”。不自动安装候选，缺许可/缺工具分支给具体说明。
+- **缺陷**：**S-506 已修**——Web 对话屏蔽 `send_message`，模型不再把候选只放进 `event_reply`（最后正文只剩摘要），真实复验 SSE 只有搜索/安装工具调用且正文含完整候选。**S-505 未修（登记）**——额外做“卸载后复装 find-skills”时暴露 T1-9 卸载未清 `kbx_skill_*`，重装报 `revision_conflict`；属既有生命周期，不在 T5-1 范围，首次安装已成功，不阻断 T5-1。
+- **验证**：T5-1 定向 **170 passed**；全量 `check.sh` **EXIT=0**（product/native **1169 passed**、kb_core/legacy **103 passed**）；`audit.py` **FAIL: 0**；`matrix.py` 0 问题；`ui_probe.py` 390/1440 两档 PASS。
+- **环境/边界**：真实搜索/安装/对话只在隔离 dev（18765，数据副本）运行，结束时 dev 已停止；**生产未部署、未重启、未改数据**：四服务 active，`kb-next` MainPID `863785`、启动 `2026-12-24 21:35:07`、版本 `1.6.6`、`/healthz` ok；生产技能 22 条、无 `skill-creator`。未改 A1–A8 主链路，未新增服务/端口/角色/表。
+- **代码/证据提交**：真实代码主要在自动快照 `ca6b6fb`、`c2be28a`；本轮证据与测试收口提交 `T5-1：按名字找候选全流程`，交接标签 `handoff-lead-20261225-0306`。证据目录 `docs/evidence/kb2/P5/T5-1/`（搜索/安装 JSON、真实对话历史与 SSE、UI 探针与截图、170 定向、全量检查、生产只读）。
+- **下一步**：**P5/T5-2 外部包验收流程**。在 T5-1 候选基础上按《通用技能包兼容规范》做目录体检、样例、许可、脚本、凭据、路径、大小与不可信包分支；S-505 生命周期缺陷另行核对处理，不得误报为 T5-2 通过。真实生产 2.0 切换仍按 T6-3 等用户确认。
+
+## 2026-12-25 02:12 P4/T4-5 证据归档与 P4 阶段门完成
+
+- **任务**：P4/T4-5（前置 T4-4 已验收）；整理 T4-1～T4-4 的命令/日志/截图/路由记录/真实用例，检查 P1–P3 遗留 ISSUES，写 P4 阶段门。
+- **结果**：**PASS**。T4-1～T4-4 的 `OPENING-CARD`、`ACCEPTANCE`、`commands`、真实用例、汇总 JSON、截图/模板生成物与 **15 个失败尝试目录**齐全；每条失败在 `ARCHIVE.md` 有结论，未计入成功样本；[P4 阶段门](</vol2/@appdata/trim.knowledgehub/rag-stack/docs/evidence/kb2/P4/STAGE-GATE.md>) **PASS**。
+- **T4-5 验证**：`archive_audit.py` **122/122 项 PASS**（`RESULT: PASS`）；`check.sh` **EXIT=0**，product/native **1159 passed**、kb_core/legacy **103 passed**；证据审计与收口检查见 `docs/evidence/kb2/P4/T4-5/`。
+- **遗留核对**：P4 新登记 **S-490～S-504 共 15 项全部已修**；S-493 已由 T4-1 论文/技术规范真实交付复验并在 ISSUES 更新。P1–P3 遗留仅 **S-483**（git 私有 ref 坏对象，按铁律不擅改 `.git`）、P1 许可存量 14 条空值、候选搜索必应 RSS 限制，以及 UX 的 S-475 通用口径，均不阻断 P4；既有测试会话 `f1bb43e9…`、`ed26f76c…` 未清理、未纳入成功样本。
+- **环境/边界**：T4-5 未启动新 dev、未调用新模型、未改业务代码/提示词/技能/表；四服务（kb-api、kb-app-legacy、kb-next、kb-next-gw）active；`kb-next` MainPID **863785**、启动 **2026-12-24 21:35:07**、版本 **1.6.6**、`/healthz` ok；dev 18765 无监听。**生产未部署 2.0、未重启、未改数据**；`/api/version` 的 commit 随工作树 HEAD，不代表生产已加载 2.0。
+- **代码/证据提交**：本轮无业务代码改动；证据提交为本轮 `T4-5：P4 证据归档与阶段门`，交接标签 `handoff-lead-20261225-0212`。T4-1～T4-4 的代码修复已在各自提交中入库。S-483 仍在。
+- **下一步**：**P5/T5-1 按名字找候选全流程**。P4 阶段门已过，可进入 P5；P5 按「对话/设置按名称搜索→候选来源/许可/更新时间/简介可核对→确认后安装，无外网/无结果给出 URL/zip 入口」推进；不新造市场/后台、不编造来源/许可。真实生产 2.0 切换仍按 T6-3 等用户确认。
+
+## 2026-12-25 02:10 P4/T4-4 质量抽查与指标完成
+
+- **任务**：P4/T4-4（前置 T4-3 已验收）；用 5 个真实任务、5 个输入文档、3 份原始材料核对路由、事实/数字/引用、审校问题、修改保留原意与格式；记录路由命中率、被改率、低置信问询率、耗时；处理 S-494/S-495/S-503。
+- **结果**：**PASS**。5 个成功样本（EHS 通知、T4-4 论文复验、技术规范、T4-4 通知修改、论文润色）路由命中 **5/5**、A8 通过 **5/5**、docx 可打开 **5/5**；路由命中率 100%、交付前被改样本率 100%（无真实用户交付后数据，人工改率记 N/A）、低置信问询率 0%、A8 通过率 100%、平均确认→成稿 **87.23s**。所有指标只写 `docs/evidence/`，未写产品库。
+- **缺陷（S-494/S-495/S-503，见 ISSUES）**：`prepare_case` 用 `need_brief.genre.name` 回填缺省/其他体裁（论文头部“学术论文”、规范书重放“技术规范书”）；A6/A8 提示词与 `draft.REF_RE` 区分 arXiv 标识编号和数值指标（旧稿 1 条误报→复验 0 条，真实数字不一致仍报）；直接贴稿按“原稿如下”提取干净原稿（693 字），修订/润色对照按原稿→成稿净差异生成（只列 2 条真实改动，过滤未改说明与中间标记），对照任务行只留要求段。
+- **验证**：定向 **35 passed**；写作链 **183 passed**；`check.sh` **EXIT=0**（product/native **1159 passed**、kb_core/legacy **103 passed**）。`quality_audit.py` 12 项检查全 true，`quality.json` `ok=true`。
+- **失败尝试**：修改首轮 A8 通过但对照混入 5 条未改说明；第二轮 A8 因漏 A4 真实改动打回；改为净差异后第三轮通过。技术规范两次新重跑被 A8 正确拦截（内部“原件/取证”文本、1 条未闭环高风险），未冒充交付；规范抽查仍用 T4-1 已交付样本。失败证据均留 `runs/attempt-*`。
+- **环境/边界**：仅在隔离 dev（18765，数据副本）运行真实模型；**生产未部署 2.0、未重启**（MainPID `863785`，ActiveEnterTimestamp `2026-12-24 21:35:07`，版本 1.6.6）；未新增服务/端口/角色/表；dev 已停止。未改 A1–A8 节点、角色、门禁、两轮上限与打包骨架。
+- **代码/证据提交**：`dbbec67`（S-494/S-495/S-503 主体）、`084e0d4`（修订对照只列真实改动）、`cef57e6`（任务对照按原稿到成稿净差异）、`ab05e3b`（arXiv 编号不再被数字审核误判）；证据目录 `docs/evidence/kb2/P4/T4-4/`。S-483 gc 坏对象提示仍在。
+- **下一步**：**P4/T4-5 证据归档与阶段闭环**；检查 P1–P3 遗留 ISSUES、整理 P4 证据、写 P4 阶段门，通过后才进 P5。真实生产 2.0 切换仍按 T6-3 等确认。
+
+## 2026-12-25 01:34 P4/T4-3 旧功能与整中枢页面回归完成
+
+- **任务**：P4/T4-3（前置 T4-2 已验收）；回归 13 个 1.6.6 种子技能与现有 9 个扩展包、8 套模板、知识库检索、Word/公文版式、写前状态、多端 UI；巡检八个主菜单并跑 `check.sh`、`audit.py`、`matrix.py`。
+- **结果**：**PASS**。隔离 dev 上技能 **22 条**（13 种子 + 9 扩展，全部 `enabled`，legacy id 保留）；**8 套模板**逐套生成 docx、章节缺失 0，`gongwen` 标题方正小标宋简体 22pt/正文仿宋_GB2312 16pt/固定行距 28pt/首行缩进 32pt/页边距 3.7·3.5·2.8·2.6 cm；检索 `hybrid` 5 命中真实《2026年冬季安全生产培训安排》；docs 6548、chunks 153123、nodes 31627；两个真实会话重启后写前 `prep`/`pipeline`/输出恢复；1440/390“继续上次”打开同一会话 **16 条消息/4 个输出**、刷新一致、console error **0**。
+- **UI/测试**：`audit.py` 17 档 × 8 页 **136 项 ok / FAIL: 0**；`matrix.py` 5 宽度 × 8 页 + 设置各页签 **119 项 ok / 0 问题**；定向旧功能 **83 passed**；`check.sh` **EXIT=0**（product/native **1154 passed**、kb_core/legacy **102 passed**）。
+- **缺陷（S-504，见 ISSUES）**：`tools/ui/matrix.py` 三处写死生产 8765，2.0 未部署时无法对 dev 做多档回归；按 `audit.py` 的 `KB_WEB_BASE` 口径补环境入口（默认仍 8765），巡检项不变；dev 119 项 0 问题。
+- **环境/边界**：隔离 dev（18765，数据副本）；复用 T4-2 真实会话，未调用新模型、未新建会话；**生产未部署 2.0、未重启**（MainPID `863785`，ActiveEnterTimestamp `2026-12-24 21:35:07`，版本 1.6.6）；未新增服务/端口。`/api/version` 的 commit 随工作树 HEAD 变化，不代表生产已加载。
+- **代码/证据提交**：`matrix.py` 入口修复与回归脚本随 01:30 自动快照 `f278c7e` 入库；本轮收口提交 `e22f96e`（验收卡、证据、台账）。S-483 gc 坏对象提示仍在，未擅动 `.git`。
+- **证据**：`docs/evidence/kb2/P4/T4-3/`（OPENING-CARD、ACCEPTANCE、commands、regression.json/regression_probe、ui-probe、ui-audit、ui-matrix、check-full、tests-focused、static-checks、抽检截图）。S-494/S-495/S-503 仍按计划转 T4-4。
+- **下一步**：**P4/T4-4 质量抽查与指标**（含 S-494/S-495/S-503）；再做 T4-5 证据归档与 P4 阶段门。真实生产 2.0 切换仍按 T6-3 等确认。
+
+## 2026-12-25 01:20 P4/T4-2 修改/审校/润色实测完成
+
+- **任务**：P4/T4-2（前置 T4-1 已验收）；修改/审校/润色各至少 1 例，验原稿/修改方案/修订稿/对照、审校只出意见且确认后才修订/复签、润色不改事实/数字/结构、A8 门禁正确。
+- **结果**：**PASS**。修改（新会话 `d3b89b75…` 贴通知原稿+两条要求，A2 修改方案，修改稿 740 字）、审校（论文会话 `20321c53…`，只 `review_md`，原稿 0 改动）、审校→修订/复签（显式 `keep`，25 条审校意见进入修订，5,730 字）、润色（修订后论文，11 处语言层改动，数字/结构/规范性用语未变）。四例全部 `delivered`、A8 `all_pass=true`、0 fail；耗时 37.82s / 68.17s / 185.44s / 32.97s。
+- **实现/缺陷（S-496～S-502，见 ISSUES）**：`WritingTaskPackInput` 让任务打包接受 `task`；新增 review/revise/polish 专用 A7/A8 提示词，审校只签意见完整性，修改/润色只复签改动与保留项；润色 A7 只用 `skill_block`，禁止增删标题/编号/段落、补引用/术语/定义、改规范性用语；`collect_revision` 返回 `changes_text` 并进 A8 输入；`finish` 失败时保留上一版正文；`_structure_headings` 只比编号+短标题，不再把术语定义/列表正文当结构。未改 `write` 的 A1–A8 节点/角色/门禁/两轮上限/打包骨架，未新增角色/表/服务/端口。
+- **验证**：定向 **36 passed**；`tests/product/test_writing*.py` **171 passed**；`check.sh` **EXIT=0**（product/native **1154 passed**、kb_core/legacy **102 passed**）；`verify_matrix.py` 六项全 true；`matrix.json` 记四例 + 5 个失败尝试。证据 `docs/evidence/kb2/P4/T4-2/`（OPENING-CARD、ACCEPTANCE、commands、matrix.json、verify_matrix、四例 SSE/case/交付物、失败与补充尝试、check-full）。
+- **质量观察（转 T4-4）**：S-503 直接贴稿修改时 `original_draft` 是本轮消息全文，`原稿.md`/对照“任务”区带修改要求段，A8 对未变化对照条目 1 warn；修改稿本身已清理。`review_revise` 2 warn（参考文献出版项、措辞/待核写法）与 `polish` 1 warn（可选表述统一）属内容质量，不阻塞。
+- **环境/边界**：隔离 dev（18765，数据副本）；复用 T4-1 论文/技术规范 dev 会话，T4-1 归档证据未改。**生产未部署 2.0、未重启**（MainPID `863785`，ActiveEnterTimestamp `2026-12-24 21:35:07`，版本 1.6.6）；`/api/version` 读工作树 HEAD 显示 `24bce31` 不代表已加载本轮代码。
+- **代码/证据提交**：源码修复随 01:00 自动快照 `24bce31` 入库；本轮收口提交 `29c2642`（测试、证据、台账）。自动快照提示 `refs/kb-update/tag` 坏对象导致 gc/repack 失败，S-483 仍在；未擅动 `.git`。
+- **下一步**：**P4/T4-3 旧功能与整中枢页面回归**；再做 T4-4 质量抽查与指标（含 S-494/S-495/S-503）、T4-5 证据归档与 P4 阶段门。真实生产 2.0 切换仍按 T6-3 等确认。
+
+## 2026-12-25 00:36 P4/T4-1 真实材料矩阵（写作）完成
+
+- **任务**：P4/T4-1（前置 P3 已过）；安全环保公文、计算机论文、技术规范/招标技术各至少 1 例，走完需求→路由→确认→多技能→A1–A8→审校→交付，记录耗时/失败点。
+- **结果**：**PASS**。3 例（`ehs-expert` 公文、`computer-expert` 论文、`computer-expert` 技术规范）都在隔离 dev 用真实模型走完，3/3 `delivered`，每例 5 个交付物，A1–A8 全 completed；真实模型耗时 90.83s / 210.29s / 195.79s，合计 **496.91s**。
+- **实现/缺陷（S-490～S-493，见 ISSUES）**：修旧 Workflow 第二轮 `review_initial2`/`review_detailed2` 输入迁移；catalog 从包内 SKILL.md 与 2.0 内置种子补齐 `roles/requires_tools/...`，解决领域包把 `web_search` 误算到 A3；A1 按推荐续答继承已有领域；无固定档案的论文/规范用已确认方案章节做门禁，不再套通用公文四节。未改正式公文 A1–A8 节点、角色、门禁、两轮上限与打包。
+- **验证**：定向 38 passed；`check.sh` **EXIT=0**（product/native **1149 passed**、kb_core/legacy **102 passed**）；`verify_matrix.py` 三例全 `passed=true`、`ok=true`。证据 `docs/evidence/kb2/P4/T4-1/`（OPENING-CARD、ACCEPTANCE、commands、matrix.json、每例 SSE/case/交付物、失败尝试、check-full）。
+- **环境**：按执行计划用 `kbp.sh` dev 18765 与数据副本 `kb-next-dev/kb-root/data`，`sources` 只读链接；插件运行时用 5402 避让生产 5401；本轮结束已停 dev。真实模型 `deepseek-v4-flash` 偶发 `RequesterError`，冷却后重试/改用逐字节选成功，原失败尝试均留档。
+- **生产**：**未部署 2.0、未重启生产**（`kb-next` 启动时间仍为 2026-12-24 21:35:07，版本 1.6.6）。开工核对版本时误用生产 1.6.6 做过一次前缀冒烟（仅 P2 路由，未含 P3 多技能），测试会话 `43489143-…` 与用例 `38e002bd…` 保留供核对；临时给生产写作角色开的只读工具已恢复为空，记录见 `docs/evidence/kb2/P4/T4-1/prod-prefix-probe/`。
+- **代码/证据提交**：存量兼容修复随自动快照 `11ed42e`、`7c3e6de` 入库；本轮验收收口提交 `9a81e79`。
+- **质量观察（转 T4-4，不阻塞 T4-1）**：S-494 论文/规范 `pending_md` 头部体裁仍显示“其他”；S-495 论文 A6 把 arXiv 编号 `2005.11401` 与会议年份 `2020` 误报为数字冲突。两者登记 ISSUES，未在本轮改审校提示/文种回填。
+- **下一步**：**P4/T4-2 修改/审校/润色实测**；再做 T4-3 旧功能与整中枢页面回归、T4-4 质量指标与 S-494/S-495、T4-5 证据归档与 P4 阶段门。真实生产 2.0 切换仍按 T6-3 等确认。
+
+## 2026-12-24 23:45 P3/T3-6 缺工具/缺插件提示与阶段闭环完成
+
+- **任务**：P3/T3-6（前置 T3-5）；缺包/缺工具/无权限给可操作提示与安装/启用/授权入口，不静默跳过；复跑多技能+工具最小闭环；写 P3 阶段门。
+- **实现**：新增 `product/writing_readiness.py`（技能/工具问题汇总、blocking/warning/ready、`#agent_ext`/`#agent_flow` 入口）；`writing.py` 在调用模型前做就绪检查并抛 `ProductWritingReadinessError`；`writing_prep.py` 在 A3 调用前做同样检查，确认后失败回退 `awaiting_confirm` 且不记已写；`writing_route.py` 给缺失技能包安装入口；`webchat.py` 透传 readiness 并同步回退后的流水线；`writing.html` 增加缺工具提示卡、动作按钮和缺包安装链接。
+- **验证**：T3-6 定向 **17 passed**；相关链 **222 passed**；`check.sh` **EXIT=0**（product/native **1147 passed**、kb_core/legacy **102 passed**）；compileall/ruff/no_flask/no_cloud/node --check 全过；组件 UI 6 档 + 2 档缺包确认卡 `FAIL: 0`；`readiness-demo.json` 正向 `lunwen+computer-expert+writing-task` 就绪、缺工具分别指向 `#agent_flow`/`#agent_ext`。
+- **P3 阶段门**：**PASS**。T3-1～T3-6 全部验收通过；多技能注入、预算/边界、任务子集、插件授权、审校清单与领域检索、缺能力提示闭环；A1–A8 主链路节点/角色/门禁/两轮上限/打包未改。
+- **生产只读**：前后快照 **IDENTICAL**（七表 22/22/22/22/0/52/5，许可非空 8，max audit 52）；四服务 active、版本 1.6.6、`/api/about` commit `44000a1`、`/healthz` ok；本轮未部署/未重启/未改生产数据。
+- **代码/证据**：代码与证据提交 `c238f6b`；证据 `docs/evidence/kb2/P3/T3-6/`（OPENING-CARD、ACCEPTANCE、commands、readiness-demo、测试输出、静态检查、UI 探针与截图、production/）；阶段门 `docs/evidence/kb2/P3/STAGE-GATE.md`。
+- **使用前提**：当前生产写作角色只读工具仍为空时，领域/审校类技能会按 T3-6 明确提示缺工具并给配置入口；不在本轮代改生产配置，T4 真实材料验证时配置后复跑。
+- **残余**：T4 实测与整座中枢回归；P5 扩包；S-483（git 私有更新 ref）仍在；真实测试会话 `f1bb43e9…`、`ed26f76c…` 仍待确认；整站 UI 巡检按计划在部署后的 T6-3 复跑。
+- **下一步**：**P4/T4-1 真实材料矩阵（写作）**；安全环保公文、计算机论文、技术规范/招标技术各至少 1 例，走完需求→路由→确认→多技能→A1–A8→审校→交付，记录耗时/失败点。
+
+## 2026-12-24 23:27 P3/T3-5 审校清单与领域包接入完成
+
+- **任务**：P3/T3-5（前置 T3-4）；文体包基线审校项 + 领域包专业项；A5/A6 分工不重叠；A3 按领域包 `kb_scope`/`preferred_sources` 检索与给来源；内部库优先不变；缺依据标待核实；无领域包退回基线。
+- **实现**：新增 `product/writing_review.py`（清单提取/A5-A6 互斥分派/缺包回退/领域检索范围）；`writing_route.py` 候选与 `route_plan` 逐包携带 `kb_scope`/`preferred_sources`/`review_profile`；`skills.py`/`skill_metadata.py` 目录与索引保留领域字段；`writing.py` 在运行快照冻结 `review_checklist`、`prepare_case` 落 case 并返回、A5/A6 输入分别引用 `.a5`/`.a6`，旧 Workflow 由 `_ensure_review_checklist_inputs` 回填；review/revise 任务路径同样注入；`writing_prep.py` 把 `retrieval_scope` 放进 A3 输入和证据台账；`writing.json` 用新构建器重生。
+- **验证**：T3-5 定向 **9 passed**；相关链 **162 passed**；`check.sh` **EXIT=0**（product/native **1130 passed**、kb_core/legacy **102 passed**）；compileall/ruff/no_flask/no_cloud 全过；`review-demo.json` 的 10 项 checks 全 true（`gongwen:SKILL.md` 基线 9 项、`ehs-expert:references/checklist.md` 专业项 11 项、A5/A6 交集为空、无领域包无专业项、缺包回退、A3 来源优先级内部库优先）。
+- **生产只读**：前后快照 **IDENTICAL**（七表 22/22/22/22/0/52/5，许可非空 8，max audit 52）；四服务 active、版本 1.6.6、`/api/about` commit `5077f0e`、`/healthz` ok；未部署/未重启/未改生产数据。
+- **代码/证据**：代码与证据提交 `475094d`；证据 `docs/evidence/kb2/P3/T3-5/`（`OPENING-CARD.md`、`ACCEPTANCE.md`、`commands.txt`、`review_demo.py`、`review-demo.json`、测试输出、`check-full.txt`、`static-checks.txt`、`production/`）。
+- **残余**：T3-6 缺工具/缺插件界面提示与阶段闭环；T4 实测；S-483 仍在；真实测试会话 `f1bb43e9…`、`ed26f76c…` 仍待确认。
+- **下一步**：**P3/T3-6 缺工具/缺插件提示与阶段闭环**；缺包/缺工具/无权限给可操作提示与安装/启用/授权入口，不静默跳过；复跑多技能+工具最小闭环；写 P3 阶段门。
+
+## 2026-12-24 23:15 P3/T3-4 插件工具挂写作角色完成
+
+- **任务**：P3/T3-4（前置 T3-3）；扩展中心增加与对话挂接分开的写作授权；A1/A2/A8 不开放插件，A3/A4/A5/A6/A7 按权限收敛；只允许 `route_plan` 的 `requires_tools` 且已安装/启用/已授权/权限已确认/运行时存在的插件工具；基础只读集 ∪ 插件工具；越权与缺状态拒绝并给可操作提示；插件工具调用与授权决策写 `kbx_audit_log`；运行前冻结工具与技能版本。
+- **实现**：新增 `product/writing_tools.py` 与 `product/writing_tool_audit.py`；`extensions.py`/`extensions_api.py` 支持 `attach(role=writing)`，授权存 `product_settings.writing_tool_grants_json`，卸载撤销，不读写对话助手工具；扩展中心前端增加“授权写作角色”；`writing.py` 在骨架校验后对本次 graph 副本注入，A5/A6 并发审校从 case 工具快照取同一份授权，case 记录 `tool_snapshot`；`writing_prep.py` 给 A3 临时追加插件工具并包审计上下文；`toolmgr.py` 在插件工具实际调用时写 `writing.tool.call`；`writing_route.py` 在 `route_plan` 逐包携带 `requires_tools`；设置白名单增键与字段归属第 17 行。
+- **验证**：T3-4 定向 **15 passed**；写作/路由/扩展/设置相关链 **148 passed**；`check.sh` **EXIT=0**（product/native **1121 passed**、kb_core/legacy **102 passed**）；compileall/ruff/no_flask/no_cloud/node --check 全过；`tool-demo.json` 显示 A4–A7 可获已授权工具、A8 `role_blocked`，未授权/停用/权限待确认/未安装分别拒绝；对话挂接与写作授权互不复制。
+- **生产只读**：前后快照 **IDENTICAL**（七表 22/22/22/22/0/52/5）；四服务 active、版本 1.6.6、`/api/about` commit `cfd97ec`、`/healthz` ok；未部署/未重启/未改生产数据。
+- **代码/证据**：代码与证据提交 `bd2b10d`；证据 `docs/evidence/kb2/P3/T3-4/`（`OPENING-CARD.md`、`ACCEPTANCE.md`、`commands.txt`、`tool_demo.py`、`tool-demo.json`、测试输出、`check-full.txt`、`static-checks.txt`、`production/`）。
+- **残余**：T3-5 审校清单与领域包检索；T3-6 缺工具/缺插件界面提示与阶段闭环；T4 实测；S-483 仍在；真实测试会话 `f1bb43e9…`、`ed26f76c…` 仍待确认。
+- **下一步**：**P3/T3-5 审校清单与领域包接入**；文体包基线审校项 + 领域包专业项，A3 按领域包 `kb_scope`/`preferred_sources` 检索与给来源，缺包退回现有清单，A5/A6 分工不重叠。
+
+## 2026-12-24 22:58 P3/T3-3 任务包角色子集与门禁分支完成
+
+- **任务**：P3/T3-3（前置 T3-2）；任务包携带 `task/roles/deliverable`；write 保持 A1–A8 主图；revise=A1 轻量/A2/A4/A5/A6/A7/A8；review=A1 轻量/A5/A6/A8 只出《审校意见》；polish=A1 轻量/A7/A8 只改语言；任务路径独立建图并单独校验；审校不自动改稿；审校→确认→修订→复签保留意见与版本；不新增角色/表/服务/端口。
+- **实现**：`writing.py` 增任务常量、`build_task_writing_graph`/`validate_task_writing_skeleton`、`_graph_for_run(task=...)`、`prepare_case` 任务字段、`capture_task_draft`、`pack_task_case` 及任务门禁（非 write 跳过 200 字/文种章节硬拦，润色校验数字与章节未变，审校只校验意见定位/问题/建议）；`writing_prep.py` 按任务裁剪 A2/A3，任务确认卡改动词，审校/润色不强制二次确认，A1 对非 write 只做轻量确认，`task_context` 接续“审校→确认→修订”；`writing_route.py`/`skills.py` 路由与冻结快照携带任务元数据；`writing_pipeline.py` 记录任务并标记不适用阶段；注册 `product.writing.task.capture`/`task.pack`/`task.pack.fail`。
+- **验证**：T3-3 定向 **9 passed**；T3-3 与写作/P2/P3 链 **189 passed**；`check.sh` **EXIT=0**（product/native **1106 passed**、kb_core/legacy **102 passed**）；compileall/ruff/no_flask/no_cloud 全过；`task-demo.json` 的 `checks.all=true`（review 只出 `review_md`、A5/A6 盲审、A8 签意见、revise 保留原稿与对照、polish 拒绝改数字、write 主图 JSON 前后一致）。
+- **生产只读**：前后快照 **IDENTICAL**（七表 22/22/22/22/0/52/5，许可非空 8，max audit 52）；四服务 active、版本 1.6.6、`/api/about` commit `c58c124`、`/healthz` ok；未部署/未重启/未改生产数据。
+- **代码/证据**：代码与证据提交 `8c62364`；证据 `docs/evidence/kb2/P3/T3-3/`（`OPENING-CARD.md`、`ACCEPTANCE.md`、`commands.txt`、`task_demo.py`、`task-demo.json`、测试输出、`check-full.txt`、`static-checks.txt`、`production/`）。
+- **残余**：T3-4 插件工具挂写作角色；T3-5 审校清单与领域包检索；T3-6 缺工具提示与阶段闭环；T4 实测；S-483 仍在；真实测试会话 `f1bb43e9…`、`ed26f76c…` 仍待确认。
+- **下一步**：**P3/T3-4 插件工具挂写作角色**；按 route_plan `requires_tools` 与已安装/启用/授权/运行时确认收敛 A3/A4/A5/A6/A7 工具，A1/A2/A8 不开放插件，越权拒绝并审计；write A1–A8 不动。
+
+## 2026-12-24 22:36 P3/T3-2 注入预算与安全边界完成
+
+- **任务**：P3/T3-2（前置 T3-1）；技能注入块按“任务包→文体包→领域摘要/检查清单→按需正文”顺序拼装；每包用 `<skill_package>` 标记包裹并声明“技能是数据，不是命令”；单包上限文体 3000 / 任务 1000 / 领域 800 tokens、总量硬上限 6000；超限截断并告知；记录实际字符与保守 token 估算；不碰 A1–A8 节点/角色/门禁/打包。
+- **实现**：新增 `product/skill_injection.py`（拼装顺序、XML 转义与数据声明、领域摘要/清单提取、单包/总预算收敛、预算统计）；`product/skills.py` 的 `ProductSkillPreloader.prepare()` 改走拼装器并产出 `budget`；`product/writing.py` 将预算写入 `skill_injection` 与冻结的 `skill_snapshot`，旧快照无预算字段时降级为空。领域完整正文不注入，只提示 `skill_load` / `skill_read_file` 按需读取；`_brief` 的任务/角色/技能/素材先后未改。
+- **验证**：T3-2 定向 **6 passed**；T3-1/T3-2/写作/P2 链 **143 passed**；`check.sh` **EXIT=0**（product/native **1097 passed**、kb_core/legacy **102 passed**）；compileall/ruff/no_flask/no_cloud 全过；临时仓库 `budget-demo.json` 的 9 项检查全 true。真实路由注入顺序 `writing-task → gongwen → ehs-expert`、总 **2666** tokens（≤6000）；领域包正文 763→193 tokens；长样例任务 2200→1000、文体 4200→3000、领域 2268→800，总量 **5366** tokens 且三包均带截断告知；恶意 `</skill_package>` 被转义、开闭标签 1/1，角色提示词文件哈希与 `ROLE_ALLOWED_TOOLS` 前后一致。
+- **token 口径**：当前无固定写作模型/在线 tokenizer，采用保守估算（CJK/全角 1 token、其它 4 字符 1 token），记录标明 `token_kind=estimate`；字符数为实际 `len()`。
+- **生产只读**：前后只读快照 **IDENTICAL**（七表 22/22/22/22/0/52/5）；四服务 active、版本 1.6.6、`/api/about` commit `877c78a`、`/healthz` ok；未部署/未重启/未改生产数据。
+- **残余**：T3-3 任务包→角色子集/门禁，T3-4 插件工具，T3-5 审校清单与领域包检索，T3-6 缺工具提示与阶段闭环；T4 实测；S-483 仍在；真实测试会话 `f1bb43e9…`、`ed26f76c…` 仍待确认。
+- **证据**：`docs/evidence/kb2/P3/T3-2/`（`OPENING-CARD.md`、`ACCEPTANCE.md`、`commands.txt`、`budget-demo.json`、`budget_demo.py`、`test-t3-2.txt`、`test-p3-chain.txt`、`check-full.txt`、`static-checks.txt`、`production/`）。
+- **下一步**：**P3/T3-3 任务包→角色子集与门禁分支**；write 保持 A1–A8；revise/review/polish 走骨架与角色子集，审校只出意见不自动改稿，保留原稿/修改稿/对照与版本，任务路径与 write 主图分开验证。
+
+## 2026-12-24 22:26 P3/T3-1 多技能注入与运行快照完成
+
+- **任务**：P3/T3-1（P3 首项，前置 P2 阶段门）；按 `route_plan` 一次加载文体/领域/任务多包；运行前冻结目录与每包 revision/digest；运行中目录变化不影响本稿；兼容旧单技能；不碰 A1–A8 节点/角色/门禁/打包。
+- **实现**：`product/skills.py` 的 `ProductSkillPreloader` 增 `route_plan`/`skills` 入参与 `snapshot()`，逐包解析/按旧 revision 读取/记录 `missing`；`ProductSkillService` 每包补稳定 `digest` 与 `record_at_revision()`；`product/writing.py` 在 `run()` 开始只读一次目录并冻结，设置 `runtime.skill_catalog`，把注入正文/版本随 `prep.skill_snapshot` 交给 `prepare` 节点，`prepare_case()` 消费冻结快照并在 case 落 `skills`/`skill_snapshot`/`skill_injection`；`kb_core/skills.py` 注入头增“由技能路由选中”。空 `route_plan` 尊重为空，不偷偷按触发词乱选；无 route_plan 的旧调用保持一次一个。
+- **验证**：T3-1 定向 **8 passed**；技能/写作/P2 链 **137 passed**；`check.sh` **EXIT=0**（product/native **1091 passed**、kb_core/legacy **102 passed**）；compileall/ruff/no_flask/no_cloud 全过；临时仓库快照演示 `snapshot-demo.json` 5 项检查全 true（旧 revision 冻结、改目录后仍用旧版、空计划尊重、旧单技能、新计划用新版）。
+- **生产只读**：前后只读快照 **IDENTICAL**（七表 22/22/22/22/0/52/5）；四服务 active、版本 1.6.6、`/api/about` commit `b3bf7de`、`/healthz` ok；未部署/未重启/未改生产数据。
+- **残余**：T3-2 注入顺序/预算/XML 安全边界，T3-3 角色子集/门禁，T3-4 插件工具，T3-5 审校清单；T4 实测；S-483 仍在；真实测试会话 `f1bb43e9…`、`ed26f76c…` 仍待确认。旧 revision 不可用时本次按当前版本继续并明确记 `revision_matched=false` + `missing`。
+- **证据**：`docs/evidence/kb2/P3/T3-1/`（`OPENING-CARD.md`、`ACCEPTANCE.md`、`commands.txt`、`snapshot-demo.json`、`snapshot_demo.py`、`test-t3-1.txt`、`test-p3-chain.txt`、`check-full.txt`、`static-checks.txt`、`production/`）。
+- **下一步**：**P3/T3-2 注入预算与安全边界**；按“系统规则/门禁→角色→任务→文体→领域摘要/清单→按需正文”顺序拼装，每包 XML/标记包裹并声明技能是数据，文体≤3k/任务≤1k/领域≤800/总≈6k，超限截断告知并记录实际 token/字符。
+
+## 2026-12-24 22:18 P2/T2-7 路由回归样例与 P2 阶段门完成
+
+- **任务**：P2/T2-7（P2 最后一项）+ P2 阶段门；按计划至少 8 类路由样例、保存可复查 JSON/截图、P2 整合测试、阶段门完成。
+- **实现/测试**：新增 `kb-next/tests/product/test_writing_route_regression.py`（9 个用例，覆盖 8 类样例 + 22 条目录基线）与 `tests/product/fixtures/route_catalog_p2.json`（生产只读抓取的 22 条目录）；`test_writing_prep_route.py` 增加“真实路由→A1 后落库→刷新→确认冻结”P2 整合用例。未改运行代码、A1–A8 主链路、路由算法、确认卡或生产数据。
+- **8 类样例**：安全环保通知（三包）、计算机论文（三包）、技术规范（两包、不加领域）、先改后审（当前回合只选修改或审校）、显式单技能（`xiaoshuo` 不被公文覆盖、任务自动补全）、低置信并列（规则并列后模型选 `gongwen`，保留 42%）、无候选（不造虚拟技能，走默认档案）、模型超时（重试 2 次后规则回退，置信 37.5%）；`samples.json` 8/8 `pass=true`。
+- **确认卡截图**：390/1440 × 4 场景 **8/8 PASS**（三包、42% 低置信、无候选兜底、模型超时 38%），0 横向溢出/0 控制台错误；整站 `tools/ui/audit.py` **136 项 ok / `FAIL: 0`**。
+- **验证**：T2-7 定向 **9 passed**；P2 整合链 **115 passed**；`check.sh` **exit 0**（product/native **1083 passed**、kb_core+legacy **102 passed**）；ruff/compileall/no_flask/no_cloud/node `--check` 全过；`docs/evidence/kb2/P2/T2-7/` 含样例 JSON、22 条目录、截图、测试输出与生产快照。
+- **阶段门**：**P2 PASS**，见 [P2/STAGE-GATE.md](</vol2/@appdata/trim.knowledgehub/rag-stack/docs/evidence/kb2/P2/STAGE-GATE.md>)；T2-1～T2-7 全部闭环。
+- **生产只读**：与 T2-6 验收后快照逐项一致（技能七表 22/22/22/22/0/52/5、许可非空 8、max audit 52、29 条写作准备会话、提示词均不变）；未新建/修改会话；四服务 active、版本 1.6.6、`/healthz` ok；本轮未部署/未重启。
+- **残余**：P3/T3-1 才做多技能实际注入与运行快照；T3-2～T3-6、T4-2 仍在后；S-483（git 私有 ref 损坏）仍在；真实测试会话 `f1bb43e9…`、`ed26f76c…` 当前待确认；`f1bb43e9…` 的真实确认稿终审未通过，未通过稿保留。
+- **下一步**：**P3/T3-1 多技能注入与运行快照**；按 `route_plan` 加载多包并在运行前冻结目录/每包 revision，兼容旧单技能，旧 A1–A8 主链路不回归。
+
+## 2026-12-24 21:58 P2/T2-6 切换规则与版本保留完成
+
+- **任务**：P2/T2-6；未写正文可在确认卡/输入条直接改；已写正文换包先确认“按新包重写/保留已写继续”；旧版本（route_plan、brief/plan/evidence、正文、case_id、产物）留痕；不静默覆盖；重置/切会话状态明确。
+- **实现**：`writing_prep.py` 增 `request_switch`/`decide_switch`/`switch_guard`/版本归档与 `base_draft`；`request_switch` 写前直接改、写后只登记 `switch_pending`，`decide_switch` 支持 rewrite/keep/cancel；写后冻结的旧 route_plan 仍可走确认切换（S-489）；旧版正文优先取写作 case 的 `draft.text`，不取对话交付摘要（S-488）；`finish` 记录正文/`case_id`/产物。`webchat.py` 新增 `/api/chat/prep/switch`、`/api/chat/prep/switch/decide`，写后换包 409 护栏，确认时传递 `base_draft`，写完后先推最终 `writing_prep` 再发 `run_end`。`writing.py` 仅在 `base_draft` 存在时向写手 brief 追加“保留已写内容继续”段，不改 A1–A8 结构。`writing.html` 增换技能三选卡、历史版本、写前直改、自动进入确认写作、新会话/切会话清理。
+- **真实链路**：写前直切 `f1bb43e9…` 为 `gongwen/ehs-expert/writing-task` 后，真实确认写作按既有门禁在终审第 2 轮未通过（未通过稿 933 字、`body_written=true`）；随后真实 `keep` 进入第 2 版，旧 route 三包、旧正文 933 字、旧产物与 `base_draft` 均保留；真实 `rewrite` 用 `ed26f76c…` 旧成功稿（1391 字、5 个产物）进入第 2 版并保留旧版；真实 `5f4053e5…` 页面选新技能只登记待确认，刷新仍在，取消恢复；全程未新建会话、未启动二次写作。
+- **生产只读**：技能七表计数/哈希不变（22/22/22/22/0/52/5）；写前提示词与 29 条准备会话数不变；快照可见变化仅 `ed26f76c…`（完成态→待确认、新增三包 route）；f1 的版本/base_draft 变化见真实链路文件；四服务 active、`/api/version` 1.6.6、commit `fb630d8`、`/healthz` ok；无相关 traceback。
+- **验证**：T2-6 定向 **9 passed**；相关 9 文件 **114 passed**；`check.sh` **exit 0**（product/native **1073 passed**、kb_core+legacy **102 passed**）；ruff/compileall/no_flask/no_cloud/node `--check` 全过；拦截 UI 探针 320/390/768/1024/1440/1920 **6/6 PASS**；真实 390/1440 页 **2/2 PASS**；整站巡检 **136 项 ok / `FAIL: 0`**。真实 409/冻结 route/`base_draft` 传递均有测试；S-488、S-489 已记 [ISSUES.md](</vol2/@appdata/trim.knowledgehub/rag-stack/docs/ISSUES.md>)。
+- **代码/证据**：代码提交 `4d0d812`（主体）、`fb630d8`（S-489）；证据 `docs/evidence/kb2/P2/T2-6/`（`OPENING-CARD.md`、`ACCEPTANCE.md`、`commands.txt`、`test-t2-6.txt`、`test-related.txt`、`check-full.txt`、`static-checks.txt`、`ui-probe.*`、`ui-audit.txt`、`real-ui.json`、`real-switch.json`、`real-confirm.json`、`real/`、`production/`、`runtime-check.txt`）。
+- **残余**：T2-7 路由回归样例与 P2 阶段门；T3-1 才做多技能实际注入与运行快照；T4-2 再做修改/审校/润色质量实测；真实测试会话 `f1bb43e9…`、`ed26f76c…` 当前为第 2 版 `awaiting_confirm`，`5f4053e5…` 仍 completed；`f1bb43e9…` 的真实确认稿终审未通过，保留未通过稿供复查；S-483 仍在。
+- **下一步**：**P2/T2-7 路由回归样例与阶段闭环**；至少 8 类样例（安全环保通知、计算机论文、技术规范、先改后审、显式单技能、低置信并列、无候选、模型超时），保存可复查 JSON/截图，写 P2 阶段门。
+
+## 2026-12-24 21:10 P2/T2-5 手动多选与接口兼容完成
+
+- **任务**：P2/T2-5；输入条“自动（推荐）/手动多选”；`/api/chat/stream` 增 `skills`，旧 `skill` 映射兼容；停用/不存在/冲突明确反馈；旧客户端不坏；刷新恢复。
+- **实现**：`writing_route.py` 的 `options()` 补用途/触发词/别名并新增只读 `validate_explicit()`；`writing_prep.py` 的 `run_message()` 接 `skills`（优先）与旧 `skill`（兼容），A1 前校验新字段，`requested_skills` 落库回显，空数组清空手选，手选写作包同步旧技能字段，确认前调整接口同步；`webchat.py` 的 `stream_events()`/`/api/chat/stream` 解析、去重、≤8、预校验并 400，旧 `skill` 不跑新校验，options 接口会话参数可选；`writing.html` 改为自动/手动分组复选面板，同角色互斥、停用/目录外提示、应用/取消、输入条回显，面板重绘停止点击冒泡。**S-487**：实测点选手势导致浮层自行关闭，已修并记台账。
+- **验证**：T2-5 定向 **35 passed**；相关 8 文件 **101 passed**；`check.sh` **exit 0**（product/native **1060 passed**、kb_core+legacy **102 passed**）；ruff/compileall/no_flask/no_cloud/diff-check/node `--check` 全过；拦截 UI 探针 320/390/768/1024/1440/1920 **6/6 PASS**（自动/手动、同角色互斥、停用/缺失提示、发送载荷、刷新恢复，0 溢出/0 控制台错误）；真实 390/1440 页 **2/2 PASS**；整站巡检 **136 项 ok / `FAIL: 0`**。
+- **真实 API/生产**：复用 T2-4 会话 `f1bb43e9-42c8-445b-b495-5b17f5048c24`，`skills=['lunwen','writing-task']` 一轮后 `requested_skills` 与有效集合一致、两包 `source=user`、`model.status=not_called`、`route_ms=332`、`frozen=false`、仍 `awaiting_confirm`；真实 `skills=['ghost-skill']` 返回 400；options 真实 20 条。未新建会话、未确认、未写成稿；技能七表/`kbx_writing_state`/提示词与其余 28 条准备会话逐字不变（29 条、状态计数不变），只更新该测试会话；四服务 active、`/api/version` 1.6.6、`/healthz` ok。代码提交 `d4b9f5b`、`d23d985`；运行 commit 随 21:00 自动快照到 `fe883d7`（快照只收证据）。
+- **残余**：T2-6 切换规则与版本保留；T2-7 路由回归样例与 P2 阶段门；T3-1 才做多技能注入；真实测试会话当前待确认，可忽略/删除；S-483 仍在。
+- **证据**：`docs/evidence/kb2/P2/T2-5/`（`OPENING-CARD.md`、`ACCEPTANCE.md`、`commands.txt`、`test-t2-5.txt`、`test-related.txt`、`check-full.txt`、`static-checks.txt`、`ui-probe.*`、`ui-audit.txt`、`ui_probe.py`、`real-ui.*`、`real_ui_probe.py`、`real_manual_api.py`、`real-manual.*`、`real/`、`production-before.json`、`production-after.json`、`production-compare.txt`、`runtime-check.txt`）。
+- **下一步**：**P2/T2-6 切换规则与版本保留**；未写正文可直接改；已写正文先确认“按新包重写/保留已写继续”，旧版本留痕；不静默覆盖；重置/切会话状态明确。
+
+## 2026-12-24 20:44 P2/T2-4 确认卡与 route_plan 持久化完成
+
+- **任务**：P2/T2-4；A1 访谈完成后、进入 A2/A3 前调用路由一次；把 `route_plan`/`skills`/`route_version` 写进 `product_conversations.meta_json.writing_prep` 并推 SSE `route_plan`；现有确认卡展示将用技能/理由/置信/缺失/未启用+启用入口/兜底/冲突；确认前可按角色增删改，确认时冻结，之后拒绝调整；刷新/历史恢复；旧会话缺新字段仍走旧流程，不自动补包。
+- **实现**：`writing_route.py` 新增 `allow_auto=False`（只按用户列表重算、不跑规则不调模型）、`options()`、`tools_needed`；`writing_prep.py` 新增 `_build_route_plan/_store_route_plan`、`view` 返回、`confirm()` 冻结 `frozen/frozen_at`、`adjust_route()`（未知/停用/冲突拒绝）；`webchat.py` 转发 SSE `route_plan`/中间 `writing_prep`，新增 `GET /api/chat/prep/route/options` 与 `POST /api/chat/prep/route`，确认后的运行载荷携带路由快照；`writing.html` 增加确认条内技能卡与内联“调整技能”编辑（可移除/替换/添加、启用未启用项）；路由异常降级为默认写作档案兜底，不阻断旧流程。
+- **S-486（真实链路当场发现并修复）**：首次真实安全环保通知的 `route_plan` 丢掉领域包，原因是真实种子领域包只列文体、任务包同时列文体/领域，旧兼容性检查要求两端都含对方；改为“任一方明确列出另一方即可组合”，保留双方都不含对方的冲突，`excludes` 不变。真实 22 条目录 + 真实 `need_brief` 复查三包 `gongwen/ehs-expert/writing-task`、`missing=[]`、`conflicts=[]`、`fast_rule`、模型未调用；该会话“继续修改”19.35s 后重算同样三包。
+- **验证**：T2-4 定向 **4 passed**；相关 6 文件 **84 passed**；`check.sh` **exit 0**（product/native **1054 passed**、kb_core+legacy **102 passed**）；ruff/compileall/no_flask/no_cloud/node --check 全过；UI 6 档确认卡 0 溢出/0 控制台错误，编辑态 390/1440 增删改可保存，整站巡检 **136 项 ok / `FAIL: 0`**。真实会话 `f1bb43e9-42c8-445b-b495-5b17f5048c24`：两轮 A1 后 `awaiting_confirm`，`route_plan` 事件 1 次，history 持久化一致，真实页 390/1440 刷新恢复；真实调整接口删除/替换/添加/恢复与未知、停用负向均通过，仍停在等待确认、未启动成稿。
+- **生产只读/运行态**：技能七表计数与行哈希前后完全一致（22/22/22/22/0/52/5），许可非空 8、max audit 52 不变；已有 28 条写作准备行逐字不变，只新增 1 条真实测试会话（`with_route_plan 0→1`，`frozen 0`）；三条写前提示词版本/SHA 不变；未写 `kbx_*`。四服务 active、`/api/version` 1.6.6、commit `27ed71e`、`/healthz` ok；启动/回归日志无 `writing_route`/`writing_prep` traceback。
+- **残余**：真实测试会话当前 `awaiting_confirm`，`route_plan` 三包、`source=user`（真实调整接口测试并恢复后），未确认；T2-5 才接请求 `skills`/输入条“自动/手动多选”，T2-6 才做已写正文后的切换与版本保留；`route_plan` 目前只展示/持久化，A4–A8 多技能注入与工具授权仍留 T3-1/T3-4。S-483（git 私有更新 ref）仍在。
+- **证据**：`docs/evidence/kb2/P2/T2-4/`（`OPENING-CARD.md`、`ACCEPTANCE.md`、`commands.txt`、`check-full.txt`、`test-t2-4.txt`、`test-related.txt`、`test-kbcore-legacy.txt`、`static-checks.txt`、`ui-probe.json/txt`、`ui-audit.txt`、`real_e2e.py`、`real_continue.py`、`real_catalog_probe.py`、`real_adjust_api.py`、`real_ui_probe.py`、`real/`、`production/`、`production-compare.txt`、`runtime-check.txt`、`ui/*.png`、`real/ui/*.png`）。
+- **下一步**：**P2/T2-5 手动多选与接口兼容**；确认卡/输入条的自动与手选接口、旧 `skill` 兼容、停用/不存在包明确反馈、刷新恢复，逐步到 T2-7 阶段门。
+
+## 2026-12-24 20:18 P2/T2-3 组合规则与生效集合完成
+
+- **任务**：P2/T2-3；把 T2-2 的候选/规则/模型选择收成第一版组合：1 文体 + 0~1 领域 + 1 任务（合计 ≤3），同源去重、别名不参与合并、冲突澄清、无候选兜底、生效集合=绑定目录∩（路由∪用户指定）、未启用 `unbound` 并给启用入口。
+- **实现**：`writing_route.py` 的 `route()` 增内部 `explicit` 入口与 `_compose()`；`route_version` 升 `route-v2`，返回增 `unbound/conflicts/needs_clarification/fallback`。同一包按 id/来源/版本/digest 去重；公文+小说等互斥不硬拼；用户指定优先且保留 `source=user`；未启用项不进入 `skills`，`unbound.enable` 指向现有 `/api/product/settings/extensions/skills/<id>/toggle`；未安装项进 `missing`；无文体候选时 `fallback` 说明沿用现有默认写作档案，未伪造虚拟“通用写作”技能包。未接 A1 后流程、未改 API/UI。
+- **验证**：T2-3 定向 **13 passed**；相关 6 文件 **88 passed**；`check.sh` **exit 0**（product/native **1043 passed**、kb_core+legacy **102 passed**）；ruff/compileall/no_flask/no_cloud/diff-check 通过。真实 22 条目录探针 7 例：三包组合、用户指定覆盖、角色上限冲突、id/展示名去重、未知包 missing、停用包用户/自动两路 unbound 均通过；模型未调用。
+- **生产只读/运行态**：部署前后技能七表、28 条 `writing_prep`、A1/方案/证据提示词完全一致；未写生产数据。四服务 active、`/healthz` ok、`/api/version` 1.6.6、commit `2b63218`；启动日志无 `writing_route` 相关 traceback。
+- **残余**：T2-4 才把组合结果接到 A1 后流程、`route_plan` 落库/推送与确认卡；T2-5 才接请求 `skills`/输入条多选。`fallback` 需 T2-4 在确认卡明示“缺文体包、按默认档案继续”，不能静默。T2-2 的模型选择仍可能对某些角色调用模型，用户指定结果在组合层优先。S-483 仍未修；S-474 已在 T1-10 关闭。
+- **证据**：`docs/evidence/kb2/P2/T2-3/`（`OPENING-CARD.md`、`ACCEPTANCE.md`、`commands.txt`、`test-writing-route-compose.txt`、`test-related.txt`、`check-full.txt`、`static-checks.txt`、`runtime-check.txt`、`real_catalog_probe.py`、`real-catalog-route.json`、`production/production-before.json`、`production-after.json`、`production-compare.txt`）。
+- **下一步**：**P2/T2-4 确认卡与 route_plan 持久化**；A1 后调用路由，确认卡展示技能/理由/置信/缺失/未启用与启用入口，确认前可增删改、确认后冻结；`route_plan` 落 `writing_prep`，刷新恢复，不额外调模型。
+
+## 2026-12-24 20:07 P2/T2-2 路由服务完成
+
+- **任务**：P2/T2-2；读当前技能目录+kbx 覆盖形成候选，规则/触发词快路径，必要时在现有模型栈上做候选内严格 JSON 选择，超时/坏 JSON/未知 id 最多重试 1 次后回退；记录模型/耗时/原因；不新增写作角色。
+- **实现**：新增 [writing_route.py](</vol2/@appdata/trim.knowledgehub/rag-stack/kb-next/src/langbot/pkg/product/writing_route.py>)，`ProductWritingRouteService.route()` 输出 `skills/missing/source/path/model/route_ms/catalog_snapshot`。候选只取 kind=writing/domain/task；`kind=task` 且 `primary=false` 的访谈/质检助手不进任务候选；领域包仅在 A1 给出领域时进入。webchat 装配 `self.route`/`ap.product_writing_route`，**尚未接入 A1 后流程**（T2-4 接线）。目录记录补 `primary`。
+- **验证**：路由定向 **10 passed**，相关 7 文件 **84 passed**，`check.sh` **exit 0**（product/native **1030 passed**、kb_core+legacy **102 passed**），ruff/compileall/node/no_flask/no_cloud/diff-check 通过。真实 22 条目录探针：通知、带安全环保领域的通知、论文、修改 4 例全部规则快路径、模型未调用；`grilling`/`jiancha` 已被 S-485 排除。
+- **生产只读/运行态**：T2-1 after-real → T2-2 部署后技能七表、28 条 `writing_prep`、A1/方案/证据提示词全部一致；未写数据。四服务 active、`/healthz` ok、`/api/version` 1.6.6；提交 `c7fef45`（部署时代码 `c2a5431`，后续仅 ISSUES 文案）。
+- **残余**：T2-2 只做服务与装配，未生成/落库/推送 `route_plan`；真实生产模型的路由调用待 T2-4 接线后做端到端验收。组合规则、冲突、别名去重、unbound/启用入口留 T2-3；手动多选留 T2-5。S-474、S-483 未动。
+- **证据**：`docs/evidence/kb2/P2/T2-2/`（`OPENING-CARD.md`、`ACCEPTANCE.md`、`commands.txt`、`test-writing-route.txt`、`test-related.txt`、`check-full.txt`、`test-kbcore-legacy.txt`、`static-checks.txt`、`runtime-check.txt`、`real-catalog-route.json`、`real_catalog_probe.py`、`production/production-after.json`、`production-compare.txt`）。
+- **下一步**：**P2/T2-3 组合规则与生效集合**；1 文体+0~1 领域+1 任务、同源去重（别名不参与）、冲突澄清、无候选兜底、生效集合=绑定目录∩（路由∪用户指定）、未启用进 `unbound` 并给启用入口。
+
+## 2026-12-24 19:57 P2/T2-1 need_brief 固化完成
+
+- **任务**：P2/T2-1（P1 过闸后第一项）；A1 输出并固化 `need_brief`（genre/domains/task/audience/format/constraints），`task_type` 落 `writing_prep`；兼容旧 brief/旧会话，刷新可恢复。
+- **实现**：`writing_prep.py` 新增四类任务归一、文体/领域档案映射、`need_brief` 归一与旧 brief 回退；新会话由 spec+档案播种，旧会话按旧 brief+档案补齐；A1 输出覆盖；`view`/确认交接透传 `need_brief`、`task_type`。`writing_interview.md` 状态块固定输出两字段并说明已知 id/不得编造；`PREP_AGENT_VERSION=20261224-2`，保留旧默认指纹迁移。`test_need_brief.py` 5 例覆盖持久化/刷新、A1 覆盖/坏字段、旧会话、领域中文名、四类任务；`test_webchat.py` 补 history 刷新恢复；`test_writing_prompt_contract.py` 对齐新版本。
+- **真实访谈**：生产会话 `4351c6c0-e2f9-49ac-ba3e-d0dafd84bdc5` 首轮 13.7 秒、A1 出 365 字 3 问，`writing_prep` 带 `task_type=write` 与完整 `need_brief`；第二轮“是，按推荐”20.1 秒，停在 `awaiting_confirm`，未确认写作。首轮发现 **S-484**（领域只回 id 时展示名仍是英文 id），当轮修复，第二轮已显示“安全环保”。
+- **测试/静态**：定向 **18 passed**；相关 6 文件 **106 passed**；`check.sh` **exit 0**（product/native **1020 passed**、kb_core+legacy **102 passed**）；ruff/compileall/node/no_flask/no_cloud/diff-check 通过。
+- **生产只读**：技能七表计数/行哈希与 P1/T1-10 完全一致（22/22/22/22/0/52/5，许可非空 8，max audit 52）；既有 27 条 `writing_prep` 未迁移（need_brief/task_type 均 0）；只新增一条真实测试会话。A1 提示词已从 `20261224-1`（a28214b0…）迁到 `20261224-2`（6c23b960…），方案/证据提示词正文不变。四服务 active、`/healthz` ok、`/api/version` 1.6.6；提交 `945dd9c`（部署时代码 `378f6a6`，后续仅 ISSUES 文案）。
+- **残余**：真实测试会话停在待确认（可继续/忽略）；A1 仍可能把章节骨架/待确认提示同时写进 `constraints`，T2-1 不改模型行为；路由/组合/确认卡/手动多选留 T2-2～T2-6；S-474、S-483 未动。
+- **证据**：`docs/evidence/kb2/P2/T2-1/`（`OPENING-CARD.md`、`ACCEPTANCE.md`、`commands.txt`、`test-need-brief.txt`、`test-related.txt`、`check-full.txt`、`test-kbcore-legacy.txt`、`static-checks.txt`、`runtime-check.txt`、`real/real-a1.json`、`real/interview-turn1.sse`、`real/interview-turn2.sse`、`production/production-after.json`、`production-after-real.json`、`production-compare.txt`、`prompt-migration.txt`、`api/workflow-prep-after.json`、`snapshot_production.py`）。
+- **下一步**：**P2/T2-2 路由服务**；读当前技能目录+kbx 候选，规则/触发词快路径，必要时在候选内做严格 JSON 模型选择，超时/坏 JSON/未知 id 最多重试 1 次后回退；记录模型/耗时/原因；不新增第九角色。
+
+## 2026-12-24 19:40 P1/T1-10 P1 兼容回归与阶段闭环完成
+
+- **任务**：P1/T1-10（T1-9 之后，P1 最后一项）；证明旧 13 种子、`/api/skills`、旧 `skill` 单选、旧 zip 上传/列表/详情、当前 22 条元数据不回归，写 P1 阶段门。
+- **阶段门前置修复**：`S-474` 原留 P6/T6-2，但 T1-10 验收要求 `check.sh` 通过；把内置扩展 5 项版本和 `UPSTREAM.md` 产品版本/回退说明对齐 1.6.6，更新 ISSUES 为已修；提交 `edfdbc7`，已部署。
+- **检查结果**：`check.sh` **exit 0**：product/native **1014 passed**，kb_core+legacy **102 passed**；P1 定向链 13 文件 **164 passed**；`test_version_records.py` 4 passed；ruff/compileall/node --check/no_flask/no_cloud/diff-check 通过。
+- **旧行为**：`/api/skills` 仍 22 条、13 个旧种子全在、id/名称与 T1-9 后一致、旧字段保留；`/api/skills/get?sid=gongwen` 正常、不存在返回 404；`/writing?embed=1` 1440/390 仍为旧单技能选择器（22 个技能可选，选中显示“技能：公文写作”）；旧 zip 上传路由仍在，隔离用例通过；`api/legacy-upload.txt` 缺文件返回具体错误。
+- **生产只读/运行态**：T1-9 后 → T1-10 七表计数/行哈希一致（22/22/22/22/0/52/5，许可非空 8，max audit 52）；未新增生产数据；生产内置扩展 5 项均 1.6.6；四服务 active，`/api/version` 1.6.6、commit `edfdbc7`，`/healthz` ok。
+- **阶段门**：**PASS**，见 `docs/evidence/kb2/P1/STAGE-GATE.md`。T1-1～T1-10 全部通过；剩余不阻断项：S-483（git 私有 ref）、存量 install.license 14 条空值未原地回填、候选搜索复用必应 RSS 的质量限制。
+- **证据**：`docs/evidence/kb2/P1/`（`STAGE-GATE.md`、`check-full.txt`、`test-p1-chain.txt`、`test-version-records.txt`、`test-kbcore-legacy.txt`、`static-checks.txt`、`runtime-check.txt`、`seed-check.txt`、`production-after.json`、`production-compare.txt`、`api/skills.json`、`api/skills-compare.txt`、`api/skill-gongwen.json`、`api/skill-missing.txt`、`api/legacy-upload.txt`、`api/extensions.json`、`api/builtin-versions.txt`、`legacy/writing-skill-panel.json` 与两张截图）。
+- **下一步**：**P2/T2-1 need_brief 固化**；P1 已过闸，按 P2→P6 继续，任务之间不逐条等用户确认。
+
+## 2026-12-24 19:37 P1/T1-9 技能管理接口与设置页完成
+
+- **任务**：P1/T1-9（T1-8 之后）；系统设置“插件与技能”显示中文名、用途、来源、许可、版本、启停；支持 URL 安装、候选搜索、改名/采纳建议名、启停、卸载；内置不可卸载；旧入口保留。
+- **实现**：`skill_search.py` 复用现有必应检索做候选搜索（直链标记/错误提示，不编造候选）；`extensions_api.py` 增加候选搜索与启停 API；`skill_naming.py` 目录覆盖加 `enabled`，`set_enabled` 写审计后刷新；`extensions.py` 快照补许可/版本/用途/适用/命名字段与 `skill_settings`；`main.html`/`settings-agent.js` 在既有“技能”卡片内增加自动安装/不再询问开关、URL 安装（缺许可确认、格式改造确认）、候选搜索、确认建议名、改名、启停；保留插件 `.lbpkg`、技能 `.zip` 与许可证入口，不新增页面。
+- **页面实测**：320/390/768/1024/1440/1920 六档全部 0 横向溢出/0 控制台错误/22 行/关键控件齐全；`tools/ui/audit.py --quick` **FAIL:0**；Playwright 拦截 API 实测缺许可确认、改造预览确认与安装成功状态；候选搜索页面实测 8 条、不自动安装、非直链“打开链接”。
+- **测试/静态**：T1-9 定向 **4 passed**；相关 12 文件 **160 passed**；product/native **1012 passed、2 failed**（仅存量 S-474，`check.sh` 退出 1）；kb_core+legacy **102 passed**；ruff/compileall/node --check/no_flask/no_cloud/diff-check 通过。
+- **生产只读/运行态**：扩展快照 22 条技能 + `skill_settings={auto_install:true,ask_name:true}`；`/api/skills` 22 条 id/名称与 T1-8 后逐条一致、旧字段保留；T1-8 → T1-9 七表计数/行哈希不变（22/22/22/22/0/52/5，许可非空 8，max audit 52）；未在生产执行安装/改名/启停。代码提交 `b1a49f8`、`1e41d41` 已部署；四服务 active、`/healthz` ok。
+- **命名/版本说明**：19:00 自动快照 `1d05af3` 收录 T1-8 数据层；19:30 自动快照 `64327ba` 只收录 `evidence/ui-audit.txt`、`ui_probe.py`，不含代码。运行接口的 commit 字段随 HEAD 移动；T1-9 代码提交以 `b1a49f8`/`1e41d41` 为准。
+- **残余**：候选搜索复用必应 RSS，结果质量受引擎影响；非直链只提供“打开链接”，不自动安装。生产未执行真实安装/改名/启停，动作由隔离/API/页面拦截测试覆盖。T1-10 阶段门待做；S-474、S-483 仍在。
+- **证据**：`docs/evidence/kb2/P1/T1-9/`（`OPENING-CARD.md`、`ACCEPTANCE.md`、`commands.txt`、`test-t1-9.txt`、`test-related.txt`、`check-full.txt`、`test-kbcore-legacy.txt`、`static-checks.txt`、`ui-audit.txt`、`ui-probe.txt`、`ui_probe.py`、`install_ui_probe.py`、`search_ui_probe.py`、`ui/*.json/png`、`api/extensions-after.json`、`api/search-candidates.json`、`api/skills-compare.txt`、`production-after.json`、`production-compare.txt`、`runtime-check.txt`）。
+- **下一步**：**P1/T1-10 P1 兼容回归与阶段闭环**；复跑旧 13 种子、`/api/skills`、旧 `skill` 单选、旧 zip 上传/列表/详情、22 条元数据，写 `docs/evidence/kb2/P1/STAGE-GATE.md`，过 P1 阶段门后再进 P2。
+
+## 2026-12-24 19:15 P1/T1-8 中文命名、改名与别名完成
+
+- **任务**：P1/T1-8（T1-7 之后）；安装后给中文建议名/用途/适用与不适用；可采纳/改名；底层 id 不变、旧名留别名；设置“以后不再问”；重名给备选。
+- **实现**：新增 `skill_naming.py`（中文建议名、英文词根映射、查重/备选、用途/适用、命名服务、展示名覆盖）；`skill_meta.py` 新增 `set_display_name`（只改 meta/install/alias 与审计，不改 id/正文/revision）；`skills.py` 应用展示名覆盖；`skill_install.py` 安装时写入建议/用途/适用字段，`ask_name=false` 时直接采纳；`extensions_api.py` 新增命名查询与改名 API；`routes_shell.py` 的 `/api/skills` 暴露命名/别名/适用字段，`/api/skills/get` 支持旧名；`webchat.py` 启动时加载覆盖。
+- **命名口径**：`suggested_name` 是安装/改名留下的用户展示名偏好；命名目录优先使用它，即使后续索引重建刷新 `meta.display_name` 也不回退。改名不改 SKILL.md、内部 `name`、正文或内容 revision。
+- **分支结果**：英文 `Create Skill` 安装后建议「创建技能」，未确认时目录显示建议名；采纳/改名后 id/revision 不变、旧英文/中文名仍可解析；重名返回备选；`ask_name=false` 安装后直接采用建议名并写 `skill.rename` 审计。
+- **测试/静态/巡检**：T1-8 定向 **6 passed**；相关 11 文件 **156 passed**；product/native **1008 passed、2 failed**（仅存量 S-474，`check.sh` 退出 1）；kb_core+legacy **102 passed**；ruff/compileall/no_flask/no_cloud/diff-check 通过；`tools/ui/audit.py --quick` **FAIL: 0**。
+- **生产只读/运行态**：部署前后 `/api/skills` 仍 22 条，id/展示名逐条一致；七表计数与行哈希 22/22/22/22/0/52/5、许可非空 8、max audit 52 均不变；未执行生产改名/安装。生产命名查询返回「公文写作」且已确认。代码提交 `1d05af3`（19:00 自动快照收录数据层）、`d134223`、`081e6f9` 已部署，四服务 active，`/api/version` 1.6.6、commit `081e6f9`。
+- **残余**：设置页的建议名弹窗/采纳按钮/用途展示留 T1-9；命名关键词为确定性兜底，不调用模型；T1-8 未改页面模板。S-474、S-483 仍在。
+- **证据**：`docs/evidence/kb2/P1/T1-8/`（`OPENING-CARD.md`、`ACCEPTANCE.md`、`commands.txt`、`verify_t1_8.py`、`verify.json`、`test-t1-8.txt`、`test-related.txt`、`check-full.txt`、`test-kbcore-legacy.txt`、`static-checks.txt`、`ui-audit.txt`、`runtime-check.txt`、`skills-before/after.json`、`skills-compare.txt`、`production-before/after.json`、`production-compare.txt`、`api/naming-gongwen.json`、`api/production-readonly-checks.txt`）。
+- **下一步**：**P1/T1-9 技能管理接口与设置页**；设置“插件与技能”显示中文名/用途/来源/许可/版本/启停，支持 URL 安装、候选搜索、改名、启停、卸载，内置不可卸载；旧入口保留；多档 UI 巡检 0 失败。
+
+## 2026-12-24 18:56 P1/T1-7 自动安装、脚本/插件分支与改造器完成
+
+- **任务**：P1/T1-7（T1-6 之后）；标准纯文本自动装并可在设置关闭，缺许可确认本地自用，含脚本/可执行文件转插件入口且不自动执行，缺 description 先改造预览后确认安装。
+- **实现**：`skill_install.py` 增加设置读写、`auto_install_url`、`confirm_local_use` 安装、插件分支错误体、改造预览/确认安装；改造产物保存在 `LANGBOT_DATA_ROOT/product/skill_transforms/<id>/`（原文件、改造包、manifest 与改动清单）。`extensions_api.py` 新增技能设置、改造预览、改造确认安装接口；`install-url` 支持 `confirm_local_use`。`webchat.py` 的安装路由直接走自动分支；`router.py` 支持只发 zip/SKILL.md 链接；`extensions.py` 保留本地自用缺许可事实、不再添加 LICENSE；`skill_meta.py` 增加公共审计入口。
+- **分支行为**：自动关闭时 `auto_install_disabled` 且不下载不安装；标准包自动安装并刷新目录；缺许可返回 `needs_license_confirmation`，确认后安装但 `license_declared=false`、无 LICENSE、无伪造许可；含脚本/可执行返回 `plugin_required`/插件 `.lbpkg` 上传入口，不执行、不按纯技能装；缺 description 生成 `needs_transform` 预览，确认后才装；缺合法 name 等不安全改造停下。
+- **隔离验证**：`verify_t1_7.py` 14 项检查全 true；临时 SkillStore/SQLite/数据根，未碰生产；改造预览保存原包且正文原样，确认安装审计包含 `skill.transform.preview` 与 `skill.transform.install`。
+- **测试/静态/巡检**：T1-7 定向 **10 passed**；相关 8 文件 **131 passed**；product/native **1002 passed、2 failed**（仅存量 S-474，`check.sh` 因此退出 1）；kb_core+legacy **102 passed**；ruff/compileall/no_flask/no_cloud/diff-check 通过；`tools/ui/audit.py --quick` **FAIL: 0**。
+- **生产只读/运行态**：生产 API 前后七表计数与行哈希一致（22/22/22/22/0/52/5，install 许可非空 8，max audit 52）；`skills/settings` 返回默认 `auto_install=true`；三个非法请求均 400；未安装任何生产技能、未写设置行。提交 `858bda1` 已部署，四服务 active；`/api/version` 1.6.6、commit `858bda1`；`/healthz` ok。
+- **残余**：设置页按钮与确认交互留 T1-9；对话直接自动分支遇缺许可/改造/插件只给指引，不自动安装；当前确认由 API 与对话工具提供。中文命名/改名/别名留 T1-8；S-474、S-483 仍在。
+- **证据**：`docs/evidence/kb2/P1/T1-7/`（`OPENING-CARD.md`、`ACCEPTANCE.md`、`commands.txt`、`verify_t1_7.py`、`verify.json`、`test-t1-7.txt`、`test-related.txt`、`check-full.txt`、`test-kbcore-legacy.txt`、`static-checks.txt`、`ui-audit.txt`、`runtime-check.txt`、`production-before.json`、`production-after.json`、`production-compare.txt`、`api/production-readonly-checks.txt`）。
+- **下一步**：**P1/T1-8 中文命名、改名与别名**；安装后给中文建议名/用途/适用与不适用，支持采纳/改名/重名备选，底层 id 不变、旧名留别名、“以后不再问”，写审计。存量 S-474、S-483 仍在。
+
+## 2026-12-24 18:41 P1/T1-6 URL 安装通道、入口分流与安全校验完成
+
+- **任务**：P1/T1-6（T1-5 之后）；公网 HTTPS 链接安装标准纯文本技能，带安装意图的请求分流、对话工具封装；复用 `ProductSkillService`/`SkillRepository`，不写旧目录。
+- **实现**：新增 `skill_install.py`：只接受公网 HTTPS，逐跳重定向校验，拒绝内网/越界/超限/压缩炸弹/符号链接/未知归档/凭据；校验必需字段与许可，脚本/缺许可阶段返回待确认错误；安装写入 `kbx_skill_*` 与审计（来源、URL、许可、版本、sha256/revision），成功后 `catalog(force=True)` 与 `_refresh_manager`，失败回滚。新增 `POST /api/product/settings/extensions/skills/install-url`；`router.py` 增加 `install` 路由；默认对话助手加入 `skill_install_url` 工具（旧助手仅在默认工具未自定义时补入）；旧 zip 上传保留 `source=user`。
+- **真实公网**：隔离数据目录用 GitHub 公开 `create-skill/SKILL.md` 安装成功，`source=external`、`source_kind=url`、`license=MIT`、URL/版本/sha256 与审计齐全，目录无需重启即见；未创建 `data/agent/skills`。
+- **生产只读/负向**：生产端点 HTTP、`127.0.0.1`、空请求分别返回 400 `unsupported_scheme`/`private_network`/`invalid_url`；测试前后七表计数与行哈希一致，技能仍 22 条；默认对话助手工具数 27 且含安装工具。
+- **测试/静态**：T1-6 定向 **26 passed**；相关技能 **84 passed**；product/native **992 passed、2 failed**（仅存量 S-474，`check.sh` 因此退出 1）；kb_core+legacy **102 passed**；ruff/compileall/no_flask/no_cloud/diff-check 全过。
+- **运行态**：提交 `d4a5a87`；`kb-next/scripts/restart_app.sh T1-6` 完成；四服务 active；`/api/version` 1.6.6、commit `d4a5a87`；`/healthz` ok。未新增服务/端口/表/schema。
+- **证据**：`docs/evidence/kb2/P1/T1-6/`（`OPENING-CARD.md`、`ACCEPTANCE.md`、`commands.txt`、`verify_t1_6.py`、`verify.json`、`api/rejects.txt`、`production-after-tests.json`、`production-skills.txt`、测试/静态/运行态输出）。
+- **下一步**：**P1/T1-7 自动安装、脚本/插件分支与改造器**；标准纯文本自动装并可在设置关闭，脚本/可执行不自动执行，缺许可需确认，改造器只补格式/字段并留改动清单。存量 S-474、S-483 仍在。
+
+## 2026-12-24 18:25 P1/T1-5 技能扩展数据与审计读写完成
+
+- **任务**：P1/T1-5（T1-4 之后）；复用 `kbx_skill_meta/install/version/alias/settings/audit_log` 六张现有表，补作用域读写、revision/digest 校验、同步/重建、历史与审计；`kbx_writing_state` 只读保留、不迁移不删除。
+- **实现**：新增 `kb-next/src/langbot/pkg/product/skill_meta.py`。`SkillMetaStore` 按 `(workspace_uuid, instance_uuid)` 读写，`BEGIN IMMEDIATE` 写事务内比较当前 revision/digest；旧 revision 或历史 revision 写回返回 `revision_conflict`；`kbx_skill_version` 只插入不改写，`kbx_audit_log` 追加安装/同步/启停/别名/设置操作；`ensure_schema()` 幂等建六表，不创建/不碰 `kbx_writing_state`。`sync_skill` 复用 `build_skill_meta_row`，`rebuild` 只增改不删快照外旧行，另有 `set_enabled`、`set_alias`、`write_settings` 入口。
+- **生产只读**：生产库计数保持 `meta/install/version/alias=22、settings=0、audit=52、writing_state=5`；`kbx_skill_install.license` 仍 8 条非空。未写生产数据。
+- **副本/全新库**：一次性一致性副本上幂等建表无新增；22 条 rebuild 后 meta 22 行逐行不变、`untouched=[]`、第二次 rebuild `changed=false`；旧 audit 52 条逐 id 保留（52→65，新增 13 条补许可审计）；`kbx_writing_state` 5 行逐行不变；license 8→21，`capital-21c` 许可仍空。全新库只建六张 `kbx_*` 表；stale revision、stale digest、旧 revision 写回三码均 `revision_conflict`。
+- **测试/静态**：`test_skill_meta.py` **12 passed**；相关技能 **53 passed**；product/native **966 passed、2 failed**（仅存量 S-474 两项，`check.sh` 因此退出 1）；kb_core+legacy **102 passed**；ruff/compileall/no_flask/no_cloud 全过。
+- **运行态**：数据层未接入 `ProductSkillService`/API/UI，本任务未重启；四服务 active，`/api/version` 1.6.6、commit `f47de2e`；`/healthz` ok。实现提交 `a94ed2e`。
+- **证据**：`docs/evidence/kb2/P1/T1-5/`（`OPENING-CARD.md`、`ACCEPTANCE.md`、`commands.txt`、`verify_t1_5.py`、`verify.json`、`production-readonly.txt`、`test-skill.txt`、`test-kbcore-legacy.txt`、`check-full.txt`、`static-checks.txt`、`runtime-check.txt`）。
+- **下一步**：**P1/T1-6 URL 安装通道、入口分流与安全校验**；复用本层 `sync_skill`/`ensure_schema`。生产 `kbx_skill_install.license` 14 条空值（8 条非空）待接入安装/管理链路时落库并留审计；存量 S-474、S-483 仍在。
+
+## 2026-12-24 18:16 P1/T1-4 技能目录只读体检脚本完成
+
+- **任务**：P1/T1-4（T1-3 之后）；按 T1-1《通用技能包兼容规范》SK-01～SK-08、SK-11、SK-14 增加只读目录体检器，补单包/仓库发现、结构化报告与分级退出码；不写技能文件、不写现网。
+- **实现**：新增可执行脚本 `kb-next/tools/skill_catalog_check.py`，支持单个技能包、直接子目录为包的仓库、单层包装目录；读取顶层与旧 `metadata.kb.*`；检查必需字段、`kind`、触发词冲突/上限、显示名重名、说明过短、正文提示/硬预算、许可、脚本/可执行、符号/硬链接、归档、未知二进制、大小与条目；输出 JSON（`schema=kb.skill-catalog-check/v1`）与中文摘要；错误=1、待确认=2、提示/干净=0；`confirm` 项标记“未自动放行”。未实现 URL 安装/凭据扫描（T1-6）或数据读写（T1-5）。
+- **真实目录**：`builtin/skills` 19 包 **0 错误 / 0 待确认 / 4 提示**，退出 0；合并 `builtin/user_skills` 20 包 **0 错误 / 1 已知待确认 / 4 提示**，退出 2。唯一待确认是 `capital-21c` 无许可（T1-2 已知、不编造）；4 个提示为 `excel`/`ppt` 的 `office`、`grilling` 的 `interview`、`jiancha` 的 `delivery` 旧 kind 归一；不是新缺陷，未顺手改技能。
+- **缺陷注入**：clean 0 问题；warnings 6 包 8 提示退出 0；confirm 2 包（无许可、脚本）2 待确认退出 2；errors 6 包 6 错误（缺 description、非法许可、内嵌归档、符号链接、未知二进制、缺 SKILL.md）退出 1；均带错误码、规则编号与可操作路径。
+- **测试/静态**：T1-4 定向 **23 passed**；技能回归 **46 passed**；product/native **954 passed、2 failed**（仅存量 S-474 `test_version_records.py` 两项，`check.sh` 因此退出 1）；kb_core+legacy **102 passed**；ruff/compileall/no_flask/no_cloud 全过。
+- **只读/运行态**：`git diff --exit-code -- kb-next/builtin/skills kb-next/builtin/user_skills` 退出 0；单元测试文件树快照前后一致；未改应用代码、服务、端口、数据库或配置，未重启；四服务 active，`/api/version` 1.6.6、commit `4f10cad`。实现提交 `2cf2386`。
+- **证据**：`docs/evidence/kb2/P1/T1-4/`（`OPENING-CARD.md`、`ACCEPTANCE.md`、`catalog-report.txt/json`、`builtin-report.txt`、`user-report.json`、`defect_cases.py`、`defect-report.json`、`defect-summary.txt`、`test-t1-4.txt`、`test-skills-regression.txt`、`test-kbcore-legacy.txt`、`static-checks.txt`、`readonly.txt`、`runtime-check.txt`、`commands.txt`、`check.txt`）。
+- **下一步**：**P1/T1-5 技能扩展数据与审计读写**；复用现有六张 `kbx_*` 表，补作用域读写、revision/digest、审计与幂等迁移；不迁移/不删除 `kbx_writing_state`。
+
+## 2026-12-24 18:03 P1/T1-3 核心任务包与样板领域包完成
+
+- **任务**：P1/T1-3（T1-2 之后第二项）；把现有 4 任务包（`writing-task`/`revise-task`/`review-task`/`polish-task`）与 3 领域包（`ehs-expert`/`computer-expert`/`legal-finance-expert`）纳入 2.0 版本化种子；保留原 id、显示名、触发词与正文意思，不新造 id、不写现网数据。
+- **实现**：只读当前 `kbx_skill_meta` 指向的生产仓库快照，整理 7 包到 `kb-next/builtin/skills/`：旧 `metadata.kb.*` 改为顶层字段；任务包原有角色子集/门禁/样例原样保留；3 个领域包补“角色子集与门禁”、`roles/review_profile/tests` 和每包 2 条样例；正文里的 `kb.*` 字段名同步为顶层名（逐行差异见 `body-diff.txt`）。`builtin_skill_specs()` 13→20；`pyproject.toml` 补 17 个新文件的 data-files；扩展卡改“内置技能集（19+1）”。修复 S-482。
+- **验证**：新增 `test_core_packages.py` 5 passed（隔离 SkillStore 发布 20 种子、7 包可安装/手动按 id 与中文名选择/触发词可被路由读取/样例可读）；`audit.txt` 7 包字段、角色、门禁、2 样例齐全，20 个种子 id/显示名/触发词 0 冲突，生产 22 个技能 157 触发词 0 冲突；正文差异仅字段名与新增章节。
+- **生产只读**：`kbx_skill_meta/install/version/alias` 各 22，`kbx_audit_log` 52，`kbx_writing_state` 5；重启前后 `db-before.json`/`db-after.json` 逐字节相同；`/api/skills` 22 条 before/after JSON 完全一致（writing 13/task 6/domain 3）；未创建 `data/agent/skills`。
+- **测试/巡检**：product/native **931 passed、2 failed**（仅存量 S-474 两版本文档 1.6.5 漂移，留 P6/T6-2）；kb_core+legacy **102 passed**；ruff/compileall/no_flask/no_cloud 全过；扩展卡文本改动后 `tools/ui/audit.py --quick` **FAIL: 0**。本机离线，`check.sh` 因 `pyproject.toml` 变更触发 uv 重建取 setuptools 失败，按 `UV_NO_SYNC=1` 复用现有 venv 执行，未改依赖。
+- **部署**：提交 `500b51a`；`kb-next/scripts/restart_app.sh T1-3` exit 0；`/api/version` commit=`500b51a`、version 1.6.6；`kb-next`/`kb-next-gw`/`kb-app-legacy`/`kb-api` 全 active；`/healthz` ok；启动期 0 条“发布内置 Skill 失败”。未新增服务/端口/表/schema。
+- **残余**：存量安装仓库的 7 个旧 revision 未升级（仍为旧嵌套；3 领域包无 `tests`），本任务按计划只建设随 2.0 发布的种子；现有 22 条已能手动选择/触发词可读。`review_profile`/`primary` 已在种子与归一化层，当前 `ProductSkillService._skill_record` 未把它们放入 catalog，待 P2 路由/P3 执行层消费时再接（不属 T1-3 改动范围）。`xiaoshuo`/`shige` 仍保留为现有扩展，不新增种子。
+- **收工维护登记**：提交时 git auto-gc 报 `bad object refs/kb-update/tag`、repack 失败；已登记 **S-483**（未修，不在 T1-3 范围，不动 `.git`）。
+- **证据**：`docs/evidence/kb2/P1/T1-3/`（`OPENING-CARD.md`、`ACCEPTANCE.md`、`BEFORE-AFTER.md`、`audit.txt`、`body-diff.txt`、`live-conflicts.txt`、`api-before/after.json`、`db-before/after.json`、`deploy-check.txt`、`test-core.txt`、`test-full.txt`、`test-kbcore-legacy.txt`、`ui-audit.txt`、`static-checks.txt`、`build_core_packages.py`、`verify_core_packages.py`、`snapshot.py`）。
+- **下一步**：**P1/T1-4 技能目录体检脚本**；按 T1-4→…→P6 继续，任务之间不逐条等用户确认，只有执行计划 0.2 的例外情况或最终 P6 交付需要用户介入。
+
+## 2026-12-24 17:49 P1/T1-2 存量技能元数据补全完成
+
+- **任务**：P1/T1-2（UX 过闸后 P1 第一项）；按 T1-1 规范补齐 13 个种子、修复 22 条存量技能元数据读取；不写存量技能仓库与 `kbx_*`。
+- **修复**：S-481。新增 `kb-next/src/langbot/pkg/product/skill_metadata.py`，按 `顶层 > metadata.kb.* > 缺省` 归一，支持 `metadata.kb` 两种旧写法；`office→writing`、`interview/delivery→task`；内置缺许可沿项目 MIT，用户/外部不编造；`build_skill_meta_row` 提供索引重建口径。`skills.py` 的种子读取与仓库快照共用归一层。13 个种子补顶层 `task/domain/license/deliverable/version` 等，保留原 kind 旧值、id、显示名、触发词、别名与正文。
+- **前后对照**：`/api/skills` 22 条由 before 全部 `kind=writing`、`legacy_id` 全空、22 个触发词带“。”，变为 after `writing 13 / task 6 / domain 3`、`legacy_id` 13 条、带“。”触发词 0；摘要 22 条全部变成短摘要，id 顺序未变。`grilling`/`jiancha` 原 kind 值仍保留，读取归一为 task，未改名。
+- **数据只读**：`kbx_skill_meta` 22 条 before/after 逐字节相同；`kbx_skill_meta/install/version/alias` 各 22、`kbx_audit_log` 52、`kbx_writing_state` 5 均未变；`kbx_skill_meta` 用新归一层重建 22 行、0 列差异。未改正文/未删包。
+- **验证**：定向 22 passed；product/native **926 passed、2 failed**（仅存量 S-474）；kb_core+legacy 102 passed；ruff/compileall/no_flask/no_cloud 全过；`kbx_skill_meta` 重建 0 差异、无重名/重复触发词；13 个种子字段齐全（`capital-21c` 用户许可仍未知，不编造）。
+- **部署**：提交 `7020194`；`kb-next/scripts/restart_app.sh` exit 0；`/api/version` commit `7020194`、version 1.6.6；`kb-next/kb-next-gw/kb-app-legacy/kb-api` active；`healthz` ok；未新增服务/端口/表/schema。
+- **残余**：`kbx_skill_install.license` 存量 14 条空值未落库（有效许可由归一层给出：21 个内置 MIT，`capital-21c` 用户许可未知）；T1-5 的同步层复用 `build_skill_meta_row` 落库并留审计。存量安装仓库 22 包仍为旧嵌套（按 SK-04 兼容读取）；S-474 留 P6/T6-2。
+- **证据**：`docs/evidence/kb2/P1/T1-2/`（`OPENING-CARD.md`、`ACCEPTANCE.md`、`audit.txt`、`api-before.json`、`api-after.json`、`deploy-check.txt`、`db-meta-before.json`、`db-meta-after.json`、测试/静态输出、审计与种子更新脚本）。
+- **下一步**：**P1/T1-3 核心任务包与样板领域包**；先核对已有 4 任务+3 领域包，再补规范字段、角色/门禁说明与样例，不重造 id；之后按 T1-4→…→P6 继续。
+
+## 2026-12-24 17:40 UX/U5 体验改版验收完成，UX 阶段门通过
+
+- **任务**：UX/U5（U1–U5 最高优先轨最后一项）；验收后恢复 P1/T1-2。
+- **同一需求真实复跑**（会话 `5f4053e5-4ca8-49f3-8ff7-2a11931d3997`，案 `965dfadcf3d64a74a1b394cc13061f4d`）：确认→成稿 **69,379ms**（U1 基线 160 秒）；确认前 **2 条用户输入**、**2 条助手 947 字**（449/498，U1 为 4 条/5,766 字/最长 2,158）；promo 五节、定稿 **1,398 字**；A4→A8 独立终审 round 1 通过、`fast=true`。390 手机同一需求真实操作 `0c8b5c48…`：**76,309ms**、5/5、5 输出、定稿 1,379 字。
+- **本轨修复**：S-477（改口对外介绍后仍多问一轮，`3d29969`）、S-478（“写一个/写一篇”被当聊天，`1a5c6b4`）、S-479（快速通道终审失败无补救，`bb51afd`，终审失败补一轮修订再独立复核，仍不过才出未通过包）、S-480（手机写作页顶栏长标题撑出 8/18px 横向溢出，`6767c43`）。通过路径仍只 A1–A4+A8；A5/A6 未改。
+- **正式公文 A1–A8 真实回归**：最终会话 `6cbc3721-3bd4-4822-bb0b-122f82163f67`，案 `3cb8bf2311b74d16a1377eca4df75394`，A1–A8 全完成、终审 round 1 通过、**39,771ms**；`doc_style=gongwen`、format_audit pass；标题「关于开展2026年冬季安全生产培训的通知」、主送/落款/成文日期/四节齐全，标题方正小标宋简体 22pt、正文仿宋_GB2312 16pt、固定 28pt、首行缩进 32pt。正式图/提示词/门禁在 U5 未改。前两次失败留证：一次 A7 模型调用超时、一次缺标题/无依据句被终审正确拦下；第三次在测试需求显式写标题后通过。
+- **手机真实操作**：Playwright 驱动生产 `/writing`，真实输入/点击/等待/下载。390 同一需求 5/5；320 直接提出对外介绍 6/6（经 1 轮修订，173.8 秒；这是补充路径，≤90 秒按同一验收需求判定）。顶栏溢出修复后同一两会话复开 `overflow=0/bodyOverflow=0`。
+- **验证**：定向 123 passed；`kb-next/scripts/check.sh` 中 product/native **920 passed、2 failed**（仅 S-474 两项，check.sh 因此退出 1）；`kb_core+legacy` 102 passed；ruff/compileall/no_flask/no_cloud 全过；写作页 UI 72 例 `FAIL:0`（改用 30 字真实长会话标题）；全站手机审计 390/320 共 16 项 `FAIL:0`。
+- **部署**：提交 `3d29969` → `1a5c6b4` → `bb51afd` → `6767c43`；`/api/version` commit `6767c43`，version 1.6.6；三服务 active；未新增服务/端口/表/schema 迁移。
+- **阶段门**：`docs/evidence/kb2/UX/STAGE-GATE.md` **PASS**；U1–U5 全部验收。残余：S-474 留 P6/T6-2；S-475 通用 A7/终审口径未改；320 直接介绍修订路径 173.8 秒；正式通知未显式给标题时偶发漏标题（A8 已拦）。
+- **证据**：`docs/evidence/kb2/UX/U5/`（`ACCEPTANCE.md`、`commands.txt`、`test-results.txt`、`real-run/`、`mobile/`、`ui/`、`mobile-audit.json`）、`docs/evidence/kb2/UX/STAGE-GATE.md`。
+- **下一步**：恢复 **P1/T1-2 存量技能元数据补全**；按任务级执行计划继续，不逐项等用户确认。
+
+## 2026-12-24 16:58 UX/U4 简单写作快速通道完成
+
+- **任务**：UX/U4（最高优先轨第四项，先于 P1/T1-2）。用户追加明确：手机版非常难用，要把 2.0 计划全部做完。
+- **实现**：对 `promo` 对外介绍短稿新增快速图 `prepare→draft→selfcheck→gate_draft→review_final→gate_final→pack`，只保留 A4 起草与 A8 独立终审；A5 结构审/A6 事实审/A7 修订标记 `skipped`，终审未通过直接走未通过包、不设修订轮。完整 A1–A8 图、`builtin/workflows/writing.json` 与正式公文门禁/版式不变；快速图由 `validate_writing_fast_skeleton` 独立校验。写作页快速态只显示 A1–A4+A8 五个角色，标题“写作流水线 · 短稿快速通道”，手机 320/390 摘要不截断。另修：对外稿上游产品名 `LangBot/朗布特` 清洗、promo 方案/brief/自检稿去名、终审确定性兜底；快速通道交付话术改为“起草与独立终审（短稿快速通道）”，不冒充初审/详审。
+- **真实复跑**（同一产品介绍需求）：最终会话 `79789c8b-bac4-402c-b6e9-3020e3066bb9`，确认→成稿 **75.25 秒**（服务端 75,083ms；U3 为 154.2 秒）；A4 45.8s、A8 15.7s；`fast=true`，A5/A6/A7=`skipped`；终审 round 1 `all_pass`；定稿 **1,574 字**、五节 Heading 1，LangBot/朗布特/DSH/内部五节/待定/占位均 0；最终回复“已通过起草与独立终审（短稿快速通道）并完成交付”。
+- **首跑缺陷**：会话 `c70ef439…` 79.0 秒通过，但定稿 LangBot×5、交付话术仍称初审/详审；已当场修复并留证，登记 **S-476**；复跑清零。
+- **验证**：定向 77 passed；ruff all checks；全量 `check.sh` 中 product/native **917 passed、2 failed**（仅存量 S-474）；`kb_core+legacy` 102 passed；写作页 UI 巡检 **72 例 FAIL:0**（含 fast 态）；全站手机审计 390/320 共 16 项 `FAIL:0`。
+- **部署**：提交 `278a139` → `05b662a`；重启 exit 0；`/api/version` commit `05b662a`；三服务 active；未新增服务/端口/表。
+- **边界**：未改正式 A1–A8 图/提示词/门禁与 gongwen/default 版式；真实正式公文成稿回归由 U5 执行。U4 只证明写作主流程手机可用与角色收敛，整体手机体验仍按 U5 逐项真实操作验收。S-475 通用 A7 与终审“待确认”口径冲突仍在。
+- **证据**：`docs/evidence/kb2/UX/U4/`（`ACCEPTANCE.md`、`OPENING-CARD.md`、`BEFORE-AFTER.md`、`commands.txt`、`test-results.txt`、`real-run/` 失败与通过案、定稿 docx、layout-check、state-evidence、`ui/`、`mobile-audit.json`）。
+- **下一步**：UX/U5 体验改版验收与回归（同一需求真实复跑、正式公文 A1–A8 真实回归、手机真实操作逐项、UI 巡检、阶段门），随后恢复 P1/T1-2。
+- **U5 更正（17:30）**：终审失败后新增一轮修订再复核（S-479）；通过路径仍 A5/A6/A7 skipped，U4 当时“无修订轮”的结论保留为历史。
+
+## 2026-12-24 16:32 UX/U3 对外介绍文种与成稿版式完成
+
+- **任务**：UX/U3（最高优先轨第三项，先于 P1/T1-2）。
+- **实现**：新增 `promo` 文种（对外介绍/宣传介绍/产品介绍/企业介绍/单位介绍），客户视角五节「是什么/解决什么问题/能带来什么/怎么做到/怎么开始」；显式请求直接命中，访谈中从“总结”改口为“给客户介绍”时自动切 promo，并以已确认需求单的新任务起写；promo 禁止内部“工作概况/存在问题/下一年度打算”与“待确认/待定/待补/占位/还需要补齐/尚未具备”，准备阶段清洗方案中的内部占位项；新增 promo Word 版式（标题 24pt、章节 15pt、深蓝 #1F3A5F、正文 11pt、无首行缩进、1.7 行距、页边距 2.6/2.8）；打包时按已确认章节名识别纯文本章节标题，修复五节标题在 Word 中退化成普通段落的问题。正式公文/报告 A1–A8 提示词与门禁未改，gongwen/default 版式参数未改。
+- **真实复跑**（同一产品介绍需求，首轮“总结”后用户改口“给用户做个介绍”）：最终会话 `88e9d1db-a220-439b-898f-4334fe786cd6`，首轮 prep=interviewing，第二轮回合切 promo 并进入 awaiting_confirm，确认卡 332 字、结构五节；确认后 **154.2 秒**完成，case `d00177328303454b8c907611a3460110` 状态 delivered、终审 round 1 `all_pass`；定稿 Word 去空白 **1,234 字**，五节均为 Heading 1，内部五节与“待确认/待定/待补/占位/【”计数全 0。版式参数见 `layout-check.txt`。
+- **失败与修复留证**：会话 `bda4d9d2…` 首跑终审两轮失败（方案带“联系人与署名单位留占位待补”、成稿含“具体部署方式待确认”；A7 规则第 5 条与终审口径冲突，登记 **S-475**）；清洗后会话 `81367c11…` 通过但标题为普通段落；补标题解析后最终会话通过。失败案、中间稿和对照 docx 均保存在证据目录。
+- **验证**：定向 `43 passed`；ruff all checks；全量 `check.sh` 中 product/native **912 passed、2 failed**（仅存量 S-474 `test_version_records` 两项，按铁律不顺手修）；`kb_core+legacy` **102 passed**；三服务 active，`/api/version` commit `cf6968d`，version 1.6.6；未新增服务/端口/表。
+- **边界**：未改 A4–A8 提示词与门禁；本机无 dsh/LibreOffice 渲染器，未生成 PDF 截图，版式用 python-docx 对定稿 docx 核对并随证据保存；正式公文真实回归由 U5 执行。
+- **证据**：`docs/evidence/kb2/UX/U3/`（`ACCEPTANCE.md`、`OPENING-CARD.md`、`BEFORE-AFTER.md`、`commands.txt`、`test-results.txt`、`real-run/` 含失败/通过案、state JSON、定稿 docx、layout-check）。
+- **下一步**：UX/U4 简单写作快速通道（确认→成稿 ≤90 秒，保留起草与独立终审）；U5 再做整体复跑与正式公文回归。
+
+## 2026-12-24 16:05 UX/U2 访谈与确认减负完成
+
+- **任务**：UX/U2（最高优先轨第二项，先于 P1/T1-2）。
+- **实现**：默认访谈轮次 2/3 → **1/3**；`writing_interview.md` 改为默认最多 1 轮、单轮最多 3 个关键问题、每题一行带“建议：”，用户回“是/就按推荐”即把所有推荐写入 brief 并 ready；确认卡 `_render_plan_text` 只留写什么/文种读者/目标/标题/结构/必须写/不写/证据数/待确认，长输入有上限；写作页访谈条去掉“至少 N 轮”，新增“按推荐”按钮；旧默认访谈提示词 `a2f3f11e…` 按 SHA256 指纹迁移，手工改过的保留。
+- **真实结果**（会话 `3a405749-f760-403f-96cb-cdd22c8938d5`，停在 `awaiting_confirm`，**未点确认、未写正文**）：初始助手 250 字、3 问；发送“是，就按推荐”后 `answer_rounds=1` 进入确认；确认卡 358 字；写前助手合计 608 字、用户 2 条；brief 12 字段齐全。对比 U1 基线（4 条用户、助手 5,766 字、最长 2,158 字）。
+- **验证**：定向 11 passed；kb_core+legacy 99 passed；ruff 全过；写作页 `check_writing_round2.py` 62 例 `FAIL: 0`（5 档宽/独立嵌入，prep 态“按推荐”可见、确认按钮隐藏）；设置 API 返回 `prep_min_rounds=1, prep_max_rounds=3`，设置页显示“默认 1 / 3”；生产访谈 Agent `prep_version 20261221-3 → 20261224-1`，新提示词 hash `a28214b0…`。
+- **部署**：提交 `db5e156`；`kb-next/scripts/restart_app.sh` exit 0；`healthz ok`、`/api/version` commit `db5e156`；kb-next/kb-next-gw/kb-app-legacy 三服务 active；未新增服务/端口/进程。
+- **边界**：未改 A4–A8 主链、写作图形、门禁与正式公文提示词；未改表结构、未新增端口；新增一条测试会话停在待确认。U5 再做正式公文真实回归。全量 `check.sh` 909 passed、2 failed：`test_version_records.py` 内置扩展/UPSTREAM 仍停 1.6.5，存量问题 **S-474**，已登记，留 P6/T6-2；不顺手修。
+- **证据**：`docs/evidence/kb2/UX/U2/`（`ACCEPTANCE.md`、`OPENING-CARD.md`、`BEFORE-AFTER.md`、`real-run/real-interview.json`、`state-evidence.json`、`ui/`、`test-results.txt`、`ui-check.txt`）。
+- **下一步**：UX/U3 对外介绍文种与成稿版式。
+
+## 2026-12-24 15:50 UX/U1 写作体验基线完成
+
+- **任务**：UX/U1（最高优先轨第一项，只读）。
+- **量化基线**：会话 `bea6f86a-3026-450b-9a9d-46045dd48f4a`：确认前 4 条用户输入、4 条助手回复；助手写前文字 5,766 字、最长单条 2,158 字；首条请求→成稿 410 秒，确认→成稿 160 秒；A4 32.1s、A5/A6 25.9/19.8s（并发）、A7 39.0s、A8 25.7s；路由“总结/汇报材料”，成稿 1,437 字，套用“工作概况/主要做法/成效与数据/存在问题/下一年度打算”，用户已明确不要内部两节仍保留。
+- **根因**：`DEFAULT_MIN_ROUNDS=2` 与访谈提示词“至少 2 轮/最多 6 问带选项”导致啰嗦；没有“对外介绍”文种，且提示词第 8 条把文种骨架设为硬约束导致“存在问题/下一年度”不能删；确认后 A4→A5/A6→A7→A8 四段串行，无短稿快速通道；成稿沿用总结五节。
+- **目标**（U2–U5 使用）：需求清楚时澄清 ≤1 轮、单轮 ≤3 问；写前助手文字合计 ≤1,500 字、单条 ≤600 字；确认前用户输入 ≤2 条；同一 1,200～1,600 字对外介绍确认→成稿 ≤90 秒；成稿客户视角五段、无“存在问题/下一年度打算/工作概况”、1,200～1,600 字；正式公文 A1–A8 回归不坏。
+- **证据**：`docs/evidence/kb2/UX/U1/BASELINE.md`、`ACCEPTANCE.md`、`transcript-evidence.txt`、`pipeline-evidence.txt`、`commands.txt`；截图原图 DSH 附件 `1798094514469-b1d6d3aa-image.jpg`。
+- **边界**：本任务只读；**未改业务代码、数据、服务、端口**；正式公文主链路不动；PPT 3–5 页未交付单列排查，不混入本次 Word 样张验收。
+- **下一步**：UX/U2 访谈与确认减负。
+
+## 2026-12-24 15:43 用户纠偏：写作体验不好用，UX 改版插到最高优先
+
+- **用户反馈**：对刚处理过的“知识中枢企业版对外介绍”会话截图，明确说“这个不好用、非常不好用；又啰嗦，时间又长，写出来的东西还比较丑”，要求抓紧改版。
+- **已定位（U1 基线，只读）**：该会话 `bea6f86a-3026-450b-9a9d-46045dd48f4a` 共 5 条用户消息（含确认）、4 次写前助手回复（1077/1178/2158/1353 字）；从首条请求到成稿 6 分 50 秒，确认到成稿 160 秒（14:39:11→14:41:51）；路由成“总结/汇报材料”，按五节“工作概况/主要做法/成效与数据/存在问题/下一年度打算”出稿，1,437 字。用户明确说不要内部问题和下年度，但 A1 提示词把文种骨架写成硬约束，仍保留这两节。
+- **为什么慢/啰嗦（代码事实）**：`writing_prep.py` 默认最少 2 轮访谈且提示词要求“至少 2 轮、每轮列全问题并给选项”；`builtin/writing_profiles/summary.json` 把该需求判成总结五节；确认后 A4 起草→A5/A6 并行→A7 修订→A8 终审，实测约 160 秒。
+- **优先级调整**：按用户指令插入最高优先的 **UX 写作体验改版轨（U1–U5）**，先不做 P1/T1-2 技能元数据。任务看板新父卡 `7ce9a1b3-b203-4e40-b173-03090a15785e` + 5 子卡；Timeline 新组 `ux` + `u1`–`u5`；P1/T1-2 保持 pending 待 UX 后恢复。验收样张固定为同一产品介绍需求；正式公文 A1–A8 主链路不在本次改版对象。
+- **计划更新**：`PLAN` 增 G9 短 / G10 快 / G11 好看；`执行计划` 增 §2A UX 轨迹；`任务级执行计划` 增 UX 段；均记录目标：需求清楚时澄清≤1 轮、单轮≤3 问；同一短稿确认后≤90 秒；对外介绍不用内部汇报五节。
+- **本轮边界**：只改计划/证据/看板/Timeline，**未改业务代码、服务、端口、数据或技能**；未重启。
+- **下一步**：UX/U1 写作体验基线与验收口径；U1–U5 全部验收后再回 P1/T1-2。
+
+## 2026-12-24 15:42 P1/T1-1 通用技能包兼容规范完成
+
+- **任务**：P1/T1-1（P0 于 15:39 过闸后第一项）。
+- **产出**：新增 `docs/规范-通用技能包兼容规范.md`（v1.0，SK-01～SK-16），覆盖必需/可选字段、三类包与组合、插件边界、许可/来源/版本/质量门槛、大小/条目/注入预算、URL/归档/路径/凭据安全、安装/改造分支、命名/别名/生命周期、存量映射与迁移、错误码、revision/digest 与验收覆盖矩阵。
+- **存量映射**：13 个 1.6.6 种子 + 22 条 `kbx_skill_meta` 逐项核对；4 任务包与 3 领域包已在数据中存在，T1-3 先核对不重造 id；`grilling`（interview→task）、`jiancha`（delivery→task）旧 kind 兼容已写清。
+- **重要现状**：当前安装仓库 22 个 SKILL.md 仍是旧嵌套 `metadata.kb.*` 写法（顶层 kind 等为空），旧 kind 映射明确；14 条未声明许可证（内部种子可依仓库 MIT 声明，外部仍须确认）。这些事实已登记给 T1-2。
+- **验收**：`docs/evidence/kb2/P1/T1-1/mapping-check.txt`（16 个 SK 规则全部有定义、无未定义引用；13/22 资产均在规范中）；`current-assets-fit.txt`（当前最大 SKILL.md 6905B、单包最多 2 文件、最多 11 触发词，均在限内）；`ACCEPTANCE.md` 完成。
+- **边界**：本任务只新增规范与证据；**未改业务代码、技能文件、数据、服务、端口，未重启**。
+- **下一步**：P1/T1-2 存量技能元数据补全（按规范归一/补齐 22 条，不改 id/显示名/触发词/别名；保留旧嵌套兼容）。
+
+## 2026-12-24 15:39 知识中枢 2.0（个人版）计划确认，P0/T0-4 完成、P0 过闸
+
+- **用户指令**：15:33 要求“现在做详细的执行计划，同时把任务看板的计划看板做出来；根据开发文档和开发手册做完了以后，一条一条往下执行”。
+- **计划/看板**：执行计划升 v1.1 并按用户确认更新；新增 `docs/任务级执行计划-知识中枢2.0-个人版.md`，把 7 阶段 40 个任务落成可执行明细（看板卡 ID、前置、实施步骤、允许改动、验收、证据）。任务看板 7 阶段父卡 + 40 任务子卡、Timeline `tree-001e9133e58798e5` 保持同步。
+- **本轮执行**：P0/T0-4 完成并验收：范围/保留/不纳入清单、八菜单/渠道/技能盘点、13 种子 vs 22 条元数据映射、测试隔离（8 passed）、1.6.6 UI 基线（`audit.py --quick`，6 档×8 页，末行 `FAIL: 0`）；生产数据前后一致（docs 6548、chunks 152805、技能 22 条、kbx 计数一致）；四服务 active、版本 1.6.6、库 0081。P0 阶段门 `docs/evidence/kb2/P0/STAGE-GATE.md` 通过。
+- **关键数据发现**：现有 22 条技能元数据 = 13 个 1.6.6 种子 + 9 个已存在扩展；4 任务包与 3 领域包已存在于数据中。T1-3 将先核对并补规范/样例，不重复造同名 id；不删除现有技能/历史表。
+- **边界**：本轮只写计划、证据、文档与看板/Timeline 状态；**未改业务代码、服务、端口、运行配置或生产数据，未重启服务**；未改旧 2.0 副本；未推镜像、未打正式包。
+- **下一步**：P1/T1-1 通用技能包兼容规范；P1 起按任务级计划逐条实现/验收，不逐条等用户确认。
+
+## 2026-12-24 14:30 追加：重启 kb-next-gw（清掉旧 2.0 网关重定向）
+
+- **触发**：用户发来 14:09 的旧 2.0 深色登录页截图（“欢迎回到 知识中枢 / 使用 Passkey 登录 / 邮箱密码”），外层“智能写作”下仍是旧 2.0 内容。
+- **原因**：核心已切到 1.6.6，但 `kb-next-gw` 进程仍是 08:37 启动时加载的旧 2.0 代码，把 `/agent`、`/writing` 302 到 `/home/writing`；新核心没有该路径，网关入口会显示旧登录页或 404 JSON。当前磁盘网关代码已无该跳转；这是漏掉重启网关。
+- **处理**：14:30 `systemctl restart kb-next-gw`；未改代码、未改端口、未动旧副本。随后 `/agent?embed=1`、`/writing` 经网关均 200；`/home/writing` 404（已无用途）。
+- **验证**：Playwright 390×844 打开 `http://192.0.2.18:8765/`：标题“知识中枢”，无“欢迎回到 / Passkey / 登录以继续”，显示个人版写作页与页脚“知识中枢 v1.6.6”。当前截图 `docs/evidence/kb2/P0/T0-3/current-gateway-390.png`；命令证据 `gateway-after.txt`。
+- **用户截图**：14:09 的旧 2.0 登录页不是当前服务；需关闭旧标签/重新进入或硬刷新。T0-4、P1 起仍未开始，计划待用户确认。
+
+## 2026-12-24 14:27 立即退回个人 1.6.6（已切回，覆盖 14:25 的“尚未执行”）
+
+- **用户指令**：用户 14:26 发现 8765 仍在旧 2.0（“所谓企业版”），明确要求退回 1.6.6；这覆盖 14:25 条目“待确认计划后开始”的等待状态，先执行 P0/T0-1～T0-3。
+- **处理**：
+  1. 备份：`/vol2/@appdata/trim.knowledgehub/kb-backups/kb2-p0-20261224-142424`（systemd unit/旧 drop-in、当前库、停止后完整 `data/product.tar.gz`、切换前 version/about；含本机凭据，不入 git）。
+  2. 补 0080 兼容迁移 `0ae297c`，使 1.6.6 识别当前库的 0080；首次启动产品 Web 报 `no such column: workflows.is_enabled`，补 0081 恢复列 `d383e4b`。
+  3. 停旧服务 → 移走 `kb-next.service.d/zz-writing2.conf` 到备份 → `daemon-reload` → 启动个人 1.6.6；旧副本目录/分支/数据未改动；未新增服务/端口。
+- **验证**：`systemctl` 四服务 active；`DropInPaths=` 为空；MainPID cwd=`rag-stack/kb-next`；`/api/version` 为 `1.6.6`、`commit=d383e4b`；`/api/product/status` 为 `version=1.6.6`、`stage=step-16-user-shell`，无 `engine=writing-2.0`；`/api/about` 上游 `v4.12.3`；`/` 200、`/writing` 200、`/api/skills` 200（22 个技能）；日志 `product_web_chat took 0.65s`、无“产品 Web 服务初始化失败”；库 `alembic=0081_restore_workflow_is_enabled`，`workflows` 2 行且 `is_enabled=True`；`kbx_skill_meta` 22、`kbx_audit_log` 52 等原数据保留；无旧预览进程。证据 `docs/evidence/kb2/P0/T0-1/`、`T0-2/`、`T0-3/`。
+- **网关注**：192.0.2.18:8765 的 `/` 200、`/api/product/status` 为 1.6.6；网关旧壳接口 `/api/version` 仍按旧壳 commit `5f5691` 返回（旧壳自身版本也是 1.6.6），不是旧 2.0。
+- **本轮未做**：P0/T0-4、P1 及以后未开始；运行态已切换，但 2.0 功能计划仍待用户审阅；没有推镜像、打正式包。
+- **下一步**：用户硬刷新页面后复验 1.6.6；若确认继续，先做 P0/T0-4 再进 P1。发现残留旧界面时先查浏览器缓存/入口，不要回切旧 2.0。
+
+## 2026-12-24 14:25 知识中枢 2.0（个人版）开发手册与执行计划送审
+
+- **用户纠偏（覆盖 13:55 的命名口径）**：2.0 指**整座个人版知识中枢**，不是智能写作 2.0。当前 1.6.6 就是个人版；2.0 在 1.6.6 基础上升级，**继续使用当前数据**；企业那条技术路线已转交，完全无关；不跟随上游升级；飞牛 NAS 撑不起 ES/PG/多层重型架构。用户要求把当前方案变成**开发手册 + 执行计划**、上任务看板，详细；计划发用户看，确认后一条任务闭环并验收后再下一条。
+- **文档**：原 `docs/PLAN-智能写作2.0技术改造方案.md` 按新口径更名为 `docs/PLAN-知识中枢2.0-个人版.md`，标题改为《知识中枢 2.0（个人版）技术改造方案》，写明 2.0 为整座个人版知识中枢、写作/技能为本方案核心、其余模块保持并整体验收。新增 `docs/开发手册-知识中枢2.0-个人版.md`（470 行）与 `docs/执行计划-知识中枢2.0-个人版.md`（227 行）；执行计划 P0–P6 共 7 阶段、40 个执行项（P0 4、P1 10、P2 7、P3 6、P4 5、P5 4、P6 4），明确“实现闭环 + 验收闭环”后才做下一条。
+- **看板/Timeline**：DSH 任务看板新建 7 张阶段父卡、40 张任务子卡，全部 `todo`，无任务开工；Timeline 新树 `tree-001e9133e58798e5`「知识中枢 2.0（个人版）」同步 7 阶段/40 任务，全部 pending。任务卡都带依据、验收与 `docs/evidence/kb2/` 证据路径。
+- **发现（S-473，尚未修）**：只读核对发现 8765 仍由 `kb-next.service.d/zz-writing2.conf` 指向已转交的 `/vol2/@appdata/trim.knowledgehub/kb-writing2`（`feat/writing-2.0-p6`，commit `e9f62df`）；version 报 1.6.6 但 engine=writing-2.0、上游 v4.12.4。当前库 `alembic_version=0080_merge_product_branch`，个人分支 1.6.6 头为 0075。已作为执行计划 P0/T0-1～T0-3 处理：备份、当前数据副本预检（必要时补只增不降的 0080 兼容迁移）、撤回 drop-in 并切回个人 1.6.6；只撤回运行引用，不改旧副本目录/分支。**P0 尚未执行。**
+- **边界**：本轮只改方案/手册/执行计划/台账/HANDOFF 与看板/Timeline 计划项；**未改业务代码、配置、服务、端口、数据；未执行 P0；未删除或改动旧 2.0 副本；未推镜像、未打正式包**。用户审阅计划前不开始 P0。
+- **下一步**：用户审阅两份文档（及案卷）。确认后第一件事是 **P0/T0-1 基线事实与回退点**，不是写 P1 代码。若用户决定继续以当前旧 2.0 副本为运行底座，则需先重写本手册/执行计划基线，不自行切换。
+
+## 2026-12-24 13:55 名称口径纠正：智能写作 2.0 指写作助手
+
+- **用户纠偏**：用户明确“智能写作 2.0”指写作助手升级到 2.0，不是知识中枢升级到 2.0；用户发来的 543 行旧稿（除 BOT 替换/平台移植部分外）就是本次要达成的目标，不能用“1.6.6 基线”替换这个方案名。
+- **处理**：方案文件重命名为 `docs/PLAN-智能写作2.0技术改造方案.md`；标题改回《智能写作 2.0 技术改造方案》；命名口径写明“2.0 指写作助手升级到 2.0，不是知识中枢升级到 2.0”；1.6 表头改回“2.0 完成后”。除上述名称和表头，内容仍为用户提供的 543 行旧稿（542 行，仅删一条失效参考、修正两处笔误），BOT 替换/平台移植部分仍不纳入。
+- **边界**：业务代码、配置、服务、端口、生产数据未动；未合并、未删除 2.0 分支/工作树；未推镜像。
+- **下一步**：等用户审阅方案。确认后按旧稿 P1–P5 在 1.6.6 上实施。
+
+## 2026-12-24 13:53 方案按用户提供的旧稿恢复（1.6.6 基线）
+
+- **用户纠偏**：13:49 指出 205c77b 的 223 行短稿“有点差”，发来先前 543 行版本 `智能写作2.0技术改造方案.md` 作为底稿。该旧稿本身只讲技能/插件能力提升，不含上游平台引入、升级、整包替换及前台/渠道/知识库替换。
+- **处理**：以该旧稿为准恢复 `docs/PLAN-智能写作能力提升-1.6.6.md`，保留原来的 1.1–4.4、默认口径、风险与交付清单（542 行）；仅把标题/状态改为 1.6.6 基线，去掉所有“2.0”阶段名，删掉一条已不存在的参考文件，并改正一处许可标题笔误。未加入 205c77b 那版自加的边界/删改说明。
+- **边界**：只动方案和交接文档；业务代码、配置、服务、端口、生产数据未动；2.0 分支/工作树未合并、未删除；未推镜像。
+- **下一步**：等用户审阅新方案。确认后按旧稿 P1–P5 在 1.6.6 上实施。
+
+## 2026-12-24 13:09 智能写作能力提升方案送审（1.6.6 基线）
+
+- **用户指令**：2.0 已拷贝出去，不再保留 2.0 历史；回到 1.6.6 基线，把原 2.0 方案里上游平台相关部分去掉，只保留技能/插件能力提升，改成方案后送审。
+- **本轮只出方案**：新增 `docs/PLAN-智能写作能力提升-1.6.6.md`。删除上游平台引入/升级/替换、运行副本重建、前台替换、渠道恢复、知识库/RAG 替换、认证与品牌、P0.5 及对应验收；保留技能包规范、需求 → 路由、多技能注入、插件工具接入写作角色、外部技能安装与中文命名、回归验收。
+- **边界**：本方案明确 2.0 的代码、分支、表结构和数据不并入 1.6.6；只从 1.6.6 现有结构增量实现。开发期间不碰生产树、生产数据、服务、端口；生产切换在验收后另行确认。
+- **本轮未改**：没有改业务代码、配置、服务、端口、生产数据；没有合并或删除 2.0 分支/工作树；没有推镜像。
+- **下一步**：等用户审阅方案。确认后从 1.6.6 基线建独立开发工作树和分支，按方案 P1–P5 逐步实施并留证据。
+
 ## 2026-12-23 12:58 文档管理各分区统一贴底（当前基线 1.6.6）
 
 - **用户指令**：12:47 指出刚改的是文章列表，后面的目录管理、WPS文档、上传文章也要一样：「要搞成一样，要不菜单点上去以后不协调」。

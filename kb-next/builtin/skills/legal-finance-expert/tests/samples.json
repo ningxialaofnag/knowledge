@@ -1,0 +1,49 @@
+{
+  "kind": "domain",
+  "samples": [
+    {
+      "input": "起草一份设备采购合同，重点核对付款、验收、违约责任和争议解决。",
+      "expected": {
+        "kind": "domain",
+        "task": [
+          "write",
+          "revise",
+          "review"
+        ],
+        "roles": [
+          "A2",
+          "A5",
+          "A6",
+          "A7"
+        ],
+        "review_profile": "legal-finance",
+        "requires_tools": [
+          "kb_search",
+          "web_search"
+        ]
+      }
+    },
+    {
+      "input": "审校这份年度预算说明，检查口径、金额、税率、审批链和票据依据。",
+      "expected": {
+        "kind": "domain",
+        "task": [
+          "write",
+          "revise",
+          "review"
+        ],
+        "roles": [
+          "A2",
+          "A5",
+          "A6",
+          "A7"
+        ],
+        "review_profile": "legal-finance",
+        "requires_tools": [
+          "kb_search",
+          "web_search"
+        ]
+      }
+    }
+  ]
+}

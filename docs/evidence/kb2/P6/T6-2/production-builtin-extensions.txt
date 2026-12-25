@@ -1,0 +1,2 @@
+builtin_versions={"builtin-native-agent": "2.0.0", "builtin-knowledge-tools": "2.0.0", "builtin-writing-workflow": "2.0.0", "builtin-wechat-channel": "2.0.0", "builtin-skills": "2.0.0"}
+all_2_0_0=True

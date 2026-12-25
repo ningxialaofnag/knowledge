@@ -1,0 +1,31 @@
+{
+  "skills_api_count": 24,
+  "counts": {
+    "kbx_skill_meta": 24,
+    "kbx_skill_install": 24,
+    "kbx_skill_version": 24,
+    "kbx_skill_alias": 24,
+    "kbx_audit_log": 64
+  },
+  "find_skills_meta": 1,
+  "latest_audits": [
+    {
+      "id": 64,
+      "action": "skill.install.acceptance",
+      "target": "find-skills",
+      "result": "ok"
+    },
+    {
+      "id": 63,
+      "action": "skill.license.local_use_confirmed",
+      "target": "find-skills",
+      "result": "ok"
+    },
+    {
+      "id": 62,
+      "action": "skill.install.url",
+      "target": "find-skills",
+      "result": "ok"
+    }
+  ]
+}

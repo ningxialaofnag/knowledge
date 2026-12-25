@@ -1,0 +1,25 @@
+{
+  "package": "zhaobiao",
+  "kind": "writing",
+  "doctype": "zhaobiao",
+  "samples": [
+    {
+      "input": "编制一份设备采购招标文件，评审项要能打分。",
+      "expected": {
+        "kind": "writing",
+        "doctype": "zhaobiao",
+        "task": "write",
+        "trigger": "招标文件"
+      }
+    },
+    {
+      "input": "审校这份采购文件，检查资格条件、评标办法和废标条款。",
+      "expected": {
+        "kind": "writing",
+        "doctype": "zhaobiao",
+        "task": "review",
+        "trigger": "采购文件"
+      }
+    }
+  ]
+}

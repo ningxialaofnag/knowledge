@@ -5,7 +5,7 @@ from __future__ import annotations
 from pathlib import Path
 
 from langbot.pkg.product.writing import _brief
-from langbot.pkg.product.writing_prep import PREP_AGENT_VERSION
+from langbot.pkg.product.writing_prep import PREP_AGENT_VERSION, PREP_LEGACY_PROMPT_SHA256
 
 ROOT = Path(__file__).resolve().parents[2]
 
@@ -46,6 +46,29 @@ def test_prewriting_prompts_forbid_unconfirmed_or_unsupported_requirements():
     assert '不得删、合并、改名' in interview
     assert 'Markdown、表格、对比表、进度表、对应表' in interview
     assert '不写给写手的编写口径' in interview
+    assert '默认最多提问 1 轮' in interview
+    assert '最多问 3 个关键问题' in interview
+    assert '就按推荐' in interview
+    assert 'need_brief' in interview and 'task_type' in interview
+    assert '不得编造' in interview
+    assert '至少完成 2 轮' not in interview
     assert '章节名称、顺序和数量' in plan
     assert '不得要求 Markdown、表格、对比表、进度表、对应表' in plan
-    assert PREP_AGENT_VERSION == '20261221-3'
+    assert PREP_AGENT_VERSION == '20261224-2'
+    # 生产 2026-12-21 装上的默认访谈提示词（a2f3f11e…）仍需在升级时被识别为默认，
+    # 这样重启后能换成本次减负版；用户手工改过的提示词不会命中。
+    assert 'a2f3f11e6c7cbe7f0df673555dbe06366301b692397f062e8fecedc015463c22' in (
+        PREP_LEGACY_PROMPT_SHA256['interview']
+    )
+
+
+def test_review_prompts_do_not_treat_identifiers_as_metric_conflicts():
+    detailed = (ROOT / 'builtin' / 'prompts' / 'review_detailed.md').read_text(
+        encoding='utf-8'
+    )
+    final = (ROOT / 'builtin' / 'prompts' / 'review_final.md').read_text(
+        encoding='utf-8'
+    )
+    assert 'arXiv 编号' in detailed and '不是可比较的数值指标' in detailed
+    assert '真实的数值前后不一致仍必须指出' in detailed
+    assert 'arXiv 编号' in final and '要继续核对' in final

@@ -63,6 +63,30 @@ def validate_setting(key: str, value: Any) -> Any:
         if any(not isinstance(flag, bool) for flag in value.values()):
             raise ProductSettingsError('invalid_value', f'{key} 的值必须是布尔')
         return {str(flag): bool(enabled) for flag, enabled in value.items()}
+    if key == 'writing_tool_grants_json':
+        value = _parse_json(value, key)
+        if not isinstance(value, dict):
+            raise ProductSettingsError('invalid_value', f'{key} 必须是对象')
+        normalized_grants: dict[str, list[str]] = {}
+        for raw_plugin, raw_tools in value.items():
+            plugin_id = str(raw_plugin or '').strip()
+            if not plugin_id or '/' not in plugin_id:
+                raise ProductSettingsError(
+                    'invalid_value', f'{key} 的插件 id 必须是 author/name'
+                )
+            if not isinstance(raw_tools, list) or not raw_tools:
+                raise ProductSettingsError(
+                    'invalid_value', f'{key}.{plugin_id} 必须是非空工具名数组'
+                )
+            tools: list[str] = []
+            for tool in raw_tools:
+                if not isinstance(tool, str) or not tool.strip():
+                    raise ProductSettingsError(
+                        'invalid_value', f'{key}.{plugin_id} 的工具名必须是非空字符串'
+                    )
+                tools.append(tool.strip())
+            normalized_grants[plugin_id] = sorted(set(tools))
+        return normalized_grants
     if kind == 'string':
         if not isinstance(value, str):
             raise ProductSettingsError('invalid_value', f'{key} 必须是字符串')

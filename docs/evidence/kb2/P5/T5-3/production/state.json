@@ -1,0 +1,37 @@
+{
+  "captured_at": "2026-12-25T03:38:40+08:00",
+  "db": "data/product/langbot.db",
+  "skills_api_count": 22,
+  "counts": {
+    "kbx_skill_meta": 22,
+    "kbx_skill_install": 22,
+    "kbx_skill_version": 22,
+    "kbx_skill_alias": 22,
+    "kbx_audit_log": 52
+  },
+  "max_audit_id": 52,
+  "skill_ids": [
+    "biaoshu",
+    "capital-21c",
+    "computer-expert",
+    "ehs-expert",
+    "excel",
+    "fangan",
+    "gongwen",
+    "grilling",
+    "guifan",
+    "jiancha",
+    "jishu-wendang",
+    "legal-finance-expert",
+    "lunwen",
+    "polish-task",
+    "ppt",
+    "review-task",
+    "revise-task",
+    "shige",
+    "writing-task",
+    "xiaoshuo",
+    "zhaobiao",
+    "zhidu"
+  ]
+}

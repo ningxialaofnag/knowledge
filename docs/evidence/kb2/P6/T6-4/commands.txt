@@ -1,0 +1,33 @@
+# T6-4 用户交付与最终验收：命令与结果
+
+## 1. 整理交付包
+
+- 交付说明：`docs/交付-知识中枢2.0-个人版.md`
+- 证据：`docs/evidence/kb2/P6/T6-1/`、`T6-2/`、`T6-3/`、`UX/STAGE-GATE.md`、`P1..P5/STAGE-GATE.md`
+- 台账/交接：`docs/HANDOFF.md`、`docs/ISSUES.md`、`CHANGELOG.md`
+- 已知问题清单来自 `docs/ISSUES.md`：S-510（待修流程）、S-483、S-475、S-194、S-424、S-456、S-426；P1 遗留见 P1 交接。
+
+## 2. 链接与状态核对
+
+```bash
+python3 - <<'PY'
+# 检查交付说明/验收卡中的 </vol2/...> 绝对文件链接是否存在
+# 结果：links_checked 85；missing 0
+PY
+```
+
+- 链接检查结果：[link-check.txt](</vol2/@appdata/trim.knowledgehub/rag-stack/docs/evidence/kb2/P6/T6-4/link-check.txt>)，85 个链接全部存在。
+- 生产版本核对（T6-3 已留证）：核心/LAN/旧站/飞牛设备入口 2.0.0 / cf57bed；`kb_ver --check` 2.0.0。
+- 用户最终验收：待用户回复。
+
+## 3. 收口（用户确认后）
+
+```text
+用户确认最终验收 →
+  写 docs/evidence/kb2/P6/STAGE-GATE.md（PASS，逐项引用 T6-1～T6-4 与 UX/P1–P5）
+  更新 HANDOFF、方案/手册/执行计划状态
+  Timeline：T6-4 done，P6 阶段组查看状态；任务看板 T6-4 done → P6 父卡收口
+  项目树收尾；目标“知识中枢 2.0（个人版）”标记完成
+```
+
+- 用户确认前不代签、不把 T6-4 标为 done；S-510 的发布流程处理由用户决定。

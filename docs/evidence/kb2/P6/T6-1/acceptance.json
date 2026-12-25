@@ -1,0 +1,821 @@
+{
+  "generated_at": "2026-12-25 04:49:23",
+  "base": "http://127.0.0.1:18765",
+  "data_dir": "/vol2/@appdata/trim.knowledgehub/rag-stack/kb-next-dev/kb-root/data",
+  "checks": {
+    "system": true,
+    "system_items": {
+      "healthz_ok": true,
+      "health_ok": true,
+      "about_ok": true,
+      "version_ok": true,
+      "profile_dev": true,
+      "product_capabilities": true,
+      "four_services_active": true,
+      "ports_8765_8770_8766_listening": true,
+      "dev_18765_listening": true
+    },
+    "data": true,
+    "data_items": {
+      "stats_docs_eq_counts_sum": true,
+      "stats_chunks_eq_overview": true,
+      "stats_nodes_eq_graph": true,
+      "stats_edges_eq_graph": true,
+      "stats_kpages_eq_files": true,
+      "bm25_index_matches_search": true,
+      "bm25_files_complete": true,
+      "lancedb_present": true,
+      "docs_list_ok": true,
+      "docs_rows_have_fields": true,
+      "channels_single_wechat": true
+    },
+    "search": true,
+    "search_items": {
+      "three_queries_hybrid_hits": true,
+      "get_by_source": true
+    },
+    "knowledge_views": true,
+    "knowledge_views_items": {
+      "kpages_list_ok": true,
+      "kpage_detail_ok": true,
+      "nebula_meta_counts": true,
+      "nebula_search_hits": true,
+      "topics_ok": true,
+      "eval_ok": true,
+      "classify_ready": true,
+      "classify_galaxies": true,
+      "wps_authorized": true,
+      "wps_sync_files": true
+    },
+    "settings": true,
+    "settings_items": {
+      "settings_status_ok": true,
+      "settings_inventory_matches": true,
+      "config_ok": true,
+      "skills_total_24": true,
+      "skills_all_core_present": true,
+      "skills_all_enabled": true,
+      "skills_legacy_ids_kept": true,
+      "skills_metadata_complete": true,
+      "skills_kind_counts": true,
+      "extensions_ok": true,
+      "extensions_skills_24": true,
+      "extensions_plugin_runtime": true
+    },
+    "prewrite": true,
+    "prewrite_items": {
+      "write": true,
+      "review_polish": true,
+      "all_sessions_listed": true
+    },
+    "templates": true,
+    "templates_items": {
+      "count_8": true,
+      "ids_exact": true,
+      "all_have_outline": true,
+      "generated_baogao": true,
+      "generated_biaoshu": true,
+      "generated_biaozhun": true,
+      "generated_fangan": true,
+      "generated_gongwen": true,
+      "generated_guifan": true,
+      "generated_zhaobiao": true,
+      "generated_zhidu": true,
+      "all_generated": true,
+      "all_sections_present": true,
+      "gongwen_layout": true
+    }
+  },
+  "detail": {
+    "system": {
+      "services": {
+        "kb-api": "active",
+        "kb-app-legacy": "active",
+        "kb-next": "active",
+        "kb-next-gw": "active"
+      },
+      "ports_raw": {
+        "8765": "LISTEN 0      100           192.0.2.18:8765       0.0.0.0:*    users:((\"python\",pid=448924,fd=7))   \nLISTEN 0      100              127.0.0.1:8765       0.0.0.0:*    users:((\"python\",pid=863785,fd=15))",
+        "8770": "LISTEN 0      128              127.0.0.1:8770       0.0.0.0:*    users:((\"python\",pid=240016,fd=5))",
+        "8766": "LISTEN 0      128                0.0.0.0:8766       0.0.0.0:*    users:((\"python\",pid=1681,fd=12))",
+        "18765": "LISTEN 0      100              127.0.0.1:18765      0.0.0.0:*    users:((\"python\",pid=1248077,fd=15))"
+      },
+      "about": {
+        "edition": "kb-next",
+        "product": "知识中枢",
+        "version": "1.6.6",
+        "commit": "c522a97",
+        "license": "MIT",
+        "upstream": null
+      },
+      "version": {
+        "commit": "c522a97",
+        "edition": "kb-next",
+        "ok": true,
+        "product": "知识中枢",
+        "profile": "dev",
+        "time": "2026-12-25 04:49:23",
+        "version": "1.6.6"
+      },
+      "health": {
+        "code": 0,
+        "knowledge_ready": true,
+        "msg": "ok"
+      }
+    },
+    "data": {
+      "stats": {
+        "docs": 6548,
+        "workdocs": 6548,
+        "chunks": 153158,
+        "nodes": 31627,
+        "edges": 163153,
+        "kpages": 6951,
+        "kpage_covered": 0
+      },
+      "doc_counts": {
+        "completed": 6509,
+        "failed": 0,
+        "pending": 39,
+        "processing": 0
+      },
+      "files": {
+        "bm25_n": 153027,
+        "bm25_files": [
+          "data.npy",
+          "doclen.npy",
+          "idf.npy",
+          "indices.npy",
+          "indptr.npy",
+          "meta.json",
+          "stamp.json",
+          "vocab.json"
+        ],
+        "graph_nodes": 31627,
+        "graph_edges": 163153,
+        "kpage_files": 6951,
+        "lancedb": [
+          "documents.lance",
+          "ext_law.lance",
+          "ext_lit.lance",
+          "ext_spec.lance",
+          "ext_std.lance"
+        ],
+        "product_db_exists": true
+      },
+      "search_index_size": 153027,
+      "db_counts": {
+        "kbx_skill_meta": 24,
+        "kbx_skill_install": 24,
+        "kbx_skill_version": 26,
+        "kbx_skill_alias": 26,
+        "kbx_skill_settings": 0,
+        "kbx_audit_log": 72,
+        "kbx_writing_state": 5,
+        "product_conversations": 306
+      },
+      "bots": [
+        {
+          "name": "知识中枢 · 微信",
+          "adapter": "openclaw-weixin",
+          "enable": 1,
+          "uuid": "d091b9f4-9498-46bf-adc0-fe737d268156"
+        }
+      ],
+      "docs_sample": [
+        {
+          "path": "WPSDCS/基于国产BIM的发电工程数字化关键技术研究项目课题一（“国产BIM关键技术研究”“发电工程国产BIM全过程应用平台研发”子课题）.docx.md",
+          "name": "基于国产BIM的发电工程数字化关键技术研究项目课题一（“国产BIM关键技术研究”“发电工程国产BIM全过程应用平台研发”子课题）.docx.md",
+          "ext": "md",
+          "status": "completed"
+        },
+        {
+          "path": "WPS云文档同步使用说明.docx",
+          "name": "WPS云文档同步使用说明.docx",
+          "ext": "docx",
+          "status": "completed"
+        },
+        {
+          "path": "WPSDCS/科技计划管理文件汇编.doc.md",
+          "name": "科技计划管理文件汇编.doc.md",
+          "ext": "md",
+          "status": "completed"
+        },
+        {
+          "path": "WPSDCS/解压后的文件/国电电力本部2021年党员理论学习内容（6月）/国电电力本部2021年党员理论学习内容（6月）/05《中国共产党组织工作条例》（全文）.docx.md",
+          "name": "05《中国共产党组织工作条例》（全文）.docx.md",
+          "ext": "md",
+          "status": "completed"
+        },
+        {
+          "path": "WPSDCS/我的文档/挂职审批表空表 (方志宁)(1).doc.md",
+          "name": "挂职审批表空表 (方志宁)(1).doc.md",
+          "ext": "md",
+          "status": "completed"
+        }
+      ]
+    },
+    "search": {
+      "queries": [
+        {
+          "query": "冬季安全生产培训",
+          "ok": true,
+          "mode": "hybrid",
+          "count": 5,
+          "elapsed_ms": 133.3,
+          "index_size": 153027,
+          "sources": [
+            "对话/dsh/2026-12-20#9e31f98b-12",
+            "素材与成稿/素材/2026年冬季安全生产培训安排.md_74d6037a.md",
+            "素材与成稿/素材/2026年冬季安全生产培训安排.md_2208f0dc.md",
+            "素材与成稿/素材/2026年冬季安全生产培训安排.md_a1bed366.md",
+            "对话/dsh/2026-12-21#9e31f98b-12"
+          ],
+          "matched": [
+            "向量+关键词",
+            "向量+关键词",
+            "向量+关键词",
+            "向量+关键词",
+            "向量+关键词"
+          ],
+          "top_text": "- 已生成一份真实通知样张：[冬季安全生产培训通知定稿.docx](</vol2/@appdata/trim.knowledgehub/kb-next/docs/evidence/step-19/user-acceptance/notice/关于2026年冬季安全生产培训的通知_定稿.docx>)，同目录还有合规差异核"
+        },
+        {
+          "query": "网络安全等级保护",
+          "ok": true,
+          "mode": "hybrid",
+          "count": 5,
+          "elapsed_ms": 136.6,
+          "index_size": 153027,
+          "sources": [
+            "20220331审计部关于合规一体化管理体系建设梳理工作访谈/科信部_风险&内控&合规_1215/第一条主线_风险&内控&合规&追责/00_一体化管理矩阵（科信信息）.xlsx",
+            "20211025 国电电力关于开展2021年度内控评价工作的通知/附件3-内控自评工作底稿-.xlsx",
+            "2022年信息化项目/项目审核/2022年信息化项目/基层单位/30-河北新能源（河南分公司）没盖章/河北新能源2022年信息化项目立项投资计划/2022河北新能源康保风电场网络安全等级保护测评/2022河北新能源康保风电场网络安全等级保护测评审批及备案申请表.docx",
+            "2022年信息化项目/项目审核/2022年信息化项目/基层单位/28-山西新能源（太旗公司） 全未盖章/2022山西新能源信息化项目/11.2022太旗公司等保测评和风险评估项目/2022太旗公司等保测评和风险评估项目可行性研究报告.docx",
+            "2022年信息化项目/项目审核/2022年信息化项目/基层单位/28-山西新能源（太旗公司） 全未盖章/2022山西新能源信息化项目/7.2022山西新能源广灵分公司等保测评和风险评估项目/2022山西新能源广灵分公司等保测评和风险评估项目可行性研究报告.docx"
+          ],
+          "matched": [
+            "向量+关键词",
+            "向量+关键词",
+            "+关键词",
+            "+关键词",
+            "+关键词"
+          ],
+          "top_text": "网络与信息安全管理办法 | 网络安全等级 | 1、各单位应依据《信息安全技术网络安全等级保护定级指南》（GB/T 22240－2020）、行业主管部门定级标准对等级保护对象进行定级，二级及以上的等级保护对象应由系统运营单位组织专家召开评审会议，确定保护等级。\n2、各单位应于等级保护对象安全等级确定后10个工作日内，将定"
+        },
+        {
+          "query": "实时数据接入",
+          "ok": true,
+          "mode": "hybrid",
+          "count": 5,
+          "elapsed_ms": 145.5,
+          "index_size": 153027,
+          "sources": [
+            "20210519关于开展智慧发电企业示范建设的通知/宁夏新能源/宁夏项目/招标文件正文(1)(1).pdf",
+            "20210607国电电力数字化与智慧企业建设方案/20210611国电电力平台对接方案/国电电力数据采集接入建设方案2021-6-23.docx",
+            "20210607国电电力数字化与智慧企业建设方案/20210611国电电力平台对接方案/国电电力生产实时数据整合方案2021-7-6.docx",
+            "20210607国电电力数字化与智慧企业建设方案/20210611国电电力平台对接方案/国电电力生产实时数据整合方案2021-6-27.docx",
+            "20210519关于开展智慧发电企业示范建设的通知/项目汇总2021-8-13/数据整合方案/国电电力生产实时数据整合方案2021-8-12.docx"
+          ],
+          "matched": [
+            "向量+关键词",
+            "+关键词",
+            "+关键词",
+            "+关键词",
+            "+关键词"
+          ],
+          "top_text": "（2）关系型数据库批量数据接入：支持大数据集的批量导入/导\n出。批量数据导入功能包含：\n 支持全量导入关系型数据库内容；\n 支持导入特定的表；\n 支持使用条件筛选导入特点表的特定数据；\n 支持选择导入表到硬存储区或者适变存储区。\n为满足大量数据的批量导入，它的主要功能包含：\n 实现条件的多线程并行导入，可自定"
+        }
+      ],
+      "get": {
+        "source": "对话/dsh/2026-12-20#9e31f98b-12",
+        "chars": 500,
+        "preview": "[14:19:36] 用户: Agent step18-verifier sent a message:\n第 18 步第 2 轮复核完成：结论 **pass**（0 blocker / 0 high / 0 medium / 1 low）。报告：kb-next/docs/evidence/step-18/review-2.md。\n\n独立复跑：\n- smoke_step18：EXIT=0，53/53"
+      }
+    },
+    "knowledge_views": {
+      "kpages": {
+        "all_total": 6951,
+        "categories": {
+          "素材与成稿": 3
+        },
+        "sample": [
+          {
+            "id": "work-mat-20261225015600-62eb2994",
+            "category": "素材与成稿",
+            "chars": 4649
+          },
+          {
+            "id": "work-mat-20261225015002-234b0af7",
+            "category": "素材与成稿",
+            "chars": 4649
+          },
+          {
+            "id": "work-mat-20261225014601-3c0d4fde",
+            "category": "素材与成稿",
+            "chars": 2946
+          }
+        ],
+        "detail_page": "work-mat-20261225015600-62eb2994"
+      },
+      "nebula": {
+        "meta": {
+          "docs": 11381,
+          "total_nodes": 31627,
+          "total_edges": 163153,
+          "shown_nodes": 1235,
+          "shown_links": 4200
+        },
+        "search_items": 12,
+        "top": "con:安全生产"
+      },
+      "topics": {
+        "count": 20
+      },
+      "eval": {
+        "docs": 6509,
+        "kpages": 6951,
+        "edges": 163153,
+        "grade": "待改进",
+        "metric_count": 7
+      },
+      "classify": {
+        "ready": true,
+        "galaxies": 30,
+        "business_docs": 6598,
+        "dialogue_docs": 4615,
+        "built": "2026-12-22 21:06:59"
+      },
+      "wps": {
+        "auth": {
+          "installed": true,
+          "message": "已连接 WPS",
+          "started_at": "",
+          "state": "authorized",
+          "url": ""
+        },
+        "config": {
+          "enabled": true,
+          "interval_minutes": 600,
+          "target_dir": "WPSDCS"
+        },
+        "counts": {
+          "deleted": 0,
+          "failed": 0,
+          "files": 4058,
+          "folders": 154,
+          "moved": 0,
+          "new": 0,
+          "seconds": 60,
+          "skipped": 4,
+          "unchanged": 4054,
+          "unreadable": 0,
+          "updated": 0,
+          "written": 0
+        }
+      }
+    },
+    "settings": {
+      "settings": {
+        "config_saved_at": "2026-12-13 13:48:23",
+        "inventory": {
+          "counts": {
+            "completed": 6509,
+            "failed": 0,
+            "pending": 39,
+            "processing": 0
+          },
+          "kpage_covered": 0,
+          "kpage_total": 6951,
+          "total": 6548
+        },
+        "kpages": {
+          "categories": {},
+          "total": 6951
+        },
+        "graph": {
+          "edges": 163153,
+          "nodes": 31627
+        },
+        "services": {
+          "knowledge": true
+        },
+        "effects": 19
+      },
+      "skills": {
+        "count": 24,
+        "by_kind": {
+          "domain": [
+            "computer-expert",
+            "ehs-expert",
+            "engineering-expert",
+            "legal-finance-expert",
+            "power-expert"
+          ],
+          "writing": [
+            "biaoshu",
+            "capital-21c",
+            "excel",
+            "fangan",
+            "gongwen",
+            "guifan",
+            "jishu-wendang",
+            "lunwen",
+            "ppt",
+            "shige",
+            "xiaoshuo",
+            "zhaobiao",
+            "zhidu"
+          ],
+          "task": [
+            "grilling",
+            "jiancha",
+            "polish-task",
+            "review-task",
+            "revise-task",
+            "writing-task"
+          ]
+        },
+        "ids": [
+          "biaoshu",
+          "capital-21c",
+          "computer-expert",
+          "ehs-expert",
+          "engineering-expert",
+          "excel",
+          "fangan",
+          "gongwen",
+          "grilling",
+          "guifan",
+          "jiancha",
+          "jishu-wendang",
+          "legal-finance-expert",
+          "lunwen",
+          "polish-task",
+          "power-expert",
+          "ppt",
+          "review-task",
+          "revise-task",
+          "shige",
+          "writing-task",
+          "xiaoshuo",
+          "zhaobiao",
+          "zhidu"
+        ],
+        "legacy_ids": {
+          "biaoshu": "biaoshu",
+          "capital-21c": "21世纪资本论",
+          "excel": "excel",
+          "fangan": "fangan",
+          "gongwen": "gongwen",
+          "grilling": "grilling",
+          "guifan": "guifan",
+          "jiancha": "jiancha",
+          "jishu-wendang": "jishu-wendang",
+          "lunwen": "lunwen",
+          "ppt": "ppt",
+          "zhaobiao": "zhaobiao",
+          "zhidu": "zhidu"
+        }
+      },
+      "extensions": {
+        "plugin_runtime": {
+          "connected": true,
+          "enabled": true
+        },
+        "plugin_runtime_enabled": true,
+        "plugins": 0,
+        "catalog": 7,
+        "skills": 24,
+        "skill_settings": {
+          "ask_name": true,
+          "auto_install": true
+        }
+      }
+    },
+    "prewrite": {
+      "write": {
+        "session_id": "d3b89b75-16fa-4ad5-b0f2-6a66cbc86047",
+        "checks": {
+          "ok": true,
+          "messages": true,
+          "prep_completed": true,
+          "body_written": true,
+          "need_brief": true,
+          "route_plan_frozen": true,
+          "route_skills": true,
+          "task_roles": true,
+          "pipeline_outputs": true,
+          "session_in_recent_list": true
+        },
+        "message_count": 6,
+        "outputs": 4,
+        "prep": {
+          "status": "completed",
+          "body_written": true,
+          "task_package": "revise-task",
+          "task_roles": [
+            "A1",
+            "A2",
+            "A4",
+            "A7",
+            "A8"
+          ],
+          "route_skills": [
+            "gongwen",
+            "ehs-expert",
+            "revise-task"
+          ]
+        },
+        "pipeline": {
+          "status": "ended",
+          "task": "revise",
+          "outputs": [
+            {
+              "key": "revised_docx",
+              "name": "1eeb1302e86f4276a3e94f2bd454724c_修改稿.docx"
+            },
+            {
+              "key": "diff_md",
+              "name": "修改对照.md"
+            },
+            {
+              "key": "original_md",
+              "name": "原稿.md"
+            },
+            {
+              "key": "task_history_md",
+              "name": "修订历史.md"
+            }
+          ]
+        }
+      },
+      "review_polish": {
+        "session_id": "20321c53-84bb-4a6a-b72c-4ed5dbfd8b65",
+        "checks": {
+          "ok": true,
+          "messages": true,
+          "prep_completed": true,
+          "body_written": true,
+          "need_brief": true,
+          "route_plan_frozen": true,
+          "route_skills": true,
+          "task_roles": true,
+          "pipeline_outputs": true,
+          "session_in_recent_list": true
+        },
+        "message_count": 16,
+        "outputs": 4,
+        "prep": {
+          "status": "completed",
+          "body_written": true,
+          "task_package": "polish-task",
+          "task_roles": [
+            "A7",
+            "A8"
+          ],
+          "route_skills": [
+            "lunwen",
+            "computer-expert",
+            "polish-task"
+          ]
+        },
+        "pipeline": {
+          "status": "completed",
+          "task": "polish",
+          "outputs": [
+            {
+              "key": "polished_docx",
+              "name": "4bac3fdc8b614993897933d0715bcc20_润色稿.docx"
+            },
+            {
+              "key": "diff_md",
+              "name": "润色对照.md"
+            },
+            {
+              "key": "original_md",
+              "name": "原稿.md"
+            },
+            {
+              "key": "task_history_md",
+              "name": "修订历史.md"
+            }
+          ]
+        }
+      }
+    },
+    "templates": {
+      "ids": [
+        "baogao",
+        "biaoshu",
+        "biaozhun",
+        "fangan",
+        "gongwen",
+        "guifan",
+        "zhaobiao",
+        "zhidu"
+      ],
+      "templates": {
+        "baogao": {
+          "name": "工作报告",
+          "style": "default",
+          "sections": 5,
+          "paragraphs": 24,
+          "tables": 0,
+          "missing_sections": [],
+          "headings": [
+            "一、基本情况",
+            "二、主要工作与成效",
+            "三、特色做法",
+            "四、存在问题",
+            "五、下一步工作"
+          ],
+          "outline_preview": [
+            "一、基本情况（约 350 字）",
+            "二、主要工作与成效（约 1200 字）",
+            "三、特色做法（约 500 字）"
+          ],
+          "docx": "/vol2/@appdata/trim.knowledgehub/rag-stack/docs/evidence/kb2/P6/T6-1/artifacts/templates/T6-1 模板回归：工作报告_20261225_044945.docx"
+        },
+        "biaoshu": {
+          "name": "投标文件",
+          "style": "bid",
+          "sections": 8,
+          "paragraphs": 36,
+          "tables": 3,
+          "missing_sections": [],
+          "headings": [
+            "第一章 投标函",
+            "第二章 投标人基本情况",
+            "第三章 需求理解与总体思路",
+            "第四章 技术方案",
+            "第五章 项目实施计划",
+            "第六章 项目团队",
+            "第七章 质量保证与服务承诺",
+            "第八章 报价说明"
+          ],
+          "outline_preview": [
+            "第一章 投标函（约 400 字）",
+            "第二章 投标人基本情况（约 600 字）",
+            "第三章 需求理解与总体思路（约 800 字）"
+          ],
+          "docx": "/vol2/@appdata/trim.knowledgehub/rag-stack/docs/evidence/kb2/P6/T6-1/artifacts/templates/T6-1 模板回归：投标文件_20261225_044945.docx"
+        },
+        "biaozhun": {
+          "name": "管理标准",
+          "style": "default",
+          "sections": 7,
+          "paragraphs": 32,
+          "tables": 0,
+          "missing_sections": [],
+          "headings": [
+            "第一章 总则",
+            "第二章 职责分工",
+            "第三章 管理内容与要求",
+            "第四章 工作流程",
+            "第五章 监督检查",
+            "第六章 考核与奖惩",
+            "第七章 附则"
+          ],
+          "outline_preview": [
+            "第一章 总则（约 400 字）",
+            "第二章 职责分工（约 500 字）",
+            "第三章 管理内容与要求（约 1500 字）"
+          ],
+          "docx": "/vol2/@appdata/trim.knowledgehub/rag-stack/docs/evidence/kb2/P6/T6-1/artifacts/templates/T6-1 模板回归：管理标准_20261225_044945.docx"
+        },
+        "fangan": {
+          "name": "工作方案",
+          "style": "default",
+          "sections": 10,
+          "paragraphs": 44,
+          "tables": 2,
+          "missing_sections": [],
+          "headings": [
+            "一、工作背景",
+            "二、总体要求",
+            "（一）指导思想",
+            "（二）基本原则",
+            "（三）工作目标",
+            "三、主要任务",
+            "四、实施步骤",
+            "五、责任分工",
+            "六、保障措施",
+            "七、风险与应对"
+          ],
+          "outline_preview": [
+            "一、工作背景（约 400 字）",
+            "二、总体要求（约 350 字）",
+            "  （一）指导思想（约 200 字）"
+          ],
+          "docx": "/vol2/@appdata/trim.knowledgehub/rag-stack/docs/evidence/kb2/P6/T6-1/artifacts/templates/T6-1 模板回归：工作方案_20261225_044945.docx"
+        },
+        "gongwen": {
+          "name": "公文",
+          "style": "gongwen",
+          "sections": 3,
+          "paragraphs": 12,
+          "tables": 0,
+          "missing_sections": [],
+          "headings": [
+            "一、发文缘由",
+            "二、主要事项",
+            "三、工作要求"
+          ],
+          "outline_preview": [
+            "一、发文缘由（约 250 字）",
+            "二、主要事项（约 900 字）",
+            "三、工作要求（约 300 字）"
+          ],
+          "docx": "/vol2/@appdata/trim.knowledgehub/rag-stack/docs/evidence/kb2/P6/T6-1/artifacts/templates/T6-1 模板回归：公文_20261225_044945.docx",
+          "gongwen_layout": {
+            "title_font": "方正小标宋简体",
+            "title_pt": 22.0,
+            "title_bold": false,
+            "body_font": "仿宋_GB2312",
+            "body_pt": 16.0,
+            "line_exact": true,
+            "line_pt": 28.0,
+            "indent_pt": 32.0,
+            "margins_cm": [
+              3.7,
+              3.5,
+              2.8,
+              2.6
+            ]
+          }
+        },
+        "guifan": {
+          "name": "技术规范",
+          "style": "default",
+          "sections": 8,
+          "paragraphs": 36,
+          "tables": 0,
+          "missing_sections": [],
+          "headings": [
+            "1 范围",
+            "2 规范性引用文件",
+            "3 术语和定义",
+            "4 总体要求",
+            "5 技术要求",
+            "6 实施与验收",
+            "7 质量保证与售后服务",
+            "附录"
+          ],
+          "outline_preview": [
+            "1 范围（约 250 字）",
+            "2 规范性引用文件（约 250 字）",
+            "3 术语和定义（约 300 字）"
+          ],
+          "docx": "/vol2/@appdata/trim.knowledgehub/rag-stack/docs/evidence/kb2/P6/T6-1/artifacts/templates/T6-1 模板回归：技术规范_20261225_044945.docx"
+        },
+        "zhaobiao": {
+          "name": "招标文件",
+          "style": "default",
+          "sections": 6,
+          "paragraphs": 28,
+          "tables": 0,
+          "missing_sections": [],
+          "headings": [
+            "第一章 招标公告",
+            "第二章 投标人须知",
+            "第三章 评标办法",
+            "第四章 合同条款及格式",
+            "第五章 技术规范书",
+            "第六章 投标文件格式"
+          ],
+          "outline_preview": [
+            "第一章 招标公告（约 700 字）",
+            "第二章 投标人须知（约 1600 字）",
+            "第三章 评标办法（约 900 字）"
+          ],
+          "docx": "/vol2/@appdata/trim.knowledgehub/rag-stack/docs/evidence/kb2/P6/T6-1/artifacts/templates/T6-1 模板回归：招标文件_20261225_044946.docx"
+        },
+        "zhidu": {
+          "name": "管理制度",
+          "style": "default",
+          "sections": 7,
+          "paragraphs": 32,
+          "tables": 0,
+          "missing_sections": [],
+          "headings": [
+            "第一章 总则",
+            "第二章 组织与职责",
+            "第三章 管理内容与要求",
+            "第四章 业务流程",
+            "第五章 监督检查",
+            "第六章 考核与责任追究",
+            "第七章 附则"
+          ],
+          "outline_preview": [
+            "第一章 总则（约 450 字）",
+            "第二章 组织与职责（约 600 字）",
+            "第三章 管理内容与要求（约 1600 字）"
+          ],
+          "docx": "/vol2/@appdata/trim.knowledgehub/rag-stack/docs/evidence/kb2/P6/T6-1/artifacts/templates/T6-1 模板回归：管理制度_20261225_044946.docx"
+        }
+      }
+    }
+  },
+  "all": true
+}

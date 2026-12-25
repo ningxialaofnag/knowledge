@@ -1,0 +1,50 @@
+# T3-1 关键验证命令（2026-12-24，CST）
+
+cd /vol2/@appdata/trim.knowledgehub/rag-stack
+
+# 生产只读快照（前后各一次；只打开 mode=ro）
+kb-next/.venv/bin/python docs/evidence/kb2/P3/T3-1/production/snapshot_production.py \
+  > docs/evidence/kb2/P3/T3-1/production/production-before.json
+
+# 临时技能仓库上的多技能注入与快照演示（不接触生产数据）
+kb-next/.venv/bin/python docs/evidence/kb2/P3/T3-1/snapshot_demo.py \
+  > docs/evidence/kb2/P3/T3-1/snapshot-demo.json
+
+cd /vol2/@appdata/trim.knowledgehub/rag-stack/kb-next
+# T3-1 定向
+.venv/bin/python -m pytest -q tests/product/test_writing_multi_skill.py \
+  > ../docs/evidence/kb2/P3/T3-1/test-t3-1.txt 2>&1
+
+# 写作/技能/P2 链回归
+.venv/bin/python -m pytest -q \
+  tests/product/test_writing_multi_skill.py \
+  tests/product/test_skills.py \
+  tests/product/test_writing_prep_route.py \
+  tests/product/test_writing_route_regression.py \
+  tests/product/test_writing_route.py \
+  tests/product/test_writing_route_compose.py \
+  tests/product/test_writing_prep.py \
+  tests/product/test_writing_switch.py \
+  tests/product/test_writing_prompt_contract.py \
+  tests/product/test_need_brief.py \
+  tests/product/test_webchat.py \
+  > ../docs/evidence/kb2/P3/T3-1/test-p3-chain.txt 2>&1
+
+# 静态与边界检查
+.venv/bin/python -m compileall -q src/langbot/pkg/product src/native_probe src/kb_core gateway tests tools main.py
+.venv/bin/python -m ruff check src/langbot/pkg/agent src/langbot/pkg/product src/langbot/pkg/provider/tools src/kb_core gateway tests tools
+.venv/bin/python tools/check_no_flask.py
+.venv/bin/python tools/check_no_cloud.py
+
+# 全量 check.sh（compileall + ruff + no_flask + no_cloud + product/native + kb_core/legacy）
+./scripts/check.sh > ../docs/evidence/kb2/P3/T3-1/check-full.txt 2>&1
+
+# 生产只读快照（后）与前后比较
+cd /vol2/@appdata/trim.knowledgehub/rag-stack
+kb-next/.venv/bin/python docs/evidence/kb2/P3/T3-1/production/snapshot_production.py \
+  > docs/evidence/kb2/P3/T3-1/production/production-after.json
+diff -u docs/evidence/kb2/P3/T3-1/production/production-before.json \
+  docs/evidence/kb2/P3/T3-1/production/production-after.json
+systemctl is-active kb-next kb-next-gw kb-app-legacy kb-api
+curl -sS http://127.0.0.1:8765/api/about
+curl -sS http://127.0.0.1:8765/healthz

@@ -10,7 +10,7 @@
   - 封面（标题/副标题/文号/单位/日期，单独一节，无页码）
   - 自动目录（TOC 域，Word 打开提示更新即得真目录；不更新也有文字版章节清单）
   - 页眉（可给一个抬头）、页脚「第 X 页 共 Y 页」
-  - 三套版式预设：default / gongwen（公文）/ bid（标书）
+  - 四套版式预设：default / gongwen（公文）/ bid（标书）/ promo（对外介绍）
   - 中文编号自动推断层级（「一、」→1 级，「（一）」→2 级，「1.1」→2 级）
 """
 from __future__ import annotations
@@ -106,7 +106,8 @@ def build_document(title: str, sections: list, *, subtitle: str = '',
         p.paragraph_format.space_after = Pt(14)
         set_run_font(p.add_run(title.strip()), b.cfg['font_cover'],
                      b.cfg.get('size_title') or b.cfg['size_h1'] + 8,
-                     bold=b.cfg.get('title_bold', True))
+                     bold=b.cfg.get('title_bold', True),
+                     color=b.cfg.get('title_color'))
 
     if recipient and recipient.strip():
         b.recipient(recipient.strip())
@@ -189,7 +190,7 @@ def save_document(builder, title: str, filename: str = '') -> str:
         '  paragraphs 段落文字数组（正文，会自动首行缩进）\n'
         '  bullets   项目符号数组，可省略\n'
         '  table     可选表格 {columns:[...], rows:[[...]], caption:"表标题"}\n'
-        '会自动生成封面、目录、页眉页码。style 可选 default/gongwen/bid。'
+        '会自动生成封面、目录、页眉页码。style 可选 default/gongwen/bid/promo。'
         '写方案、报告、通知、标准、总结这类正式文稿时用它。'
     ),
     parameters={
@@ -232,7 +233,7 @@ def save_document(builder, title: str, filename: str = '') -> str:
             'date_text': {'type': 'string', 'description': '成文日期，如 2026年12月5日', 'default': ''},
             'doc_no': {'type': 'string', 'description': '文号，如 X办发〔2026〕12号', 'default': ''},
             'recipient': {'type': 'string', 'description': '主送机关（公文标题下顶格），如「各生产单位：」', 'default': ''},
-            'style': {'type': 'string', 'description': '版式：default/gongwen/bid', 'default': 'default'},
+            'style': {'type': 'string', 'description': '版式：default/gongwen/bid/promo', 'default': 'default'},
             'toc': {'type': 'boolean', 'description': '是否生成目录，默认 true', 'default': True},
             'cover': {'type': 'boolean', 'description': '是否生成封面，默认 true', 'default': True},
             'header_text': {'type': 'string', 'description': '页眉文字，省略用标题', 'default': ''},

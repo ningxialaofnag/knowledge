@@ -39,8 +39,10 @@ from .files import ProductFileError, ProductFileService
 from .labels import TOOL_LABELS
 from .params import coerce_bool
 from .router import ProductRouter
+from .skill_install import SkillInstallError, get_installer
+from .skill_naming import SkillNamingService
 from .skills import ProductSkillPreloader, ProductSkillService
-from .writing import ProductWritingService
+from .writing import ProductWritingService, is_fast_profile, task_from_prep
 from .writing_pipeline import (
     PIPELINE_META_KEY,
     apply_prep_result,
@@ -55,6 +57,7 @@ from .writing_pipeline import (
     set_role_state,
 )
 from .writing_prep import ProductWritingPrepError, ProductWritingPrepService
+from .writing_route import ProductWritingRouteService
 
 logger = logging.getLogger(__name__)
 
@@ -326,9 +329,19 @@ class ProductWebChatService:
         # 第 9 步：Skill 权威源是产品 SkillRepository；预加载器按触发词注入。
         self.skills = ProductSkillService(ap)
         self.skill_preloader = ProductSkillPreloader(self.skills)
+        self.naming = SkillNamingService(ap, skills=self.skills)
+        # T2-2 路由服务：读目录 + kbx 覆盖，按 need_brief 选包；T2-4 再接入 A1 后的流程。
+        self.route = ProductWritingRouteService(
+            ap,
+            skills=self.skills,
+            naming=self.naming,
+            request_context=self._request_context,
+        )
         try:
             ap.product_skills = self.skills
             ap.product_skill_preloader = self.skill_preloader
+            ap.product_skill_naming = self.naming
+            ap.product_writing_route = self.route
         except Exception:  # noqa: BLE001 - 测试替身可能不接受新属性
             pass
         # 第 8 步：默认写作 Workflow（5 角色、强制自检、有界两轮、文件交付）。
@@ -441,9 +454,13 @@ class ProductWebChatService:
 
         try:
             try:
-                await self.skills.ensure_seeded()
+                await self.skills.ensure_seeded(sync_meta=True)
             except Exception as exc:  # noqa: BLE001 - 缺 Skill 不阻断基础对话
                 logger.warning('内置 Skill 种子发布失败（首次使用时重试）：%s', exc)
+            try:
+                await self.naming.load()
+            except Exception as exc:  # noqa: BLE001 - 显示名覆盖失败不阻断基础对话
+                logger.warning('技能显示名覆盖加载失败（首次使用时重试）：%s', exc)
             await self.ensure_local_owner()
             await self.ensure_default_chat_agent()
             await self.writing.ensure_workflow()
@@ -524,6 +541,7 @@ class ProductWebChatService:
                 if item.get('name') == CHAT_AGENT_NAME and item.get('kind') == 'agent':
                     uuid_value = str(item.get('uuid') or item.get('id') or '')
                     if uuid_value:
+                        await self._upgrade_chat_install_tool(execution, uuid_value)
                         self.default_agent_uuid = uuid_value
                         return uuid_value
             config = await self._build_chat_agent_config(execution)
@@ -539,6 +557,35 @@ class ProductWebChatService:
             )
             self.default_agent_uuid = str(created['uuid'])
             return self.default_agent_uuid
+
+    async def _upgrade_chat_install_tool(self, execution, agent_uuid: str) -> None:
+        """给未自定义过工具表的旧对话助手补上技能搜索/URL 安装工具。
+
+        只在该助手仍保留上一版默认工具集（允许额外插件工具）时追加，
+        不覆盖用户自行关闭过默认工具或换成插件工具的选择。
+        """
+
+        new_tools = ('skill_install_url', 'skill_search_candidates')
+        try:
+            agent = await self.ap.agent_service.get_agent(execution, agent_uuid)
+            if not isinstance(agent, dict):
+                return
+            config = dict(agent.get('config') or {})
+            current = [str(name) for name in (config.get('allowed_tools') or [])]
+            missing = [name for name in new_tools if name not in current]
+            if not missing:
+                return
+            legacy_defaults = {
+                name for name in self._default_chat_tools() if name not in new_tools
+            }
+            if not legacy_defaults.issubset(set(current)):
+                return
+            config['allowed_tools'] = [*current, *missing]
+            await self.ap.agent_service.update_agent(
+                execution, agent_uuid, {'config': config}
+            )
+        except Exception as exc:  # noqa: BLE001 - 旧助手升级失败不阻断启动
+            logger.warning('给旧对话助手补技能搜索/URL 安装工具失败：%s', exc)
 
     async def ensure_route_workflow(self) -> str:
         """Accept the product route Workflow once; never let the UI rebuild it."""
@@ -808,6 +855,8 @@ class ProductWebChatService:
             'skill_list',
             'skill_load',
             'skill_read_file',
+            'skill_install_url',
+            'skill_search_candidates',
             'activate',
             'std_check',
             'web_search',
@@ -1301,6 +1350,7 @@ class ProductWebChatService:
         writing_model_uuid: str = '',
         retrieval: bool = True,
         skill: str = '',
+        skills: list[str] | None = None,
         prep_action: str = '',
     ) -> AsyncIterator[dict[str, Any]]:
         """Yield old-contract SSE event dicts, always ending with run_end."""
@@ -1311,6 +1361,34 @@ class ProductWebChatService:
             raise ProductChatError('消息不能为空')
         if len(stripped) > MAX_TEXT_LENGTH:
             raise ProductChatError(f'消息过长（最多 {MAX_TEXT_LENGTH} 字）')
+        provided_skills: list[str] | None = None
+        if skills is not None:
+            provided_skills = []
+            for value in skills:
+                if not isinstance(value, str):
+                    raise ProductChatError('skills 每一项必须是技能 id 字符串')
+                skill_id = value.strip()
+                if skill_id and skill_id not in provided_skills:
+                    provided_skills.append(skill_id)
+            if len(provided_skills) > 8:
+                raise ProductChatError('一次最多指定 8 个技能包')
+            if provided_skills:
+                route_service = getattr(self, 'route', None)
+                validator = getattr(route_service, 'validate_explicit', None)
+                if callable(validator):
+                    try:
+                        problems = await validator(provided_skills)
+                    except Exception as exc:  # noqa: BLE001 - 目录不可用要给明确反馈
+                        raise ProductChatError(f'校验技能选择失败：{str(exc)[:300]}') from exc
+                    if problems:
+                        raise ProductChatError('；'.join(dict.fromkeys(problems))[:500])
+        chat_skill = skill
+        if provided_skills is not None:
+            chat_skill = (
+                skill
+                if skill and skill in provided_skills
+                else (provided_skills[0] if provided_skills else '')
+            )
         execution = await self._execution_context()
         route = self.router.classify(stripped, attachments)
         conversation = None
@@ -1339,6 +1417,20 @@ class ProductWebChatService:
         prep_action = str(prep_action or '').strip()
         if prep_state and prep_state.get('status') == 'writing' and route['kind'] != 'chat':
             raise ProductChatError('这篇稿正在写作中，等当前流程结束再发')
+        if (
+            prep_state
+            and self.prep is not None
+            and route['kind'] == 'writing'
+            and prep_action != 'confirm'
+        ):
+            incoming = (
+                list(provided_skills)
+                if provided_skills is not None
+                else ([str(skill).strip()] if str(skill or '').strip() else None)
+            )
+            code, message = self.prep.switch_guard(prep_state, incoming)
+            if code:
+                raise ProductChatError(message)
         prep_mode = ''
         if prep_action == 'confirm':
             prep_mode = 'confirm'
@@ -1394,6 +1486,7 @@ class ProductWebChatService:
                     materials=materials,
                     model_uuid=str(writing_model_uuid or model_uuid or ''),
                     skill=skill,
+                    skills=provided_skills,
                 ):
                     if item.get('type') == 'progress':
                         yield _event('progress', text=str(item.get('text') or ''))
@@ -1430,6 +1523,10 @@ class ProductWebChatService:
                         )
                         yield _event('role_progress', **payload)
                         yield _event('pipeline', pipeline=pipeline)
+                    elif item.get('type') == 'route_plan':
+                        yield _event('route_plan', route_plan=item.get('route_plan'))
+                    elif item.get('type') == 'writing_prep':
+                        yield _event('writing_prep', prep=item.get('prep'))
                     elif item.get('type') == 'result':
                         yield _event('text', text=str(item.get('text') or ''))
                         yield _event('writing_prep', prep=item.get('prep'))
@@ -1450,7 +1547,11 @@ class ProductWebChatService:
                 pipeline = await self._update_pipeline(
                     conversation['uuid'], lambda cur: apply_run_end(cur, 'failed')
                 )
-                yield _event('error', message=str(exc)[:500], code='writing_prep')
+                error_event = {'message': str(exc)[:500], 'code': 'writing_prep'}
+                readiness = getattr(exc, 'readiness', None)
+                if isinstance(readiness, dict):
+                    error_event['readiness'] = readiness
+                yield _event('error', **error_event)
                 yield _event('pipeline', pipeline=pipeline)
                 yield _event(
                     'run_end',
@@ -1482,7 +1583,11 @@ class ProductWebChatService:
             try:
                 state = await self.prep.confirm(conversation)
             except ProductWritingPrepError as exc:
-                yield _event('error', message=str(exc)[:500], code='writing_prep')
+                error_event = {'message': str(exc)[:500], 'code': 'writing_prep'}
+                readiness = getattr(exc, 'readiness', None)
+                if isinstance(readiness, dict):
+                    error_event['readiness'] = readiness
+                yield _event('error', **error_event)
                 yield _event(
                     'run_end',
                     run_id='',
@@ -1506,13 +1611,27 @@ class ProductWebChatService:
             # 工作流只需要已确认的契约，不把整个访谈 dialogue/附件引用带进运行记录。
             prep_payload = {
                 key: state.get(key)
-                for key in ('brief', 'plan', 'evidence', 'profile_id', 'skill')
+                for key in (
+                    'brief', 'plan', 'evidence', 'profile_id', 'skill',
+                    'need_brief', 'task_type', 'route_plan', 'skills', 'route_version',
+                    'base_draft', 'review_context',
+                )
             }
+            task_text = str(state.get('original_text') or confirmation_text)
+            if str(state.get('profile_id') or '') == 'promo':
+                # 访谈中从“总结”改口为“给客户介绍”时，以已确认需求单里的新任务
+                # 起写，避免旧请求里的“总结”继续影响起草。
+                task_text = str((state.get('brief') or {}).get('task') or task_text)
+            final_text = ''
+            latest_pipeline: dict[str, Any] | None = None
+            final_prep: dict[str, Any] | None = None
+            tail_events: list[dict[str, Any]] = []
+            readiness_failed = False
             try:
                 async for event in self._stream_writing(
                     execution,
                     conversation,
-                    str(state.get('original_text') or confirmation_text),
+                    task_text,
                     [],
                     profile=str(state.get('profile_id') or ''),
                     materials=[],
@@ -1524,25 +1643,59 @@ class ProductWebChatService:
                 ):
                     if event.get('type') == 'run_end':
                         status = 'completed' if event.get('status') == 'completed' else 'failed'
+                        tail_events.append(event)
+                        continue
+                    elif event.get('type') == 'text':
+                        final_text = str(event.get('text') or '')
+                    elif event.get('type') == 'pipeline' and isinstance(event.get('pipeline'), dict):
+                        latest_pipeline = event.get('pipeline')
+                    elif event.get('type') == 'error' and event.get('readiness'):
+                        # T3-6：缺工具/缺包在调用模型前停住，退回确认卡，不记成已写正文。
+                        readiness_failed = True
+                        error_message = str(event.get('message') or '')[:500]
                     yield event
             except Exception as exc:  # noqa: BLE001 - 写作失败要回填失败，不能停在 writing
                 logger.exception('确认后的写作流程失败')
                 status = 'failed'
                 error_message = str(exc)[:500]
                 yield _event('error', message=error_message, code='exception')
-                yield _event(
-                    'run_end',
-                    run_id='',
-                    status='error',
-                    reason='exception',
-                    steps=0,
-                    elapsed_ms=int((time.monotonic() - started) * 1000),
+                tail_events.append(
+                    _event(
+                        'run_end',
+                        run_id='',
+                        status='error',
+                        reason='exception',
+                        steps=0,
+                        elapsed_ms=int((time.monotonic() - started) * 1000),
+                    )
                 )
             finally:
                 try:
-                    await self.prep.finish(conversation['uuid'], status=status, error=error_message)
+                    if readiness_failed:
+                        final_prep = await self.prep.reopen_after_readiness(
+                            conversation['uuid'], error=error_message
+                        )
+                    else:
+                        final_prep = await self.prep.finish(
+                            conversation['uuid'],
+                            status=status,
+                            error=error_message,
+                            body=final_text,
+                            pipeline=latest_pipeline,
+                        )
                 except Exception:  # noqa: BLE001 - 状态回填失败不能覆盖真实结果
                     logger.exception('写作准备状态回填失败')
+            if final_prep is not None:
+                yield _event('writing_prep', prep=self.prep.view(final_prep))
+                if readiness_failed:
+                    view = self.prep.view(final_prep)
+                    pipeline = await self._update_pipeline(
+                        conversation['uuid'],
+                        lambda cur, _view=view: apply_prep_result(cur, _view),
+                    )
+                    yield _event('pipeline', pipeline=pipeline)
+            for event in tail_events:
+                yield event
             return
 
         if route['kind'] == 'command':
@@ -1559,14 +1712,145 @@ class ProductWebChatService:
                 materials=materials,
                 writing_model_uuid=writing_model_uuid,
                 retrieval=retrieval,
-                skill=skill,
+                skill=chat_skill,
+            ):
+                yield event
+            return
+        if route['kind'] == 'install':
+            async for event in self._stream_install(
+                execution, conversation, stripped
             ):
                 yield event
             return
         async for event in self._stream_chat(
-            execution, conversation, stripped, attachments, skill=skill
+            execution, conversation, stripped, attachments, skill=chat_skill
         ):
             yield event
+
+    @staticmethod
+    def _install_url_from_text(text: str) -> str:
+        match = re.search(r'https?://[^\s<>"\']+', str(text or ''), re.IGNORECASE)
+        return match.group(0).rstrip('.,;；。，') if match else ''
+
+    @staticmethod
+    def _install_reply(result: dict[str, Any], error: SkillInstallError | None = None) -> tuple[str, str]:
+        """返回 (回复正文, 运行状态)；待确认也作为正常说明，不伪装成已安装。"""
+
+        if error is not None:
+            code = error.code
+            text = f'安装没有完成（{code}）：{error}'
+            details = error.details or {}
+            if code == 'script_requires_confirm':
+                plugin = details.get('plugin_install') or {}
+                if plugin:
+                    text += (
+                        f" 需按插件安装入口处理（{plugin.get('settings')}），"
+                        '不会自动执行脚本。'
+                    )
+            elif code == 'license_missing':
+                text += ' 如你确认仅本地自用，请在设置页确认后安装；不会补写作者许可。'
+            elif code == 'invalid_package':
+                text += ' 如只是缺 description，可在设置页做格式改造后确认安装。'
+            return text, 'completed'
+        decision = str(result.get('decision') or '')
+        if decision == 'installed':
+            skill = result.get('skill') or {}
+            return (
+                f"已自动安装技能「{skill.get('display_name') or skill.get('name')}」"
+                f"（{skill.get('name')}），来源：{skill.get('source_url')}，"
+                f"版本：{skill.get('version') or '0.0.0'}。"
+                '无需重启，技能列表与写作路由已刷新；中文命名确认在后续步骤提供。'
+            ), 'completed'
+        if decision == 'auto_install_disabled':
+            return (
+                '自动安装已关闭，本次没有安装。'
+                '可到 系统设置 → 插件与技能 用链接手动安装，或重新开启自动安装。'
+            ), 'completed'
+        if decision == 'needs_license_confirmation':
+            name = str(result.get('name') or '')
+            return (
+                f"技能「{name}」缺少许可证声明，未自动安装。"
+                '如确认仅本地自用，请在设置页确认后安装；不会补写作者许可。'
+                f" 详情：{result.get('message') or ''}"
+            ), 'completed'
+        if decision == 'plugin_required':
+            plugin = result.get('plugin_install') or {}
+            scripts = result.get('scripts') or []
+            files = '、'.join(str(item) for item in scripts if item)
+            return (
+                f"技能含脚本/可执行文件{f'（{files}）' if files else ''}，未自动安装。"
+                f" 请按插件路径处理后，在{plugin.get('settings') or '系统设置 → 插件与技能'}"
+                '确认安装；技能不会自动执行脚本。'
+            ), 'completed'
+        if decision == 'needs_transform':
+            changes = result.get('changes') or []
+            notes = '；'.join(
+                f"{item.get('field')}（{item.get('note') or '已补'}）"
+                for item in changes
+                if isinstance(item, dict)
+            )
+            return (
+                f"技能「{result.get('name') or ''}」缺少 description，已生成改造预览"
+                f"{'：' + notes if notes else ''}；尚未安装。"
+                ' 请到 系统设置 → 插件与技能 查看改动并确认后安装。'
+            ), 'completed'
+        if decision == 'no_transform_needed':
+            return '这份技能格式已符合标准，无需改造；可直接安装。', 'completed'
+        return str(result.get('message') or '技能安装未完成。'), 'completed'
+
+    async def _stream_install(
+        self,
+        execution: ExecutionContext,
+        conversation: dict[str, Any],
+        text: str,
+    ) -> AsyncIterator[dict[str, Any]]:
+        """标准纯文本技能在自动安装开启时直接装，其余分支给出可操作说明。"""
+
+        started = time.monotonic()
+        url = self._install_url_from_text(text)
+        result: dict[str, Any] | None = None
+        error: SkillInstallError | None = None
+        if not url:
+            error = SkillInstallError('消息里没有找到技能包链接', 'invalid_url')
+        else:
+            try:
+                result = await get_installer(self.ap).auto_install_url(
+                    url, actor='chat-assistant'
+                )
+            except SkillInstallError as exc:
+                error = exc
+            except Exception as exc:  # noqa: BLE001 - 直接分支不能把 SSE 流打断
+                error = SkillInstallError(
+                    f'自动安装失败：{type(exc).__name__}', 'install_failed'
+                )
+        reply, status = self._install_reply(result or {}, error)
+        await self.conversations.append_message(
+            execution.workspace_uuid,
+            conversation['uuid'],
+            role='user',
+            content=text,
+            metadata={'source': 'skill_install'},
+        )
+        await self.conversations.append_message(
+            execution.workspace_uuid,
+            conversation['uuid'],
+            role='assistant',
+            content=reply,
+            metadata={
+                'source': 'skill_install',
+                'decision': (result or {}).get('decision') or 'error',
+                'code': (error.code if error is not None else ''),
+            },
+        )
+        yield _event('text_delta', text=reply)
+        yield _event(
+            'run_end',
+            run_id='',
+            status=status,
+            reason='',
+            steps=1,
+            elapsed_ms=int((time.monotonic() - started) * 1000),
+        )
 
     async def _stream_chat(
         self,
@@ -1851,7 +2135,14 @@ class ProductWebChatService:
         fresh = await self.conversations.get(execution.workspace_uuid, conversation['uuid'])
         if fresh is not None:
             conversation = fresh
-        pipeline = await self._update_pipeline(conversation['uuid'], begin_writing)
+        task, _task_row = task_from_prep(prep or {})
+        fast = task == 'write' and (
+            is_fast_profile(profile)
+            or is_fast_profile(str((prep or {}).get('profile_id') or ''))
+        )
+        pipeline = await self._update_pipeline(
+            conversation['uuid'], lambda current: begin_writing(current, fast=fast, task=task)
+        )
         yield _event('pipeline', pipeline=pipeline)
 
         started = time.monotonic()
@@ -2034,7 +2325,12 @@ class ProductWebChatService:
                         conversation['uuid'], lambda cur: apply_run_end(cur, 'failed')
                     )
                     yield _event('pipeline', pipeline=pipeline)
-                    yield _event('error', message=str(payload)[:500], code='exception')
+                    error_event = {'message': str(payload)[:500], 'code': 'exception'}
+                    readiness = getattr(payload, 'readiness', None)
+                    if isinstance(readiness, dict):
+                        error_event['code'] = 'writing_readiness'
+                        error_event['readiness'] = readiness
+                    yield _event('error', **error_event)
                     yield _event(
                         'run_end',
                         run_id='',
@@ -2090,6 +2386,9 @@ class ProductWebChatService:
             'text': request_data['text'],
             'conversation_id': request_data['conversation']['uuid'],
             'event_type': 'message.received',
+            # Web 对话的最终文本直接显示在页面；不暴露模拟平台发送工具，
+            # 否则模型可能把正文放进 event_reply 而只在最终回复里写摘要。
+            'mock': {'unsupported_apis': ['send_message']},
         }
         if artifact_ids:
             payload['artifact_ids'] = artifact_ids
@@ -2173,6 +2472,90 @@ class ProductWebChatService:
             except ProductConversationError as exc:
                 return jsonify({'ok': False, 'error': str(exc)}), 404
             return jsonify({'ok': True, **payload})
+
+        @app.get('/api/chat/prep/route/options')
+        async def chat_prep_route_options():
+            session_id = str(request.args.get('session_id') or '').strip()
+            if session_id:
+                execution = await self._execution_context()
+                conversation = await self.conversations.get(execution.workspace_uuid, session_id)
+                if conversation is None:
+                    return jsonify({'ok': False, 'error': '会话不存在'}), 404
+            route_service = getattr(self, 'route', None)
+            if route_service is None or not callable(getattr(route_service, 'options', None)):
+                return jsonify({'ok': False, 'error': '技能路由服务尚未初始化'}), 503
+            try:
+                rows = await route_service.options()
+            except Exception as exc:  # noqa: BLE001
+                logger.exception('读取确认前可选技能失败')
+                return jsonify({'ok': False, 'error': f'读取技能目录失败：{str(exc)[:200]}'}), 500
+            return jsonify({'ok': True, 'options': rows})
+
+        @app.post('/api/chat/prep/route')
+        async def chat_prep_route():
+            body = await request.get_json(silent=True) or {}
+            if not isinstance(body, dict):
+                return jsonify({'ok': False, 'error': '请求体必须是对象'}), 400
+            session_id = str(body.get('session_id') or '').strip()
+            skills = body.get('skills')
+            if not session_id:
+                return jsonify({'ok': False, 'error': '缺少 session_id'}), 400
+            if not isinstance(skills, list):
+                return jsonify({'ok': False, 'error': 'skills 必须是数组'}), 400
+            try:
+                state = await self.prep.adjust_route({'uuid': session_id}, skills)
+            except ProductWritingPrepError as exc:
+                return jsonify({'ok': False, 'error': str(exc)}), 400
+            except Exception as exc:  # noqa: BLE001
+                logger.exception('确认前调整技能失败')
+                return jsonify({'ok': False, 'error': f'调整技能失败：{str(exc)[:200]}'}), 500
+            return jsonify({'ok': True, 'prep': self.prep.view(state)})
+
+        @app.post('/api/chat/prep/switch')
+        async def chat_prep_switch():
+            body = await request.get_json(silent=True) or {}
+            if not isinstance(body, dict):
+                return jsonify({'ok': False, 'error': '请求体必须是对象'}), 400
+            session_id = str(body.get('session_id') or '').strip()
+            skills = body.get('skills')
+            if not session_id:
+                return jsonify({'ok': False, 'error': '缺少 session_id'}), 400
+            if not isinstance(skills, list):
+                return jsonify({'ok': False, 'error': 'skills 必须是数组'}), 400
+            try:
+                state = await self.prep.request_switch({'uuid': session_id}, skills)
+            except ProductWritingPrepError as exc:
+                return jsonify({'ok': False, 'error': str(exc)}), 400
+            except Exception as exc:  # noqa: BLE001
+                logger.exception('请求技能切换失败')
+                return jsonify({'ok': False, 'error': f'请求技能切换失败：{str(exc)[:200]}'}), 500
+            return jsonify({'ok': True, 'prep': self.prep.view(state)})
+
+        @app.post('/api/chat/prep/switch/decide')
+        async def chat_prep_switch_decide():
+            body = await request.get_json(silent=True) or {}
+            if not isinstance(body, dict):
+                return jsonify({'ok': False, 'error': '请求体必须是对象'}), 400
+            session_id = str(body.get('session_id') or '').strip()
+            action = str(body.get('action') or '').strip().lower()
+            if not session_id:
+                return jsonify({'ok': False, 'error': '缺少 session_id'}), 400
+            if action not in ('rewrite', 'keep', 'cancel'):
+                return jsonify({'ok': False, 'error': 'action 只能是 rewrite / keep / cancel'}), 400
+            try:
+                state = await self.prep.decide_switch({'uuid': session_id}, action)
+            except ProductWritingPrepError as exc:
+                return jsonify({'ok': False, 'error': str(exc)}), 400
+            except Exception as exc:  # noqa: BLE001
+                logger.exception('确认技能切换失败')
+                return jsonify({'ok': False, 'error': f'确认技能切换失败：{str(exc)[:200]}'}), 500
+            return jsonify(
+                {
+                    'ok': True,
+                    'prep': self.prep.view(state),
+                    'start': action in ('rewrite', 'keep'),
+                }
+            )
 
         @app.post('/api/chat/upload')
         async def chat_upload():
@@ -2280,6 +2663,58 @@ class ProductWebChatService:
             if 'model_uuid' in body:
                 model_uuid = str(body.get('model_uuid') or '').strip()
             skill = str(body.get('skill') or '').strip()[:64]
+            manual_skills: list[str] | None = None
+            if 'skills' in body:
+                raw_skills = body.get('skills')
+                if not isinstance(raw_skills, list):
+                    return jsonify({'ok': False, 'error': 'skills 必须是数组'}), 400
+                manual_skills = []
+                for value in raw_skills:
+                    if not isinstance(value, str):
+                        return jsonify({'ok': False, 'error': 'skills 每一项必须是技能 id 字符串'}), 400
+                    skill_id = value.strip()[:64]
+                    if skill_id and skill_id not in manual_skills:
+                        manual_skills.append(skill_id)
+                if len(manual_skills) > 8:
+                    return jsonify({'ok': False, 'error': '一次最多指定 8 个技能包'}), 400
+                if manual_skills:
+                    route_service = getattr(self, 'route', None)
+                    validator = getattr(route_service, 'validate_explicit', None)
+                    if callable(validator):
+                        try:
+                            problems = await validator(manual_skills)
+                        except Exception as exc:  # noqa: BLE001 - 校验失败不能静默忽略
+                            logger.exception('校验请求技能选择失败')
+                            return jsonify(
+                                {'ok': False, 'error': f'校验技能选择失败：{str(exc)[:300]}'}
+                            ), 503
+                        if problems:
+                            return jsonify({'ok': False, 'error': '；'.join(problems)[:500]}), 400
+
+            if prep_action != 'confirm':
+                session_value = str(body.get('session_id') or '').strip()
+                if session_value:
+                    execution = await self._execution_context()
+                    conversation = await self.conversations.get(
+                        execution.workspace_uuid, session_value
+                    )
+                    prep_state = (
+                        self.prep.get_state(conversation) if self.prep is not None else None
+                    )
+                    guard_route = self.router.classify(text, attachments)
+                    if (
+                        prep_state
+                        and self.prep is not None
+                        and guard_route.get('kind') == 'writing'
+                    ):
+                        incoming = (
+                            manual_skills
+                            if manual_skills is not None
+                            else ([skill] if skill else None)
+                        )
+                        code, message = self.prep.switch_guard(prep_state, incoming)
+                        if code:
+                            return jsonify({'ok': False, 'error': message, 'code': code}), 409
 
             async def generate():
                 try:
@@ -2294,6 +2729,7 @@ class ProductWebChatService:
                         writing_model_uuid=str(body.get('writing_model_uuid') or ''),
                         retrieval=retrieval,
                         skill=skill,
+                        skills=manual_skills,
                         prep_action=prep_action,
                     )
                     async for chunk in with_sse_heartbeat(events):

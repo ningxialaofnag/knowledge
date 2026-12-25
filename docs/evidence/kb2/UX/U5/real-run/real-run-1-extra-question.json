@@ -1,0 +1,895 @@
+{
+  "base": "http://127.0.0.1:8765",
+  "session_id": "ed26f76c-5660-42a5-b026-bf32aed29e63",
+  "title": "UX/U5 真实复跑：知识中枢企业版对外介绍",
+  "turns": [
+    {
+      "kind": "初始请求（总结）",
+      "elapsed_ms": 20086,
+      "text": "已从今天与 DSH 的对话和相关记录中拿到《知识中枢企业版技术改造方案》的要点（组织+权限两层、三条边界、目标 G1–G8、路线 P0–P5、待拍板 6 项），以下几处需要你先定一下，回“都按推荐”即可：\n\nQ1：总结按“方案阶段改造设计”的口径来写，不写成已上线成效，成败一栏用方案里可验收的目标口径？建议：是。\nQ2：读者按对内汇报（负责人/管理层）来写，不做对外宣传口径？建议：是。\nQ3：今天对话里提到“企业知识中枢已交给别人接手、两条线分开”，建议总结中不提这条，只写改造方案本身？建议：是。\n\n另按默认：正文约 1200–1500 字，条目化表述不用表格，五节标题（工作概况、主要做法、成效与数据、存在问题、下一年度打算）按原样保留。",
+      "chars": 323,
+      "prep": {
+        "status": "interviewing",
+        "round": 1,
+        "min_rounds": 1,
+        "max_rounds": 3,
+        "plan_ready": false,
+        "prep_id": "4ccf9bb0d3dc40e8b82cbc8865a0a3f4"
+      },
+      "route": "writing",
+      "files": [],
+      "role_events": [
+        {
+          "role": "interview",
+          "label": "需求访谈官",
+          "state": "started",
+          "round": null,
+          "elapsed_ms": null
+        },
+        {
+          "role": "interview",
+          "label": "需求访谈官",
+          "state": "waiting",
+          "round": null,
+          "elapsed_ms": 19160
+        }
+      ],
+      "run_end": {
+        "type": "run_end",
+        "ts": 1798102959191,
+        "run_id": "",
+        "status": "completed",
+        "reason": "",
+        "steps": 1,
+        "elapsed_ms": 20060,
+        "_client_elapsed_ms": 20086
+      },
+      "errors": []
+    },
+    {
+      "kind": "改口（给用户做个介绍）",
+      "elapsed_ms": 16911,
+      "text": "我按“给客户看的介绍”来调整：章节改成文种配置中的五节（是什么、解决什么问题、能带来什么、怎么做到、怎么开始），并且不再写“存在问题”和“下一年度打算”。\n\nQ1：企业版目前尚未开工；我的检索结果显示，今天与 DSH 的对话是“先把 2.0 收尾，再开工企业版”，方案与开发手册也已经准备好。因此，这份介绍是否不写“已上线、已建成”，只写“方案已定、一期范围清楚、可按步骤落地”？建议：是。\nQ2：是否沿用《知识中枢-产品介绍》的对外口径（局域网私有部署、“你给材料，它出成稿，还告诉你每句话的根据在哪”，以及已核实的基线数字 8,957 份文档、14.7 万知识块等）？建议：是。\n\n另外，以下内容按默认处理：约 1200–1600 字，用条目化文字，不使用表格；不出现内部代号 P0–P5、MVP-E 和待拍板事项；“怎么开始”部分写成客户能看懂的分步说明，依次为：先开一个工作空间做试点，导入组织架构，再接入 OA 侧边栏，最后由部门试用。回复“都按推荐”即可。",
+      "chars": 434,
+      "prep": {
+        "status": "interviewing",
+        "round": 2,
+        "min_rounds": 1,
+        "max_rounds": 3,
+        "plan_ready": false,
+        "prep_id": "4ccf9bb0d3dc40e8b82cbc8865a0a3f4"
+      },
+      "route": "writing",
+      "files": [],
+      "role_events": [
+        {
+          "role": "interview",
+          "label": "需求访谈官",
+          "state": "started",
+          "round": null,
+          "elapsed_ms": null
+        },
+        {
+          "role": "interview",
+          "label": "需求访谈官",
+          "state": "waiting",
+          "round": null,
+          "elapsed_ms": 16790
+        }
+      ],
+      "run_end": {
+        "type": "run_end",
+        "ts": 1798102976083,
+        "run_id": "",
+        "status": "completed",
+        "reason": "",
+        "steps": 1,
+        "elapsed_ms": 16870,
+        "_client_elapsed_ms": 16910
+      },
+      "errors": []
+    },
+    {
+      "kind": "按推荐",
+      "elapsed_ms": 19928,
+      "text": "【方案已备好，确认后开始写正文】\n写什么：依据今日与 DSH 的对话、《知识中枢企业版技术改造方案》与现有《知识中枢-产品介绍》，写一份给客户看的《知识中枢企业版》介绍，说明企业版帮企业解决什么问题、达到什么目标、实现哪…\n文种：对外介绍（面向客户）；给谁看：潜在客户/企业方读者\n要达到：让客户快速看懂企业版的定位、价值、能力与实施起点\n拟定标题：知识中枢企业版：让知识在企业里分权可用、写作有据可查\n结构：1. 是什么；2. 解决什么问题；3. 能带来什么；4. 怎么做到；5. 怎么开始\n必须写：章节骨架（逐字沿用，不增删不改序）：是什么、解决什么问…；总体口径：按“方案已确定、一期范围清楚、可按步骤实施”…；沿用《知识中枢-产品介绍》的对外口径（局域网私有部署；…；企业版改造定位：在现有知识中枢 2.0 与现有平台体系…\n不写：不使用表格、对照表等表格式内容；不得写成已上线、已建成的成效（企业版尚未开工），只写方…\n证据：已找到 10 条，缺口 5 条\n点下方「确认并开始写作」开始；要改直接回复。",
+      "chars": 456,
+      "prep": {
+        "status": "awaiting_confirm",
+        "round": 2,
+        "min_rounds": 1,
+        "max_rounds": 3,
+        "plan_ready": true,
+        "prep_id": "4ccf9bb0d3dc40e8b82cbc8865a0a3f4"
+      },
+      "route": "writing",
+      "files": [],
+      "role_events": [
+        {
+          "role": "interview",
+          "label": "需求访谈官",
+          "state": "started",
+          "round": null,
+          "elapsed_ms": null
+        },
+        {
+          "role": "interview",
+          "label": "需求访谈官",
+          "state": "completed",
+          "round": null,
+          "elapsed_ms": 5627
+        },
+        {
+          "role": "plan",
+          "label": "方案架构师",
+          "state": "started",
+          "round": null,
+          "elapsed_ms": null
+        },
+        {
+          "role": "evidence",
+          "label": "证据资料官",
+          "state": "started",
+          "round": null,
+          "elapsed_ms": null
+        },
+        {
+          "role": "plan",
+          "label": "方案架构师",
+          "state": "completed",
+          "round": null,
+          "elapsed_ms": 14104
+        },
+        {
+          "role": "evidence",
+          "label": "证据资料官",
+          "state": "completed",
+          "round": null,
+          "elapsed_ms": 14104
+        }
+      ],
+      "run_end": {
+        "type": "run_end",
+        "ts": 1798102995994,
+        "run_id": "",
+        "status": "completed",
+        "reason": "",
+        "steps": 1,
+        "elapsed_ms": 19824,
+        "_client_elapsed_ms": 19928
+      },
+      "errors": []
+    }
+  ],
+  "card": "【方案已备好，确认后开始写正文】\n写什么：依据今日与 DSH 的对话、《知识中枢企业版技术改造方案》与现有《知识中枢-产品介绍》，写一份给客户看的《知识中枢企业版》介绍，说明企业版帮企业解决什么问题、达到什么目标、实现哪…\n文种：对外介绍（面向客户）；给谁看：潜在客户/企业方读者\n要达到：让客户快速看懂企业版的定位、价值、能力与实施起点\n拟定标题：知识中枢企业版：让知识在企业里分权可用、写作有据可查\n结构：1. 是什么；2. 解决什么问题；3. 能带来什么；4. 怎么做到；5. 怎么开始\n必须写：章节骨架（逐字沿用，不增删不改序）：是什么、解决什么问…；总体口径：按“方案已确定、一期范围清楚、可按步骤实施”…；沿用《知识中枢-产品介绍》的对外口径（局域网私有部署；…；企业版改造定位：在现有知识中枢 2.0 与现有平台体系…\n不写：不使用表格、对照表等表格式内容；不得写成已上线、已建成的成效（企业版尚未开工），只写方…\n证据：已找到 10 条，缺口 5 条\n点下方「确认并开始写作」开始；要改直接回复。",
+  "card_chars": 456,
+  "state_before": {
+    "profile_id": "promo",
+    "profile_name": "对外介绍工作流",
+    "profile_sections": [
+      "是什么",
+      "解决什么问题",
+      "能带来什么",
+      "怎么做到",
+      "怎么开始"
+    ],
+    "brief": {
+      "task": "依据今日与 DSH 的对话、《知识中枢企业版技术改造方案》与现有《知识中枢-产品介绍》，写一份给客户看的《知识中枢企业版》介绍，说明企业版帮企业解决什么问题、达到什么目标、实现哪些功能、怎么做到、怎么开始",
+      "doc_type": "对外介绍（面向客户）",
+      "reader_action": "看完后知道这套东西能为企业解决什么，以及怎么开始对接试点",
+      "length": "约 1200–1600 字",
+      "tone": "简洁务实、对客户友好、以可验收口径表述",
+      "format": "纯文本/Word 正文，条目化表述，不使用表格",
+      "must_include": [
+        "章节骨架（逐字沿用，不增删不改序）：是什么、解决什么问题、能带来什么、怎么做到、怎么开始",
+        "总体口径：按“方案已确定、一期范围清楚、可按步骤实施”来表述",
+        "沿用《知识中枢-产品介绍》的对外口径（局域网私有部署；你给材料，它出成稿，还告诉你每句话的根据在哪）及已核实的基础数字（如 8,957 份文档、14.7 万知识块等）",
+        "企业版改造定位：在现有知识中枢 2.0 与现有平台体系之上，为身份补上“组织”与“权限”两层，不另造一套系统",
+        "组织信息：单位对应 workspace，部门、岗位、工号、业务角色、库权限、审计、用户档案在知识中枢侧自建",
+        "权限两层取交集：现有平台角色管平台能力，知识中枢业务角色（超管/管理员/部门管理员/普通员工）管知识与写作",
+        "终点形态：OA 侧边栏点“智能写作”→免登进入现有平台智能体→按本人组织与权限检索知识库→确认卡→成稿→回到 OA",
+        "三条边界：现有平台↔知识中枢、知识中枢↔客户 OA/主数据（Directory Provider 四级 manual→Excel→视图/接口→SSO）、底座（PG 分 schema、ES 可切换、备份与升级隔离）",
+        "改造目标 G1–G8，用客户能懂的可验收口径表述",
+        "怎么开始的分步路径：先开一个工作空间试点→导入组织架构→接 OA 侧边栏→部门试用"
+      ],
+      "must_avoid": [
+        "不使用表格、对照表等表格式内容",
+        "不得写成已上线、已建成的成效（企业版尚未开工），只写方案已定、一期范围清楚、可按步骤落地",
+        "编造方案、今日对话与现有产品介绍中未出现的量化数据或标准号",
+        "出现内部代号 P0–P5、MVP-E、待拍板事项等内部管理语言",
+        "写“存在问题”“下一年度打算”两节",
+        "写入企业知识中枢已交给他人接手、两条线分开等内情"
+      ],
+      "evidence_queries": [
+        "《知识中枢企业版技术改造方案》中企业版要解决的问题与目标 G1–G8 原文",
+        "MVP-E 做/不做清单",
+        "三条边界与 Directory Provider 四级（manual、Excel、视图/接口、SSO）原文",
+        "路线 P0–P5 各阶段划分与里程碑",
+        "企业版后台 5 页及审计功能的设计内容",
+        "《知识中枢-产品介绍》v3 的对外表述与基线数字（文档数、知识块、图谱节点、知识页、部署方式）",
+        "知识中枢 2.0 已上线版本的功能范围与现状基线数据",
+        "今日 DSH 对话中企业版改造的结论要点"
+      ],
+      "open_questions": [],
+      "audience": "潜在客户/企业方读者",
+      "purpose": "让客户快速看懂企业版的定位、价值、能力与实施起点"
+    },
+    "plan_sections": [
+      "是什么",
+      "解决什么问题",
+      "能带来什么",
+      "怎么做到",
+      "怎么开始"
+    ],
+    "answer_rounds": 2,
+    "status": "awaiting_confirm"
+  },
+  "transcript": [
+    {
+      "id": 1827,
+      "role": "user",
+      "content": "请根据我的跟 DSH 的对话，就今天的对话，帮我总结一下咱们这个知识中枢企业版的这个改造的这个总结，写个这个总结，就是我们这个企业版主要帮企业解决什么问题？达到什么目标？实现哪些功能？嗯，就是这么一个，你帮我写一下，然后要快，我着急用",
+      "created_at": "2026-12-24 09:02:19.981437",
+      "seq": 1827
+    },
+    {
+      "id": 1829,
+      "role": "assistant",
+      "content": "已从今天与 DSH 的对话和相关记录中拿到《知识中枢企业版技术改造方案》的要点（组织+权限两层、三条边界、目标 G1–G8、路线 P0–P5、待拍板 6 项），以下几处需要你先定一下，回“都按推荐”即可：\n\nQ1：总结按“方案阶段改造设计”的口径来写，不写成已上线成效，成败一栏用方案里可验收的目标口径？建议：是。\nQ2：读者按对内汇报（负责人/管理层）来写，不做对外宣传口径？建议：是。\nQ3：今天对话里提到“企业知识中枢已交给别人接手、两条线分开”，建议总结中不提这条，只写改造方案本身？建议：是。\n\n另按默认：正文约 1200–1500 字，条目化表述不用表格，五节标题（工作概况、主要做法、成效与数据、存在问题、下一年度打算）按原样保留。",
+      "created_at": "2026-12-24 09:02:39.169171",
+      "seq": 1829
+    },
+    {
+      "id": 1830,
+      "role": "user",
+      "content": "我这个就是要给用户做个介绍，所以你要简单，一两千字。我发给用户看一下。不要写存在的问题和下一年度打算，只讲产品能干啥、能为企业带来啥、怎么做到的、怎么开始。",
+      "created_at": "2026-12-24 09:02:39.244553",
+      "seq": 1830
+    },
+    {
+      "id": 1832,
+      "role": "assistant",
+      "content": "我按“给客户看的介绍”来调整：章节改成文种配置中的五节（是什么、解决什么问题、能带来什么、怎么做到、怎么开始），并且不再写“存在问题”和“下一年度打算”。\n\nQ1：企业版目前尚未开工；我的检索结果显示，今天与 DSH 的对话是“先把 2.0 收尾，再开工企业版”，方案与开发手册也已经准备好。因此，这份介绍是否不写“已上线、已建成”，只写“方案已定、一期范围清楚、可按步骤落地”？建议：是。\nQ2：是否沿用《知识中枢-产品介绍》的对外口径（局域网私有部署、“你给材料，它出成稿，还告诉你每句话的根据在哪”，以及已核实的基线数字 8,957 份文档、14.7 万知识块等）？建议：是。\n\n另外，以下内容按默认处理：约 1200–1600 字，用条目化文字，不使用表格；不出现内部代号 P0–P5、MVP-E 和待拍板事项；“怎么开始”部分写成客户能看懂的分步说明，依次为：先开一个工作空间做试点，导入组织架构，再接入 OA 侧边栏，最后由部门试用。回复“都按推荐”即可。",
+      "created_at": "2026-12-24 09:02:56.061287",
+      "seq": 1832
+    },
+    {
+      "id": 1833,
+      "role": "user",
+      "content": "是，就按推荐",
+      "created_at": "2026-12-24 09:02:56.177138",
+      "seq": 1833
+    },
+    {
+      "id": 1837,
+      "role": "assistant",
+      "content": "【方案已备好，确认后开始写正文】\n写什么：依据今日与 DSH 的对话、《知识中枢企业版技术改造方案》与现有《知识中枢-产品介绍》，写一份给客户看的《知识中枢企业版》介绍，说明企业版帮企业解决什么问题、达到什么目标、实现哪…\n文种：对外介绍（面向客户）；给谁看：潜在客户/企业方读者\n要达到：让客户快速看懂企业版的定位、价值、能力与实施起点\n拟定标题：知识中枢企业版：让知识在企业里分权可用、写作有据可查\n结构：1. 是什么；2. 解决什么问题；3. 能带来什么；4. 怎么做到；5. 怎么开始\n必须写：章节骨架（逐字沿用，不增删不改序）：是什么、解决什么问…；总体口径：按“方案已确定、一期范围清楚、可按步骤实施”…；沿用《知识中枢-产品介绍》的对外口径（局域网私有部署；…；企业版改造定位：在现有知识中枢 2.0 与现有平台体系…\n不写：不使用表格、对照表等表格式内容；不得写成已上线、已建成的成效（企业版尚未开工），只写方…\n证据：已找到 10 条，缺口 5 条\n点下方「确认并开始写作」开始；要改直接回复。",
+      "created_at": "2026-12-24 09:03:15.963479",
+      "seq": 1837
+    }
+  ],
+  "conversation_metrics": {
+    "user_messages_before_confirm": 3,
+    "user_chars_before_confirm": 201,
+    "assistant_messages_before_confirm": 3,
+    "assistant_chars_before_confirm": 1213,
+    "assistant_max_chars": 456,
+    "assistant_chars": [
+      323,
+      434,
+      456
+    ],
+    "confirm_at": null
+  },
+  "confirm": {
+    "elapsed_ms": 38106,
+    "text": "《知识中枢企业版：让知识在企业里分权可用、写作有据可查》已通过起草与独立终审（短稿快速通道）并完成交付；附定稿、合规差异核查表、待人工确认清单、本次素材索引和修订历史。",
+    "chars": 84,
+    "prep": {
+      "status": "writing",
+      "round": 2,
+      "min_rounds": 1,
+      "max_rounds": 3,
+      "plan_ready": false,
+      "prep_id": "4ccf9bb0d3dc40e8b82cbc8865a0a3f4"
+    },
+    "route": "writing",
+    "files": [
+      {
+        "path": "/vol2/1000/输出文件/知识中枢输出文件/writing_v2/74a84c6af8bd4a3a9ba1f184ee4d7122/知识中枢企业版_让知识在企业里分权可用、写作有据可查_定稿.docx",
+        "name": "知识中枢企业版_让知识在企业里分权可用、写作有据可查_定稿.docx",
+        "kind": "docx",
+        "artifact_id": "art_2cd16bcef3db46bdab4ea32e77cad163"
+      },
+      {
+        "path": "/vol2/1000/输出文件/知识中枢输出文件/writing_v2/74a84c6af8bd4a3a9ba1f184ee4d7122/合规差异核查表.xlsx",
+        "name": "合规差异核查表.xlsx",
+        "kind": "xlsx",
+        "artifact_id": "art_783f15fda3cb44f88a6d68e3ccb0cd84"
+      },
+      {
+        "path": "/vol2/1000/输出文件/知识中枢输出文件/writing_v2/74a84c6af8bd4a3a9ba1f184ee4d7122/待人工确认疑点清单.md",
+        "name": "待人工确认疑点清单.md",
+        "kind": "md",
+        "artifact_id": "art_974f03c9c43646928785f8b8ada2718b"
+      },
+      {
+        "path": "/vol2/1000/输出文件/知识中枢输出文件/writing_v2/74a84c6af8bd4a3a9ba1f184ee4d7122/素材索引清单.md",
+        "name": "素材索引清单.md",
+        "kind": "md",
+        "artifact_id": "art_404cbd2a60464bc091e4a3472dd203ab"
+      },
+      {
+        "path": "/vol2/1000/输出文件/知识中枢输出文件/writing_v2/74a84c6af8bd4a3a9ba1f184ee4d7122/修订历史.md",
+        "name": "修订历史.md",
+        "kind": "md",
+        "artifact_id": "art_3a19de39d990429d979f96af6c76fb48"
+      }
+    ],
+    "role_events": [
+      {
+        "role": "prepare",
+        "label": "准备规格、profile 与素材",
+        "state": "started",
+        "round": null,
+        "elapsed_ms": null
+      },
+      {
+        "role": "prepare",
+        "label": "准备规格、profile 与素材",
+        "state": "completed",
+        "round": null,
+        "elapsed_ms": 166
+      },
+      {
+        "role": "has_material",
+        "label": "有可用素材？",
+        "state": "started",
+        "round": null,
+        "elapsed_ms": null
+      },
+      {
+        "role": "has_material",
+        "label": "有可用素材？",
+        "state": "completed",
+        "round": null,
+        "elapsed_ms": 0
+      },
+      {
+        "role": "draft",
+        "label": "起草",
+        "state": "started",
+        "round": 1,
+        "elapsed_ms": null
+      },
+      {
+        "role": "draft",
+        "label": "起草",
+        "state": "completed",
+        "round": 1,
+        "elapsed_ms": 12716
+      },
+      {
+        "role": "selfcheck",
+        "label": "强制自检（核查表）",
+        "state": "started",
+        "round": null,
+        "elapsed_ms": null
+      },
+      {
+        "role": "selfcheck",
+        "label": "强制自检（核查表）",
+        "state": "completed",
+        "round": null,
+        "elapsed_ms": 11584
+      },
+      {
+        "role": "gate",
+        "label": "起草门禁",
+        "state": "started",
+        "round": null,
+        "elapsed_ms": null
+      },
+      {
+        "role": "gate",
+        "label": "起草门禁",
+        "state": "completed",
+        "round": null,
+        "elapsed_ms": 75
+      },
+      {
+        "role": "gate",
+        "label": "正文是否不足 200 字？",
+        "state": "started",
+        "round": null,
+        "elapsed_ms": null
+      },
+      {
+        "role": "gate",
+        "label": "正文是否不足 200 字？",
+        "state": "completed",
+        "round": null,
+        "elapsed_ms": 0
+      },
+      {
+        "role": "final",
+        "label": "终审",
+        "state": "started",
+        "round": 1,
+        "elapsed_ms": null
+      },
+      {
+        "role": "final",
+        "label": "终审",
+        "state": "completed",
+        "round": 1,
+        "elapsed_ms": 12762
+      },
+      {
+        "role": "gate",
+        "label": "终审门禁",
+        "state": "started",
+        "round": null,
+        "elapsed_ms": null
+      },
+      {
+        "role": "gate",
+        "label": "终审门禁",
+        "state": "completed",
+        "round": null,
+        "elapsed_ms": 113
+      },
+      {
+        "role": "gate",
+        "label": "第一轮全部通过？",
+        "state": "started",
+        "round": null,
+        "elapsed_ms": null
+      },
+      {
+        "role": "gate",
+        "label": "第一轮全部通过？",
+        "state": "completed",
+        "round": null,
+        "elapsed_ms": 0
+      },
+      {
+        "role": "deliver",
+        "label": "打包并登记交付物",
+        "state": "started",
+        "round": null,
+        "elapsed_ms": null
+      },
+      {
+        "role": "deliver",
+        "label": "打包并登记交付物",
+        "state": "completed",
+        "round": null,
+        "elapsed_ms": 225
+      },
+      {
+        "role": "reply_pass",
+        "label": "交付成稿",
+        "state": "started",
+        "round": null,
+        "elapsed_ms": null
+      },
+      {
+        "role": "reply_pass",
+        "label": "交付成稿",
+        "state": "completed",
+        "round": null,
+        "elapsed_ms": 8
+      }
+    ],
+    "run_end": {
+      "type": "run_end",
+      "ts": 1798103034144,
+      "run_id": "653c1d25-f5bf-4eec-827f-bfd49ebc5c17",
+      "status": "completed",
+      "reason": "",
+      "steps": 12,
+      "elapsed_ms": 37989,
+      "_client_elapsed_ms": 38106
+    },
+    "errors": []
+  },
+  "pipeline": {
+    "status": "completed",
+    "fast": true,
+    "round": 1,
+    "case_id": "74a84c6af8bd4a3a9ba1f184ee4d7122",
+    "roles": [
+      {
+        "id": "A1",
+        "role": "interview",
+        "label": "需求访谈官",
+        "state": "completed",
+        "round": 0,
+        "elapsed_ms": 5627
+      },
+      {
+        "id": "A2",
+        "role": "plan",
+        "label": "方案架构师",
+        "state": "completed",
+        "round": 0,
+        "elapsed_ms": 14104
+      },
+      {
+        "id": "A3",
+        "role": "evidence",
+        "label": "证据资料官",
+        "state": "completed",
+        "round": 0,
+        "elapsed_ms": 14104
+      },
+      {
+        "id": "A4",
+        "role": "draft",
+        "label": "起草",
+        "state": "completed",
+        "round": 1,
+        "elapsed_ms": 12716
+      },
+      {
+        "id": "A5",
+        "role": "initial",
+        "label": "结构审",
+        "state": "skipped",
+        "round": 1,
+        "elapsed_ms": null
+      },
+      {
+        "id": "A6",
+        "role": "detailed",
+        "label": "事实审",
+        "state": "skipped",
+        "round": 1,
+        "elapsed_ms": null
+      },
+      {
+        "id": "A7",
+        "role": "revise",
+        "label": "修订润色",
+        "state": "skipped",
+        "round": 1,
+        "elapsed_ms": null
+      },
+      {
+        "id": "A8",
+        "role": "final",
+        "label": "终审",
+        "state": "completed",
+        "round": 1,
+        "elapsed_ms": 12762
+      }
+    ],
+    "outputs": [
+      {
+        "key": "docx",
+        "label": "定稿（Word）",
+        "name": "知识中枢企业版_让知识在企业里分权可用、写作有据可查_定稿.docx",
+        "kind": "docx",
+        "artifact_id": "art_2cd16bcef3db46bdab4ea32e77cad163",
+        "path": "/vol2/1000/输出文件/知识中枢输出文件/writing_v2/74a84c6af8bd4a3a9ba1f184ee4d7122/知识中枢企业版_让知识在企业里分权可用、写作有据可查_定稿.docx",
+        "size": 39892,
+        "sha256": "004ca451e8b5c7a35c79acfa4d1fdb388ffcd3e2b803ece22f8fd4f4606ca8ad"
+      },
+      {
+        "key": "audit_xlsx",
+        "label": "合规差异核查表（Excel）",
+        "name": "合规差异核查表.xlsx",
+        "kind": "xlsx",
+        "artifact_id": "art_783f15fda3cb44f88a6d68e3ccb0cd84",
+        "path": "/vol2/1000/输出文件/知识中枢输出文件/writing_v2/74a84c6af8bd4a3a9ba1f184ee4d7122/合规差异核查表.xlsx",
+        "size": 5493,
+        "sha256": "6cf3cafdaecc18e9018e5f3953d9bbb15948811d8048d9884e30a6025f396223"
+      },
+      {
+        "key": "pending_md",
+        "label": "待人工确认清单（Markdown）",
+        "name": "待人工确认疑点清单.md",
+        "kind": "md",
+        "artifact_id": "art_974f03c9c43646928785f8b8ada2718b",
+        "path": "/vol2/1000/输出文件/知识中枢输出文件/writing_v2/74a84c6af8bd4a3a9ba1f184ee4d7122/待人工确认疑点清单.md",
+        "size": 571,
+        "sha256": "221e7c8da0f6942286d7264ae280da0bb8472721e4f26011c3272d2a3b19548d"
+      },
+      {
+        "key": "materials_md",
+        "label": "素材索引清单（Markdown）",
+        "name": "素材索引清单.md",
+        "kind": "md",
+        "artifact_id": "art_404cbd2a60464bc091e4a3472dd203ab",
+        "path": "/vol2/1000/输出文件/知识中枢输出文件/writing_v2/74a84c6af8bd4a3a9ba1f184ee4d7122/素材索引清单.md",
+        "size": 5379,
+        "sha256": "02ccbfec0cd8bc459ba6218799648765aca2d6acd1a82c906e9b10f76ade77d0"
+      },
+      {
+        "key": "history_md",
+        "label": "修订历史（Markdown）",
+        "name": "修订历史.md",
+        "kind": "md",
+        "artifact_id": "art_3a19de39d990429d979f96af6c76fb48",
+        "path": "/vol2/1000/输出文件/知识中枢输出文件/writing_v2/74a84c6af8bd4a3a9ba1f184ee4d7122/修订历史.md",
+        "size": 4312,
+        "sha256": "89506c24931375c39580935de88e266a94e626df9218863ff2b0ed7949b419a3"
+      }
+    ]
+  },
+  "state_after": {
+    "profile_id": "promo",
+    "profile_name": "对外介绍工作流",
+    "status": "writing",
+    "error": null
+  },
+  "transcript_all": [
+    {
+      "id": 1827,
+      "role": "user",
+      "content": "请根据我的跟 DSH 的对话，就今天的对话，帮我总结一下咱们这个知识中枢企业版的这个改造的这个总结，写个这个总结，就是我们这个企业版主要帮企业解决什么问题？达到什么目标？实现哪些功能？嗯，就是这么一个，你帮我写一下，然后要快，我着急用",
+      "created_at": "2026-12-24 09:02:19.981437",
+      "seq": 1827
+    },
+    {
+      "id": 1829,
+      "role": "assistant",
+      "content": "已从今天与 DSH 的对话和相关记录中拿到《知识中枢企业版技术改造方案》的要点（组织+权限两层、三条边界、目标 G1–G8、路线 P0–P5、待拍板 6 项），以下几处需要你先定一下，回“都按推荐”即可：\n\nQ1：总结按“方案阶段改造设计”的口径来写，不写成已上线成效，成败一栏用方案里可验收的目标口径？建议：是。\nQ2：读者按对内汇报（负责人/管理层）来写，不做对外宣传口径？建议：是。\nQ3：今天对话里提到“企业知识中枢已交给别人接手、两条线分开”，建议总结中不提这条，只写改造方案本身？建议：是。\n\n另按默认：正文约 1200–1500 字，条目化表述不用表格，五节标题（工作概况、主要做法、成效与数据、存在问题、下一年度打算）按原样保留。",
+      "created_at": "2026-12-24 09:02:39.169171",
+      "seq": 1829
+    },
+    {
+      "id": 1830,
+      "role": "user",
+      "content": "我这个就是要给用户做个介绍，所以你要简单，一两千字。我发给用户看一下。不要写存在的问题和下一年度打算，只讲产品能干啥、能为企业带来啥、怎么做到的、怎么开始。",
+      "created_at": "2026-12-24 09:02:39.244553",
+      "seq": 1830
+    },
+    {
+      "id": 1832,
+      "role": "assistant",
+      "content": "我按“给客户看的介绍”来调整：章节改成文种配置中的五节（是什么、解决什么问题、能带来什么、怎么做到、怎么开始），并且不再写“存在问题”和“下一年度打算”。\n\nQ1：企业版目前尚未开工；我的检索结果显示，今天与 DSH 的对话是“先把 2.0 收尾，再开工企业版”，方案与开发手册也已经准备好。因此，这份介绍是否不写“已上线、已建成”，只写“方案已定、一期范围清楚、可按步骤落地”？建议：是。\nQ2：是否沿用《知识中枢-产品介绍》的对外口径（局域网私有部署、“你给材料，它出成稿，还告诉你每句话的根据在哪”，以及已核实的基线数字 8,957 份文档、14.7 万知识块等）？建议：是。\n\n另外，以下内容按默认处理：约 1200–1600 字，用条目化文字，不使用表格；不出现内部代号 P0–P5、MVP-E 和待拍板事项；“怎么开始”部分写成客户能看懂的分步说明，依次为：先开一个工作空间做试点，导入组织架构，再接入 OA 侧边栏，最后由部门试用。回复“都按推荐”即可。",
+      "created_at": "2026-12-24 09:02:56.061287",
+      "seq": 1832
+    },
+    {
+      "id": 1833,
+      "role": "user",
+      "content": "是，就按推荐",
+      "created_at": "2026-12-24 09:02:56.177138",
+      "seq": 1833
+    },
+    {
+      "id": 1837,
+      "role": "assistant",
+      "content": "【方案已备好，确认后开始写正文】\n写什么：依据今日与 DSH 的对话、《知识中枢企业版技术改造方案》与现有《知识中枢-产品介绍》，写一份给客户看的《知识中枢企业版》介绍，说明企业版帮企业解决什么问题、达到什么目标、实现哪…\n文种：对外介绍（面向客户）；给谁看：潜在客户/企业方读者\n要达到：让客户快速看懂企业版的定位、价值、能力与实施起点\n拟定标题：知识中枢企业版：让知识在企业里分权可用、写作有据可查\n结构：1. 是什么；2. 解决什么问题；3. 能带来什么；4. 怎么做到；5. 怎么开始\n必须写：章节骨架（逐字沿用，不增删不改序）：是什么、解决什么问…；总体口径：按“方案已确定、一期范围清楚、可按步骤实施”…；沿用《知识中枢-产品介绍》的对外口径（局域网私有部署；…；企业版改造定位：在现有知识中枢 2.0 与现有平台体系…\n不写：不使用表格、对照表等表格式内容；不得写成已上线、已建成的成效（企业版尚未开工），只写方…\n证据：已找到 10 条，缺口 5 条\n点下方「确认并开始写作」开始；要改直接回复。",
+      "created_at": "2026-12-24 09:03:15.963479",
+      "seq": 1837
+    },
+    {
+      "id": 1838,
+      "role": "user",
+      "content": "确认并开始写作",
+      "created_at": "2026-12-24 09:03:16.108015",
+      "seq": 1838
+    },
+    {
+      "id": 1839,
+      "role": "assistant",
+      "content": "《知识中枢企业版：让知识在企业里分权可用、写作有据可查》已通过起草与独立终审（短稿快速通道）并完成交付；附定稿、合规差异核查表、待人工确认清单、本次素材索引和修订历史。",
+      "created_at": "2026-12-24 09:03:54.139226",
+      "seq": 1839
+    }
+  ],
+  "final_reply": "《知识中枢企业版：让知识在企业里分权可用、写作有据可查》已通过起草与独立终审（短稿快速通道）并完成交付；附定稿、合规差异核查表、待人工确认清单、本次素材索引和修订历史。",
+  "case": {
+    "case_id": "74a84c6af8bd4a3a9ba1f184ee4d7122",
+    "status": "delivered",
+    "profile_id": "promo",
+    "round": 1,
+    "pack_record": {
+      "doc_style": "promo",
+      "title": "知识中枢企业版：让知识在企业里分权可用、写作有据可查",
+      "format_audit": null
+    },
+    "outputs": {
+      "docx": "/vol2/1000/输出文件/知识中枢输出文件/writing_v2/74a84c6af8bd4a3a9ba1f184ee4d7122/知识中枢企业版_让知识在企业里分权可用、写作有据可查_定稿.docx",
+      "audit_xlsx": "/vol2/1000/输出文件/知识中枢输出文件/writing_v2/74a84c6af8bd4a3a9ba1f184ee4d7122/合规差异核查表.xlsx",
+      "pending_md": "/vol2/1000/输出文件/知识中枢输出文件/writing_v2/74a84c6af8bd4a3a9ba1f184ee4d7122/待人工确认疑点清单.md",
+      "materials_md": "/vol2/1000/输出文件/知识中枢输出文件/writing_v2/74a84c6af8bd4a3a9ba1f184ee4d7122/素材索引清单.md",
+      "dir": "/vol2/1000/输出文件/知识中枢输出文件/writing_v2/74a84c6af8bd4a3a9ba1f184ee4d7122",
+      "history_md": "/vol2/1000/输出文件/知识中枢输出文件/writing_v2/74a84c6af8bd4a3a9ba1f184ee4d7122/修订历史.md"
+    },
+    "finals": {
+      "1": {
+        "round": 1,
+        "pass": true,
+        "all_pass": true,
+        "can_revise": true,
+        "should_revise": false,
+        "items": [
+          {
+            "id": "det-sections",
+            "name": "章节齐全（5/5）",
+            "verdict": "pass",
+            "note": ""
+          },
+          {
+            "id": "det-placeholder",
+            "name": "无占位符",
+            "verdict": "pass",
+            "note": ""
+          },
+          {
+            "id": "det-length",
+            "name": "篇幅 ≥1200 字（实际 1317）",
+            "verdict": "pass",
+            "note": ""
+          },
+          {
+            "id": "det-grounded",
+            "name": "无依据句占比 ≤35%（实际 0%）",
+            "verdict": "pass",
+            "note": ""
+          },
+          {
+            "id": "det-high",
+            "name": "未闭环的高风险项（0）",
+            "verdict": "pass",
+            "note": ""
+          },
+          {
+            "id": "det-marked",
+            "name": "无依据句已打标（0 处，交人工）",
+            "verdict": "pass",
+            "note": ""
+          },
+          {
+            "id": "det-std",
+            "name": "标准号时效",
+            "verdict": "pass",
+            "note": ""
+          },
+          {
+            "id": "det-pending",
+            "name": "待确认标记（0 处）",
+            "verdict": "pass",
+            "note": ""
+          },
+          {
+            "id": "det-public-brand",
+            "name": "对外稿不出现上游产品名",
+            "verdict": "pass",
+            "note": ""
+          },
+          {
+            "id": "llm-1",
+            "name": "章节骨架与顺序",
+            "verdict": "pass",
+            "note": "【小节】是什么 / 解决什么问题 / 能带来什么 / 怎么做到 / 怎么开始，五节齐全，顺序与方案一致"
+          },
+          {
+            "id": "llm-2",
+            "name": "内部汇报标题与禁用字样",
+            "verdict": "pass",
+            "note": "全文没有“工作概况”“主要做法”“成效与数据”“存在问题”“下一年度打算”这些标题，也没有“待确认”“待定”“待补”“占位”“还需要补齐”“尚未具备”等字样"
+          },
+          {
+            "id": "llm-3",
+            "name": "上游产品名与内部代号",
+            "verdict": "pass",
+            "note": "全文统一使用“现有平台”“现有平台体系”，未出现 LangBot、朗布特，也未出现 P0–P5、MVP-E 等代号"
+          },
+          {
+            "id": "llm-4",
+            "name": "占位符与内部标记",
+            "verdict": "warn",
+            "note": "无【】占位；但正文保留“【小节】是什么”“【小节】解决什么问题”等流程内部标记，需在打包阶段清理"
+          },
+          {
+            "id": "llm-5",
+            "name": "篇幅与短段可读",
+            "verdict": "pass",
+            "note": "全文约 1300 字，在 1200～1600 字区间；五节均为短段加要点，未使用表格（如“起步不铺开，分四步走。”）"
+          },
+          {
+            "id": "llm-6",
+            "name": "基础数字与口径一致",
+            "verdict": "pass",
+            "note": "“8,957 份文档、14.7 万知识块、13,219 个图谱节点、819 页知识页”“7,888 份已解析入库，失败 0 份”与素材一致，前后未出现另一套数字"
+          },
+          {
+            "id": "llm-7",
+            "name": "标准号与引文",
+            "verdict": "pass",
+            "note": "全文未引用标准号或法规条款，无过期写法风险；问卷表述与素材一致（“某企业 500 名文职人员的匿名问卷”）"
+          },
+          {
+            "id": "llm-8",
+            "name": "必含要素覆盖",
+            "verdict": "pass",
+            "note": "企业版定位（“不是另造一套系统……补上组织和权限两层”）、组织信息自建（“单位对应工作空间，部门、岗位、工号、业务角色、库权限、审计、用户档案”）、权限两层（“超级管理员、管理员、部门管理员、普通员工”）、三条边界、四级目录来源、终点形态、四步起步路径均已写入"
+          },
+          {
+            "id": "llm-9",
+            "name": "改造目标可验收口径的依据",
+            "verdict": "warn",
+            "note": "“这三条对应企业版要达成的目标：组织、权限、检索、写作、审计、部署与升级，每一项都按可验收的结果表述”为对 G1–G8 的概括转写，证据台账 gaps 显示目标原文未取到且未打标，属待核实概括句"
+          },
+          {
+            "id": "llm-10",
+            "name": "整体口径（不写成已建成成效）",
+            "verdict": "warn",
+            "note": "“方案已确定，一期范围清楚，可按步骤实施”符合要求；但结尾“这套工具就能在企业自己的局域网里、按自己的权限规则运行起来”及“暂时拿不到主数据，也不阻塞上线”略带完成时态和上线承诺意味，建议再弱化为计划口径"
+          },
+          {
+            "id": "llm-11",
+            "name": "受众适配与客户视角",
+            "verdict": "pass",
+            "note": "按“谁能看什么、依据在哪”的场景行文，采用“它读的是企业自己的资料，每句都能点回原文”这类客户语言，无内部进度或内部问题混入"
+          },
+          {
+            "id": "llm-12",
+            "name": "与素材矛盾排查",
+            "verdict": "pass",
+            "note": "未发现与需求单、方案或证据台账相冲突的表述；未写“已上线、已建成”成效，也未写他人接手、多条线分开等内情"
+          },
+          {
+            "id": "llm-13",
+            "name": "审校问题处理情况",
+            "verdict": "pass",
+            "note": "本轮为快速通道，结构与事实审校均未提独立问题；强制自检核查表显示差异 0 条、无依据标记 0 条，起草门禁为通过"
+          }
+        ],
+        "model_verdict": "pass",
+        "fails": [],
+        "warns": [
+          "占位符与内部标记",
+          "改造目标可验收口径的依据",
+          "整体口径（不写成已建成成效）"
+        ],
+        "parse_error": null,
+        "summary": ""
+      }
+    },
+    "gates": {
+      "draft": {
+        "pass": true,
+        "checks": [
+          {
+            "id": "sections",
+            "name": "章节齐全（5/5）",
+            "ok": true,
+            "blocking": true,
+            "note": ""
+          },
+          {
+            "id": "placeholder",
+            "name": "无占位符",
+            "ok": true,
+            "blocking": true,
+            "note": ""
+          },
+          {
+            "id": "length",
+            "name": "篇幅 ≥1200 字（实际 1317）",
+            "ok": true,
+            "blocking": false,
+            "note": ""
+          },
+          {
+            "id": "grounded",
+            "name": "无依据句占比 ≤35%（实际 0%）",
+            "ok": true,
+            "blocking": false,
+            "note": ""
+          }
+        ],
+        "reasons": [],
+        "warns": [],
+        "too_short": false
+      }
+    }
+  }
+}

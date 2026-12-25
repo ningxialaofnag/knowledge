@@ -1,0 +1,43 @@
+{
+  "skills_api_count": 24,
+  "counts": {
+    "kbx_skill_meta": 24,
+    "kbx_skill_install": 24,
+    "kbx_skill_version": 24,
+    "kbx_skill_alias": 24,
+    "kbx_audit_log": 60
+  },
+  "find_skills_meta": 1,
+  "latest_audits": [
+    {
+      "id": 60,
+      "action": "skill.install.acceptance",
+      "target": "find-skills",
+      "result": "ok"
+    },
+    {
+      "id": 59,
+      "action": "skill.license.local_use_confirmed",
+      "target": "find-skills",
+      "result": "ok"
+    },
+    {
+      "id": 58,
+      "action": "skill.install.url",
+      "target": "find-skills",
+      "result": "ok"
+    },
+    {
+      "id": 57,
+      "action": "skill.install.stale_cleanup",
+      "target": "find-skills",
+      "result": "ok"
+    },
+    {
+      "id": 56,
+      "action": "skill.license.local_use_confirmed",
+      "target": "skill-creator",
+      "result": "ok"
+    }
+  ]
+}

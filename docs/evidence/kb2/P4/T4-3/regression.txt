@@ -1,0 +1,6 @@
+skills: PASS
+search: PASS
+knowledge: PASS
+prewrite: PASS
+templates: PASS
+RESULT: PASS -> /vol2/@appdata/trim.knowledgehub/rag-stack/docs/evidence/kb2/P4/T4-3/regression.json

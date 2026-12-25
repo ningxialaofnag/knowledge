@@ -51,6 +51,8 @@ EXPECTED_TOOLS = {
     'skill_list',
     'skill_load',
     'skill_read_file',
+    'skill_install_url',
+    'skill_search_candidates',
     'std_check',
     'web_search',
     'xlsx_write',
@@ -152,15 +154,22 @@ async def _loader(app: SimpleNamespace) -> HostToolLoader:
 
 
 @pytest.mark.asyncio
-async def test_host_loader_lists_all_26_tools_with_registry_schema():
+async def test_host_loader_lists_all_host_tools_with_schema():
     loader = await _loader(_app())
     try:
         tools = await loader.get_tools()
         assert sorted(tool.name for tool in tools) == sorted(EXPECTED_TOOLS)
-        assert set(registry.names()) >= EXPECTED_TOOLS
+        product_tools = {'skill_install_url', 'skill_search_candidates'}
+        assert set(registry.names()) >= (EXPECTED_TOOLS - product_tools)
         for tool in tools:
             spec = registry.get(tool.name)
-            assert spec is not None
+            if spec is None:
+                assert tool.name in product_tools
+                if tool.name == 'skill_install_url':
+                    assert 'url' in tool.parameters['properties']
+                else:
+                    assert 'query' in tool.parameters['properties']
+                continue
             assert tool.name == spec.name
             assert tool.description == spec.description
             assert tool.parameters == spec.parameters
@@ -587,7 +596,14 @@ async def test_tool_manager_exposes_and_routes_host_source(monkeypatch):
         for name in EXPECTED_TOOLS:
             assert by_name[name]['source'] == 'host'
             assert by_name[name]['source_name'] == '知识中枢'
-            assert by_name[name]['parameters'] == registry.get(name).parameters
+            spec = registry.get(name)
+            if spec is not None:
+                assert by_name[name]['parameters'] == spec.parameters
+            else:
+                if name == 'skill_install_url':
+                    assert 'url' in by_name[name]['parameters']['properties']
+                else:
+                    assert 'query' in by_name[name]['parameters']['properties']
         assert by_name['plugin_echo']['source'] == 'plugin'
         assert by_name['platform_echo']['source'] == 'platform'
 

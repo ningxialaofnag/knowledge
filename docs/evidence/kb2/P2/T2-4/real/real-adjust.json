@@ -1,0 +1,98 @@
+{
+  "ok": true,
+  "session_id": "f1bb43e9-42c8-445b-b495-5b17f5048c24",
+  "options_count": 20,
+  "alt_writing": "biaoshu",
+  "disabled_candidate": "",
+  "cases": [
+    {
+      "name": "remove-domain",
+      "request_ids": [
+        "gongwen",
+        "writing-task"
+      ],
+      "http": 200,
+      "ok": true,
+      "result_ids": [
+        "gongwen",
+        "writing-task"
+      ],
+      "expect_ids": [
+        "gongwen",
+        "writing-task"
+      ],
+      "source": "user",
+      "path": "manual",
+      "model_status": "not_called",
+      "error": ""
+    },
+    {
+      "name": "replace-writing-and-add-domain",
+      "request_ids": [
+        "biaoshu",
+        "ehs-expert",
+        "writing-task"
+      ],
+      "http": 200,
+      "ok": true,
+      "result_ids": [
+        "biaoshu",
+        "ehs-expert",
+        "writing-task"
+      ],
+      "expect_ids": [
+        "biaoshu",
+        "ehs-expert",
+        "writing-task"
+      ],
+      "source": "user",
+      "path": "manual",
+      "model_status": "not_called",
+      "error": ""
+    },
+    {
+      "name": "restore",
+      "request_ids": [
+        "gongwen",
+        "ehs-expert",
+        "writing-task"
+      ],
+      "http": 200,
+      "ok": true,
+      "result_ids": [
+        "gongwen",
+        "ehs-expert",
+        "writing-task"
+      ],
+      "expect_ids": [
+        "gongwen",
+        "ehs-expert",
+        "writing-task"
+      ],
+      "source": "user",
+      "path": "manual",
+      "model_status": "not_called",
+      "error": ""
+    }
+  ],
+  "negative": {
+    "unknown": {
+      "http": 400,
+      "ok": false,
+      "error": "用户指定的技能包「ghost-skill」不在当次可用于路由的绑定目录中（可能未安装、被排除或不是文体/领域/任务包），未静默替换；请核对后再选"
+    },
+    "state_unchanged": true
+  },
+  "final_plan_source": "user",
+  "final_plan_path": "manual",
+  "checks": {
+    "all_positive_ok": true,
+    "remove_ok": true,
+    "replace_add_ok": true,
+    "restore_ok": true,
+    "unknown_rejected": true,
+    "disabled_rejected": true,
+    "still_awaiting_confirm": true,
+    "still_three_roles": true
+  }
+}

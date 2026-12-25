@@ -1,6 +1,6 @@
 # 知识中枢 · 字段归属与配置适配器（12B 交付）
 
-更新时间：**2026-12-20**；字段归属版本：**1.0.0**（第 18 步接上扩展中心写服务，矩阵语义不变）（机器合同：
+更新时间：**2026-12-24**；字段归属版本：**1.1.0**（T3-4 增加插件写作授权键，与对话挂接分开）（机器合同：
 `src/langbot/pkg/product/settings/schema.py`；API：`GET /api/product/settings/schema`）。
 
 本文是手册 4.3/4.9 与 12B 的落地说明。**字段级单一主**：同一个值只有一个所有者、
@@ -20,10 +20,10 @@ policy 写入口**；模型/对话助手/渠道/流程与角色/插件与 Skill 
 | 2 | `chat` | 对话助手 | LangBot `agents`（chat） | 第 17 步已交付读写/测试；工具列表含可用插件 Tool |
 | 3 | `channels` | 渠道 | LangBot bot/渠道表 | 第 15/17 步已交付 |
 | 4 | `workflow` | 流程与角色 | LangBot `agents`（写作角色）/ Workflow 种子 / `product_settings` 高级项 | 第 17 步已交付固定五角色与高级项 |
-| 5 | `extensions` | 插件与 Skill | LangBot 插件/Skill 表 | 第 18 步已交付扩展中心（静态目录/Release/仓库/本地 .lbpkg、启停、卸载、挂接对话助手） |
+| 5 | `extensions` | 插件与 Skill | LangBot 插件/Skill 表 + `product_settings` 写作授权 | 第 18 步已交付扩展中心（静态目录/Release/仓库/本地 .lbpkg、启停、卸载、挂接对话助手）；T3-4 增加写作授权（A3–A7） |
 | 6 | `policy` | 权限与出站 | `product_settings` | **本步已交付** |
 
-## 2. 字段归属矩阵（16 行）
+## 2. 字段归属矩阵（17 行）
 
 | # | 字段/对象 | 唯一所有者 | 唯一写入口 | 运行期读方 | 生效 | 可写 |
 |---:|---|---|---|---|---|---|
@@ -43,11 +43,12 @@ policy 写入口**；模型/对话助手/渠道/流程与角色/插件与 Skill 
 | 14 | 隐藏本地主体/工作区 | LangBot `users`/`workspaces` | 启动/恢复时自动维护 | 内部服务 | 启动 | 否 |
 | 15 | 模型/Agent/Workflow 运行记录 | LangBot run/transcript 表 | 运行时写 | 审计/设置页只读 | 立即 | 否 |
 | 16 | 会话/任务模型覆盖 | `product_conversations.model_uuid` / 本次 run metadata | 对话页（普通会话覆盖、写作本次统一模型） | Agent/Workflow | 当前会话/任务 | 是（实体） |
+| 17 | 插件写作授权（A3–A7，与对话挂接分开） | `product_settings` | `/api/product/settings/extensions/plugins/<id>/attach`（`role=writing`） | 写作运行时/扩展中心 | 下次 run | 是（表） |
 
 ## 3. `product_settings` 白名单
 
 表：`product_settings`（`key/value_json/updated_at/updated_by/description`）。
-只有下列 6 个键可写；其他键由 `ProductSettingsStore` 拒绝（HTTP 400
+只有下列白名单键可写；其他键由 `ProductSettingsStore` 拒绝（HTTP 400
 `unknown_setting`）。`value_json` 为 JSON；`null` 表示删除该行、恢复默认。
 
 | key | 类型 | 默认 | 范围/约束 | 消费方 | 生效 |
@@ -55,6 +56,7 @@ policy 写入口**；模型/对话助手/渠道/流程与角色/插件与 Skill 
 | `outbound_allowlist_json` | object | `{}` | `{platform: [peer_id, ...]}` | 产品出站/渠道回复 | 立即 |
 | `inbound_allowlist_json` | object | `{}` | `{platform: [sender_id, ...]}` | 产品路由/渠道入站 | 立即 |
 | `feature_flags_json` | object | `{}` | 值为布尔 | 产品路由 | 立即 |
+| `writing_tool_grants_json` | object | `{}` | `{插件 id: [工具名, ...]}`；仅扩展中心写作授权写 | 写作运行时/扩展中心 | 下次 run |
 | `product_name` | string | `知识中枢` | 1..64 字符、不换行 | 页面/关于 | 重启 |
 | `run_timeout_seconds` | integer | `3600` | 1..7200 | Workflow/写作运行器 | 下次 run |
 | `max_audit_rounds` | integer | `2` | 1..2（固定写作骨架只有两轮） | 写作质量链 | 下次 run |

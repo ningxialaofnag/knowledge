@@ -1,0 +1,8 @@
+$ systemctl is-active kb-next kb-next-gw kb-app-legacy kb-api
+active
+active
+active
+active
+$ curl -sS --max-time 10 http://127.0.0.1:8765/api/version
+{"commit":"4f10cad","edition":"kb-next","ok":true,"product":"\u77e5\u8bc6\u4e2d\u67a2","profile":"prod","time":"2026-12-24 18:15:37","version":"1.6.6"}
+

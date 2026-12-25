@@ -11,7 +11,8 @@
   const S = {
     providers: [], models: [], defaultModel: '',
     editingProvider: '', chat: null,
-    channels: null, channelPlatform: '', qrSession: '', qrKind: '', setup: null, qrTimer: null
+    channels: null, channelPlatform: '', qrSession: '', qrKind: '', setup: null, qrTimer: null,
+    skillCandidates: []
   };
 
   async function api(path, options) {
@@ -1015,7 +1016,7 @@
       const timeout = $('#agentFlowTimeout');
       if (timeout) timeout.value = policy.run_timeout_seconds == null ? 3600 : policy.run_timeout_seconds;
       const prepMin = $('#agentPrepMin');
-      if (prepMin) prepMin.value = policy.prep_min_rounds == null ? 2 : policy.prep_min_rounds;
+      if (prepMin) prepMin.value = policy.prep_min_rounds == null ? 1 : policy.prep_min_rounds;
       const prepMax = $('#agentPrepMax');
       if (prepMax) prepMax.value = policy.prep_max_rounds == null ? 3 : policy.prep_max_rounds;
       setState('agentFlowState', '已载入');
@@ -1074,7 +1075,7 @@
   async function saveAgentFlowPolicy() {
     const revise = $('#agentFlowRevise').checked;
     const timeout = Number($('#agentFlowTimeout').value);
-    const prepMin = Number($('#agentPrepMin')?.value || 2);
+    const prepMin = Number($('#agentPrepMin')?.value || 1);
     const prepMax = Number($('#agentPrepMax')?.value || 3);
     if (!Number.isFinite(timeout) || timeout < 1 || timeout > 7200) {
       setState('agentFlowState', '超时需在 1~7200 秒之间');
@@ -1173,6 +1174,11 @@
           ? `<span class="agent-op ok">已挂接对话助手</span><button type="button" class="btn sm" onclick="agentAttachPlugin(${jarg(row.id)}, false)">取消挂接</button>`
           : `<button type="button" class="btn sm" onclick="agentAttachPlugin(${jarg(row.id)}, true)">挂接对话助手</button>`)
         : '';
+      const writingGrant = tools.length
+        ? (row.writing_authorized
+          ? `<span class="agent-op ${row.writing_effective ? 'ok' : 'bad'}">${row.writing_effective ? '已授权写作角色' : '已授权但插件停用'}</span><button type="button" class="btn sm" onclick="agentAuthorizeWriting(${jarg(row.id)}, false)">取消写作授权</button>`
+          : `<button type="button" class="btn sm" onclick="agentAuthorizeWriting(${jarg(row.id)}, true)">授权写作角色</button>`)
+        : '';
       return `
         <div class="agent-line">
           <div class="grow">
@@ -1185,6 +1191,7 @@
             <span class="agent-op ${row.enabled ? 'ok' : 'bad'}">${row.enabled ? '启用' : '停用'}</span>
             <button type="button" class="btn sm" onclick="agentTogglePlugin(${jarg(row.id)}, ${row.enabled ? 'true' : 'false'})">${row.enabled ? '停用' : '启用'}</button>
             ${attach}
+            ${writingGrant}
             <button type="button" class="btn sm" onclick="agentUninstallPlugin(${jarg(row.id)})">卸载</button>
           </div>
         </div>`;
@@ -1196,17 +1203,257 @@
     const count = $('#agentSkillCount');
     if (count) count.textContent = '· ' + rows.length + ' 个';
     if (!box) return;
-    box.innerHTML = rows.length ? rows.map(row => `
+    box.innerHTML = rows.length ? rows.map(row => {
+      const unconfirmed = row.name_confirmed === false;
+      const suggested = row.suggested_name || row.name || row.id;
+      const meta = [
+        row.source_label || (row.source === 'builtin' ? '内置' : row.source === 'user' ? '用户' : row.source === 'external' ? '外部' : ''),
+        row.kind_label || ({writing:'写作',office:'办公',delivery:'质检',interview:'访谈'}[row.kind] || ''),
+        row.license ? '许可 ' + row.license : '',
+        row.version ? 'v' + row.version : ''
+      ].filter(Boolean);
+      return `
       <div class="agent-line">
         <div class="grow"><b>${esc(row.name || row.id)}</b>
-          <div class="agent-meta">${[row.source_label || (row.source === 'builtin' ? '内置' : row.source === 'user' ? '用户' : ''), row.kind_label || ({writing:'写作',office:'办公',delivery:'质检',interview:'访谈'}[row.kind] || ''), row.builtin && !row.source_label ? '内置' : '', row.revision ? String(row.revision).slice(0, 12) : ''].filter(Boolean).map(esc).join(' · ')}</div>
-          ${row.summary ? `<div class="agent-meta">${esc(row.summary)}</div>` : ''}
+          ${unconfirmed ? '<span class="agent-op">建议名待确认</span>' : ''}
+          <div class="agent-meta">${meta.map(esc).join(' · ')}</div>
+          ${row.purpose || row.summary ? `<div class="agent-meta">用途：${esc(row.purpose || row.summary)}</div>` : ''}
+          ${(row.applicable || row.not_applicable) ? `<div class="agent-meta">${esc([row.applicable, row.not_applicable].filter(Boolean).join('；'))}</div>` : ''}
         </div>
         <div class="agent-ops">
           <span class="agent-op ${row.enabled ? 'ok' : 'bad'}">${row.enabled ? '启用' : '停用'}</span>
+          ${unconfirmed ? `<button type="button" class="btn sm" onclick="agentAcceptSkillName(${jarg(row.id)})">确认建议名</button>` : ''}
+          <button type="button" class="btn sm" onclick="agentRenameSkill(${jarg(row.id)}, ${jarg(row.name || row.id)})">改名</button>
+          <button type="button" class="btn sm" onclick="agentToggleSkill(${jarg(row.id)}, ${row.enabled ? 'true' : 'false'})">${row.enabled ? '停用' : '启用'}</button>
           ${row.can_delete ? `<button type="button" class="btn sm" onclick="agentDeleteSkill(${jarg(row.id)})">卸载</button>` : '<span class="agent-op">内置不可卸载</span>'}
         </div>
-      </div>`).join('') : '<div class="empty">还没有已装技能</div>';
+      </div>`;
+    }).join('') : '<div class="empty">还没有已装技能</div>';
+  }
+
+  function renderSkillCandidates(data) {
+    const box = $('#agentSkillCandidates');
+    if (!box) return;
+    const rows = data.candidates || [];
+    S.skillCandidates = rows;
+    if (!rows.length) {
+      box.innerHTML = `<div class="empty">${esc(data.message || '没有找到候选')}</div>`;
+      return;
+    }
+    box.innerHTML = rows.map((row, index) => {
+      const page = String(row.page_url || row.url || '');
+      const link = /^https?:\/\//i.test(page) ? page : '';
+      const licenseSource = row.license_source
+        ? (row.license_source === '仓库 LICENSE'
+            ? row.license_source + '；安装仍按包内声明校验'
+            : row.license_source)
+        : '';
+      const license = row.license
+        ? ('许可 ' + row.license + (licenseSource ? '（' + licenseSource + '）' : '')
+            + (row.license_valid === false && !['未核实', '未声明'].includes(row.license)
+                ? '（SPDX 无效）' : ''))
+        : '许可 未核实';
+      const meta = [
+        row.source ? '来源 ' + row.source : '来源 未核实',
+        license,
+        row.updated_at ? '更新 ' + row.updated_at : '更新 未核实'
+      ];
+      return `
+      <div class="agent-line">
+        <div class="grow"><b>${esc(row.title || row.url)}</b>
+          <div class="agent-meta">${meta.map(esc).join(' · ')}</div>
+          <div class="agent-meta">${esc(page)}</div>
+          ${(row.summary || row.snippet) ? `<div class="agent-meta">简介：${esc(row.summary || row.snippet)}</div>` : ''}
+        </div>
+        <div class="agent-ops">
+          ${row.installable
+            ? `${link ? `<a class="btn sm" href="${esc(link)}" target="_blank" rel="noopener noreferrer">查看来源</a>` : ''}`
+              + `<button type="button" class="btn sm" onclick="agentInstallSkillFromCandidate(${index})">用此链接安装</button>`
+            : (link
+                ? `<a class="btn sm" href="${esc(link)}" target="_blank" rel="noopener noreferrer">打开链接</a>`
+                : '<span class="agent-op">非直链</span>')}
+        </div>
+      </div>`;
+    }).join('');
+  }
+
+  async function skillFetch(path, options) {
+    const opts = Object.assign({ headers: { Accept: 'application/json', 'X-KB-Shell': '1' } }, options || {});
+    if (opts.body && !opts.headers['Content-Type']) {
+      opts.headers = Object.assign({}, opts.headers, { 'Content-Type': 'application/json' });
+    }
+    const r = await fetch(path, opts);
+    let data = {};
+    try { data = await r.json(); } catch (e) { data = {}; }
+    return { r, data };
+  }
+
+  function skillError(result) {
+    const data = result.data || {};
+    let msg = data.error || ('请求失败（HTTP ' + result.r.status + '）');
+    if (data.code === 'script_requires_confirm') {
+      msg += ' 请按插件入口处理，不会自动执行脚本。';
+    }
+    const alternatives = data.details && data.details.alternatives;
+    if (alternatives && alternatives.length) {
+      msg += ' 备选：' + alternatives.join('、');
+    }
+    return msg;
+  }
+
+  async function agentInstallSkillUrl() {
+    const input = $('#agentSkillUrl');
+    const url = ((input && input.value) || '').trim();
+    if (!url) { setState('agentSkillState', '请填写公网 HTTPS 技能包链接'); return; }
+    setState('agentSkillState', '检查并安装中…');
+    let result;
+    try {
+      result = await skillFetch('/api/product/settings/extensions/skills/install-url', {
+        method: 'POST', body: JSON.stringify({ url })
+      });
+      if (!result.r.ok && result.data.code === 'license_missing') {
+        if (!window.confirm('许可证未声明。只有在你确认仅本地自用、不对外分发的前提下才能安装。继续？')) {
+          setState('agentSkillState', '已取消：许可证未声明');
+          return;
+        }
+        result = await skillFetch('/api/product/settings/extensions/skills/install-url', {
+          method: 'POST', body: JSON.stringify({ url, confirm_local_use: true })
+        });
+      }
+      if (!result.r.ok && result.data.code === 'invalid_package') {
+        const original = skillError(result);
+        if (window.confirm('安装失败：' + result.data.error + '\n是否尝试只补格式/字段的改造预览？不会改正文，也不会替你补许可证。')) {
+          const preview = await skillFetch('/api/product/settings/extensions/skills/transform', {
+            method: 'POST', body: JSON.stringify({ url })
+          });
+          if (!preview.r.ok) throw new Error(skillError(preview));
+          if (preview.data.decision === 'needs_transform') {
+            const changes = (preview.data.changes || []).map(item => '补 ' + (item.field || '') + '：' + (item.after || '')).join('\n');
+            if (!window.confirm('将只补格式/字段：\n' + changes + '\n\n确认后安装？')) {
+              setState('agentSkillState', '改造未确认，尚未安装');
+              return;
+            }
+            let installed = await skillFetch('/api/product/settings/extensions/skills/transforms/' + encodeURIComponent(preview.data.transform_id || '') + '/install', {
+              method: 'POST', body: JSON.stringify({})
+            });
+            if (!installed.r.ok && installed.data.code === 'license_missing') {
+              if (!window.confirm('改造包仍未声明许可证。仅确认本地自用、不对外分发才继续。继续？')) {
+                setState('agentSkillState', '已取消：许可证未声明');
+                return;
+              }
+              installed = await skillFetch('/api/product/settings/extensions/skills/transforms/' + encodeURIComponent(preview.data.transform_id || '') + '/install', {
+                method: 'POST', body: JSON.stringify({ confirm_local_use: true })
+              });
+            }
+            if (!installed.r.ok) throw new Error(skillError(installed));
+            result = installed;
+          } else if (preview.data.decision === 'no_transform_needed') {
+            throw new Error(original + '；该包无需格式改造。');
+          } else {
+            throw new Error(original);
+          }
+        } else {
+          throw new Error(original);
+        }
+      }
+      if (!result.r.ok) throw new Error(skillError(result));
+      const skill = result.data.skill || {};
+      const naming = result.data.naming || {};
+      let msg = '已安装：' + (skill.display_name || skill.name || '技能');
+      if (naming.suggested_name) msg += '；建议名：' + naming.suggested_name;
+      if (naming.name_confirmed === false) msg += '（待确认）';
+      setState('agentSkillState', msg);
+      if (input) input.value = '';
+      await loadAgentExt();
+    } catch (e) {
+      setState('agentSkillState', '安装失败：' + e.message);
+    }
+  }
+
+  function agentInstallSkillFromCandidate(index) {
+    const row = (S.skillCandidates || [])[index];
+    if (!row || !row.installable) return;
+    const input = $('#agentSkillUrl');
+    if (input) input.value = row.install_url || row.url || '';
+    agentInstallSkillUrl();
+  }
+
+  async function agentSearchSkillCandidates() {
+    const input = $('#agentSkillQuery');
+    const query = ((input && input.value) || '').trim();
+    if (!query) { setState('agentSkillState', '请填写技能名称或用途'); return; }
+    setState('agentSkillState', '搜索候选中…');
+    try {
+      const data = await api('/api/product/settings/extensions/skills/search-candidates', {
+        method: 'POST', body: JSON.stringify({ query })
+      });
+      renderSkillCandidates(data);
+      setState('agentSkillState', data.count ? ('找到 ' + data.count + ' 个候选；不会自动安装') : (data.message || '没有找到候选'));
+    } catch (e) {
+      renderSkillCandidates({ candidates: [], message: '搜索失败' });
+      setState('agentSkillState', '搜索失败：' + e.message);
+    }
+  }
+
+  async function agentSaveSkillSettings() {
+    const auto = !!($('#agentSkillAutoInstall') && $('#agentSkillAutoInstall').checked);
+    const ask = !!($('#agentSkillAskName') && $('#agentSkillAskName').checked) ? false : true;
+    setState('agentSkillState', '保存技能设置中…');
+    try {
+      await api('/api/product/settings/extensions/skills/settings', {
+        method: 'POST', body: JSON.stringify({ auto_install: auto, ask_name: ask })
+      });
+      setState('agentSkillState', '技能设置已保存');
+      await loadAgentExt();
+    } catch (e) {
+      setState('agentSkillState', '保存失败：' + e.message);
+    }
+  }
+
+  async function agentAcceptSkillName(id) {
+    setState('agentSkillState', '确认建议名中…');
+    try {
+      const result = await skillFetch('/api/product/settings/extensions/skills/' + encodeURIComponent(id) + '/rename', {
+        method: 'POST', body: JSON.stringify({ accept_suggestion: true })
+      });
+      if (!result.r.ok) throw new Error(skillError(result));
+      setState('agentSkillState', '已确认建议名：' + (result.data.display_name || ''));
+      await loadAgentExt();
+    } catch (e) {
+      setState('agentSkillState', '确认失败：' + e.message);
+    }
+  }
+
+  async function agentRenameSkill(id, current) {
+    const next = window.prompt('新的显示名（不改技能 id、不改正文；旧名保留为别名）', current || '');
+    if (next == null) return;
+    const name = String(next).trim();
+    if (!name) { setState('agentSkillState', '显示名不能为空'); return; }
+    setState('agentSkillState', '改名中…');
+    try {
+      const result = await skillFetch('/api/product/settings/extensions/skills/' + encodeURIComponent(id) + '/rename', {
+        method: 'POST', body: JSON.stringify({ display_name: name })
+      });
+      if (!result.r.ok) throw new Error(skillError(result));
+      setState('agentSkillState', '已改名为：' + (result.data.display_name || name));
+      await loadAgentExt();
+    } catch (e) {
+      setState('agentSkillState', '改名失败：' + e.message);
+    }
+  }
+
+  async function agentToggleSkill(id, enabled) {
+    setState('agentSkillState', enabled ? '停用技能中…' : '启用技能中…');
+    try {
+      const result = await skillFetch('/api/product/settings/extensions/skills/' + encodeURIComponent(id) + '/toggle', {
+        method: 'POST', body: JSON.stringify({ enabled: !enabled })
+      });
+      if (!result.r.ok) throw new Error(skillError(result));
+      setState('agentSkillState', result.data.enabled ? '技能已启用' : '技能已停用');
+      await loadAgentExt();
+    } catch (e) {
+      setState('agentSkillState', '启停失败：' + e.message);
+    }
   }
 
   async function loadAgentExt() {
@@ -1222,6 +1469,11 @@
       renderCatalog(data.catalog || [], runtime);
       renderPlugins(data.plugins || [], runtime);
       renderSkills(data.skills || []);
+      const skillSettings = data.skill_settings || {};
+      const auto = $('#agentSkillAutoInstall');
+      if (auto) auto.checked = skillSettings.auto_install !== false;
+      const ask = $('#agentSkillAskName');
+      if (ask) ask.checked = skillSettings.ask_name === false;
       const invalid = (data.invalid_catalog || []).length;
       setState('agentExtState', data.error ? '部分读取失败：' + data.error : ('已载入' + (invalid ? '；静态目录有 ' + invalid + ' 项未通过校验' : '')));
     } catch (e) {
@@ -1254,6 +1506,15 @@
       setState('agentExtState', enabled ? '已挂接对话助手（工具已加入上限白名单）' : '已取消挂接对话助手');
       await loadAgentExt();
     } catch (e) { setState('agentExtState', '挂接失败：' + e.message); }
+  }
+
+  async function agentAuthorizeWriting(id, enabled) {
+    setState('agentExtState', enabled ? '授权写作角色中…' : '取消写作授权中…');
+    try {
+      await api('/api/product/settings/extensions/plugins/' + pluginPath(id) + '/attach', { method: 'POST', body: JSON.stringify({ role: 'writing', enabled }) });
+      setState('agentExtState', enabled ? '已授权写作角色（仅 A3–A7，且只使用本次技能声明的工具）' : '已取消写作授权（不影响对话助手挂接）');
+      await loadAgentExt();
+    } catch (e) { setState('agentExtState', '写作授权失败：' + e.message); }
   }
 
   async function agentUninstallPlugin(id) {
@@ -1403,8 +1664,10 @@
     onChannelPlatformChange, saveAgentChannel,
     loadAgentFlow, saveAgentRole, applyAgentFlowUnifiedModel, saveAgentFlowPolicy,
     loadAgentExt, loadAgentPolicy, saveAgentPolicy,
-    agentInstallEntry, agentTogglePlugin, agentAttachPlugin, agentUninstallPlugin,
-    agentUploadPlugin, agentUploadSkill, agentDeleteSkill, agentLoadLicenses, agentShowLicense
+    agentInstallEntry, agentTogglePlugin, agentAttachPlugin, agentAuthorizeWriting, agentUninstallPlugin,
+    agentUploadPlugin, agentUploadSkill, agentDeleteSkill, agentLoadLicenses, agentShowLicense,
+    agentInstallSkillUrl, agentInstallSkillFromCandidate, agentSearchSkillCandidates,
+    agentSaveSkillSettings, agentAcceptSkillName, agentRenameSkill, agentToggleSkill
   });
 
   if (document.readyState !== 'loading') {

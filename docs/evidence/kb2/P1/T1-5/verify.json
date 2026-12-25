@@ -1,0 +1,208 @@
+{
+  "conflict": {
+    "codes": {
+      "old_revision_writeback": "revision_conflict",
+      "stale_digest": "revision_conflict",
+      "stale_revision": "revision_conflict"
+    },
+    "current_revision": "sha256:2222222222222222222222222222222222222222222222222222222222222222",
+    "pass": true,
+    "version_rows": 2,
+    "versions": [
+      "sha256:1111111111111111111111111111111111111111111111111111111111111111",
+      "sha256:2222222222222222222222222222222222222222222222222222222222222222"
+    ]
+  },
+  "copy": {
+    "alias_names_preserved": true,
+    "all_seven_tables_present": true,
+    "counts_after_rebuild": {
+      "kbx_audit_log": 65,
+      "kbx_skill_alias": 22,
+      "kbx_skill_install": 22,
+      "kbx_skill_meta": 22,
+      "kbx_skill_settings": 0,
+      "kbx_skill_version": 22,
+      "kbx_writing_state": 5
+    },
+    "counts_after_second_rebuild": {
+      "kbx_audit_log": 65,
+      "kbx_skill_alias": 22,
+      "kbx_skill_install": 22,
+      "kbx_skill_meta": 22,
+      "kbx_skill_settings": 0,
+      "kbx_skill_version": 22,
+      "kbx_writing_state": 5
+    },
+    "counts_before": {
+      "kbx_audit_log": 52,
+      "kbx_skill_alias": 22,
+      "kbx_skill_install": 22,
+      "kbx_skill_meta": 22,
+      "kbx_skill_settings": 0,
+      "kbx_skill_version": 22,
+      "kbx_writing_state": 5
+    },
+    "ensure_schema_created": [],
+    "ensure_schema_second_created": [],
+    "install_names_preserved": true,
+    "licenses_after": 21,
+    "licenses_before": 8,
+    "meta_names_preserved": true,
+    "meta_rows_unchanged": true,
+    "new_audit_rows": 65,
+    "old_audit_rows": 52,
+    "old_audit_rows_identical": true,
+    "old_audit_rows_preserved": true,
+    "pass": true,
+    "rebuild": {
+      "changed": true,
+      "created": [],
+      "total": 22,
+      "unchanged": [
+        "capital-21c",
+        "computer-expert",
+        "ehs-expert",
+        "grilling",
+        "legal-finance-expert",
+        "polish-task",
+        "review-task",
+        "revise-task",
+        "writing-task"
+      ],
+      "untouched": [],
+      "updated": [
+        "biaoshu",
+        "excel",
+        "fangan",
+        "gongwen",
+        "guifan",
+        "jiancha",
+        "jishu-wendang",
+        "lunwen",
+        "ppt",
+        "shige",
+        "xiaoshuo",
+        "zhaobiao",
+        "zhidu"
+      ]
+    },
+    "second_rebuild": {
+      "changed": false,
+      "created": [],
+      "total": 22,
+      "unchanged": [
+        "biaoshu",
+        "capital-21c",
+        "computer-expert",
+        "ehs-expert",
+        "excel",
+        "fangan",
+        "gongwen",
+        "grilling",
+        "guifan",
+        "jiancha",
+        "jishu-wendang",
+        "legal-finance-expert",
+        "lunwen",
+        "polish-task",
+        "ppt",
+        "review-task",
+        "revise-task",
+        "shige",
+        "writing-task",
+        "xiaoshuo",
+        "zhaobiao",
+        "zhidu"
+      ],
+      "untouched": [],
+      "updated": []
+    },
+    "table_digest_after": {
+      "kbx_audit_log": "c9a7955fdb9bb099389f64f7e62a6bf1183c9d40fa660a8eff173cb14cd62728",
+      "kbx_skill_alias": "323ecb6fd17ce7f6731156c0738388885b1dcb83633b0a41346a8c6be581bc01",
+      "kbx_skill_install": "182d4409101564552a4cdcf14ff7cc6e3dc340561ecbb1752a9d0e708162f458",
+      "kbx_skill_meta": "402a924e0ff0c210c564dbdf40dd09854c3f4cfc607c605c68cebcce6f4a308e",
+      "kbx_skill_settings": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
+      "kbx_skill_version": "5a57758411fb8dd40b49789b3fceefbed263680dfdfcf1b69e9e15467b7bca31",
+      "kbx_writing_state": "75b17bf2d52c55f5d3187370890f4d1f1e4df353de4a0e9b629f884810d39e69"
+    },
+    "table_digest_before": {
+      "kbx_audit_log": "2732f229bb6021756c2b5bb3bf6cc5528a3e2b08788a3613f737371ac9fefb5e",
+      "kbx_skill_alias": "323ecb6fd17ce7f6731156c0738388885b1dcb83633b0a41346a8c6be581bc01",
+      "kbx_skill_install": "5f65230cced5a0d40759037d9dabcc3d12891961eaef9d5018101ab9a0ac2339",
+      "kbx_skill_meta": "402a924e0ff0c210c564dbdf40dd09854c3f4cfc607c605c68cebcce6f4a308e",
+      "kbx_skill_settings": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
+      "kbx_skill_version": "5a57758411fb8dd40b49789b3fceefbed263680dfdfcf1b69e9e15467b7bca31",
+      "kbx_writing_state": "75b17bf2d52c55f5d3187370890f4d1f1e4df353de4a0e9b629f884810d39e69"
+    },
+    "version_names_preserved": true,
+    "writing_state_unchanged": true
+  },
+  "fresh": {
+    "created": [
+      "kbx_audit_log",
+      "kbx_skill_alias",
+      "kbx_skill_install",
+      "kbx_skill_meta",
+      "kbx_skill_settings",
+      "kbx_skill_version"
+    ],
+    "pass": true,
+    "second_created": [],
+    "tables": [
+      "kbx_audit_log",
+      "kbx_skill_alias",
+      "kbx_skill_install",
+      "kbx_skill_meta",
+      "kbx_skill_settings",
+      "kbx_skill_version"
+    ],
+    "writing_state_absent": true
+  },
+  "pass": true,
+  "production_counts_after": {
+    "kbx_audit_log": 52,
+    "kbx_skill_alias": 22,
+    "kbx_skill_install": 22,
+    "kbx_skill_meta": 22,
+    "kbx_skill_settings": 0,
+    "kbx_skill_version": 22,
+    "kbx_writing_state": 5
+  },
+  "production_counts_before": {
+    "kbx_audit_log": 52,
+    "kbx_skill_alias": 22,
+    "kbx_skill_install": 22,
+    "kbx_skill_meta": 22,
+    "kbx_skill_settings": 0,
+    "kbx_skill_version": 22,
+    "kbx_writing_state": 5
+  },
+  "production_db_ro": true,
+  "production_rows_unchanged": true,
+  "production_table_digest_after": {
+    "kbx_audit_log": "2732f229bb6021756c2b5bb3bf6cc5528a3e2b08788a3613f737371ac9fefb5e",
+    "kbx_skill_alias": "323ecb6fd17ce7f6731156c0738388885b1dcb83633b0a41346a8c6be581bc01",
+    "kbx_skill_install": "5f65230cced5a0d40759037d9dabcc3d12891961eaef9d5018101ab9a0ac2339",
+    "kbx_skill_meta": "402a924e0ff0c210c564dbdf40dd09854c3f4cfc607c605c68cebcce6f4a308e",
+    "kbx_skill_settings": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
+    "kbx_skill_version": "5a57758411fb8dd40b49789b3fceefbed263680dfdfcf1b69e9e15467b7bca31",
+    "kbx_writing_state": "75b17bf2d52c55f5d3187370890f4d1f1e4df353de4a0e9b629f884810d39e69"
+  },
+  "production_table_digest_before": {
+    "kbx_audit_log": "2732f229bb6021756c2b5bb3bf6cc5528a3e2b08788a3613f737371ac9fefb5e",
+    "kbx_skill_alias": "323ecb6fd17ce7f6731156c0738388885b1dcb83633b0a41346a8c6be581bc01",
+    "kbx_skill_install": "5f65230cced5a0d40759037d9dabcc3d12891961eaef9d5018101ab9a0ac2339",
+    "kbx_skill_meta": "402a924e0ff0c210c564dbdf40dd09854c3f4cfc607c605c68cebcce6f4a308e",
+    "kbx_skill_settings": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
+    "kbx_skill_version": "5a57758411fb8dd40b49789b3fceefbed263680dfdfcf1b69e9e15467b7bca31",
+    "kbx_writing_state": "75b17bf2d52c55f5d3187370890f4d1f1e4df353de4a0e9b629f884810d39e69"
+  },
+  "scope": {
+    "instance_uuid": "instance_6f0f0085-5f0a-43a4-9ce1-73771e3bb48b",
+    "workspace_uuid": "6f0f0085-5f0a-43a4-9ce1-73771e3bb48b"
+  },
+  "source_records_unchanged": true,
+  "source_skill_count": 22
+}

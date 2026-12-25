@@ -1,0 +1,47 @@
+# T2-6 关键验证命令（2026-12-24，CST）
+
+cd /vol2/@appdata/trim.knowledgehub/rag-stack/kb-next
+.venv/bin/python -m pytest -q tests/product/test_writing_switch.py > ../docs/evidence/kb2/P2/T2-6/test-t2-6.txt 2>&1
+.venv/bin/python -m pytest -q tests/product/test_writing_switch.py tests/product/test_writing_prep_route.py tests/product/test_webchat.py tests/product/test_writing_prep.py tests/product/test_writing_prompt_contract.py tests/product/test_writing_route.py tests/product/test_writing_route_compose.py tests/product/test_need_brief.py tests/product/test_step16_user_shell.py > ../docs/evidence/kb2/P2/T2-6/test-related.txt 2>&1
+.venv/bin/python -m ruff check src/langbot/pkg/product tests/product
+.venv/bin/python -m compileall -q src/langbot/pkg/product src/langbot/templates_user tests/product
+.venv/bin/python tools/check_no_flask.py
+.venv/bin/python tools/check_no_cloud.py
+./scripts/check.sh > ../docs/evidence/kb2/P2/T2-6/check-full.txt 2>&1
+
+# 静态 + 内联 JS 语法
+python3 - <<'PY2'
+import re
+from pathlib import Path
+text = Path('src/langbot/templates_user/writing.html').read_text()
+scripts = re.findall(r'<script(?![^>]*\bsrc=)[^>]*>(.*?)</script>', text, re.S)
+for i, s in enumerate(scripts, 1):
+    Path(f'/tmp/t2-6-inline-scripts/s{i}.js').write_text(s)
+PY2
+for f in /tmp/t2-6-inline-scripts/s*.js; do node --check "$f"; done
+
+# 部署
+cd /vol2/@appdata/trim.knowledgehub/rag-stack
+kb-next/scripts/restart_app.sh 'T2-6'
+sleep 2
+curl -sS http://127.0.0.1:8765/api/version
+curl -sS http://127.0.0.1:8765/healthz
+
+# 生产只读快照与真实链路（测试会话）
+kb-next/.venv/bin/python docs/evidence/kb2/P2/T2-4/production/snapshot_production.py > docs/evidence/kb2/P2/T2-6/production/production-before.json
+
+# 1) 写前直切（真实）；2) 真实确认写出一版（终审未通过、正文仍按门禁保留）；3) 写后真实切换确认
+# 写前直切：POST /api/chat/prep/switch {"session_id":"f1bb43e9-42c8-445b-b495-5b17f5048c24","skills":["gongwen","ehs-expert","writing-task"]}
+python3 docs/evidence/kb2/P2/T2-6/real_confirm_write.py
+venv/bin/python docs/evidence/kb2/P2/T2-6/real_ui_probe.py
+python3 docs/evidence/kb2/P2/T2-6/real_switch_api.py
+
+# 写前直切响应保存为 real/prewrite-direct.json；写后 keep/rewrite 保存为 real-switch.json。
+kb-next/.venv/bin/python docs/evidence/kb2/P2/T2-4/production/snapshot_production.py > docs/evidence/kb2/P2/T2-6/production/production-after.json
+
+# 浏览器拦截探针（6 档；不写生产数据）与真实生产页（390/1440）
+venv/bin/python docs/evidence/kb2/P2/T2-6/ui_probe.py
+venv/bin/python docs/evidence/kb2/P2/T2-6/real_ui_probe.py
+
+# 整站 UI 巡检
+venv/bin/python tools/ui/audit.py > docs/evidence/kb2/P2/T2-6/ui-audit.txt 2>&1

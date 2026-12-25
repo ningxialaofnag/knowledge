@@ -1,0 +1,339 @@
+{
+  "profiles": {
+    "390x844-safety_environment_notice": {
+      "category": "安全环保通知",
+      "screenshot": "docs/evidence/kb2/P2/T2-7/ui/390x844-safety_environment_notice.png",
+      "checks": {
+        "names": true,
+        "three_packages": true,
+        "confidence_95": true,
+        "reasons": true,
+        "bar_visible": true,
+        "route_visible": true,
+        "no_horizontal_overflow": true
+      },
+      "info": {
+        "barOn": true,
+        "routeOn": true,
+        "names": [
+          "公文写作",
+          "安全环保专家",
+          "写作"
+        ],
+        "notes": [],
+        "routeText": "将用技能\n确认后冻结，不再自动改动\n文体\n公文写作\n100%\n文体 id 命中：gongwen；文体名命中：通知；触发词命中：通知\n领域\n安全环保专家\n100%\n领域 id 命中：ehs-expert；领域命中：安全环保；触发词命中：安全生产\n任务\n写作\n95%\n任务匹配：write；触发词命中：写一份",
+        "horizontalOverflow": 0,
+        "bodyOverflow": 0,
+        "off": [],
+        "routeRect": {
+          "top": 439,
+          "bottom": 690,
+          "left": 31,
+          "right": 359
+        },
+        "viewport": {
+          "w": 390,
+          "h": 844
+        },
+        "skillLines": [
+          "文体\n公文写作\n100%\n文体 id 命中：gongwen；文体名命中：通知；触发词命中：通知",
+          "领域\n安全环保专家\n100%\n领域 id 命中：ehs-expert；领域命中：安全环保；触发词命中：安全生产",
+          "任务\n写作\n95%\n任务匹配：write；触发词命中：写一份"
+        ]
+      },
+      "console_errors": [],
+      "pass": true
+    },
+    "390x844-low_confidence_tie": {
+      "category": "低置信并列",
+      "screenshot": "docs/evidence/kb2/P2/T2-7/ui/390x844-low_confidence_tie.png",
+      "checks": {
+        "names": true,
+        "low_confidence_visible": true,
+        "low_reason_visible": true,
+        "bar_visible": true,
+        "route_visible": true,
+        "no_horizontal_overflow": true
+      },
+      "info": {
+        "barOn": true,
+        "routeOn": true,
+        "names": [
+          "公文写作",
+          "写作"
+        ],
+        "notes": [],
+        "routeText": "将用技能\n确认后冻结，不再自动改动\n文体\n公文写作\n42%\n通知需求略强但仍需确认\n任务\n写作\n95%\n任务匹配：write；触发词命中：写一份",
+        "horizontalOverflow": 0,
+        "bodyOverflow": 0,
+        "off": [],
+        "routeRect": {
+          "top": 536,
+          "bottom": 690,
+          "left": 31,
+          "right": 359
+        },
+        "viewport": {
+          "w": 390,
+          "h": 844
+        },
+        "skillLines": [
+          "文体\n公文写作\n42%\n通知需求略强但仍需确认",
+          "任务\n写作\n95%\n任务匹配：write；触发词命中：写一份"
+        ]
+      },
+      "console_errors": [],
+      "pass": true
+    },
+    "390x844-no_candidate": {
+      "category": "无候选",
+      "screenshot": "docs/evidence/kb2/P2/T2-7/ui/390x844-no_candidate.png",
+      "checks": {
+        "no_package": true,
+        "missing_writing": true,
+        "missing_task": true,
+        "fallback_default": true,
+        "bar_visible": true,
+        "route_visible": true,
+        "no_horizontal_overflow": true
+      },
+      "info": {
+        "barOn": true,
+        "routeOn": true,
+        "names": [],
+        "notes": [
+          "没有选定技能包。",
+          "缺少文体：没有可用的文体包，请到设置里安装或启用",
+          "缺少任务：没有可用的任务包，请到设置里安装或启用",
+          "兜底：没有匹配到可用的文体包，写作暂按现有默认写作档案继续；建议安装或启用合适的文体包。"
+        ],
+        "routeText": "将用技能\n确认后冻结，不再自动改动\n没有选定技能包。\n缺少文体：没有可用的文体包，请到设置里安装或启用\n缺少任务：没有可用的任务包，请到设置里安装或启用\n兜底：没有匹配到可用的文体包，写作暂按现有默认写作档案继续；建议安装或启用合适的文体包。",
+        "horizontalOverflow": 0,
+        "bodyOverflow": 0,
+        "off": [],
+        "routeRect": {
+          "top": 551,
+          "bottom": 690,
+          "left": 31,
+          "right": 359
+        },
+        "viewport": {
+          "w": 390,
+          "h": 844
+        },
+        "skillLines": []
+      },
+      "console_errors": [],
+      "pass": true
+    },
+    "390x844-model_timeout": {
+      "category": "模型超时",
+      "screenshot": "docs/evidence/kb2/P2/T2-7/ui/390x844-model_timeout.png",
+      "checks": {
+        "names": true,
+        "timeout_low_confidence": true,
+        "task_95": true,
+        "bar_visible": true,
+        "route_visible": true,
+        "no_horizontal_overflow": true
+      },
+      "info": {
+        "barOn": true,
+        "routeOn": true,
+        "names": [
+          "公文写作",
+          "写作"
+        ],
+        "notes": [],
+        "routeText": "将用技能\n确认后冻结，不再自动改动\n文体\n公文写作\n38%\n触发词命中：通知\n任务\n写作\n95%\n任务匹配：write；触发词命中：写一份",
+        "horizontalOverflow": 0,
+        "bodyOverflow": 0,
+        "off": [],
+        "routeRect": {
+          "top": 536,
+          "bottom": 690,
+          "left": 31,
+          "right": 359
+        },
+        "viewport": {
+          "w": 390,
+          "h": 844
+        },
+        "skillLines": [
+          "文体\n公文写作\n38%\n触发词命中：通知",
+          "任务\n写作\n95%\n任务匹配：write；触发词命中：写一份"
+        ]
+      },
+      "console_errors": [],
+      "pass": true
+    },
+    "1440x900-safety_environment_notice": {
+      "category": "安全环保通知",
+      "screenshot": "docs/evidence/kb2/P2/T2-7/ui/1440x900-safety_environment_notice.png",
+      "checks": {
+        "names": true,
+        "three_packages": true,
+        "confidence_95": true,
+        "reasons": true,
+        "bar_visible": true,
+        "route_visible": true,
+        "no_horizontal_overflow": true
+      },
+      "info": {
+        "barOn": true,
+        "routeOn": true,
+        "names": [
+          "公文写作",
+          "安全环保专家",
+          "写作"
+        ],
+        "notes": [],
+        "routeText": "将用技能\n确认后冻结，不再自动改动\n文体\n公文写作\n100%\n文体 id 命中：gongwen；文体名命中：通知；触发词命中：通知\n领域\n安全环保专家\n100%\n领域 id 命中：ehs-expert；领域命中：安全环保；触发词命中：安全生产\n任务\n写作\n95%\n任务匹配：write；触发词命中：写一份",
+        "horizontalOverflow": 0,
+        "bodyOverflow": 0,
+        "off": [],
+        "routeRect": {
+          "top": 520,
+          "bottom": 736,
+          "left": 461,
+          "right": 1227
+        },
+        "viewport": {
+          "w": 1440,
+          "h": 900
+        },
+        "skillLines": [
+          "文体\n公文写作\n100%\n文体 id 命中：gongwen；文体名命中：通知；触发词命中：通知",
+          "领域\n安全环保专家\n100%\n领域 id 命中：ehs-expert；领域命中：安全环保；触发词命中：安全生产",
+          "任务\n写作\n95%\n任务匹配：write；触发词命中：写一份"
+        ]
+      },
+      "console_errors": [],
+      "pass": true
+    },
+    "1440x900-low_confidence_tie": {
+      "category": "低置信并列",
+      "screenshot": "docs/evidence/kb2/P2/T2-7/ui/1440x900-low_confidence_tie.png",
+      "checks": {
+        "names": true,
+        "low_confidence_visible": true,
+        "low_reason_visible": true,
+        "bar_visible": true,
+        "route_visible": true,
+        "no_horizontal_overflow": true
+      },
+      "info": {
+        "barOn": true,
+        "routeOn": true,
+        "names": [
+          "公文写作",
+          "写作"
+        ],
+        "notes": [],
+        "routeText": "将用技能\n确认后冻结，不再自动改动\n文体\n公文写作\n42%\n通知需求略强但仍需确认\n任务\n写作\n95%\n任务匹配：write；触发词命中：写一份",
+        "horizontalOverflow": 0,
+        "bodyOverflow": 0,
+        "off": [],
+        "routeRect": {
+          "top": 582,
+          "bottom": 736,
+          "left": 461,
+          "right": 1227
+        },
+        "viewport": {
+          "w": 1440,
+          "h": 900
+        },
+        "skillLines": [
+          "文体\n公文写作\n42%\n通知需求略强但仍需确认",
+          "任务\n写作\n95%\n任务匹配：write；触发词命中：写一份"
+        ]
+      },
+      "console_errors": [],
+      "pass": true
+    },
+    "1440x900-no_candidate": {
+      "category": "无候选",
+      "screenshot": "docs/evidence/kb2/P2/T2-7/ui/1440x900-no_candidate.png",
+      "checks": {
+        "no_package": true,
+        "missing_writing": true,
+        "missing_task": true,
+        "fallback_default": true,
+        "bar_visible": true,
+        "route_visible": true,
+        "no_horizontal_overflow": true
+      },
+      "info": {
+        "barOn": true,
+        "routeOn": true,
+        "names": [],
+        "notes": [
+          "没有选定技能包。",
+          "缺少文体：没有可用的文体包，请到设置里安装或启用",
+          "缺少任务：没有可用的任务包，请到设置里安装或启用",
+          "兜底：没有匹配到可用的文体包，写作暂按现有默认写作档案继续；建议安装或启用合适的文体包。"
+        ],
+        "routeText": "将用技能\n确认后冻结，不再自动改动\n没有选定技能包。\n缺少文体：没有可用的文体包，请到设置里安装或启用\n缺少任务：没有可用的任务包，请到设置里安装或启用\n兜底：没有匹配到可用的文体包，写作暂按现有默认写作档案继续；建议安装或启用合适的文体包。",
+        "horizontalOverflow": 0,
+        "bodyOverflow": 0,
+        "off": [],
+        "routeRect": {
+          "top": 615,
+          "bottom": 736,
+          "left": 461,
+          "right": 1227
+        },
+        "viewport": {
+          "w": 1440,
+          "h": 900
+        },
+        "skillLines": []
+      },
+      "console_errors": [],
+      "pass": true
+    },
+    "1440x900-model_timeout": {
+      "category": "模型超时",
+      "screenshot": "docs/evidence/kb2/P2/T2-7/ui/1440x900-model_timeout.png",
+      "checks": {
+        "names": true,
+        "timeout_low_confidence": true,
+        "task_95": true,
+        "bar_visible": true,
+        "route_visible": true,
+        "no_horizontal_overflow": true
+      },
+      "info": {
+        "barOn": true,
+        "routeOn": true,
+        "names": [
+          "公文写作",
+          "写作"
+        ],
+        "notes": [],
+        "routeText": "将用技能\n确认后冻结，不再自动改动\n文体\n公文写作\n38%\n触发词命中：通知\n任务\n写作\n95%\n任务匹配：write；触发词命中：写一份",
+        "horizontalOverflow": 0,
+        "bodyOverflow": 0,
+        "off": [],
+        "routeRect": {
+          "top": 582,
+          "bottom": 736,
+          "left": 461,
+          "right": 1227
+        },
+        "viewport": {
+          "w": 1440,
+          "h": 900
+        },
+        "skillLines": [
+          "文体\n公文写作\n38%\n触发词命中：通知",
+          "任务\n写作\n95%\n任务匹配：write；触发词命中：写一份"
+        ]
+      },
+      "console_errors": [],
+      "pass": true
+    }
+  },
+  "pass": true
+}

@@ -1,0 +1,197 @@
+320x568: rows=22 overflow=0 off=0 errors=0 pass=True
+390x844: rows=22 overflow=0 off=0 errors=0 pass=True
+768x1024: rows=22 overflow=0 off=0 errors=0 pass=True
+1024x768: rows=22 overflow=0 off=0 errors=0 pass=True
+1440x900: rows=22 overflow=0 off=0 errors=0 pass=True
+1920x1080: rows=22 overflow=0 off=0 errors=0 pass=True
+{
+  "profiles": {
+    "320x568": {
+      "label": "手机 320",
+      "pass": true,
+      "info": {
+        "controls": {
+          "auto": true,
+          "ask": true,
+          "url": true,
+          "query": true,
+          "candidates": true,
+          "autoInstallButton": true,
+          "searchButton": true,
+          "localZip": true,
+          "pluginUpload": true
+        },
+        "rows": 22,
+        "firstText": "21世纪资本论\n用户 · 写作 · v1.0.0\n用途：借鉴《21世纪资本论》的写法与论证方式：围绕资本、不平等、分配与财富积累组织数据、观点和论证，引用有出处、结论有边界\n适用：写作（借鉴《21世纪资本论》的写法与论证方式：围绕资本、不平等、分配与财富积累组织数据）；不适用：与本技能用途无关的任务，或需要其未声明工具的任务。\n启用\n改名\n停用\n内置不可卸载",
+        "firstButtons": [
+          "改名",
+          "停用"
+        ],
+        "horizontalOverflow": 0,
+        "bodyOverflow": 0,
+        "off": [],
+        "panelText": "扩展中心：内置 5 个核心扩展；静态目录当前有 2 个开源示例插件。其它开源插件从 GitHub/Gitee Release 下载 .lbpkg 后在本页本地安装。准入要求：插件声明有效 SPDX 许可证（如 MIT、Apache-2.0；UNKNOWN/NOASSERTION 与无许可证拒绝），并满足兼容范围与权限；技能包须在 SKILL.md 声明 license 或随包附 LICENSE。按产品口径不启用在线市场后台，不恢复 RAG/MCP/页面机器人。\n插件运行时：已启用 · 已连接\n扩展列表\n· 7 项\n原生智能体运行器\n内置 · v1.6.5\n许可 MIT · 兼容 4.12.0 ~ 4.12.x · 权限 未声明权限（兼容模式）\n组件 —\n同进程原生运行器与隐藏本地主体；不经插件运行时 RPC、MCP 或 8765/8766 自调用。\n内置随产品提供\n知识中枢 26 个知识工"
+      },
+      "errors": [],
+      "screenshot": "docs/evidence/kb2/P1/T1-9/ui/320x568-agent-ext.png",
+      "skills_screenshot": "docs/evidence/kb2/P1/T1-9/ui/320x568-agent-ext-skills.png",
+      "controls_screenshot": "docs/evidence/kb2/P1/T1-9/ui/320x568-agent-ext-controls.png"
+    },
+    "390x844": {
+      "label": "手机 390",
+      "pass": true,
+      "info": {
+        "controls": {
+          "auto": true,
+          "ask": true,
+          "url": true,
+          "query": true,
+          "candidates": true,
+          "autoInstallButton": true,
+          "searchButton": true,
+          "localZip": true,
+          "pluginUpload": true
+        },
+        "rows": 22,
+        "firstText": "21世纪资本论\n用户 · 写作 · v1.0.0\n用途：借鉴《21世纪资本论》的写法与论证方式：围绕资本、不平等、分配与财富积累组织数据、观点和论证，引用有出处、结论有边界\n适用：写作（借鉴《21世纪资本论》的写法与论证方式：围绕资本、不平等、分配与财富积累组织数据）；不适用：与本技能用途无关的任务，或需要其未声明工具的任务。\n启用\n改名\n停用\n内置不可卸载",
+        "firstButtons": [
+          "改名",
+          "停用"
+        ],
+        "horizontalOverflow": 0,
+        "bodyOverflow": 0,
+        "off": [],
+        "panelText": "扩展中心：内置 5 个核心扩展；静态目录当前有 2 个开源示例插件。其它开源插件从 GitHub/Gitee Release 下载 .lbpkg 后在本页本地安装。准入要求：插件声明有效 SPDX 许可证（如 MIT、Apache-2.0；UNKNOWN/NOASSERTION 与无许可证拒绝），并满足兼容范围与权限；技能包须在 SKILL.md 声明 license 或随包附 LICENSE。按产品口径不启用在线市场后台，不恢复 RAG/MCP/页面机器人。\n插件运行时：已启用 · 已连接\n扩展列表\n· 7 项\n原生智能体运行器\n内置 · v1.6.5\n许可 MIT · 兼容 4.12.0 ~ 4.12.x · 权限 未声明权限（兼容模式）\n组件 —\n同进程原生运行器与隐藏本地主体；不经插件运行时 RPC、MCP 或 8765/8766 自调用。\n内置随产品提供\n知识中枢 26 个知识工"
+      },
+      "errors": [],
+      "screenshot": "docs/evidence/kb2/P1/T1-9/ui/390x844-agent-ext.png",
+      "skills_screenshot": "docs/evidence/kb2/P1/T1-9/ui/390x844-agent-ext-skills.png",
+      "controls_screenshot": "docs/evidence/kb2/P1/T1-9/ui/390x844-agent-ext-controls.png"
+    },
+    "768x1024": {
+      "label": "平板 768",
+      "pass": true,
+      "info": {
+        "controls": {
+          "auto": true,
+          "ask": true,
+          "url": true,
+          "query": true,
+          "candidates": true,
+          "autoInstallButton": true,
+          "searchButton": true,
+          "localZip": true,
+          "pluginUpload": true
+        },
+        "rows": 22,
+        "firstText": "21世纪资本论\n用户 · 写作 · v1.0.0\n用途：借鉴《21世纪资本论》的写法与论证方式：围绕资本、不平等、分配与财富积累组织数据、观点和论证，引用有出处、结论有边界\n适用：写作（借鉴《21世纪资本论》的写法与论证方式：围绕资本、不平等、分配与财富积累组织数据）；不适用：与本技能用途无关的任务，或需要其未声明工具的任务。\n启用\n改名\n停用\n内置不可卸载",
+        "firstButtons": [
+          "改名",
+          "停用"
+        ],
+        "horizontalOverflow": 0,
+        "bodyOverflow": 0,
+        "off": [],
+        "panelText": "扩展中心：内置 5 个核心扩展；静态目录当前有 2 个开源示例插件。其它开源插件从 GitHub/Gitee Release 下载 .lbpkg 后在本页本地安装。准入要求：插件声明有效 SPDX 许可证（如 MIT、Apache-2.0；UNKNOWN/NOASSERTION 与无许可证拒绝），并满足兼容范围与权限；技能包须在 SKILL.md 声明 license 或随包附 LICENSE。按产品口径不启用在线市场后台，不恢复 RAG/MCP/页面机器人。\n插件运行时：已启用 · 已连接\n扩展列表\n· 7 项\n原生智能体运行器\n内置 · v1.6.5\n许可 MIT · 兼容 4.12.0 ~ 4.12.x · 权限 未声明权限（兼容模式）\n组件 —\n同进程原生运行器与隐藏本地主体；不经插件运行时 RPC、MCP 或 8765/8766 自调用。\n内置随产品提供\n知识中枢 26 个知识工"
+      },
+      "errors": [],
+      "screenshot": "docs/evidence/kb2/P1/T1-9/ui/768x1024-agent-ext.png",
+      "skills_screenshot": "docs/evidence/kb2/P1/T1-9/ui/768x1024-agent-ext-skills.png",
+      "controls_screenshot": "docs/evidence/kb2/P1/T1-9/ui/768x1024-agent-ext-controls.png"
+    },
+    "1024x768": {
+      "label": "平板横 1024",
+      "pass": true,
+      "info": {
+        "controls": {
+          "auto": true,
+          "ask": true,
+          "url": true,
+          "query": true,
+          "candidates": true,
+          "autoInstallButton": true,
+          "searchButton": true,
+          "localZip": true,
+          "pluginUpload": true
+        },
+        "rows": 22,
+        "firstText": "21世纪资本论\n用户 · 写作 · v1.0.0\n用途：借鉴《21世纪资本论》的写法与论证方式：围绕资本、不平等、分配与财富积累组织数据、观点和论证，引用有出处、结论有边界\n适用：写作（借鉴《21世纪资本论》的写法与论证方式：围绕资本、不平等、分配与财富积累组织数据）；不适用：与本技能用途无关的任务，或需要其未声明工具的任务。\n启用\n改名\n停用\n内置不可卸载",
+        "firstButtons": [
+          "改名",
+          "停用"
+        ],
+        "horizontalOverflow": 0,
+        "bodyOverflow": 0,
+        "off": [],
+        "panelText": "扩展中心：内置 5 个核心扩展；静态目录当前有 2 个开源示例插件。其它开源插件从 GitHub/Gitee Release 下载 .lbpkg 后在本页本地安装。准入要求：插件声明有效 SPDX 许可证（如 MIT、Apache-2.0；UNKNOWN/NOASSERTION 与无许可证拒绝），并满足兼容范围与权限；技能包须在 SKILL.md 声明 license 或随包附 LICENSE。按产品口径不启用在线市场后台，不恢复 RAG/MCP/页面机器人。\n插件运行时：已启用 · 已连接\n扩展列表\n· 7 项\n原生智能体运行器\n内置 · v1.6.5\n许可 MIT · 兼容 4.12.0 ~ 4.12.x · 权限 未声明权限（兼容模式）\n组件 —\n同进程原生运行器与隐藏本地主体；不经插件运行时 RPC、MCP 或 8765/8766 自调用。\n内置随产品提供\n知识中枢 26 个知识工"
+      },
+      "errors": [],
+      "screenshot": "docs/evidence/kb2/P1/T1-9/ui/1024x768-agent-ext.png",
+      "skills_screenshot": "docs/evidence/kb2/P1/T1-9/ui/1024x768-agent-ext-skills.png",
+      "controls_screenshot": "docs/evidence/kb2/P1/T1-9/ui/1024x768-agent-ext-controls.png"
+    },
+    "1440x900": {
+      "label": "桌面 1440",
+      "pass": true,
+      "info": {
+        "controls": {
+          "auto": true,
+          "ask": true,
+          "url": true,
+          "query": true,
+          "candidates": true,
+          "autoInstallButton": true,
+          "searchButton": true,
+          "localZip": true,
+          "pluginUpload": true
+        },
+        "rows": 22,
+        "firstText": "21世纪资本论\n用户 · 写作 · v1.0.0\n用途：借鉴《21世纪资本论》的写法与论证方式：围绕资本、不平等、分配与财富积累组织数据、观点和论证，引用有出处、结论有边界\n适用：写作（借鉴《21世纪资本论》的写法与论证方式：围绕资本、不平等、分配与财富积累组织数据）；不适用：与本技能用途无关的任务，或需要其未声明工具的任务。\n启用\n改名\n停用\n内置不可卸载",
+        "firstButtons": [
+          "改名",
+          "停用"
+        ],
+        "horizontalOverflow": 0,
+        "bodyOverflow": 0,
+        "off": [],
+        "panelText": "扩展中心：内置 5 个核心扩展；静态目录当前有 2 个开源示例插件。其它开源插件从 GitHub/Gitee Release 下载 .lbpkg 后在本页本地安装。准入要求：插件声明有效 SPDX 许可证（如 MIT、Apache-2.0；UNKNOWN/NOASSERTION 与无许可证拒绝），并满足兼容范围与权限；技能包须在 SKILL.md 声明 license 或随包附 LICENSE。按产品口径不启用在线市场后台，不恢复 RAG/MCP/页面机器人。\n插件运行时：已启用 · 已连接\n扩展列表\n· 7 项\n原生智能体运行器\n内置 · v1.6.5\n许可 MIT · 兼容 4.12.0 ~ 4.12.x · 权限 未声明权限（兼容模式）\n组件 —\n同进程原生运行器与隐藏本地主体；不经插件运行时 RPC、MCP 或 8765/8766 自调用。\n内置随产品提供\n知识中枢 26 个知识工"
+      },
+      "errors": [],
+      "screenshot": "docs/evidence/kb2/P1/T1-9/ui/1440x900-agent-ext.png",
+      "skills_screenshot": "docs/evidence/kb2/P1/T1-9/ui/1440x900-agent-ext-skills.png",
+      "controls_screenshot": "docs/evidence/kb2/P1/T1-9/ui/1440x900-agent-ext-controls.png"
+    },
+    "1920x1080": {
+      "label": "全高清 1920",
+      "pass": true,
+      "info": {
+        "controls": {
+          "auto": true,
+          "ask": true,
+          "url": true,
+          "query": true,
+          "candidates": true,
+          "autoInstallButton": true,
+          "searchButton": true,
+          "localZip": true,
+          "pluginUpload": true
+        },
+        "rows": 22,
+        "firstText": "21世纪资本论\n用户 · 写作 · v1.0.0\n用途：借鉴《21世纪资本论》的写法与论证方式：围绕资本、不平等、分配与财富积累组织数据、观点和论证，引用有出处、结论有边界\n适用：写作（借鉴《21世纪资本论》的写法与论证方式：围绕资本、不平等、分配与财富积累组织数据）；不适用：与本技能用途无关的任务，或需要其未声明工具的任务。\n启用\n改名\n停用\n内置不可卸载",
+        "firstButtons": [
+          "改名",
+          "停用"
+        ],
+        "horizontalOverflow": 0,
+        "bodyOverflow": 0,
+        "off": [],
+        "panelText": "扩展中心：内置 5 个核心扩展；静态目录当前有 2 个开源示例插件。其它开源插件从 GitHub/Gitee Release 下载 .lbpkg 后在本页本地安装。准入要求：插件声明有效 SPDX 许可证（如 MIT、Apache-2.0；UNKNOWN/NOASSERTION 与无许可证拒绝），并满足兼容范围与权限；技能包须在 SKILL.md 声明 license 或随包附 LICENSE。按产品口径不启用在线市场后台，不恢复 RAG/MCP/页面机器人。\n插件运行时：已启用 · 已连接\n扩展列表\n· 7 项\n原生智能体运行器\n内置 · v1.6.5\n许可 MIT · 兼容 4.12.0 ~ 4.12.x · 权限 未声明权限（兼容模式）\n组件 —\n同进程原生运行器与隐藏本地主体；不经插件运行时 RPC、MCP 或 8765/8766 自调用。\n内置随产品提供\n知识中枢 26 个知识工"
+      },
+      "errors": [],
+      "screenshot": "docs/evidence/kb2/P1/T1-9/ui/1920x1080-agent-ext.png",
+      "skills_screenshot": "docs/evidence/kb2/P1/T1-9/ui/1920x1080-agent-ext-skills.png",
+      "controls_screenshot": "docs/evidence/kb2/P1/T1-9/ui/1920x1080-agent-ext-controls.png"
+    }
+  },
+  "pass": true
+}

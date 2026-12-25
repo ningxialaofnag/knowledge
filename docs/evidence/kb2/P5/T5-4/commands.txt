@@ -1,0 +1,121 @@
+# T5-4 命令与证据（2026-12-25）
+
+## 1. 现状与开工
+
+```bash
+cd /vol2/@appdata/trim.knowledgehub/rag-stack
+git status --short
+git log --oneline -5
+# 读 docs/HANDOFF.md、P5/T5-3 验收卡、任务级执行计划 T5-4、开发手册 §6.6/§7。
+```
+
+## 2. 新增集成测试：安装后同进程接入
+
+```bash
+cd /vol2/@appdata/trim.knowledgehub/rag-stack/kb-next
+UV_NO_SYNC=1 .venv/bin/python -m pytest \
+  tests/product/test_skill_route_install_chain.py -q \
+  > ../docs/evidence/kb2/P5/T5-4/tests-t5-4.txt 2>&1
+echo EXIT=$? >> ../docs/evidence/kb2/P5/T5-4/tests-t5-4.txt
+# 2 passed。
+# 用例一：mock URL 安装 ext-route-demo（SKILL.md + 样例 + MIT + compatible_with）
+#        → 同一 ProductSkillService 立即 catalog/options/validate_explicit
+#        → 自动路由 selected=[ext-route-demo, writing-task], source=rule
+#        → 手动路由 [ext-route-demo], source=user
+#        → ProductSkillPreloader 注入正文，prepare_case 落 skill_injection。
+# 用例二：模糊文体进入模型候选，候选集含 ext-route-demo；模型选中后 source=model。
+```
+
+## 3. 相关回归与全量校验
+
+```bash
+cd /vol2/@appdata/trim.knowledgehub/rag-stack/kb-next
+UV_NO_SYNC=1 .venv/bin/python -m pytest \
+  tests/product/test_skill_install.py \
+  tests/product/test_skill_management.py \
+  tests/product/test_skill_meta.py \
+  tests/product/test_skill_naming.py \
+  tests/product/test_writing_route.py \
+  tests/product/test_writing_route_compose.py \
+  tests/product/test_writing_route_regression.py \
+  tests/product/test_writing_prep_route.py \
+  tests/product/test_writing_multi_skill.py \
+  tests/product/test_writing.py -q \
+  > ../docs/evidence/kb2/P5/T5-4/tests-related.txt 2>&1
+echo EXIT=$? >> ../docs/evidence/kb2/P5/T5-4/tests-related.txt
+# 138 passed。
+
+UV_NO_SYNC=1 ./scripts/check.sh \
+  > ../docs/evidence/kb2/P5/T5-4/check-full.txt 2>&1
+echo EXIT=$? >> ../docs/evidence/kb2/P5/T5-4/check-full.txt
+```
+
+## 4. 真实 dev（18765）：安装新包不重启
+
+```bash
+cd /vol2/@appdata/trim.knowledgehub/rag-stack/kb-next
+KB_DEV_ROOT=/vol2/@appdata/trim.knowledgehub/rag-stack/kb-next-dev \
+KB_ROOT=/vol2/@appdata/trim.knowledgehub/rag-stack/kb-next-dev/kb-root \
+KB_DATA_DIR=/vol2/@appdata/trim.knowledgehub/rag-stack/kb-next-dev/kb-root/data \
+KB_SOURCES_DIR=/vol2/@appdata/trim.knowledgehub/rag-stack/kb-next-dev/kb-root/sources \
+KB_OUTPUT_DIR=/vol2/@appdata/trim.knowledgehub/rag-stack/kb-next-dev/outputs \
+LANGBOT_DATA_ROOT=/vol2/@appdata/trim.knowledgehub/rag-stack/kb-next-dev/langbot-data \
+./scripts/kbp.sh up
+# pid=1228608，启动时间 Fri Dec 25 03:50:56 2026。
+
+cd /vol2/@appdata/trim.knowledgehub/rag-stack
+curl -sS http://127.0.0.1:18765/api/skills \
+  -o docs/evidence/kb2/P5/T5-4/dev-skills-before.json
+# 安装前 24 条，无 find-skills。
+
+curl -sS -X DELETE \
+  'http://127.0.0.1:18765/api/product/settings/extensions/skills/find-skills' \
+  -H 'X-KB-Shell: 1' \
+  -o docs/evidence/kb2/P5/T5-4/dev/uninstall-find-skills.json
+curl -sS --max-time 90 -X POST \
+  'http://127.0.0.1:18765/api/product/settings/extensions/skills/install-url' \
+  -H 'Content-Type: application/json' -H 'X-KB-Shell: 1' \
+  -d '{"url":"https://raw.githubusercontent.com/vercel-labs/skills/main/skills/find-skills/SKILL.md","confirm_local_use":true}' \
+  -o docs/evidence/kb2/P5/T5-4/dev/install-find-skills.json
+# HTTP 200；ok=true, installed=true, restart_required=false, name=find-skills, source=external。
+
+curl -sS http://127.0.0.1:18765/api/skills \
+  -o docs/evidence/kb2/P5/T5-4/dev/skills-after.json
+curl -sS http://127.0.0.1:18765/api/chat/prep/route/options \
+  -o docs/evidence/kb2/P5/T5-4/dev/route-options-after.json
+# 安装后 /api/skills=25 条；路由候选 22→23 条，find-skills 在列表中。
+ps -o pid=,lstart= -p $(cat kb-next/run/kbp-dev.pid)
+# 仍为 1228608 / Fri Dec 25 03:50:56 2026，进程未重启。
+```
+
+## 5. 证据探针：真实安装/路由/预加载链路
+
+```bash
+cd /vol2/@appdata/trim.knowledgehub/rag-stack/kb-next
+UV_NO_SYNC=1 .venv/bin/python \
+  ../docs/evidence/kb2/P5/T5-4/route_plan_probe.py
+# {"installed": "ext-route-demo", "restart_required": false, "options": 23,
+#  "auto": ["ext-route-demo", "writing-task"], "auto_source": "rule",
+#  "manual": ["ext-route-demo"], "injected": ["ext-route-demo", "writing-task"]}
+```
+
+## 6. 确认卡两档实测
+
+```bash
+cd /vol2/@appdata/trim.knowledgehub/rag-stack
+./venv/bin/python docs/evidence/kb2/P5/T5-4/ui_probe.py
+# 390x844: PASS；1440x900: PASS；PASS。
+# 新包“星际探险写作”和任务包“写作”均在卡片；候选列表含 ext-route-demo；0 控制台错误。
+```
+
+## 7. 生产只读核对
+
+```bash
+cd /vol2/@appdata/trim.knowledgehub/rag-stack
+curl -sS http://127.0.0.1:8765/api/skills \
+  -o docs/evidence/kb2/P5/T5-4/production/skills.json
+curl -sS http://127.0.0.1:8765/api/version
+systemctl show kb-next -p MainPID -p ActiveState -p ActiveEnterTimestamp
+# 生产技能 22 条，无 find-skills/ext-route-demo；MainPID 863785；
+# ActiveEnterTimestamp Thu 2026-12-24 21:35:07 CST；版本 1.6.6；未部署、未重启、未改数据。
+```

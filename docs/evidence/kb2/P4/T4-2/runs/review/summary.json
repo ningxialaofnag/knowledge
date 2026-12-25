@@ -1,0 +1,173 @@
+{
+  "ok": true,
+  "case": "review",
+  "session_id": "20321c53-84bb-4a6a-b72c-4ed5dbfd8b65",
+  "task_type": "review",
+  "task_package": "review-task",
+  "task_roles": [
+    "A1",
+    "A5",
+    "A6",
+    "A8"
+  ],
+  "route": {
+    "skills": [
+      {
+        "id": "lunwen",
+        "role": "writing",
+        "name": "论文与研究报告",
+        "task": [
+          "write",
+          "revise",
+          "review",
+          "polish"
+        ],
+        "roles": [],
+        "reason": "用户指定",
+        "confidence": 1.0,
+        "deliverable": "docx"
+      },
+      {
+        "id": "computer-expert",
+        "role": "domain",
+        "name": "计算机专家",
+        "task": [
+          "write",
+          "revise",
+          "review"
+        ],
+        "roles": [
+          "A2",
+          "A5",
+          "A6",
+          "A7"
+        ],
+        "reason": "用户指定",
+        "confidence": 1.0,
+        "deliverable": ""
+      },
+      {
+        "id": "review-task",
+        "role": "task",
+        "name": "审校",
+        "task": [
+          "review"
+        ],
+        "roles": [
+          "A1",
+          "A5",
+          "A6",
+          "A8"
+        ],
+        "reason": "用户指定",
+        "confidence": 1.0,
+        "deliverable": "审校意见"
+      }
+    ],
+    "path": "manual",
+    "model": {
+      "attempts": 0,
+      "elapsed_ms": 0,
+      "failures": [],
+      "name": "",
+      "reason": "确认前手动调整，未调用模型",
+      "status": "not_called",
+      "uuid": ""
+    },
+    "conflicts": [],
+    "missing": [],
+    "frozen": false,
+    "frozen_at": null,
+    "task_type": "review",
+    "task_package": "review-task",
+    "task_roles": [
+      "A1",
+      "A5",
+      "A6",
+      "A8"
+    ],
+    "base_draft_chars": 0,
+    "plan": null,
+    "plan_text": null,
+    "review_context": null,
+    "status": "awaiting_confirm"
+  },
+  "confirm_elapsed_s": 68.17,
+  "case_status": "delivered",
+  "original_chars": 4848,
+  "final_chars": 4848,
+  "final": {
+    "all_pass": true,
+    "verdict": null,
+    "items": [
+      {
+        "id": "llm-1",
+        "name": "A5 结构审产出",
+        "verdict": "pass",
+        "note": "A5 产出 13 条结构审问题，逐一标注 high/medium/low 严重度，并覆盖标题、摘要、章节重复、引注、体例、术语全称等结构性问题，不属于空话或占位。"
+      },
+      {
+        "id": "llm-2",
+        "name": "A6 事实审产出",
+        "verdict": "pass",
+        "note": "A6 产出 12 条事实审问题，标注 high/medium/low，涉及表 1 数值来源、原文缺项断言、作者与版本信息、术语全称、指标定义等，均有问题描述与核对建议。"
+      },
+      {
+        "id": "llm-3",
+        "name": "问题定位与依据",
+        "verdict": "pass",
+        "note": "每条问题均给出原文位置（多引用原句或节次），说明问题，给出依据（需求单要求、文内前后矛盾、素材节选范围限制或待回原文核对），并附可执行的修改建议。"
+      },
+      {
+        "id": "llm-4",
+        "name": "待核实项明确性",
+        "verdict": "pass",
+        "note": "A6 对无法由《RAG-材料.md》节选核实的表 1 数值、原文是否给出概率分解公式、top-k、训练超参数、REALM/DPR 细节、FEVER 与生成质量评测等，明确标注“待回原文核对”或“待核实”，未将未核实内容冒充确定事实。"
+      },
+      {
+        "id": "llm-5",
+        "name": "审校结论与未冒充定稿",
+        "verdict": "pass",
+        "note": "A5、A6 分别给出问题条数与高风险条数，结论清楚指向需修订；未见“原稿已通过/已定稿”的表述，且“通过：initial/detailed”系审校环节状态，不改变高风险问题仍需处理的事实。"
+      },
+      {
+        "id": "llm-6",
+        "name": "只出意见未改稿",
+        "verdict": "pass",
+        "note": "审校意见仅列问题与修改建议，未生成修改稿、未声称已完成修订或交付定稿。"
+      },
+      {
+        "id": "llm-7",
+        "name": "可读性与可解析性",
+        "verdict": "pass",
+        "note": "意见按编号条目组织，位置、问题、严重度、建议分层清楚，无截断、占位或无法解析内容。"
+      }
+    ],
+    "findings": null
+  },
+  "gate_final": null,
+  "deliverables": [
+    "review_md"
+  ],
+  "outputs": [
+    {
+      "key": "review_md",
+      "name": "审校意见.md",
+      "path": "/vol2/@appdata/trim.knowledgehub/rag-stack/docs/evidence/kb2/P4/T4-2/runs/review/artifact-审校意见.md",
+      "sha256": "2966e034a090a56add04075c7a9fae48a470120449a78cb2464b2a698b1dfeab",
+      "size": 15330
+    }
+  ],
+  "pipeline_status": null,
+  "checks": {
+    "only_review_md": true,
+    "no_docx": true,
+    "a8_pass": true,
+    "draft_unchanged": true,
+    "mentions_no_rewrite": true
+  },
+  "error": "",
+  "history_status": "completed",
+  "history_task_type": "review",
+  "history_base_draft_chars": 0
+}

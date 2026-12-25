@@ -1,0 +1,237 @@
+{
+  "ok": true,
+  "case": "ehs_notice",
+  "session_id": "43489143-e690-4c58-bd36-c7691c0f4406",
+  "title": "T4-1 安全环保公文：冬季安全生产培训通知",
+  "material": {
+    "name": "2026年冬季安全生产培训安排.md",
+    "path": "/vol2/@appdata/trim.knowledgehub/rag-stack/docs/evidence/kb2/P4/T4-1/materials/2026年冬季安全生产培训安排.md",
+    "sha256": "aa6ee0304cc9948fc4709121800cab383b615255af72e1a7688b7af0276f9dcb",
+    "added": [
+      {
+        "artifact_id": "art_634804fa800f4277a5431bea5b09a154",
+        "chars": 601,
+        "created": "2026-12-24 23:50:12",
+        "enabled": true,
+        "ext": ".md",
+        "id": "m274129819e90",
+        "kind": "text",
+        "mime": "text/markdown",
+        "name": "2026年冬季安全生产培训安排.md"
+      }
+    ],
+    "failed": [],
+    "items": [
+      {
+        "artifact_id": "art_634804fa800f4277a5431bea5b09a154",
+        "chars": 601,
+        "created": "2026-12-24 23:50:12",
+        "enabled": true,
+        "ext": ".md",
+        "id": "m274129819e90",
+        "kind": "text",
+        "mime": "text/markdown",
+        "name": "2026年冬季安全生产培训安排.md"
+      }
+    ]
+  },
+  "prep_turns": [
+    {
+      "turn": 1,
+      "text": "写一份关于2026年冬季安全生产培训的通知，依据所给材料，不要编造。正文第一行写标题「关于开展2026年冬季安全生产培训的通知」，第二行写主送机关「各生产单位：」，文末写落款「安全环保部」、成文日期「2026年12月19日」；通知缘由、有关事项、工作要求、联系方式四节齐全。有关事项按「培训时间地点、参训人员、名单报送、培训后隐患排查、培训内容」五个主题逐条写，每条只写一个主题，不要合并或拆分；参训人员一条只写「各生产单位安全员、班组长」；通知缘由写「根据年度培训计划和《2026年冬季安全生产培训安排》（安全环保部会议材料）」，不要编造文号。工作要求直接写明报送对象（安全环保部）、两个时限（2026年12月20日前、2026年12月29日前）和报送方式（报名邮箱safe@example.com），不要只写「按上述」或回指条款。",
+      "elapsed_s": 9.16,
+      "status": "interviewing",
+      "assistant": "内容里已写得很全，只有两处细节需要你确认；你回复“就按推荐”，我就按默认值处理：\n\nQ1：材料中每条事项都写了责任单位和责任人，如“责任单位：安全环保部；责任人：李主任”。要不要在有关事项的五条内容里，分别保留每条对应的责任单位、责任人？建议：保留，随条附写，不另设栏目。\n\nQ2：篇幅上，建议把全文控制在一页左右（约600字），通知缘由和工作要求不展开，只写明报送对象、两个时限和报送邮箱；建议：一页内，文风按公文下行文表述。"
+    },
+    {
+      "turn": 2,
+      "text": "都按推荐，继续。日期、数字、单位、联系方式和引用均以材料原文为准；材料没有的不编造。",
+      "elapsed_s": 13.48,
+      "status": "awaiting_confirm",
+      "assistant": "【方案已备好，确认后开始写正文】\n写什么：写一份关于2026年冬季安全生产培训的通知\n文种：通知；给谁看：各生产单位（安全员、班组长）\n要达到：布置2026年冬季安全生产培训及名单报送、培训后隐患排查工作\n拟定标题：关于开展2026年冬季安全生产培训的通知\n结构：1. 通知缘由；2. 有关事项；3. 工作要求；4. 联系方式\n必须写：通知缘由；有关事项；工作要求；联系方式\n不写：编造文号；编造材料之外的事实、数据、日期、单位、责任人\n证据：已找到 8 条，缺口 5 条\n点下方「确认并开始写作」开始；要改直接回复。"
+    }
+  ],
+  "prep_elapsed_s": 22.64,
+  "confirm_elapsed_s": 34.52,
+  "total_elapsed_s": -1798068075.17,
+  "route": {
+    "skills": [
+      {
+        "id": "gongwen",
+        "role": "writing",
+        "name": "公文写作",
+        "reason": "文体 id 命中：gongwen；文体名命中：通知；触发词命中：通知",
+        "confidence": 1.0,
+        "requires_tools": null,
+        "roles": null,
+        "kb_scope": null,
+        "preferred_sources": null
+      },
+      {
+        "id": "ehs-expert",
+        "role": "domain",
+        "name": "安全环保专家",
+        "reason": "领域 id 命中：ehs-expert；领域命中：安全环保；触发词命中：安全环保、安全生产",
+        "confidence": 1.0,
+        "requires_tools": null,
+        "roles": null,
+        "kb_scope": null,
+        "preferred_sources": null
+      },
+      {
+        "id": "writing-task",
+        "role": "task",
+        "name": "写作",
+        "reason": "任务匹配：write；触发词命中：写一份",
+        "confidence": 0.95,
+        "requires_tools": null,
+        "roles": null,
+        "kb_scope": null,
+        "preferred_sources": null
+      }
+    ],
+    "path": "fast_rule",
+    "model": {
+      "attempts": 0,
+      "elapsed_ms": 0,
+      "failures": [],
+      "name": "",
+      "reason": "规则快路径命中",
+      "status": "not_called",
+      "uuid": ""
+    },
+    "conflicts": [],
+    "missing": [],
+    "unbound": [],
+    "frozen": null,
+    "catalog_snapshot": "snap-d75066808d371d46",
+    "route_ms": 335,
+    "need_brief": {
+      "audience": "各生产单位（安全员、班组长）",
+      "constraints": [
+        "各生产单位于2026年12月20日前将参训人员名单发送至报名邮箱safe@example.com",
+        "培训结束后一周内（即2026年12月29日前）组织一次现场隐患排查，并将整改台账发送至报名邮箱safe@example.com",
+        "培训期间遵守会场纪律"
+      ],
+      "domains": [
+        {
+          "id": "ehs-expert",
+          "name": "安全环保"
+        }
+      ],
+      "format": "docx",
+      "genre": {
+        "confidence": 0.95,
+        "id": "gongwen",
+        "name": "通知"
+      },
+      "task": {
+        "id": "write",
+        "name": "写作"
+      }
+    },
+    "status": "awaiting_confirm",
+    "frozen_at": null
+  },
+  "final": {
+    "status": "completed",
+    "body_written": true,
+    "version_no": 1,
+    "case_id": "38e002bd79e94ff690e5e6058c32c6d5",
+    "failure_stage": null,
+    "pipeline_status": "completed",
+    "pipeline_round": 1,
+    "role_states": {
+      "A1": "completed",
+      "A2": "completed",
+      "A3": "completed",
+      "A4": "completed",
+      "A5": "completed",
+      "A6": "completed",
+      "A7": "completed",
+      "A8": "completed"
+    }
+  },
+  "deliverables": [
+    "audit_xlsx",
+    "docx",
+    "history_md",
+    "materials_md",
+    "pending_md"
+  ],
+  "outputs": [
+    {
+      "key": "docx",
+      "name": "关于开展2026年冬季安全生产培训的通知_定稿.docx",
+      "path": "/vol2/@appdata/trim.knowledgehub/rag-stack/docs/evidence/kb2/P4/T4-1/runs/ehs_notice/artifact-关于开展2026年冬季安全生产培训的通知_定稿.docx",
+      "sha256": "4f0443c654b71ec468ba1ab2240747318621a9fddbe3ae3f58bcf210d0da9a86",
+      "size": 38482
+    },
+    {
+      "key": "audit_xlsx",
+      "name": "合规差异核查表.xlsx",
+      "path": "/vol2/@appdata/trim.knowledgehub/rag-stack/docs/evidence/kb2/P4/T4-1/runs/ehs_notice/artifact-合规差异核查表.xlsx",
+      "sha256": "3e52d81a242f4d58243f3cacc65e7c5f116795c452a163c1c7dd110400a09c55",
+      "size": 5492
+    },
+    {
+      "key": "pending_md",
+      "name": "待人工确认疑点清单.md",
+      "path": "/vol2/@appdata/trim.knowledgehub/rag-stack/docs/evidence/kb2/P4/T4-1/runs/ehs_notice/artifact-待人工确认疑点清单.md",
+      "sha256": "ff86c6f0cfca6937d2e9f6502f6c2b51a82b42e4e720020aea21a29d1fb77056",
+      "size": 1304
+    },
+    {
+      "key": "materials_md",
+      "name": "素材索引清单.md",
+      "path": "/vol2/@appdata/trim.knowledgehub/rag-stack/docs/evidence/kb2/P4/T4-1/runs/ehs_notice/artifact-素材索引清单.md",
+      "sha256": "979cfad39c7564e6819cdce32d3ce1e6effaa6e780e587c8bb0c37a27daa7d97",
+      "size": 4790
+    },
+    {
+      "key": "history_md",
+      "name": "修订历史.md",
+      "path": "/vol2/@appdata/trim.knowledgehub/rag-stack/docs/evidence/kb2/P4/T4-1/runs/ehs_notice/artifact-修订历史.md",
+      "sha256": "ad5c61ce9b6d3fd7d9ae381c226dcd3d8359b2885c80471af4de82f029edf295",
+      "size": 5097
+    }
+  ],
+  "checks": {
+    "route_plan_present": true,
+    "route_expected_ids": true,
+    "route_has_reason": true,
+    "route_has_confidence": true,
+    "route_model_call_or_fast_rule": true,
+    "prep_status_awaiting_before_confirm": true,
+    "case_present": true,
+    "case_has_route": false,
+    "final_status_delivered_or_not_passed": true,
+    "has_deliverables": true,
+    "roles_seen": {
+      "A1": "completed",
+      "A2": "completed",
+      "A3": "completed",
+      "A4": "completed",
+      "A5": "completed",
+      "A6": "completed",
+      "A7": "completed",
+      "A8": "completed"
+    },
+    "tool_roles_configured": {
+      "initial": [
+        "kb_search",
+        "web_search"
+      ],
+      "detailed": [
+        "kb_search",
+        "web_search"
+      ],
+      "revise": [
+        "kb_search",
+        "web_search"
+      ]
+    },
+    "target_tool_roles_have_kb_search": true,
+    "target_tool_roles_have_web_search": true
+  }
+}

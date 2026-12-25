@@ -1,0 +1,5 @@
+安装未成功，已通过模拟平台通道告知用户。主要情况：
+
+- 按确认执行安装 vercel-labs/skills 的 find-skills（带 confirm_local_use），平台返回 install_failed：写入已存在技能必须携带当前 revision，因此 find-skills 目前仍未装上。
+- 随后查了 skill_list，现有 22 个技能里没有 find-skills，说明可能是同名残留记录占名导致写入被拦。
+- 已给出三条后续选项：清理已存在的同名记录后重试、换一个不同名的包链接，或直接用现有的技能候选检索能力，无需安装。

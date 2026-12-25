@@ -1,0 +1,203 @@
+{
+  "ok": true,
+  "session_id": "f1bb43e9-42c8-445b-b495-5b17f5048c24",
+  "turns": [
+    {
+      "turn": 1,
+      "text": "继续修改：把安全环保领域包加回来，其余按推荐",
+      "elapsed_s": 19.35,
+      "status": "awaiting_confirm",
+      "route_plan_events": 1,
+      "prep": {
+        "status": "awaiting_confirm",
+        "round": 2,
+        "min_rounds": 1,
+        "max_rounds": 3,
+        "plan_ready": true,
+        "prep_id": "2f8adddc3ea04140a6ea58016759e8c5",
+        "task_type": "write",
+        "need_brief": {
+          "genre": {
+            "id": "gongwen",
+            "name": "通知",
+            "confidence": 0.95
+          },
+          "domains": [
+            {
+              "id": "ehs-expert",
+              "name": "安全环保"
+            }
+          ],
+          "task": {
+            "id": "write",
+            "name": "写作"
+          },
+          "audience": "各下属生产单位",
+          "format": "docx",
+          "constraints": [
+            "各单位于2026年12月27日前报送参训名单至指定邮箱",
+            "按通知要求派员参加2026年12月29日（周二）9:00在办公楼三楼会议室的培训",
+            "2027年1月5日前组织一次现场隐患排查并报送整改台账"
+          ]
+        },
+        "route_plan": {
+          "route_version": "route-v2",
+          "skills": [
+            {
+              "id": "gongwen",
+              "role": "writing",
+              "name": "公文写作",
+              "revision": "sha256:757076e2f11a7064c9df47819af2c829e64f2d913521a14055fc1576ff296a03",
+              "digest": "",
+              "enabled": true,
+              "reason": "文体 id 命中：gongwen；文体名命中：通知；触发词命中：通知",
+              "confidence": 1.0,
+              "source": "rule"
+            },
+            {
+              "id": "ehs-expert",
+              "role": "domain",
+              "name": "安全环保专家",
+              "revision": "sha256:275e464750f7726799fe237107423fa06dfbfe80805f30ee5a748ba0db61f890",
+              "digest": "",
+              "enabled": true,
+              "reason": "领域 id 命中：ehs-expert；领域命中：安全环保；触发词命中：安全生产",
+              "confidence": 1.0,
+              "source": "rule"
+            },
+            {
+              "id": "writing-task",
+              "role": "task",
+              "name": "写作",
+              "revision": "sha256:5d20c0271a44e525ba5a499454966b9c13ebf154da1720d1c428cbdb5b7e4cff",
+              "digest": "",
+              "enabled": true,
+              "reason": "任务匹配：write；触发词命中：写一份",
+              "confidence": 0.95,
+              "source": "rule"
+            }
+          ],
+          "missing": [],
+          "unbound": [],
+          "conflicts": [],
+          "needs_clarification": false,
+          "fallback": {
+            "used": false,
+            "role": "writing",
+            "kind": "default_profile",
+            "profile_id": "default",
+            "name": "现有默认写作档案",
+            "reason": ""
+          },
+          "tools_needed": [
+            "kb_search",
+            "web_search"
+          ],
+          "source": "rule",
+          "path": "fast_rule",
+          "confidence": 0.95,
+          "catalog_snapshot": "snap-d75066808d371d46",
+          "catalog_size": 20,
+          "model": {
+            "uuid": "",
+            "name": "",
+            "elapsed_ms": 0,
+            "attempts": 0,
+            "status": "not_called",
+            "reason": "规则快路径命中",
+            "failures": []
+          },
+          "fallback_reason": "",
+          "route_ms": 314
+        },
+        "skills": [
+          "gongwen",
+          "ehs-expert",
+          "writing-task"
+        ],
+        "route_version": "route-v2"
+      }
+    }
+  ],
+  "route_plan": {
+    "route_version": "route-v2",
+    "skills": [
+      {
+        "id": "gongwen",
+        "role": "writing",
+        "name": "公文写作",
+        "revision": "sha256:757076e2f11a7064c9df47819af2c829e64f2d913521a14055fc1576ff296a03",
+        "digest": "",
+        "enabled": true,
+        "reason": "文体 id 命中：gongwen；文体名命中：通知；触发词命中：通知",
+        "confidence": 1.0,
+        "source": "rule"
+      },
+      {
+        "id": "ehs-expert",
+        "role": "domain",
+        "name": "安全环保专家",
+        "revision": "sha256:275e464750f7726799fe237107423fa06dfbfe80805f30ee5a748ba0db61f890",
+        "digest": "",
+        "enabled": true,
+        "reason": "领域 id 命中：ehs-expert；领域命中：安全环保；触发词命中：安全生产",
+        "confidence": 1.0,
+        "source": "rule"
+      },
+      {
+        "id": "writing-task",
+        "role": "task",
+        "name": "写作",
+        "revision": "sha256:5d20c0271a44e525ba5a499454966b9c13ebf154da1720d1c428cbdb5b7e4cff",
+        "digest": "",
+        "enabled": true,
+        "reason": "任务匹配：write；触发词命中：写一份",
+        "confidence": 0.95,
+        "source": "rule"
+      }
+    ],
+    "missing": [],
+    "unbound": [],
+    "conflicts": [],
+    "needs_clarification": false,
+    "fallback": {
+      "used": false,
+      "role": "writing",
+      "kind": "default_profile",
+      "profile_id": "default",
+      "name": "现有默认写作档案",
+      "reason": ""
+    },
+    "tools_needed": [
+      "kb_search",
+      "web_search"
+    ],
+    "source": "rule",
+    "path": "fast_rule",
+    "confidence": 0.95,
+    "catalog_snapshot": "snap-d75066808d371d46",
+    "catalog_size": 20,
+    "model": {
+      "uuid": "",
+      "name": "",
+      "elapsed_ms": 0,
+      "attempts": 0,
+      "status": "not_called",
+      "reason": "规则快路径命中",
+      "failures": []
+    },
+    "fallback_reason": "",
+    "route_ms": 314
+  },
+  "history_route_plan_equal": true,
+  "checks": {
+    "awaiting_confirm": true,
+    "three_roles": true,
+    "ids": true,
+    "missing_empty": true,
+    "conflicts_empty": true,
+    "rule_fast_path": true,
+    "model_not_called": true,
+    "history_persisted": true
+  }
+}
