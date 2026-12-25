@@ -1,0 +1,21 @@
+# 最终门只读预检（2026-12-26T02:26+08:00，sync-055）
+
+HEAD: 50908667d58362c46750ca80ca5f5a78016fdda0
+BRANCH: sync-055
+TRACKED_DIRTY_FILES: 0 (only this new evidence file untracked at capture time)
+
+$ ./scripts/kb_ver.sh --show
+2.0.0
+$ ./scripts/kb_ver.sh --check
+✓ 版本一致：2.0.0
+$ bash deploy/check_release_integrity.sh "$PWD" source
+[integrity] 版本一致：2.0.0
+[integrity] OK：旧站、新智能体、混合网关与启动配置齐全
+
+ISSUES S-511..S-560 rows: 50 / 50; 已修: 50
+evidence W dirs: 50 ; with README: 50
+task rows (plan+completion): 100 ; all have per-row 已修/状态: True
+
+$ lsof listening ports 8765/8766/8767/8768/18765/18766/18770/18771
+none listening
+D-GATE tmp root /private/tmp/kb-dgate-20261226: absent
