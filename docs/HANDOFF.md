@@ -4,7 +4,15 @@
 >
 > **当前批准范围（2026-12-25 21:05 用户最新指令）**：本项目从现在起由本机 DSH 正式接管全部开发，**唯一开发主线与权威源码是 Mac 仓库 `/Users/kevin/知识中枢` 的 `sync-055`**；NAS 及其 DSH 不再开发、不再改代码或配置，只作为生产部署环境（未经用户另行明确指令不改动）。后续需求只在本机主线开发、验证、提交并按流程发布；若发现 NAS 上有未入库的历史源码，只读取回主线审阅，不交回 NAS 开发。
 
-更新时间：**2026-12-26 04:24**（在隔离克隆里把 2.0.1 升版并跑完发布全流程：版本记录测试先红 2 项，手工补齐内置扩展/UPSTREAM/README 后 `check.sh` **1430+173 passed、rc=0**，`kb_ver --check`、`kb_release --check-docs`、`check_release_integrity source` 均通过。发现并登记 **S-568**（`kb_ver.sh` 不会自动改这些版本记录；计划外只登记，未改脚本）；校正 03:43 对 `--check-docs` 拦 README 第 577 行项目状态的误记。主仓仍 2.0.0，未发布、未重写历史；待决三件不变）　｜　写单原因：把发布前演练补全到全门禁并登记脚本缺口（只写文档/证据）
+更新时间：**2026-12-26 04:28**（**W-56 / S-568 已修**：`kb_ver.sh` 的 `--check` 与升版现在覆盖 5 个内置扩展版本、UPSTREAM 产品版本/回退文案；新增回归先红 3 failed → 定向 7 passed，隔离克隆真升 2.0.1 后版本记录测试 4 passed、extensions 仅 5 行；主仓全量 `check.sh` **1433+173 passed、rc=0**；README 当前版本/项目状态三处仍由发布时人工写实。主仓仍 2.0.0，未发布、未重写历史；待决三件不变）　｜　写单原因：关闭发布演练发现的版本脚本缺口）
+
+
+## 2026-12-26 04:28 W-56 / S-568 已修：`kb_ver.sh` 自动检查/升版内置扩展与 UPSTREAM 版本记录
+
+- 背景：04:22 发布全流程演练发现只跑 `kb_ver.sh 2.0.1` 后版本记录测试仍红 2 项（内置扩展 5 个、UPSTREAM 产品版本+回退文案），已登记 S-568。
+- 修法：`scripts/kb_ver.sh --check` 增查内置扩展版本（逐个 kind=builtin）与 UPSTREAM 产品版本/回退文案；升版时同步这些记录，只改内置扩展、保留原 JSON 排版与外部扩展版本，缺失/非法 JSON/找不到版本时明确失败。新增 `kb-next/tests/product/test_version_script.py` 3 个回归（假仓库跑真实脚本：自动同步、外部扩展不动、两类漂移能被 --check 拦住）。
+- 证据（先红后绿）：修复前新测试 **3 failed**；修复后 `bash -n scripts/kb_ver.sh` OK，定向 `test_version_script.py + test_version_records.py` **7 passed**；隔离克隆（基线 `1ef2b39e`，复制新脚本）跑 `./scripts/kb_ver.sh 2.0.1`，`--check` 含新增三项全 ✓，`tests/product/test_version_records.py` **4 passed**（不再需要手工补这两类记录），`extensions.json` diff 仅 5 行 version；临时克隆已删除。主仓 `./scripts/kb_ver.sh --check` ✓ 2.0.0（新增三项也 ✓）；`kb-next/scripts/check.sh` **1433 passed + 173 passed，rc=0**（旧 1430 + 新增 3）。详证 [W-56/README.md](evidence/audit-fix-S511-S560/W-56/README.md)（含 [开工卡](evidence/audit-fix-S511-S560/W-56/OPENING-CARD.md)）。
+- 未做/仍待决：README 当前版本（中/英）与项目状态三处仍由发布时人工写实，`kb_release.py --check-docs` 继续拦旧版本号；未发布、未升主仓版本（仍 2.0.0）、未打包/推送、未重写历史、未改数据/服务/NAS。待决三件不变：① 是否发布；② 是否重写历史（完整主线）；③ W-54/S-561 清洗口径与保留期。
 
 
 ## 2026-12-26 04:24 发布全流程演练（隔离克隆）：2.0.1 补齐记录后 `check.sh` 1430+173 passed；登记 S-568
