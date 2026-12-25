@@ -28,10 +28,15 @@ from .writing import (
     ROLE_TOOL_NAMES,
     TASK_LABELS,
     TASK_ROLE_SUBSETS,
+    _constraint_key,
     _parse_json_object,
+    brief_length_text,
+    brief_with_hard_constraints,
     canonical_task,
+    clean_hard_constraints,
     clean_public_product_names,
     extract_pasted_draft,
+    hard_constraints_for,
     load_profiles,
     prompts_dir,
     run_timeout_seconds,
@@ -574,34 +579,13 @@ def _seed_genre(
 
 
 def _constraints_from_brief(brief: dict[str, Any] | None) -> list[str]:
-    brief = brief if isinstance(brief, dict) else {}
-    out = _str_list(brief.get('must_include'), 12)
-    for item in _str_list(brief.get('must_avoid'), 8):
-        text = item if item.startswith('不要：') else f'不要：{item}'
-        if text not in out:
-            out.append(text)
-    return out[:16]
+    """从旧 brief 的约束字段推回 A1 constraints（W-11 统一口径）。"""
+
+    return hard_constraints_for(brief if isinstance(brief, dict) else None, None)[:20]
 
 
 def _clean_constraints(value: Any, limit: int = 20) -> list[str]:
-    if isinstance(value, str):
-        raw: list[Any] = [value]
-    elif isinstance(value, list):
-        raw = value
-    else:
-        raw = []
-    out: list[str] = []
-    for item in raw:
-        if isinstance(item, dict):
-            text = item.get('text') or item.get('constraint') or item.get('name') or item.get('value') or ''
-        else:
-            text = item
-        text = str(text or '').strip()[:500]
-        if text and text not in out:
-            out.append(text)
-        if len(out) >= limit:
-            break
-    return out
+    return clean_hard_constraints(value, limit=limit)
 
 
 def _normalize_domains(value: Any, previous: Any) -> list[dict[str, str]]:
@@ -803,6 +787,41 @@ def _normalize_need_brief(
     }
 
 
+def _sync_state_constraints(state: dict[str, Any] | None) -> dict[str, Any]:
+    """W-11 旧状态前进兼容：把 need_brief.constraints 与 brief 约束互相同步。
+
+    只在内存中补齐，不批量改写历史；确认/重建/新一轮访谈真正落库时才随状态保存。
+    没有任何约束来源时不伪造 ``constraints``（旧会话行为保持原样）。
+    """
+
+    state = dict(state) if isinstance(state, dict) else {}
+    brief = state.get('brief') if isinstance(state.get('brief'), dict) else {}
+    previous = state.get('need_brief') if isinstance(state.get('need_brief'), dict) else None
+    if previous is None:
+        profile = state.get('profile') if isinstance(state.get('profile'), dict) else {}
+        need = _normalize_need_brief(
+            None,
+            profile=profile,
+            brief=brief,
+            task_type=canonical_task(state.get('task_type'))
+            or _seed_task_type(profile),
+        )
+    else:
+        # 旧 need_brief 已有完整结构时只补 constraints，不重写 genre/domains 等字段，
+        # 避免读取/换包顺手改动既有状态形态。
+        need = dict(previous)
+        constraints = _clean_constraints(need.get('constraints'))
+        if not constraints:
+            constraints = _constraints_from_brief(brief)
+        if constraints:
+            need['constraints'] = constraints
+        elif 'constraints' in need:
+            need['constraints'] = []
+    state['need_brief'] = need
+    state['brief'] = brief_with_hard_constraints(brief, need)
+    return state
+
+
 def _dialogue_lines(state: dict[str, Any], limit: int = 8) -> str:
     rows = state.get('dialogue') if isinstance(state.get('dialogue'), list) else []
     lines = []
@@ -947,6 +966,7 @@ def _render_plan_text(
     evidence: dict[str, Any],
     *,
     task: str = '',
+    need_brief: dict[str, Any] | None = None,
 ) -> str:
     """Render a readable confirmation card body; no extra model call."""
 
@@ -975,6 +995,9 @@ def _render_plan_text(
     purpose = _clip(brief.get('purpose'), 50)
     if purpose:
         lines.append(f'要达到：{purpose}')
+    length_text = brief_length_text(brief)
+    if length_text:
+        lines.append(_clip(length_text, 40))
     title = _clip(plan.get('title'), 45)
     if title:
         lines.append(f'拟定标题：{title}')
@@ -988,12 +1011,29 @@ def _render_plan_text(
             names.append(name)
     if names:
         lines.append('结构：' + '；'.join(f'{index}. {name}' for index, name in enumerate(names, 1)))
-    must = [_clip(item, 28) for item in _str_list(brief.get('must_include'), 4)]
+    must_items = _str_list(brief.get('must_include'), 20)[:4]
+    must = [_clip(item, 28) for item in must_items]
     if must:
         lines.append('必须写：' + '；'.join(must))
-    avoid = [_clip(item, 28) for item in _str_list(brief.get('must_avoid'), 2)]
+    avoid_items = _str_list(brief.get('must_avoid'), 20)[:2]
+    avoid = [_clip(item, 28) for item in avoid_items]
     if avoid:
         lines.append('不写：' + '；'.join(avoid))
+    # W-11：硬约束（A1 need_brief.constraints + 旧 brief 的 must/字数来源）必须在
+    # 确认卡明确可见；已经由“字数/必须写/不写”展示过的同一条不重复列。
+    hard_constraints = hard_constraints_for(brief, need_brief)
+    shown_keys = {_constraint_key(item) for item in (*must_items, *avoid_items)}
+    extra_constraints: list[str] = []
+    for item in hard_constraints:
+        if item == length_text:
+            continue
+        key = _constraint_key(item)
+        if key in shown_keys or not key[1]:
+            continue
+        shown_keys.add(key)
+        extra_constraints.append(_clip(item, 36))
+    if extra_constraints:
+        lines.append('硬约束：' + '；'.join(extra_constraints[:6]))
     items = evidence.get('items') if isinstance(evidence.get('items'), list) else []
     gaps = evidence.get('gaps') if isinstance(evidence.get('gaps'), list) else []
     if task_kind != 'write':
@@ -1373,7 +1413,15 @@ class ProductWritingPrepService:
     def view(state: dict[str, Any] | None) -> dict[str, Any] | None:
         if not isinstance(state, dict):
             return None
-        need_brief = state.get('need_brief') if isinstance(state.get('need_brief'), dict) else {}
+        # W-11：旧会话只有 need_brief.constraints 或只有旧 brief 约束时，读取视图
+        # 也给出同步后的 need_brief 与 canonical constraints；不写库、不伪造约束。
+        normalized = _sync_state_constraints(state)
+        need_brief = (
+            normalized.get('need_brief')
+            if isinstance(normalized.get('need_brief'), dict)
+            else {}
+        )
+        brief_now = normalized.get('brief') if isinstance(normalized.get('brief'), dict) else {}
         state_task = need_brief.get('task') if isinstance(need_brief.get('task'), dict) else {}
         task_type = str(state.get('task_type') or state_task.get('id') or '')
         requested_skills = _str_list(state.get('requested_skills'), 8)
@@ -1400,6 +1448,7 @@ class ProductWritingPrepService:
             'task_package': str(state.get('task_package') or ''),
             'task_roles': _str_list(state.get('task_roles'), 8),
             'need_brief': need_brief,
+            'constraints': list(brief_now.get('constraints') or []),
             # T2-4：确认卡展示与刷新恢复都读这份持久化结果；旧会话缺省为空。
             'route_plan': state.get('route_plan') if isinstance(state.get('route_plan'), dict) else None,
             'skills': _str_list(state.get('skills'), 8),
@@ -1928,6 +1977,9 @@ class ProductWritingPrepService:
         need_task.update({'id': task, 'name': TASK_LABELS.get(task, task)})
         need['task'] = need_task
         next_state['need_brief'] = need
+        next_state['brief'] = brief_with_hard_constraints(
+            next_state.get('brief') if isinstance(next_state.get('brief'), dict) else {}, need
+        )
         return next_state
 
     def _apply_route_profile(self, state: dict[str, Any], route_plan: Any) -> dict[str, Any]:
@@ -1970,7 +2022,7 @@ class ProductWritingPrepService:
         next_state['need_brief'] = need
         brief = dict(next_state.get('brief') or {})
         brief['doc_type'] = genre_name
-        next_state['brief'] = brief
+        next_state['brief'] = brief_with_hard_constraints(brief, need)
         return next_state
 
     @staticmethod
@@ -1998,6 +2050,8 @@ class ProductWritingPrepService:
     ) -> dict[str, Any]:
         """换包后按新路线重建 profile/task/plan/evidence/plan_text；失败时不返回半成品。"""
 
+        # W-11：换包重建前后都使用同一组硬约束（补进 brief，随新确认卡展示）。
+        state = _sync_state_constraints(state)
         profile_now = state.get('profile') if isinstance(state.get('profile'), dict) else {}
         profile_id = state.get('profile_id') or profile_now.get('id') or ''
         if (
@@ -2035,7 +2089,13 @@ class ProductWritingPrepService:
         next_state['plan'] = plan
         next_state['evidence'] = evidence
         next_state['plan_text'] = _render_plan_text(
-            next_state.get('brief') or {}, plan, evidence, task=new_task
+            next_state.get('brief') or {},
+            plan,
+            evidence,
+            task=new_task,
+            need_brief=next_state.get('need_brief')
+            if isinstance(next_state.get('need_brief'), dict)
+            else None,
         )
         return next_state
 
@@ -2255,12 +2315,14 @@ class ProductWritingPrepService:
             work_task = work_need.get('task') if isinstance(work_need.get('task'), dict) else {}
             task_hint = work.get('task_type') or work_task.get('id')
             work['task_type'] = _seed_task_type(profile_now, previous=task_hint)
+            work_brief = work.get('brief') if isinstance(work.get('brief'), dict) else {}
             work['need_brief'] = _normalize_need_brief(
                 work.get('need_brief'),
                 profile=profile_now,
-                brief=work.get('brief') if isinstance(work.get('brief'), dict) else {},
+                brief=work_brief,
                 task_type=work['task_type'],
             )
+            work['brief'] = brief_with_hard_constraints(work_brief, work['need_brief'])
             work['answer_rounds'] = base_rounds + (1 if round_increment else 0)
             if model_uuid:
                 work['model_uuid'] = str(model_uuid)
@@ -2387,6 +2449,9 @@ class ProductWritingPrepService:
             need_task.update({'id': prep_task, 'name': TASK_LABELS.get(prep_task, prep_task)})
             need['task'] = need_task
             state['need_brief'] = need
+            state['brief'] = brief_with_hard_constraints(
+                state.get('brief') if isinstance(state.get('brief'), dict) else {}, need
+            )
             need_plan = prep_task in ('write', 'revise')
             need_evidence = prep_task == 'write'
 
@@ -2470,7 +2535,13 @@ class ProductWritingPrepService:
             state['plan'] = plan
             state['evidence'] = evidence
             state['plan_text'] = _render_plan_text(
-                state.get('brief') or {}, plan, evidence, task=prep_task
+                state.get('brief') or {},
+                plan,
+                evidence,
+                task=prep_task,
+                need_brief=state.get('need_brief')
+                if isinstance(state.get('need_brief'), dict)
+                else None,
             )
             state['status'] = 'awaiting_confirm'
             state['timings']['plan_evidence_ms'] = int((time.monotonic() - t1) * 1000)
@@ -2629,6 +2700,9 @@ class ProductWritingPrepService:
             brief['audience'] = str(need_brief['audience'])
         if need_brief.get('format'):
             brief['format'] = str(need_brief['format'])
+        # W-11：A1 确认的硬约束同步回 brief（canonical constraints，去重），
+        # 供 A2/A3 上下文、确认卡与后续写手/审校实际 prompt 共用同一组约束。
+        brief = brief_with_hard_constraints(brief, need_brief)
         if str(profile.get('id') or state.get('profile_id') or '') == 'promo':
             visible = clean_public_product_names(visible)
             brief = clean_public_product_names(brief)
@@ -2660,6 +2734,12 @@ class ProductWritingPrepService:
         include_evidence: bool = True,
     ) -> tuple[dict[str, Any], dict[str, Any]]:
         brief = state.get('brief') if isinstance(state.get('brief'), dict) else {}
+        need_brief = state.get('need_brief') if isinstance(state.get('need_brief'), dict) else {}
+        # W-11：方案/证据必须看到与确认卡、写手同一组硬约束（旧状态也在内存补齐）。
+        brief = brief_with_hard_constraints(brief, need_brief)
+        hard_constraints = [
+            str(item) for item in (brief.get('constraints') or []) if str(item).strip()
+        ]
         profile = state.get('profile') if isinstance(state.get('profile'), dict) else {}
         material_block = await self._material_block(conversation, materials)
         genre_block, _ = await self._skill_context(
@@ -2702,11 +2782,16 @@ class ProductWritingPrepService:
             'profile': profile,
             'user_materials': material_block,
         }
+        if hard_constraints:
+            plan_context['hard_constraints'] = hard_constraints
         if str(state.get('base_draft') or '').strip():
             plan_context['base_draft'] = str(state.get('base_draft') or '')[:16000]
         if isinstance(state.get('review_context'), dict) and state['review_context']:
             plan_context['review_context'] = state['review_context']
-        plan_user = '请基于以下输入完成方案：\n' + json.dumps(plan_context, ensure_ascii=False, indent=1)
+        plan_user = (
+            '请基于以下输入完成方案：\n'
+            + json.dumps(plan_context, ensure_ascii=False, indent=1)
+        )
         evidence_brief = dict(brief) if isinstance(brief, dict) else {}
         evidence_brief['evidence_queries'] = _str_list(evidence_brief.get('evidence_queries'), 4)
         retrieval_scope = domain_retrieval_scope(state.get('route_plan'))
@@ -2717,6 +2802,8 @@ class ProductWritingPrepService:
             'search_budget': 4,
             'retrieval_scope': retrieval_scope,
         }
+        if hard_constraints:
+            evidence_context['hard_constraints'] = hard_constraints
         evidence_user = (
             '请基于以下输入整理证据；按 retrieval_scope 的 kb_scope/preferred_sources '
             '检索和给来源，内部知识库优先、外部来源只补证；最多 4 次检索、只做一轮工具调用，'
@@ -2805,6 +2892,9 @@ class ProductWritingPrepService:
             state = await self._reconcile_locked(conversation_uuid, current)
             if not state or state.get('status') != 'awaiting_confirm':
                 raise ProductWritingPrepError('当前还没有待确认的写作方案')
+            # W-11：旧会话确认前补齐 need_brief/brief 的硬约束（只做前进兼容，
+            # 随本次确认落库；不批量改写历史，没有约束时不伪造）。
+            state = _sync_state_constraints(state)
             if not isinstance(state.get('brief'), dict) or not isinstance(state.get('plan'), dict):
                 raise ProductWritingPrepError('需求单或方案不完整，不能开始写作')
             profile_now = state.get('profile') if isinstance(state.get('profile'), dict) else {}

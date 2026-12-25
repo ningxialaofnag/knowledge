@@ -20,6 +20,7 @@ import logging
 import os
 import re
 import time
+import unicodedata
 import uuid
 from collections import Counter
 from datetime import datetime, timezone
@@ -1093,6 +1094,156 @@ def _writer_prep_view(value: Any) -> Any:
     return {key: item for key, item in value.items() if key not in drop}
 
 
+# W-11 / S-515：need_brief.constraints 是 A1 确认的硬约束（字数额度、口径、禁止项、
+# 时限等）。这里只做确定性归一与合并；不改 A1–A8 的角色、门禁或路由。
+# 去掉常见的“必须/要求/禁止/不要”标签后再比较，使
+# “必须包含培训时间”和“培训时间”、“禁止编造标准号”和 must_avoid“编造标准号”
+# 能按同一条约束去重，但正负极性不同（“编造标准号” vs “禁止编造标准号”）不误合并。
+_CONSTRAINT_NEUTRAL_RE = re.compile(
+    r'^(?:硬性约束|硬约束|约束|要求|限制|'
+    r'必须(?:包含|包括|写明|写出|写|提到|体现|保留|注明|遵守|满足)?|'
+    r'应当(?:包含|包括|写明|写出|写|提到|体现|保留|注明)?|'
+    r'需要(?:包含|包括|写明|写出|写)?|'
+    r'须(?:包含|包括|写明|写出|写)?)'
+    r'\s*(?:[:：]\s*)?'
+)
+_CONSTRAINT_NEGATIVE_RE = re.compile(
+    r'^(?:禁止|严禁|不得|不要|不能|不可|不允许|避免|切勿|杜绝|拒绝)'
+    r'\s*(?:[:：]\s*)?'
+)
+_CONSTRAINT_EDGE_CHARS = '。；;，,、.!！?？:：'
+
+
+def _constraint_key(text: Any) -> tuple[bool, str]:
+    """硬约束语义去重键：(是否禁止, 规范化正文)。"""
+
+    value = unicodedata.normalize('NFKC', str(text or '')).strip()
+    for _ in range(3):
+        stripped = _CONSTRAINT_NEUTRAL_RE.sub('', value, count=1).strip()
+        if stripped == value:
+            break
+        value = stripped
+    negative = bool(_CONSTRAINT_NEGATIVE_RE.match(value))
+    body = _CONSTRAINT_NEGATIVE_RE.sub('', value, count=1) if negative else value
+    body = re.sub(r'\s+', '', body).casefold().strip(_CONSTRAINT_EDGE_CHARS)
+    return negative, body
+
+
+def _constraint_text(item: Any) -> str:
+    if isinstance(item, str):
+        return item.strip()
+    if isinstance(item, dict):
+        for key in ('text', 'constraint', 'name', 'value'):
+            value = item.get(key)
+            if isinstance(value, str) and value.strip():
+                return value.strip()
+    return ''
+
+
+def clean_hard_constraints(value: Any, *, limit: int = 20) -> list[str]:
+    """把 A1/旧状态里的脏约束值收成去重字符串列表；非字符串/空项忽略。"""
+
+    if isinstance(value, (str, dict)):
+        raw: list[Any] = [value]
+    elif isinstance(value, (list, tuple)):
+        raw = list(value)
+    else:
+        raw = []
+    out: list[str] = []
+    seen: set[tuple[bool, str]] = set()
+    for item in raw:
+        text = _constraint_text(item)
+        text = re.sub(r'\s+', ' ', text).strip()[:500]
+        if not text:
+            continue
+        key = _constraint_key(text)
+        if not key[1] or key in seen:
+            continue
+        seen.add(key)
+        out.append(text)
+        if len(out) >= limit:
+            break
+    return out
+
+
+def brief_length_text(brief: dict[str, Any] | None) -> str:
+    """确认卡/约束用的字数额度文本；非字符串脏值忽略。"""
+
+    brief = brief if isinstance(brief, dict) else {}
+    raw = brief.get('length')
+    if isinstance(raw, str):
+        length = raw.strip()
+    elif isinstance(raw, (int, float)) and not isinstance(raw, bool):
+        length = str(raw)
+    else:
+        return ''
+    if not length:
+        return ''
+    return length if re.match(r'^(?:字数|篇幅|全文)\s*[:：]', length) else f'字数：{length}'
+
+
+def hard_constraints_for(
+    brief: dict[str, Any] | None, need_brief: dict[str, Any] | None = None
+) -> list[str]:
+    """合并 need_brief.constraints、brief.constraints、must_include/must_avoid 与字数。
+
+    顺序：A1 的硬约束优先，其次旧 brief 的约束与 must 项；同一语义只留第一条。
+    """
+
+    brief = brief if isinstance(brief, dict) else {}
+    need_brief = need_brief if isinstance(need_brief, dict) else {}
+    out: list[str] = []
+    seen: set[tuple[bool, str]] = set()
+
+    def add(values: Any, *, force_negative: bool = False) -> None:
+        if isinstance(values, str):
+            rows: list[Any] = [values]
+        elif isinstance(values, (list, tuple)):
+            rows = list(values)
+        else:
+            rows = []
+        for item in rows:
+            text = _constraint_text(item)
+            if not text:
+                continue
+            text = re.sub(r'\s+', ' ', text).strip()[:500]
+            negative, body = _constraint_key(text)
+            if not body:
+                continue
+            if force_negative and not negative:
+                negative = True
+                if not _CONSTRAINT_NEGATIVE_RE.match(text):
+                    text = f'不要：{text}'
+            key = (negative, body)
+            if key in seen:
+                continue
+            seen.add(key)
+            out.append(text)
+
+    add(need_brief.get('constraints'))
+    add(brief.get('constraints'))
+    add(brief.get('must_include'))
+    add(brief.get('must_avoid'), force_negative=True)
+    length_text = brief_length_text(brief)
+    if length_text:
+        add([length_text])
+    return out[:20]
+
+
+def brief_with_hard_constraints(
+    brief: dict[str, Any] | None, need_brief: dict[str, Any] | None = None
+) -> dict[str, Any]:
+    """返回带 canonical ``constraints`` 的 brief 副本；没有约束时不添加该字段。"""
+
+    out = dict(brief) if isinstance(brief, dict) else {}
+    constraints = hard_constraints_for(out, need_brief)
+    if constraints:
+        out['constraints'] = constraints
+    else:
+        out.pop('constraints', None)
+    return out
+
+
 def _brief(
     spec: dict[str, Any],
     profile: dict[str, Any],
@@ -1115,6 +1266,13 @@ def _brief(
         lines.extend(['', skill_block])
     if isinstance(prep, dict) and prep:
         # 需求单/方案/证据台账是用户确认过的；放在素材前，角色先看约束再看事实。
+        hard_constraints = hard_constraints_for(
+            prep.get('brief') if isinstance(prep.get('brief'), dict) else None,
+            prep.get('need_brief') if isinstance(prep.get('need_brief'), dict) else None,
+        )
+        if hard_constraints:
+            lines.extend(['', '【硬约束（必须逐条遵守，不得遗漏或违背）】'])
+            lines.extend(f'- {item[:300]}' for item in hard_constraints)
         for title, key in (
             ('已确认的需求单', 'brief'),
             ('已确认的写作方案', 'plan'),
@@ -1123,6 +1281,11 @@ def _brief(
             value = prep.get(key)
             if value in (None, '', [], {}):
                 continue
+            if key == 'brief' and isinstance(value, dict):
+                value = brief_with_hard_constraints(
+                    value,
+                    prep.get('need_brief') if isinstance(prep.get('need_brief'), dict) else None,
+                )
             value = _writer_prep_view(value)
             try:
                 rendered = json.dumps(value, ensure_ascii=False, indent=1)
@@ -3299,6 +3462,15 @@ class ProductWritingService:
         case_id = uuid.uuid4().hex
         explicit_skill = str(payload.get('skill') or '').strip()
         prep = payload.get('prep') if isinstance(payload.get('prep'), dict) else {}
+        if prep:
+            # W-11：旧会话/旧 prep 可能只有 need_brief.constraints 或旧 brief 的
+            # must_include/must_avoid；写手运行前统一补齐到 brief 的 canonical
+            # constraints（只影响本次内存中的 payload，不改历史状态/数据库）。
+            prep = dict(prep)
+            prep['brief'] = brief_with_hard_constraints(
+                prep.get('brief') if isinstance(prep.get('brief'), dict) else {},
+                prep.get('need_brief') if isinstance(prep.get('need_brief'), dict) else {},
+            )
         need_brief = (
             prep.get('need_brief')
             if isinstance(prep.get('need_brief'), dict)
