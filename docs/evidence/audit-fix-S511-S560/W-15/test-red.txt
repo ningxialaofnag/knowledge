@@ -1,0 +1,47 @@
+FFF.                                                                     [100%]
+=================================== FAILURES ===================================
+_____________ test_explicit_cross_year_iso_range_keeps_both_years ______________
+
+    def test_explicit_cross_year_iso_range_keeps_both_years():
+        got = timefocus.detect('2026-12-30 至 2027-01-02', today=datetime.date(2026, 12, 25))
+>       assert got == {
+            'label': '2026-12-30 至 2027-01-02',
+            'since': '2026-12-30',
+            'until': '2027-01-02',
+        }
+E       AssertionError: assert {'label': '20... '2026-12-30'} == {'label': '20... '2027-01-02'}
+E         
+E         Omitting 1 identical items, use -vv to show
+E         Differing items:
+E         {'until': '2026-12-30'} != {'until': '2027-01-02'}
+E         {'label': '2026-12-30 至 2026-12-30'} != {'label': '2026-12-30 至 2027-01-02'}
+E         Use -v to get more diff
+
+tests/kb_core/test_timefocus.py:10: AssertionError
+________ test_explicit_cross_year_iso_range_accepts_chinese_separators _________
+
+    def test_explicit_cross_year_iso_range_accepts_chinese_separators():
+        got = timefocus.detect('2026年12月30日至2027年1月2日', today=datetime.date(2026, 12, 25))
+        assert got is not None
+        assert got['since'] == '2026-12-30'
+>       assert got['until'] == '2027-01-02'
+E       AssertionError: assert '2026-12-30' == '2027-01-02'
+E         
+E         - 2027-01-02
+E         + 2026-12-30
+
+tests/kb_core/test_timefocus.py:21: AssertionError
+__________ test_reversed_explicit_iso_range_is_rejected_not_collapsed __________
+
+    def test_reversed_explicit_iso_range_is_rejected_not_collapsed():
+>       assert timefocus.detect('2027-01-02 至 2026-12-30') is None
+E       AssertionError: assert {'label': '2027-01-02 至 2027-12-30', 'since': '2027-01-02', 'until': '2027-12-30'} is None
+E        +  where {'label': '2027-01-02 至 2027-12-30', 'since': '2027-01-02', 'until': '2027-12-30'} = <function detect at 0x1072f0220>('2027-01-02 至 2026-12-30')
+E        +    where <function detect at 0x1072f0220> = timefocus.detect
+
+tests/kb_core/test_timefocus.py:25: AssertionError
+=========================== short test summary info ============================
+FAILED tests/kb_core/test_timefocus.py::test_explicit_cross_year_iso_range_keeps_both_years
+FAILED tests/kb_core/test_timefocus.py::test_explicit_cross_year_iso_range_accepts_chinese_separators
+FAILED tests/kb_core/test_timefocus.py::test_reversed_explicit_iso_range_is_rejected_not_collapsed
+3 failed, 1 passed in 0.03s

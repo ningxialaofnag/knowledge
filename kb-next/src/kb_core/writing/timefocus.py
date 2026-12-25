@@ -20,7 +20,7 @@ _CN_NUM = {'一': 1, '二': 2, '两': 2, '三': 3, '四': 4, '五': 5,
 # 明确写出的日期区间：2026-12-05 至 2026-12-07 / 12月5日到12月7日
 _RANGE_ISO = re.compile(
     r'(20\d\d)[-/.年](\d{1,2})[-/.月](\d{1,2})日?\s*[至到~～—\-]+\s*'
-    r'(?:20\d\d[-/.年])?(\d{1,2})[-/.月](\d{1,2})日?')
+    r'(?:(20\d\d)[-/.年])?(\d{1,2})[-/.月](\d{1,2})日?')
 _RANGE_CN = re.compile(r'(\d{1,2})月(\d{1,2})日?\s*[至到~～—\-]+\s*(\d{1,2})月(\d{1,2})日')
 _N_DAYS = re.compile(r'(?:最近|近|过去|前|这)\s*([一二两三四五六七八九十\d]+)\s*(天|日|周|星期|个月)')
 _BARE_DAYS = re.compile(r'([一二两三四五六七八九十\d]+)\s*天(?:以来|之内|内|的)')
@@ -53,16 +53,17 @@ def detect(text: str, today: datetime.date | None = None) -> dict | None:
 
     m = _RANGE_ISO.search(t)
     if m:
-        y1, mo1, d1, mo2, d2 = int(m.group(1)), int(m.group(2)), int(m.group(3)), \
-            int(m.group(4)), int(m.group(5))
+        y1, mo1, d1 = int(m.group(1)), int(m.group(2)), int(m.group(3))
+        y2 = int(m.group(4)) if m.group(4) else y1
+        mo2, d2 = int(m.group(5)), int(m.group(6))
         try:
-            since, until = datetime.date(y1, mo1, d1), datetime.date(y1, mo2, d2)
+            since, until = datetime.date(y1, mo1, d1), datetime.date(y2, mo2, d2)
             if until < since:
-                until = since
+                return None
             return {'label': '%s 至 %s' % (_iso(since), _iso(until)),
                     'since': _iso(since), 'until': _iso(until)}
         except ValueError:
-            pass
+            return None
 
     m = _RANGE_CN.search(t)
     if m:
