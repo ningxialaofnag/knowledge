@@ -934,6 +934,99 @@ def _task_fallback_plan(state: dict[str, Any], task: str) -> tuple[dict[str, Any
     return plan, {'items': [], 'gaps': []}
 
 
+def _route_item_tuple(value: Any) -> tuple[str, ...]:
+    if isinstance(value, (list, tuple)):
+        return tuple(str(item) for item in value)
+    return (str(value),) if value else ()
+
+
+def _route_skill_signature(route_plan: Any) -> tuple[Any, ...]:
+    """生效技能集合指纹：任一文体/领域/任务包变化都要让旧方案与证据失效。"""
+
+    if not isinstance(route_plan, dict):
+        return ()
+    rows: list[tuple[Any, ...]] = []
+    for item in route_plan.get('skills') or []:
+        if not isinstance(item, dict):
+            continue
+        rows.append(
+            (
+                str(item.get('role') or ''),
+                str(item.get('id') or ''),
+                str(item.get('revision') or ''),
+                str(item.get('digest') or ''),
+                _route_item_tuple(item.get('task')),
+                _route_item_tuple(item.get('roles')),
+                str(item.get('kb_scope') or ''),
+                str(item.get('preferred_sources') or ''),
+            )
+        )
+    return tuple(sorted(rows))
+
+
+def _route_writing_genre(route_plan: Any) -> tuple[str, str] | None:
+    """从新路线的文种包 id/名称解析出（文体家族 id，文种名）。"""
+
+    if not isinstance(route_plan, dict):
+        return None
+    writing = next(
+        (
+            item
+            for item in route_plan.get('skills') or []
+            if isinstance(item, dict) and str(item.get('role') or '') == 'writing'
+        ),
+        None,
+    )
+    if not isinstance(writing, dict):
+        return None
+    skill_id = str(writing.get('id') or '').strip()
+    skill_name = str(writing.get('name') or '').strip()
+    for candidate in (skill_id, skill_name):
+        known = _known_genre(candidate)
+        if known:
+            return known
+    known = _genre_name_to_known(skill_name) or _genre_name_to_known(skill_id)
+    if known:
+        return known
+    if skill_id or skill_name:
+        return skill_id, skill_name or skill_id
+    return None
+
+
+def _select_route_profile(
+    profiles: dict[str, dict[str, Any]], family: str, name: str, text: str
+) -> dict[str, Any] | None:
+    """按换包后的文种确定性选择档案；论文等无固定档案的体裁显式落到 default。"""
+
+    family = str(family or '')
+    name = str(name or '')
+    if family == 'gongwen':
+        if name and name != '公文':
+            for profile_id, profile in profiles.items():
+                if PROFILE_GENRE.get(profile_id, ('', ''))[0] != 'gongwen':
+                    continue
+                if name in ((profile.get('match') or {}).get('genres') or []):
+                    return profile
+        haystack = str(text or '')
+        for profile_id, profile in profiles.items():
+            if PROFILE_GENRE.get(profile_id, ('', ''))[0] != 'gongwen':
+                continue
+            if profile_id == 'polish':
+                continue
+            for keyword in (profile.get('match') or {}).get('keywords') or []:
+                if keyword and keyword in haystack:
+                    return profile
+    for profile_id, profile in profiles.items():
+        if PROFILE_GENRE.get(profile_id) == (family, name):
+            return profile
+    for profile_id, profile in profiles.items():
+        if PROFILE_GENRE.get(profile_id, ('', ''))[0] != family:
+            continue
+        if name and name in ((profile.get('match') or {}).get('genres') or []):
+            return profile
+    return profiles.get('default')
+
+
 class ProductWritingPrepService:
     """写作前访谈、方案/证据准备、确认门。"""
 
@@ -1623,6 +1716,135 @@ class ProductWritingPrepService:
             if isinstance(item, dict) and str(item.get('id') or '').strip()
         ]
         state['route_version'] = str(plan.get('route_version') or '')
+
+    @staticmethod
+    def _apply_route_task_fields(state: dict[str, Any], route_plan: Any) -> dict[str, Any]:
+        next_state = dict(state)
+        route_task, route_task_row = task_from_route_plan(route_plan)
+        task = route_task or canonical_task(next_state.get('task_type')) or 'write'
+        next_state['task_type'] = task
+        next_state['task_package'] = str(
+            route_task_row.get('id') or next_state.get('task_package') or ''
+        )
+        next_state['task_roles'] = list(
+            route_task_row.get('roles')
+            or TASK_ROLE_SUBSETS.get(task, TASK_ROLE_SUBSETS['write'])
+        )
+        need = dict(next_state.get('need_brief') or {})
+        need_task = dict(need.get('task') or {})
+        need_task.update({'id': task, 'name': TASK_LABELS.get(task, task)})
+        need['task'] = need_task
+        next_state['need_brief'] = need
+        return next_state
+
+    def _apply_route_profile(self, state: dict[str, Any], route_plan: Any) -> dict[str, Any]:
+        """换文种后同步 profile/need_brief.genre/brief.doc_type，旧通知档案不再冒充新包。"""
+
+        genre = _route_writing_genre(route_plan)
+        if genre is None:
+            return state
+        family, name = genre
+        profile_now = state.get('profile') if isinstance(state.get('profile'), dict) else {}
+        profile_id = str(state.get('profile_id') or profile_now.get('id') or '')
+        if profile_id == 'polish':
+            return state
+        current_family = PROFILE_GENRE.get(profile_id, ('', ''))[0]
+        if current_family and current_family == family:
+            return state
+        try:
+            profiles = load_profiles()
+        except Exception as exc:  # noqa: BLE001 - 换包必须给出可重试错误，不能沿用旧档案
+            raise ProductWritingPrepError(f'读取写作档案失败：{str(exc)[:200]}') from exc
+        target = _select_route_profile(
+            profiles, family, name, str(state.get('original_text') or '')
+        )
+        if not isinstance(target, dict):
+            raise ProductWritingPrepError('没有可用的写作档案，无法按新技能包重建方案')
+        next_state = dict(state)
+        target_id = str(target.get('id') or '')
+        next_state['profile_id'] = target_id
+        next_state['profile'] = target
+        next_state['profile_name'] = str(target.get('name') or target_id)
+        need = dict(next_state.get('need_brief') or {})
+        old_genre = need.get('genre') if isinstance(need.get('genre'), dict) else {}
+        genre_name = str(target.get('doc') or '').strip() if target_id != 'default' else ''
+        genre_name = genre_name or name or str(target.get('doc') or '')
+        need['genre'] = {
+            'id': family,
+            'name': genre_name,
+            'confidence': float(old_genre.get('confidence') or 0.85),
+        }
+        next_state['need_brief'] = need
+        brief = dict(next_state.get('brief') or {})
+        brief['doc_type'] = genre_name
+        next_state['brief'] = brief
+        return next_state
+
+    @staticmethod
+    def _route_profile_mismatch(profile_id: Any, route_plan: Any) -> bool:
+        """当前具体文种档案与路线的新文体家族是否冲突；default/promo/polish 为通用档案。"""
+
+        genre = _route_writing_genre(route_plan)
+        if genre is None:
+            return False
+        family = str(genre[0] or '')
+        clean_profile = str(profile_id or '')
+        if clean_profile in ('default', 'promo', 'polish'):
+            return False
+        current_family = PROFILE_GENRE.get(clean_profile, ('', ''))[0]
+        return bool(current_family) and current_family != family
+
+    async def _rebuild_route_contract(
+        self,
+        conversation: dict[str, Any],
+        state: dict[str, Any],
+        previous_route_plan: Any,
+        route_plan: Any,
+        *,
+        previous_task: Any = '',
+    ) -> dict[str, Any]:
+        """换包后按新路线重建 profile/task/plan/evidence/plan_text；失败时不返回半成品。"""
+
+        profile_now = state.get('profile') if isinstance(state.get('profile'), dict) else {}
+        profile_id = state.get('profile_id') or profile_now.get('id') or ''
+        if (
+            _route_skill_signature(previous_route_plan) == _route_skill_signature(route_plan)
+            and not self._route_profile_mismatch(profile_id, route_plan)
+        ):
+            return state
+        old_task = canonical_task(previous_task) or canonical_task(state.get('task_type')) or 'write'
+        next_state = self._apply_route_task_fields(state, route_plan)
+        next_state = self._apply_route_profile(next_state, route_plan)
+        new_task = canonical_task(next_state.get('task_type')) or 'write'
+        if new_task != old_task:
+            # 保留既有任务切换口径：审校/修改/润色等任务包变化走确定性计划。
+            plan, evidence = _task_fallback_plan(next_state, new_task)
+        else:
+            need_plan = new_task in ('write', 'revise')
+            need_evidence = new_task == 'write'
+            if need_plan or need_evidence:
+                try:
+                    plan, evidence = await self._plan_and_evidence(
+                        conversation,
+                        next_state,
+                        [],
+                        include_plan=need_plan,
+                        include_evidence=need_evidence,
+                    )
+                except ProductWritingPrepError:
+                    raise
+                except Exception as exc:  # noqa: BLE001 - 失败不持久化，保留旧状态可重试
+                    raise ProductWritingPrepError(
+                        f'按新技能包重算方案与证据失败，请重试：{str(exc)[:200]}'
+                    ) from exc
+            else:
+                plan, evidence = _task_fallback_plan(next_state, new_task)
+        next_state['plan'] = plan
+        next_state['evidence'] = evidence
+        next_state['plan_text'] = _render_plan_text(
+            next_state.get('brief') or {}, plan, evidence, task=new_task
+        )
+        return next_state
 
     # ------------------------------------------------------------------ entry points
     async def run_message(
@@ -2343,6 +2565,14 @@ class ProductWritingPrepService:
                 raise ProductWritingPrepError('当前还没有待确认的写作方案')
             if not isinstance(state.get('brief'), dict) or not isinstance(state.get('plan'), dict):
                 raise ProductWritingPrepError('需求单或方案不完整，不能开始写作')
+            profile_now = state.get('profile') if isinstance(state.get('profile'), dict) else {}
+            if self._route_profile_mismatch(
+                state.get('profile_id') or profile_now.get('id') or '',
+                state.get('route_plan'),
+            ):
+                raise ProductWritingPrepError(
+                    '当前写作档案与已选技能包不一致，请重新调整技能后确认'
+                )
             state = dict(state)
             confirmed_at = _now()
             # T3-6：确认后若在调用模型前因缺技能包/缺工具停住，要能退回确认卡重试，
@@ -2512,6 +2742,13 @@ class ProductWritingPrepService:
             requested = self._clean_skill_ids(skills)
             plan = await self._route_plan_for_selection(state, requested, allow_auto=False)
             next_state = self._apply_route_plan(state, plan, requested)
+            next_state = await self._rebuild_route_contract(
+                current,
+                next_state,
+                state.get('route_plan'),
+                plan,
+                previous_task=state.get('task_type'),
+            )
             await self._persist(conversation_uuid, next_state)
             return next_state
 
@@ -2538,6 +2775,13 @@ class ProductWritingPrepService:
                     raise ProductWritingPrepError('确认卡尚未准备好，暂时不能调整技能')
                 plan = await self._route_plan_for_selection(state, requested, allow_auto=not requested)
                 next_state = self._apply_route_plan(state, plan, requested)
+                next_state = await self._rebuild_route_contract(
+                    current,
+                    next_state,
+                    state.get('route_plan'),
+                    plan,
+                    previous_task=state.get('task_type'),
+                )
                 await self._persist(conversation_uuid, next_state)
                 return next_state
 
@@ -2778,33 +3022,18 @@ class ProductWritingPrepService:
             next_state['base_draft'] = body if clean_action == 'keep' else ''
             next_state['base_draft_version'] = old_version if clean_action == 'keep' else 0
             next_state = self._apply_route_plan(next_state, plan, requested)
-            next_state['task_type'] = new_task
-            next_state['task_package'] = str(_new_task_row.get('id') or '')
-            next_state['task_roles'] = list(
-                _new_task_row.get('roles')
-                or TASK_ROLE_SUBSETS.get(new_task, TASK_ROLE_SUBSETS['write'])
-            )
-            need = dict(next_state.get('need_brief') or {})
-            need_task = dict(need.get('task') or {})
-            need_task.update({'id': new_task, 'name': TASK_LABELS.get(new_task, new_task)})
-            need['task'] = need_task
-            next_state['need_brief'] = need
             if old_task == 'review' and new_task in ('revise', 'polish') and clean_action == 'keep':
                 # 审校意见必须先经用户确认才进入修订；保留意见清单供 A4/A7 使用。
                 next_state['review_context'] = dict(state.get('task_context') or {})
             elif old_task != 'review' or new_task not in ('revise', 'polish'):
                 next_state.pop('review_context', None)
-            if new_task != old_task:
-                # 任务类型变了，旧任务的方案标题/章节不能再冒充新任务的确认卡。
-                fallback_plan, fallback_evidence = _task_fallback_plan(next_state, new_task)
-                next_state['plan'] = fallback_plan
-                next_state['evidence'] = fallback_evidence
-                next_state['plan_text'] = _render_plan_text(
-                    next_state.get('brief') or {},
-                    fallback_plan,
-                    fallback_evidence,
-                    task=new_task,
-                )
+            next_state = await self._rebuild_route_contract(
+                current,
+                next_state,
+                state.get('route_plan'),
+                plan,
+                previous_task=state.get('task_type'),
+            )
             await self._persist(conversation_uuid, next_state)
             return next_state
 

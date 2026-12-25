@@ -906,7 +906,7 @@ async def test_history_restores_route_plan_for_refresh():
     assert history['prep']['route_version'] == 'route-v2'
 
 
-async def test_prep_route_api_adjusts_before_confirm_and_lists_options():
+async def test_prep_route_api_adjusts_before_confirm_and_lists_options(monkeypatch):
     service, conversations = _service()
     _armed_writing(conversations, 'sid-route', '写一份通知')
     state = conversations.rows['sid-route']['meta']['writing_prep']
@@ -954,6 +954,14 @@ async def test_prep_route_api_adjusts_before_confirm_and_lists_options():
             ]
 
     service.route = _Route()
+    async def fake_agent(role, *, text, prompt_extra, model_uuid, conversation_id):
+        if role == 'plan':
+            return '{"title":"新方案","sections":[{"title":"通知缘由"}]}'
+        if role == 'evidence':
+            return '{"items":[],"gaps":[]}'
+        raise AssertionError(role)
+
+    monkeypatch.setattr(service.prep, '_call_agent', fake_agent)
     app = Quart(__name__)
     service.register_routes(app)
     client = app.test_client()
