@@ -158,8 +158,10 @@ WRITER_SYS = (
 def _materials_block(materials: list[dict], limit_each: int = 900) -> str:
     lines = []
     for i, m in enumerate(materials, 1):
-        lines.append('[%d]【%s】%s %s' % (i, m.get('lib'), m.get('title') or '',
-                                         ('（%s）' % m['std_no']) if m.get('std_no') else ''))
+        flag = '【区间外补料｜不得当作所选时间窗内的事实】' if m.get('out_of_window') else ''
+        lines.append('[%d]【%s】%s %s%s' % (
+            i, m.get('lib'), m.get('title') or '',
+            ('（%s）' % m['std_no']) if m.get('std_no') else '', flag))
         lines.append((m.get('text') or '')[:limit_each])
         lines.append('')
     return '\n'.join(lines)

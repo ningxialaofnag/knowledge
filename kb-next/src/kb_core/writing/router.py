@@ -127,11 +127,19 @@ CONV_HINT_RE = re.compile(r'豆包|对话|聊天|沟通记录|谈话')
 
 
 def _date_of(m: dict) -> str:
-    """素材日期优先取来源路径里的日期（对话/2026-12-06#xxx），其次取标题。
+    """素材日期优先取结构化日期，其次取来源路径里的日期，最后取标题。
 
     只到月的（对话/豆包/2026-07 豆包.md）按当月 1 日算：这样「这两天」会把它排除，
     而不是因为「没日期」被当成永远有效。
     """
+    for key in ('date', 'impl_date'):
+        value = str(m.get(key) or '').strip()
+        hit = DATE_IN_SRC.search(value)
+        if hit:
+            return hit.group(0)
+        hit = MONTH_IN_SRC.search(value)
+        if hit:
+            return hit.group(1) + '-01'
     for s in (m.get('source') or '', m.get('title') or ''):
         hit = DATE_IN_SRC.search(s)
         if hit:
@@ -143,39 +151,59 @@ def _date_of(m: dict) -> str:
     return ''
 
 
+def _is_submitted_material(m: dict) -> bool:
+    """用户提交的待审/待改原文不是检索到的历史素材，不参与时间窗裁剪。"""
+    return m.get('anchor') == '#submitted' or m.get('source') == '（用户提交）'
+
+
+def _min_keep(win: dict) -> int:
+    try:
+        return max(0, int(win.get('min_keep') or 0))
+    except (TypeError, ValueError):
+        return 0
+
+
 def _apply_time_window(materials: list[dict], win: dict,
-                       min_keep: int = 6) -> list[dict]:
+                       min_keep: int = 0) -> list[dict]:
     """按 spec 里的时间范围收窄素材。
 
-    区间内材料不够 min_keep 条时，用日期最近的区间外材料补齐（打 out_of_window 标记），
-    宁可少几条也不让「这两天」这种正常要求把素材清空 —— 但补进来的要在清单里写明。
+    默认严格：只保留有日期且落在区间内的素材；用户提交的待审原文原样保留。
+    无日期素材无法证明落在区间内，默认也不使用。只有调用方显式给出 min_keep 时，
+    才用日期最近的区间外素材补足，并逐条打 out_of_window 标记供提示和清单显著展示。
     """
     since = win.get('since') or ''
     until = win.get('until') or ''
     if not since:
         return materials
-    kept, rest = [], []
+    in_window, submitted, rest, undated = [], [], [], []
     for m in materials:
+        if _is_submitted_material(m):
+            submitted.append(m)
+            continue
         d = _date_of(m)
-        if not d:                       # 没有日期的（用户提交/外部文献）不参与裁剪
-            kept.append(m)
+        if not d:
+            undated.append(m)
             continue
         if d >= since and (not until or d <= until):
-            kept.append(m)
+            in_window.append(m)
         else:
             rest.append(m)
-    win['kept'] = len(kept)
-    win['dropped'] = len(rest)
-    if not kept and not rest:
-        win['fallback'] = True
-        return materials
-    if len(kept) < min_keep and rest:
+    outside_total = len(rest)
+    fill = []
+    if min_keep and len(in_window) < min_keep and rest:
         rest.sort(key=lambda m: _date_of(m) or '', reverse=True)
-        fill = rest[:max(0, min_keep - len(kept))]
+        fill = rest[:max(0, min_keep - len(in_window))]
         for m in fill:
             m['out_of_window'] = True
-        kept.extend(fill)
-        win['topped_up'] = len(fill)
+    kept = in_window + fill + submitted
+    win['in_window'] = len(in_window)
+    win['submitted'] = len(submitted)
+    win['kept'] = len(kept)
+    win['outside_total'] = outside_total
+    win['dropped'] = outside_total - len(fill)
+    win['undated_dropped'] = len(undated)
+    win['topped_up'] = len(fill)
+    win['fallback'] = bool(fill)
     return kept
 
 
@@ -220,6 +248,7 @@ def route(spec: dict, *, k_internal: int = 8, k_std: int = 5, k_lit: int = 3,
     if win and conv_hit:
         from kb_core.writing import convfetch as cf
         src = cf.pick_source(task_text) or '对话/'
+        avail, docs, conv_mat, days, support = 0, 0, [], [], ''
         try:
             avail, docs = cf.available(src, win['since'], win['until'])
             days = cf.day_counts(src, win['since'], win['until'])
@@ -230,7 +259,10 @@ def route(spec: dict, *, k_internal: int = 8, k_std: int = 5, k_lit: int = 3,
             avail, docs, conv_mat = 0, 0, []
         if conv_mat:
             win.update({'mode': 'conv', 'source': src, 'available': avail,
-                        'docs': docs, 'kept': len(conv_mat), 'dropped': 0, 'days': days})
+                        'docs': docs, 'kept': len(conv_mat), 'in_window': len(conv_mat),
+                        'submitted': 1 if (target_text or '').strip() else 0,
+                        'dropped': 0, 'topped_up': 0, 'fallback': False,
+                        'no_match': False, 'days': days})
             spec.setdefault('time_window', win)
             spec.setdefault('constraints', []).extend([
                 '本次素材是用户与「%s」在 %s 至 %s 的对话原文摘录（该区间共 %s 块），'
@@ -256,15 +288,39 @@ def route(spec: dict, *, k_internal: int = 8, k_std: int = 5, k_lit: int = 3,
                 # 全区间原文：只用于核对「这句在不在对话里」，不进起草提示词
                 'support_text': support,
             }
-        # 区间内确实没有该来源的对话：退回同来源最近日期的几条，如实标「区间外」
-        top = cf.nearest(src, win['since'], win['until'], task_text, k=win.get('min_keep', 6))
+        # 默认严格：区间内没有该来源的对话就不补区间外材料。只有调用方显式给出
+        # min_keep 时才允许退回同来源最近日期，并逐条标「区间外」。
+        top = []
+        if _min_keep(win):
+            top = cf.nearest(src, win['since'], win['until'], task_text, k=_min_keep(win))
         if top:
-            win.update({'mode': 'conv', 'source': src, 'available': 0,
-                        'docs': 0, 'kept': 0, 'topped_up': len(top), 'dropped': 0,
-                        'fallback': True})
+            win.update({'mode': 'conv', 'source': src, 'available': avail,
+                        'docs': docs, 'kept': 0, 'in_window': 0, 'submitted': 0,
+                        'topped_up': len(top), 'dropped': 0, 'days': days,
+                        'fallback': True, 'no_match': False})
             spec.setdefault('time_window', win)
             return {'materials': top, 'libs_used': [LIB_INTERNAL],
-                    'libs_disabled': [LIB_STD, LIB_LIT], 'conflicts': []}
+                    'libs_disabled': [LIB_STD, LIB_LIT], 'conflicts': [],
+                    'support_text': support}
+        win.update({'mode': 'conv', 'source': src, 'available': avail,
+                    'docs': docs, 'kept': 0, 'in_window': 0, 'submitted': 0,
+                    'topped_up': 0, 'dropped': 0, 'days': days,
+                    'fallback': False, 'no_match': True})
+        spec.setdefault('time_window', win)
+        empty: list[dict] = []
+        if (target_text or '').strip():
+            empty.append({
+                'lib': LIB_INTERNAL, 'title': target_title, 'source': '（用户提交）',
+                'anchor': '#submitted', 'text': target_text.strip()[:20000],
+                'score': 100, 'std_no': '', 'impl_date': '',
+                'excerpt': _abs(target_text, spec.get('keywords') or []),
+            })
+            win['submitted'] = 1
+            win['kept'] = 1
+        return {'materials': empty,
+                'libs_used': [LIB_INTERNAL] if empty else [],
+                'libs_disabled': [LIB_STD, LIB_LIT], 'conflicts': [],
+                'support_text': support}
 
     materials = _internal(spec, k_internal)
     # 问了「豆包的对话」就把对话类素材排前面：这类任务的依据本来就在聊天记录里
@@ -299,7 +355,7 @@ def route(spec: dict, *, k_internal: int = 8, k_std: int = 5, k_lit: int = 3,
         if CONV_HINT_RE.search(spec.get('task_text') or ''):
             # 明确要「对话记录」的任务：外部标准/文献只添噪声，不参与行文
             materials = [m for m in materials if m.get('lib') == LIB_INTERNAL]
-        materials = _apply_time_window(materials, win)
+        materials = _apply_time_window(materials, win, min_keep=_min_keep(win))
         spec.setdefault('time_window', win)
         # 剔掉外部库后，命中库也要跟着改，否则清单上写「命中学术文献库」而素材里一条都没有
         _used = []

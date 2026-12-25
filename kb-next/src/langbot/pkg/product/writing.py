@@ -1801,7 +1801,13 @@ def _brief(
         title = str(material.get('title') or material.get('source') or '')
         source = str(material.get('source') or '')
         body = str(material.get('text') or '')[:1400]
-        lines.append(f'[{index}]《{title}》{("（" + source + "）") if source else ""}\n{body}')
+        flag = (
+            '【区间外补料｜不得当作所选时间窗内的事实】'
+            if material.get('out_of_window') else ''
+        )
+        lines.append(
+            f'[{index}]《{title}》{("（" + source + "）") if source else ""}{flag}\n{body}'
+        )
     return '\n'.join(lines).strip()
 
 
