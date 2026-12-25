@@ -5,6 +5,8 @@ from __future__ import annotations
 import asyncio
 import copy
 
+from langbot.pkg.product.skill_metadata import normalize_skill_metadata
+from langbot.pkg.product.skills import ProductSkillService
 from langbot.pkg.product.writing_route import ProductWritingRouteService
 
 
@@ -369,6 +371,37 @@ def test_excludes_between_two_user_packages_needs_clarification_and_combines_nei
     assert conflict['source'] == 'user'
     assert conflict['kept'] == '' and conflict['dropped'] == ''
     assert result['fallback']['used'] is False
+
+
+def test_excludes_survives_frontmatter_normalization_catalog_and_route():
+    def record(meta):
+        normalized = normalize_skill_metadata(
+            {
+                **meta,
+                'description': f'{meta["name"]} 说明',
+            },
+            default_source='user',
+        )
+        return ProductSkillService._skill_record(
+            {**normalized, 'instructions': f'# {meta["name"]}', 'revision': 'r1'},
+            [], {}, [],
+        )
+
+    catalog = {
+        'alpha': record({'name': 'alpha', 'kind': 'writing', 'task': 'write',
+                         'excludes': 'domain-x'}),
+        'domain-x': record({'name': 'domain-x', 'kind': 'domain', 'task': 'write'}),
+    }
+    assert catalog['alpha']['excludes'] == ['domain-x']
+    service = ProductWritingRouteService(call_model=_no_model, timeout=0.2)
+    result = _run(
+        service, _need(), text='写一份通知', catalog=catalog,
+        explicit=['alpha', 'domain-x'],
+    )
+    assert _ids(result) == []
+    assert result['needs_clarification'] is True
+    conflict = next(row for row in result['conflicts'] if row['kind'] == 'excludes')
+    assert conflict['unresolved'] is True
 
 
 def test_compatible_with_mismatch_is_not_hard_combined():

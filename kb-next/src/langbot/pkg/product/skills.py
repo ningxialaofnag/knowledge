@@ -236,7 +236,7 @@ class ProductSkillService:
         keys = (
             'roles', 'requires_tools', 'kb_scope', 'preferred_sources', 'review_profile',
             'primary', 'compatible_with', 'task', 'domain', 'deliverable', 'doctype',
-            'legacy_id', 'license', 'version', 'tests', 'triggers', 'summary', 'description',
+            'excludes', 'legacy_id', 'license', 'version', 'tests', 'triggers', 'summary', 'description',
         )
         return {key: spec.get(key) for key in keys if spec.get(key) not in (None, '', [], {})}
 
@@ -424,6 +424,7 @@ class ProductSkillService:
             'roles': normalized['roles'],
             'primary': normalized['primary'],
             'compatible_with': normalized['compatible_with'],
+            'excludes': normalized['excludes'],
             'tests': normalized['tests'],
             'body': body,
             'chars': len(body),

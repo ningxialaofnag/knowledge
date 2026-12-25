@@ -43,6 +43,7 @@ _META_STANDARD_FIELDS = (
     'review_profile',
     'kb_scope',
     'preferred_sources',
+    'excludes',
 )
 
 
@@ -160,6 +161,7 @@ def normalize_skill_metadata(meta: dict[str, Any] | None, *, default_source: str
         'tools': split_metadata_values(merged.get('tools')),
         'requires_tools': split_metadata_values(merged.get('requires_tools')),
         'compatible_with': split_metadata_values(merged.get('compatible_with')),
+        'excludes': split_metadata_values(merged.get('excludes')),
         'roles': split_metadata_values(merged.get('roles')),
         'primary': merged.get('primary', ''),
         'deliverable': str(merged.get('deliverable') or '').strip(),

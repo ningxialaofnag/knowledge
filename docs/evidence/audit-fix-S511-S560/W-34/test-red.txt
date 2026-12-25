@@ -1,0 +1,47 @@
+F..F                                                                     [100%]
+=================================== FAILURES ===================================
+_____________ test_excludes_survives_normalization_and_meta_index ______________
+
+    def test_excludes_survives_normalization_and_meta_index() -> None:
+        record = normalize_skill_metadata(
+            {
+                'name': 'alpha', 'description': '带互斥声明的技能', 'kind': 'writing',
+                'excludes': 'task-beta，domain-x',
+            },
+            default_source='user',
+        )
+>       assert record['excludes'] == ['task-beta', 'domain-x']
+               ^^^^^^^^^^^^^^^^^^
+E       KeyError: 'excludes'
+
+tests/product/test_skill_metadata.py:94: KeyError
+______ test_excludes_survives_frontmatter_normalization_catalog_and_route ______
+
+    def test_excludes_survives_frontmatter_normalization_catalog_and_route():
+        def record(meta):
+            normalized = normalize_skill_metadata(
+                {
+                    **meta,
+                    'description': f'{meta["name"]} 说明',
+                },
+                default_source='user',
+            )
+            return ProductSkillService._skill_record(
+                {**normalized, 'instructions': f'# {meta["name"]}', 'revision': 'r1'},
+                [], {}, [],
+            )
+    
+        catalog = {
+            'alpha': record({'name': 'alpha', 'kind': 'writing', 'task': 'write',
+                             'excludes': 'domain-x'}),
+            'domain-x': record({'name': 'domain-x', 'kind': 'domain', 'task': 'write'}),
+        }
+>       assert catalog['alpha']['excludes'] == ['domain-x']
+               ^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+E       KeyError: 'excludes'
+
+tests/product/test_writing_route_compose.py:395: KeyError
+=========================== short test summary info ============================
+FAILED tests/product/test_skill_metadata.py::test_excludes_survives_normalization_and_meta_index
+FAILED tests/product/test_writing_route_compose.py::test_excludes_survives_frontmatter_normalization_catalog_and_route
+2 failed, 2 passed, 17 deselected in 0.09s
