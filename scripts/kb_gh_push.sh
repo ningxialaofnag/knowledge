@@ -18,7 +18,9 @@
 #   ./scripts/kb_gh_push.sh --dry-run       # 只探测通道 + 看要推什么
 #   ./scripts/kb_gh_push.sh --via https     # 强制走旧的 HTTPS 钉 IP
 #   ./scripts/kb_gh_push.sh --via ssh       # 强制走 SSH（默认）
+#   ./scripts/kb_gh_push.sh --force         # 只在用户明确批准重写远端历史时用：main 与 tag 加强制覆盖
 #
+# 默认永不强推（用户 2026-12-13 规则：禁止强制覆盖推送）；--force 必须显式给出。
 # 退出码：0 成功 / 1 两条通道都不通 / 2 用法错误 / 3 git push 失败
 set -u
 cd "$(dirname "$0")/.." || exit 2
@@ -30,6 +32,7 @@ SSH_PORT="${KB_GH_SSH_PORT:-443}"
 SSH_REMOTE="kbghssh"          # 脚本自建的远端，URL 走 SSH
 MODE="push"
 VIA="ssh"
+FORCE="0"
 
 for arg in "$@"; do
   case "$arg" in
@@ -38,8 +41,9 @@ for arg in "$@"; do
     --via)       : ;;
     https)       VIA="https" ;;
     ssh)         VIA="ssh" ;;
-    -h|--help)   sed -n '2,25p' "$0"; exit 0 ;;
-    *)           echo "未知参数: ${arg}（--tags-only / --dry-run / --via https|ssh）" >&2; exit 2 ;;
+    --force)     FORCE="1" ;;
+    -h|--help)   sed -n '2,24p' "$0"; exit 0 ;;
+    *)           echo "未知参数: ${arg}（--tags-only / --dry-run / --via https|ssh / --force）" >&2; exit 2 ;;
   esac
 done
 
@@ -95,6 +99,8 @@ fi
 # bash 3.2（macOS 自带）在 set -u 下展开空数组会报 unbound variable，
 # 所以统一走这个包装，别直接写 "${GIT_CFG[@]}"。
 gitc() { if [ "${#GIT_CFG[@]}" -gt 0 ]; then git "${GIT_CFG[@]}" "$@"; else git "$@"; fi; }
+# 只有显式 --force 才加强制覆盖；默认路径与以前完全一致（不强推）。
+push_remote() { if [ "$FORCE" = "1" ]; then gitc push --force "$@"; else gitc push "$@"; fi; }
 
 BRANCH=$(git rev-parse --abbrev-ref HEAD)
 
@@ -107,13 +113,16 @@ fi
 
 rc=0
 LOG=$(mktemp)
+if [ "$FORCE" = "1" ]; then
+  echo "[gh] ⚠ --force：将强制覆盖远端 main 与同名 tag；仅在用户明确批准历史重写时使用"
+fi
 if [ "$MODE" != "tags" ]; then
   echo "[gh] 推 $BRANCH → main"
-  if ! gitc push "$REMOTE" "$BRANCH:main" >"$LOG" 2>&1; then rc=3; fi
+  if ! push_remote "$REMOTE" "$BRANCH:main" >"$LOG" 2>&1; then rc=3; fi
   MASK <"$LOG" | tail -4
 fi
 echo "[gh] 补推 tag"
-if ! gitc push "$REMOTE" --tags >"$LOG" 2>&1; then [ "$rc" -eq 0 ] && rc=3; fi
+if ! push_remote "$REMOTE" --tags >"$LOG" 2>&1; then [ "$rc" -eq 0 ] && rc=3; fi
 MASK <"$LOG" | tail -3
 rm -f "$LOG"
 
