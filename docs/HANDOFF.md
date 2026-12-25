@@ -14,6 +14,7 @@
 - 打补丁并把副本 config 还原 2.0.0 后，`ruff` ✓、`./kb-next/scripts/check.sh` **1435 + 173 passed，rc=0**（= 04:33 的 1433+173 + 新增 2 条）；`git apply --check` 对当前主仓 ✓（只读检查，未应用）。
 - 交付：补丁 [s569-s570-fix.patch](evidence/audit-fix-S511-S560/PENDING-DECISIONS-20261226/s569-s570-fix.patch)（两脚本各 1 行 + 测试 58 行）、证据 [s569-s570-rehearsal-20261226.txt](evidence/audit-fix-S511-S560/PENDING-DECISIONS-20261226/s569-s570-rehearsal-20261226.txt)；ISSUES S-569/S-570 与待决页已同步。
 - 边界：主仓代码/版本/历史/标签/配置/服务/数据/NAS 全未动；未发布、未推送、未上传、未重写历史。演练克隆、临时复制、日志已删。待用户定：① 发布 2.0.1；② 是否重写历史；③ NAS 清洗口径与保留期；④ 是否把本补丁应用到主仓（若与发布同时批准，先修再发）。
+- 04:44 把 [2.0.1 发布说明草稿](evidence/audit-fix-S511-S560/PENDING-DECISIONS-20261226/RELEASE-NOTES-DRAFT.md) 刷新到当前事实：依据改为 v2.0.0 之后 100 个提交（截至 `efa2adbc`）；门禁改为 W-56 后 1433+173，并补 04:33 全输入演练的两包与 `check.sh` 结果；发布步骤第 2 步改为 W-56 已自动同步扩展/UPSTREAM、只需人工补 CHANGELOG 正文与 README 版本三处。草稿仍未应用。
 
 ## 2026-12-26 04:33 全输入 2.0.1 发布演练：副本实建两包通过，登记 S-569
 

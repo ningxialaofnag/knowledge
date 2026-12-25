@@ -1,7 +1,7 @@
 # 2.0.1 发布说明草稿（候选，未应用）
 
 - 状态：**草稿，未写入 `CHANGELOG.md`、未升版本、未打包、未推送**。仅在用户批准发布后使用。
-- 依据：`v2.0.0`（`ea211e2b`）之后的 89 个提交（W-01～W-55、S-511～S-567 审计修复批）；候选版本号按 `kb_ver.sh` 的修订号规则记为 `2.0.1`，日期待定。
+- 依据：`v2.0.0`（`ea211e2b`）之后的 100 个提交（截至 `efa2adbc`；W-01～W-56 修复批，S-511～S-567 审计项已完成，S-569/S-570 为发布脚本的低优先待决项）；候选版本号按 `kb_ver.sh` 的修订号规则记为 `2.0.1`，日期待定。
 - 写入方式（批准后）：在 `CHANGELOG.md` 的 `## [Unreleased]` 之后、`## [2.0.0]` 之前插入同结构条目；正文可摘用下方分节。
 - 口径：用户可见，只写变化与影响，不写内部提交号（内部对照见 [PENDING-DECISIONS README](README.md) 与 `docs/修复任务清单-审计S511-S560.md`）。
 
@@ -49,18 +49,17 @@
 
 - 本版为 `2.0.0` 的修复修订：不新增服务、端口或数据表；审计日志新增字段并迁移旧行（W-44）。
 - 历史技能来源 URL 提供显式前进清洗入口（默认干跑，`--apply` 才写，带备份与审计，可按次回滚）；升级本身不自动改写历史数据（W-54）。
-- 测试与门禁（W-55 之后复跑）：`check.sh` **1430 + 173 passed**；隔离实例真浏览器 UI 巡检 **100 页 / FAIL 0**；写作输入条 **10/10**；敏感扫描工作区与 `--rev HEAD` 均 **阻断 0 / 提示 2**；版本与发版完整性检查通过。
+- 测试与门禁（W-56 后，主仓 `0b4a2016`）：`check.sh` **1433 + 173 passed**；隔离实例真浏览器 UI 巡检 **100 页 / FAIL 0**、写作输入条 **10/10**（W-55 之后复跑）；敏感扫描工作区与 `--rev HEAD` 均 **阻断 0 / 提示 2**；版本与发版完整性检查通过。
+- 2.0.1 全输入构建演练（04:33，隔离副本）：升版 + README 三处后 `check.sh` **1433 + 173 passed**、完整性 OK；FPK **87,520,462 字节 / 3269 文件**、DMG **57,155,101 字节 / 安装器 2.0.1**，均 rc=0（证据 [release-full-input-rehearsal-20261226.txt](release-full-input-rehearsal-20261226.txt)）。
 
 ## 发布动作（用户批准后，按 AGENTS.md §8；已按隔离克隆演练校正，证据见 [release-dryrun-20261226.txt](release-dryrun-20261226.txt)）
 
 1. `./scripts/kb_ver.sh` 升到 2.0.1，把上面正文写入 `CHANGELOG.md`（演练结果：`kb_ver.sh --check` ✓ 2.0.1）。
-2. 补 `kb_ver.sh` 不会自动改的两处版本记录（演练实测：不改则 `test_version_records.py` **2 failed / 2 passed**，改后 **4 passed**）：
-   - `kb-next/builtin/extensions.json`：5 个内置扩展的 `"version": "2.0.0"` → `"2.0.1"`；
-   - `kb-next/docs/UPSTREAM.md`：`产品版本` 行改为 `2.0.1`（2.0.0 归入历史号），回退文案改为 `2.0.1`。
+2. 人工补齐版本记录（W-56 后 `kb_ver.sh` 已自动同步 5 个内置扩展版本与 `UPSTREAM` 产品版本/回退文案，不再手改）：升版后在 `CHANGELOG.md` 的 `## [2.0.1]` 条目内写入上面正文；README 当前版本（`README.md` 中文/英文横幅与项目状态，`README.en.md` 同步）改为 2.0.1。
 3. 更新 `README.md` 的「当前版本 / 项目状态」行（`README.en.md` 同步）；否则 `python3 scripts/kb_release.py --check-docs` 报 `README.md: v2.0.0（项目状态）`。`docs/下载.md` 的 AUTO 区留到上传后由 `scripts/kb_download_page.py` 从发行版重生成，升版前不手改。
-4. 刷新依赖元数据并复跑门禁：`cd kb-next && uv sync --frozen --offline`（kb_ver.sh 提示）；`kb-next/scripts/check.sh`、`./scripts/kb_ver.sh --check`、`./deploy/check_release_integrity.sh "$PWD" source`（演练此三项均过：integrity OK）。
+4. 刷新依赖元数据并复跑门禁：`cd kb-next && uv sync --frozen --offline`（kb_ver.sh 提示）；`kb-next/scripts/check.sh`、`./scripts/kb_ver.sh --check`、`./deploy/check_release_integrity.sh "$PWD" source`（04:33 在 2.0.1 全输入副本：`check.sh` 1433+173 passed、integrity OK）。
 5. `./deploy/build_fpk.sh` 与 `./mac/installer/build.sh` 重建两个安装包（现有 `dist/` 两包为 `v2.0.0` 构建，不可复用）。
 6. 提交 + `v2.0.1` tag → `git push gitee sync-055:main` → `./scripts/kb_gh_push.sh` → `python3 scripts/kb_release.py` 上传并清理旧发行版 → `python3 scripts/kb_download_page.py` 重生成下载页并核验公开链接。
 7. 是否同时升级本机 / NAS 生产，按用户一并说明；NAS 当前不可达。
 
-> 演练边界：只在 `/private/tmp` 的临时克隆里做，跑完已删除；主仓未升版本（仍 2.0.0）、未打包、未推送、未上传。未演练（留待批准后）：打包、uv sync、全量 check.sh、真浏览器 UI 巡检、推送与上传。
+> 演练边界：只在 `/private/tmp` 的临时克隆（含 04:33 全输入副本）里做，跑完已删除；主仓未升版本（仍 2.0.0）、未打包、未推送、未上传。04:33 已在 2.0.1 副本演练 uv sync、全量 check.sh 与两包实建；未在 2.0.1 副本重跑的是真浏览器 UI 巡检（结论来自 W-55 后主仓隔离实例）、推送与上传。若同时批准待决 4（S-569/S-570 补丁），先应用补丁再开始发布。
