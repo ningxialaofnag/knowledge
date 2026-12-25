@@ -4,6 +4,7 @@
 # 用法：
 #   ./scripts/kb_nas_fetch.sh            # NAS 工作区干净才取
 #   ./scripts/kb_nas_fetch.sh --force    # NAS 工作区脏也取（只读 NAS 的已提交历史，不动它的工作区）
+#   KB_NAS_BRANCH=personal-1.6.6 ./scripts/kb_nas_fetch.sh  # 指定 NAS 分支（默认 master）
 #
 # 它做什么：在 NAS 上 git bundle create → scp 回本机 → git fetch 到 refs/heads/nas-import。
 # 合并、改版本、测试、发版由人（或巡检的智能体）按 docs/NAS-更新巡检.md 决定，脚本不自动合并。
@@ -17,6 +18,7 @@ CONF="${KB_NAS_WATCH_CONF:-$HOME/.config/knowledgehub/nas-watch.env}"
 NAS="${KB_NAS_HELPER:-$HOME/bin/nas}"
 HOST="${KB_NAS_HOST:-}"
 NAS_REPO="${KB_NAS_REPO:-}"
+NAS_BRANCH="${KB_NAS_BRANCH:-master}"
 PASS_FILE="${KB_NAS_PASS_FILE:-$HOME/bin/.nas_pass}"
 FORCE=0
 [ "${1:-}" = "--force" ] && FORCE=1
@@ -28,7 +30,7 @@ FORCE=0
 remote_cmd=$(cat <<EOF
 cd "$NAS_REPO" || exit 3
 dirty=\$(git status --porcelain | wc -l | tr -d ' ')
-sha=\$(git rev-parse master)
+sha=\$(git rev-parse "$NAS_BRANCH")
 echo "NAS_DIRTY=\$dirty"
 echo "NAS_MASTER=\$sha"
 if [ "\$dirty" != "0" ]; then
@@ -51,8 +53,8 @@ remote_bundle="/tmp/kb-nas-$short.bundle"
 local_bundle="${TMPDIR:-/tmp}/kb-nas-$short.bundle"
 
 # 1) NAS 上打 bundle（只读它的仓库）
-echo "→ 在 NAS 上打包 master @ $short …"
-bundle_out=$(printf 'cd %s && git bundle create %s master 2>&1; echo "NAS_BUNDLE_RC=$?"' "$NAS_REPO" "$remote_bundle" | "$NAS" 2>&1 | tr -d '\r')
+echo "→ 在 NAS 上打包 $NAS_BRANCH @ $short …"
+bundle_out=$(printf 'cd %s && git bundle create %s %s 2>&1; echo "NAS_BUNDLE_RC=$?"' "$NAS_REPO" "$remote_bundle" "$NAS_BRANCH" | "$NAS" 2>&1 | tr -d '\r')
 if ! printf '%s\n' "$bundle_out" | grep -q '^NAS_BUNDLE_RC=0$'; then
   echo "✗ NAS 上 git bundle 失败：$(printf '%s\n' "$bundle_out" | tail -3)" >&2
   exit 2
@@ -78,13 +80,13 @@ if [ "$ssh_rc" != 0 ] || [ ! -s "$local_bundle" ]; then
 fi
 rm -f "$tmp_err"
 # 3) 取进本地 nas-import 分支（不合并、不动工作区）
-git -C "$ROOT" fetch --force "$local_bundle" "master:refs/heads/nas-import" || {
+git -C "$ROOT" fetch --force "$local_bundle" "$NAS_BRANCH:refs/heads/nas-import" || {
   echo "✗ git fetch bundle 失败" >&2; exit 2; }
 # 远端 /tmp 的 bundle 用完就删
 printf 'rm -f %s' "$remote_bundle" | "$NAS" >/dev/null 2>&1 || true
 
 new_count=$(git -C "$ROOT" rev-list --count "HEAD..nas-import" 2>/dev/null || echo "?")
-echo "✓ 已取回 NAS master（${sha}）到本地分支 nas-import（${local_bundle}）"
+echo "✓ 已取回 NAS ${NAS_BRANCH}（${sha}）到本地分支 nas-import（${local_bundle}）"
 echo "  相对当前 HEAD（$(git -C "$ROOT" rev-parse --short HEAD)）领先 $new_count 个提交："
 git -C "$ROOT" log --oneline "HEAD..nas-import" | head -20
 echo
