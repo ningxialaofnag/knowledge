@@ -1235,8 +1235,20 @@ async def test_concurrent_writing_sse_rejects_stale_run_progress():
         collect(service._stream_writing(execution, conversation, 'A', [])),
         collect(service._stream_writing(execution, conversation, 'B', [])),
     )
-    for events in results:
-        assert any(e['type'] == 'run_end' and e['status'] == 'completed' for e in events)
+    # W-53 / S-562：后被启动的 B 是当前 run，完成事件归 B；旧流 A 只收到
+    # cancelled/superseded，不声明完成、不追加迟到助手消息。
+    assert any(e['type'] == 'run_end' and e['status'] == 'completed' for e in results[1])
+    assert any(
+        e['type'] == 'run_end'
+        and e['status'] == 'cancelled'
+        and e.get('reason') == 'superseded'
+        for e in results[0]
+    )
+    assert not any(e['type'] == 'run_end' and e['status'] == 'completed' for e in results[0])
+    assistant_messages = [
+        item for item in conversations.messages['conv-46'] if item['role'] == 'assistant'
+    ]
+    assert [item['content'] for item in assistant_messages] == ['完成 B']
     b_run_id = next(
         event['pipeline']['run_id']
         for event in results[1]
@@ -1518,3 +1530,98 @@ async def test_confirm_passes_kept_draft_to_writing_runner():
     )
     assert events[-1]['type'] == 'run_end'
     assert captured['base_draft'] == '用户要求保留的已写内容。'
+
+
+async def test_confirm_finish_is_bound_to_own_confirmed_run_not_first_pipeline_event(monkeypatch):
+    """W-53 / S-562：旧确认流不能把当前新 run 的 pipeline 事件当成自己的 run_id。"""
+
+    service, conversations = _service()
+    _armed_writing(conversations, 'conv-run-owner', '写一份通知')
+
+    async def fake_stream(execution, conversation, text, attachments, **kwargs):
+        # 模拟 prep.confirm 已落库旧 run X，但尚未开始就被新 run Y 取代。
+        meta = conversations.rows['conv-run-owner']['meta']
+        state = meta['writing_prep']
+        old_run = str(state.get('run_id') or '')
+        new_run = 'run-new-owner'
+        state['run_id'] = new_run
+        state['status'] = 'writing'
+        state['body_written'] = True
+        state['last_body'] = '新 run 的正文，旧流不得覆盖。'
+        meta['writing_pipeline'] = {
+            'run_id': new_run,
+            'status': 'writing',
+            'roles': [],
+            'outputs': [],
+            'case_id': '',
+        }
+        assert old_run and old_run != new_run
+        yield {'type': 'pipeline', 'pipeline': dict(meta['writing_pipeline'])}
+
+    monkeypatch.setattr(service, '_stream_writing', fake_stream)
+
+    events = await _collect(
+        service, '确认并开始写作', session_id='conv-run-owner', prep_action='confirm'
+    )
+
+    state = conversations.rows['conv-run-owner']['meta']['writing_prep']
+    assert state['run_id'] == 'run-new-owner'
+    assert state['status'] == 'writing'
+    assert state['last_body'] == '新 run 的正文，旧流不得覆盖。'
+    pipeline = conversations.rows['conv-run-owner']['meta']['writing_pipeline']
+    assert pipeline['run_id'] == 'run-new-owner'
+    assert pipeline['status'] == 'writing'
+    assert not any(
+        event.get('type') == 'writing_prep'
+        and str((event.get('prep') or {}).get('status') or '') == 'awaiting_confirm'
+        for event in events
+    )
+
+
+async def test_stale_direct_writing_result_does_not_append_late_assistant_message():
+    """W-53 / S-562：直接写作旧流迟到的结果不能追加助手消息或改写当前 pipeline。"""
+
+    service, conversations = _service()
+    _armed_writing(conversations, 'conv-late-direct', '直接写作')
+    proceed = asyncio.Event()
+
+    async def fake_writing(request, emit):
+        own = request['text']
+        if own == 'A':
+            await asyncio.wait_for(proceed.wait(), 2)
+        else:
+            proceed.set()
+            await asyncio.sleep(0.05)
+        await emit({'type': 'role_progress', 'role': 'draft', 'label': 'draft', 'state': 'completed'})
+        return {
+            'final_text': f'完成 {own}',
+            'run_id': own,
+            'case_id': f'case-{own}',
+            'outcome': 'completed',
+            'deliverables': {
+                'docx': {'name': f'{own}.docx', 'kind': 'docx', 'artifact_id': f'art-{own}'}
+            },
+        }
+
+    service.writing_runner = fake_writing
+    execution = await service._execution_context()
+    conversation = conversations.rows['conv-late-direct']
+
+    async def collect(stream):
+        return [event async for event in stream]
+
+    results = await asyncio.gather(
+        collect(service._stream_writing(execution, conversation, 'A', [])),
+        collect(service._stream_writing(execution, conversation, 'B', [])),
+    )
+
+    messages = conversations.messages['conv-late-direct']
+    assistant_messages = [m for m in messages if m['role'] == 'assistant']
+    assert [m['content'] for m in assistant_messages] == ['完成 B']
+    assert any(
+        event.get('type') == 'run_end' and event.get('status') == 'cancelled'
+        for event in results[0]
+    )
+    pipeline = conversations.rows['conv-late-direct']['meta']['writing_pipeline']
+    assert [item['artifact_id'] for item in pipeline['outputs']] == ['art-B']
+    assert pipeline['run_id'] != ''
