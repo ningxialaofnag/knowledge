@@ -736,3 +736,43 @@ def test_route_profile_alignment_keeps_polish_profile():
     out = service._apply_route_profile(state, _lunwen_plan())
     assert out is state
     assert out['profile_id'] == 'polish'
+
+
+def test_first_round_plan_materials_snapshot_persisted_not_exposed(monkeypatch):
+    fake_route = _FakeRoute()
+    service, webchat = _service(fake_route)
+    conv = _conversation(webchat)
+    roles: list[str] = []
+    _install_agent(monkeypatch, service, roles)
+    materials = [{'title': '会议纪要', 'source': '用户', 'text': '内部安排：周一下午三点开会'}]
+
+    _collect(service, conv, '写一份冬季安全生产培训通知', materials=materials)
+    _collect(service, conv, '是，按推荐', materials=materials)
+    state = conv['meta']['writing_prep']
+
+    assert state['status'] == 'awaiting_confirm'
+    assert state['plan_materials'] == [
+        {'title': '会议纪要', 'source': '用户', 'text': '内部安排：周一下午三点开会'}
+    ]
+    assert 'plan_materials' not in service.view(state)
+
+
+def test_plan_material_snapshot_bounds_match_material_text():
+    from langbot.pkg.product.writing_prep import (
+        _material_text_from_list,
+        _snapshot_plan_materials,
+    )
+
+    materials = [
+        {'title': '长材料', 'source': '用户', 'text': 'x' * 2500},
+        {'name': '第二份', 'content': '  正文二  '},
+        'bad-row',
+        {},
+    ] + [{'title': f'额外{i}', 'text': 'y'} for i in range(20)]
+    snapshot = _snapshot_plan_materials(materials)
+
+    assert len(snapshot) == 12
+    assert snapshot[0]['text'] == 'x' * 2000
+    assert snapshot[1] == {'title': '第二份', 'source': '', 'text': '正文二'}
+    assert snapshot[2] == {} and snapshot[3] == {}
+    assert _material_text_from_list(snapshot) == _material_text_from_list(materials)

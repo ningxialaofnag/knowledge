@@ -692,3 +692,43 @@ def test_webchat_confirm_payload_uses_the_same_new_contract(monkeypatch):
     assert persisted['route_plan']['frozen'] is True
     assert payload['route_plan'] == persisted['route_plan']
     assert payload['route_plan']['skills'] == switched['route_plan']['skills']
+
+
+# W-52 / S-564：换包重算要复用本轮已用的临时 materials（有上限快照），旧 state 无字段按空。
+@pytest.mark.parametrize('method', ['request_switch', 'adjust_route'])
+def test_preconfirm_rebuild_reuses_temporary_materials_snapshot(monkeypatch, method):
+    route = _FakeRoute()
+    service, webchat = _service(route)
+    calls: list[dict] = []
+    _install_model(monkeypatch, service, calls)
+    state = _state(ids=['gongwen', 'writing-task'], written=False, status='awaiting_confirm')
+    state['plan_materials'] = [
+        {'title': '会议要求', 'source': '参会人', 'text': '临时材料正文：周一下午三点开会。'}
+    ]
+    conv = _conversation(webchat, state=state)
+
+    switched = asyncio.run(getattr(service, method)(conv, ['lunwen', 'writing-task']))
+
+    assert switched['route_plan']['skills'][0]['id'] == 'lunwen'
+    assert switched['plan_materials'] == state['plan_materials']
+    assert [call['role'] for call in calls] == ['plan', 'evidence']
+    plan_context = json.loads(calls[0]['text'].split('请基于以下输入完成方案：\n', 1)[1])
+    assert '临时材料正文：周一下午三点开会。' in plan_context['user_materials']
+    evidence_context = json.loads(calls[1]['text'].split('然后立即输出 JSON：\n', 1)[1])
+    assert '临时材料正文：周一下午三点开会。' in evidence_context['user_materials']
+
+
+def test_preconfirm_rebuild_without_materials_snapshot_keeps_empty_materials(monkeypatch):
+    route = _FakeRoute()
+    service, webchat = _service(route)
+    calls: list[dict] = []
+    _install_model(monkeypatch, service, calls)
+    state = _state(ids=['gongwen', 'writing-task'], written=False, status='awaiting_confirm')
+    assert 'plan_materials' not in state
+    conv = _conversation(webchat, state=state)
+
+    switched = asyncio.run(service.request_switch(conv, ['lunwen', 'writing-task']))
+
+    assert switched['route_plan']['skills'][0]['id'] == 'lunwen'
+    plan_context = json.loads(calls[0]['text'].split('请基于以下输入完成方案：\n', 1)[1])
+    assert plan_context['user_materials'] == ''

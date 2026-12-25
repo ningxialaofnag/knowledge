@@ -1,0 +1,138 @@
+............FF................FF                                         [100%]
+=================================== FAILURES ===================================
+_ test_preconfirm_rebuild_reuses_temporary_materials_snapshot[request_switch] __
+
+monkeypatch = <_pytest.monkeypatch.MonkeyPatch object at 0x111d08500>
+method = 'request_switch'
+
+    @pytest.mark.parametrize('method', ['request_switch', 'adjust_route'])
+    def test_preconfirm_rebuild_reuses_temporary_materials_snapshot(monkeypatch, method):
+        route = _FakeRoute()
+        service, webchat = _service(route)
+        calls: list[dict] = []
+        _install_model(monkeypatch, service, calls)
+        state = _state(ids=['gongwen', 'writing-task'], written=False, status='awaiting_confirm')
+        state['plan_materials'] = [
+            {'title': '会议要求', 'source': '参会人', 'text': '临时材料正文：周一下午三点开会。'}
+        ]
+        conv = _conversation(webchat, state=state)
+    
+        switched = asyncio.run(getattr(service, method)(conv, ['lunwen', 'writing-task']))
+    
+        assert switched['route_plan']['skills'][0]['id'] == 'lunwen'
+        assert switched['plan_materials'] == state['plan_materials']
+        assert [call['role'] for call in calls] == ['plan', 'evidence']
+        plan_context = json.loads(calls[0]['text'].split('请基于以下输入完成方案：\n', 1)[1])
+>       assert '临时材料正文：周一下午三点开会。' in plan_context['user_materials']
+E       AssertionError: assert '临时材料正文：周一下午三点开会。' in ''
+
+tests/product/test_writing_switch_contract.py:716: AssertionError
+__ test_preconfirm_rebuild_reuses_temporary_materials_snapshot[adjust_route] ___
+
+monkeypatch = <_pytest.monkeypatch.MonkeyPatch object at 0x111d80590>
+method = 'adjust_route'
+
+    @pytest.mark.parametrize('method', ['request_switch', 'adjust_route'])
+    def test_preconfirm_rebuild_reuses_temporary_materials_snapshot(monkeypatch, method):
+        route = _FakeRoute()
+        service, webchat = _service(route)
+        calls: list[dict] = []
+        _install_model(monkeypatch, service, calls)
+        state = _state(ids=['gongwen', 'writing-task'], written=False, status='awaiting_confirm')
+        state['plan_materials'] = [
+            {'title': '会议要求', 'source': '参会人', 'text': '临时材料正文：周一下午三点开会。'}
+        ]
+        conv = _conversation(webchat, state=state)
+    
+        switched = asyncio.run(getattr(service, method)(conv, ['lunwen', 'writing-task']))
+    
+        assert switched['route_plan']['skills'][0]['id'] == 'lunwen'
+        assert switched['plan_materials'] == state['plan_materials']
+        assert [call['role'] for call in calls] == ['plan', 'evidence']
+        plan_context = json.loads(calls[0]['text'].split('请基于以下输入完成方案：\n', 1)[1])
+>       assert '临时材料正文：周一下午三点开会。' in plan_context['user_materials']
+E       AssertionError: assert '临时材料正文：周一下午三点开会。' in ''
+
+tests/product/test_writing_switch_contract.py:716: AssertionError
+________ test_first_round_plan_materials_snapshot_persisted_not_exposed ________
+
+monkeypatch = <_pytest.monkeypatch.MonkeyPatch object at 0x111d80fb0>
+
+    def test_first_round_plan_materials_snapshot_persisted_not_exposed(monkeypatch):
+        fake_route = _FakeRoute()
+        service, webchat = _service(fake_route)
+        conv = _conversation(webchat)
+        roles: list[str] = []
+        _install_agent(monkeypatch, service, roles)
+        materials = [{'title': '会议纪要', 'source': '用户', 'text': '内部安排：周一下午三点开会'}]
+    
+        _collect(service, conv, '写一份冬季安全生产培训通知', materials=materials)
+        _collect(service, conv, '是，按推荐', materials=materials)
+        state = conv['meta']['writing_prep']
+    
+        assert state['status'] == 'awaiting_confirm'
+>       assert state['plan_materials'] == [
+               ^^^^^^^^^^^^^^^^^^^^^^^
+            {'title': '会议纪要', 'source': '用户', 'text': '内部安排：周一下午三点开会'}
+        ]
+E       KeyError: 'plan_materials'
+
+tests/product/test_writing_prep_route.py:754: KeyError
+____________ test_plan_material_snapshot_bounds_match_material_text ____________
+
+    def test_plan_material_snapshot_bounds_match_material_text():
+>       from langbot.pkg.product.writing_prep import (
+            _material_text_from_list,
+            _snapshot_plan_materials,
+        )
+E       ImportError: cannot import name '_snapshot_plan_materials' from 'langbot.pkg.product.writing_prep' (/Users/kevin/知识中枢/kb-next/src/langbot/pkg/product/writing_prep.py)
+
+tests/product/test_writing_prep_route.py:761: ImportError
+=============================== warnings summary ===============================
+sdk/src/langbot_plugin/api/entities/builtin/provider/session.py:25
+  /Users/kevin/知识中枢/kb-next/sdk/src/langbot_plugin/api/entities/builtin/provider/session.py:25: PydanticDeprecatedSince20: Support for class-based `config` is deprecated, use ConfigDict instead. Deprecated in Pydantic V2.0 to be removed in V3.0. See Pydantic V2 Migration Guide at https://errors.pydantic.dev/2.14/migration/
+    class Conversation(pydantic.BaseModel):
+
+sdk/src/langbot_plugin/api/entities/builtin/provider/session.py:71
+  /Users/kevin/知识中枢/kb-next/sdk/src/langbot_plugin/api/entities/builtin/provider/session.py:71: PydanticDeprecatedSince20: Support for class-based `config` is deprecated, use ConfigDict instead. Deprecated in Pydantic V2.0 to be removed in V3.0. See Pydantic V2 Migration Guide at https://errors.pydantic.dev/2.14/migration/
+    class Session(WorkspaceExecutionScope):
+
+sdk/src/langbot_plugin/api/entities/builtin/resource/tool.py:8
+  /Users/kevin/知识中枢/kb-next/sdk/src/langbot_plugin/api/entities/builtin/resource/tool.py:8: PydanticDeprecatedSince20: Support for class-based `config` is deprecated, use ConfigDict instead. Deprecated in Pydantic V2.0 to be removed in V3.0. See Pydantic V2 Migration Guide at https://errors.pydantic.dev/2.14/migration/
+    class LLMTool(pydantic.BaseModel):
+
+sdk/src/langbot_plugin/api/definition/abstract/platform/adapter.py:21
+  /Users/kevin/知识中枢/kb-next/sdk/src/langbot_plugin/api/definition/abstract/platform/adapter.py:21: PydanticDeprecatedSince20: Support for class-based `config` is deprecated, use ConfigDict instead. Deprecated in Pydantic V2.0 to be removed in V3.0. See Pydantic V2 Migration Guide at https://errors.pydantic.dev/2.14/migration/
+    class AbstractMessagePlatformAdapter(pydantic.BaseModel, metaclass=abc.ABCMeta):
+
+sdk/src/langbot_plugin/api/entities/builtin/pipeline/query.py:17
+  /Users/kevin/知识中枢/kb-next/sdk/src/langbot_plugin/api/entities/builtin/pipeline/query.py:17: PydanticDeprecatedSince20: Support for class-based `config` is deprecated, use ConfigDict instead. Deprecated in Pydantic V2.0 to be removed in V3.0. See Pydantic V2 Migration Guide at https://errors.pydantic.dev/2.14/migration/
+    class Query(WorkspaceExecutionScope):
+
+sdk/src/langbot_plugin/api/entities/events.py:16
+  /Users/kevin/知识中枢/kb-next/sdk/src/langbot_plugin/api/entities/events.py:16: PydanticDeprecatedSince20: Support for class-based `config` is deprecated, use ConfigDict instead. Deprecated in Pydantic V2.0 to be removed in V3.0. See Pydantic V2 Migration Guide at https://errors.pydantic.dev/2.14/migration/
+    class BaseEventModel(WorkspaceExecutionScope):
+
+src/langbot/pkg/platform/adapters/aiocqhttp/adapter.py:28
+  /Users/kevin/知识中枢/kb-next/src/langbot/pkg/platform/adapters/aiocqhttp/adapter.py:28: PydanticDeprecatedSince20: Support for class-based `config` is deprecated, use ConfigDict instead. Deprecated in Pydantic V2.0 to be removed in V3.0. See Pydantic V2 Migration Guide at https://errors.pydantic.dev/2.14/migration/
+    class AiocqhttpAdapter(AiocqhttpAPIMixin, abstract_platform_adapter.AbstractPlatformAdapter):
+
+sdk/src/langbot_plugin/api/entities/builtin/command/context.py:13
+  /Users/kevin/知识中枢/kb-next/sdk/src/langbot_plugin/api/entities/builtin/command/context.py:13: PydanticDeprecatedSince20: Support for class-based `config` is deprecated, use ConfigDict instead. Deprecated in Pydantic V2.0 to be removed in V3.0. See Pydantic V2 Migration Guide at https://errors.pydantic.dev/2.14/migration/
+    class CommandReturn(pydantic.BaseModel):
+
+sdk/src/langbot_plugin/runtime/plugin/container.py:29
+  /Users/kevin/知识中枢/kb-next/sdk/src/langbot_plugin/runtime/plugin/container.py:29: PydanticDeprecatedSince20: Support for class-based `config` is deprecated, use ConfigDict instead. Deprecated in Pydantic V2.0 to be removed in V3.0. See Pydantic V2 Migration Guide at https://errors.pydantic.dev/2.14/migration/
+    class PluginContainer(pydantic.BaseModel):
+
+sdk/src/langbot_plugin/runtime/plugin/container.py:110
+  /Users/kevin/知识中枢/kb-next/sdk/src/langbot_plugin/runtime/plugin/container.py:110: PydanticDeprecatedSince20: Support for class-based `config` is deprecated, use ConfigDict instead. Deprecated in Pydantic V2.0 to be removed in V3.0. See Pydantic V2 Migration Guide at https://errors.pydantic.dev/2.14/migration/
+    class ComponentContainer(pydantic.BaseModel):
+
+-- Docs: https://docs.pytest.org/en/stable/how-to/capture-warnings.html
+=========================== short test summary info ============================
+FAILED tests/product/test_writing_switch_contract.py::test_preconfirm_rebuild_reuses_temporary_materials_snapshot[request_switch]
+FAILED tests/product/test_writing_switch_contract.py::test_preconfirm_rebuild_reuses_temporary_materials_snapshot[adjust_route]
+FAILED tests/product/test_writing_prep_route.py::test_first_round_plan_materials_snapshot_persisted_not_exposed
+FAILED tests/product/test_writing_prep_route.py::test_plan_material_snapshot_bounds_match_material_text
+4 failed, 28 passed, 10 warnings in 1.22s

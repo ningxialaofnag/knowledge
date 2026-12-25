@@ -967,6 +967,33 @@ def _material_text_from_list(materials: Any) -> str:
     return '\n\n'.join(parts)
 
 
+def _snapshot_plan_materials(materials: Any) -> list[dict[str, str]]:
+    """W-52 / S-564：把本轮方案/证据已用的临时 materials 归一到有上限的纯文本快照。
+
+    条数/正文字数与 ``_material_text_from_list`` 同口径（最多 12 条、每条 2000 字），
+    无效行保留空占位，保证快照再交给同一函数时编号与渲染结果一致；供换包重算复用。
+    """
+
+    rows = materials if isinstance(materials, list) else []
+    out: list[dict[str, str]] = []
+    for index, item in enumerate(rows[:12], 1):
+        if not isinstance(item, dict):
+            out.append({})
+            continue
+        body = str(item.get('text') or item.get('content') or '').strip()
+        if not body:
+            out.append({})
+            continue
+        out.append(
+            {
+                'title': str(item.get('title') or item.get('name') or f'材料{index}'),
+                'source': str(item.get('source') or ''),
+                'text': body[:2000],
+            }
+        )
+    return out
+
+
 def _render_plan_text(
     brief: dict[str, Any],
     plan: dict[str, Any],
@@ -2084,7 +2111,7 @@ class ProductWritingPrepService:
                     plan, evidence = await self._plan_and_evidence(
                         conversation,
                         next_state,
-                        [],
+                        next_state.get('plan_materials') or [],
                         include_plan=need_plan,
                         include_evidence=need_evidence,
                     )
@@ -2572,6 +2599,12 @@ class ProductWritingPrepService:
                 need_brief=state.get('need_brief')
                 if isinstance(state.get('need_brief'), dict)
                 else None,
+            )
+            # W-52 / S-564：方案/证据成功后，把本轮实际使用的临时 materials
+            # 以有上限的纯文本快照随 prep state 落库；换包重算走同一份输入。
+            # view()/confirm 的 prep_payload 不包含该字段，不向客户端回显原文。
+            state['plan_materials'] = (
+                _snapshot_plan_materials(materials) if active_prep_roles else []
             )
             state['status'] = 'awaiting_confirm'
             state['timings']['plan_evidence_ms'] = int((time.monotonic() - t1) * 1000)
