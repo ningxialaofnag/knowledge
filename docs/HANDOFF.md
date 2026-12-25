@@ -4,7 +4,20 @@
 >
 > **当前批准范围（2026-12-25 21:05 用户最新指令）**：本项目从现在起由本机 DSH 正式接管全部开发，**唯一开发主线与权威源码是 Mac 仓库 `/Users/kevin/知识中枢` 的 `sync-055`**；NAS 及其 DSH 不再开发、不再改代码或配置，只作为生产部署环境（未经用户另行明确指令不改动）。后续需求只在本机主线开发、验证、提交并按流程发布；若发现 NAS 上有未入库的历史源码，只读取回主线审阅，不交回 NAS 开发。
 
-更新时间：**2026-12-26 07:05**（**S-582 已在本地修好（W-69）；下一步发 2.0.4 并重新升级本机（2.0.2→2.0.4 自升级；pycheck 取新版本文件，应一次通过），再让 2.0.4 自升级校正 tag 对象 marker，最终 check=up_to_date**：W-69 `tools/pycheck.py` SKIP_DIRS 增 `runtime`；先红 archive 1 failed（与 2.0.3 自升级失败同形）→ archive 8 OK、self_update 3 OK、update_engine 10 OK；生产现为 **2.0.2 / af7914dd**（2.0.3 自升级被 S-582 拦下并自动回滚），data 185M、DeepSeek 配置保留；2.0.3 已发布（两站只保留 v2.0.3）但本机未装上；升级前备份 `...-backup-pre-2.0.3-20261226/`；未升版未发布 W-69；仍待用户：S-566 B 历史重写并豁免禁强推、S-573 换密码/清旧值、S-561 其它部署清洗（NAS 不可达）；S-580 旧站 PRESETS 未修）
+更新时间：**2026-12-26 07:15**（**2.0.4 已发布并升级本机生产；系统更新链路实测闭环，`/api/update/check` = up_to_date；模型设置/悬空链接/注释标签/pycheck runtime 四项修复全部交付**：2.0.4 提交 `cbcd177f` / tag `v2.0.4`（tag 对象 `9ab24326`）；FPK 87,564,003 B、DMG 55,205,725 B；Gitee+GitHub main/tag 已推、两站发行版 v2.0.4 两附件 ✓、旧 v2.0.3 已清、下载页 2.0.4；本机 2.0.2→2.0.4 官方自升级两趟：第一趟 op `20261226-070835-218108`（W-67 跳过悬空链接、W-69 新 pycheck 均生效）done，第二趟 op `20261226-070940-78702f`（2.0.4 自身剥 tag 到 peeled 提交）done；最终 `/api/about` & `/api/version` = **2.0.4 / cbcd177f**、health 200、DeepSeek 配置保留、真实 scan-models 两模型已添加、check up_to_date（remote=local=cbcd177f）；升级前备份 `...-backup-pre-2.0.4-20261226/`；新观察 S-583（update backups 不清理，data 534M）；仍待用户：S-566 B 历史重写并豁免禁强推、S-573 换密码/清旧值、S-561 其它部署清洗（NAS 不可达）；S-580 旧站 PRESETS 未修；S-583 未修）
+
+## 2026-12-26 07:15 发布 2.0.4；本机 2.0.2→2.0.4 官方自升级两趟全通，系统更新闭环
+
+- 2.0.4 发布：`kb_ver.sh` 2.0.3→2.0.4；CHANGELOG 2.0.4 写 W-69 / S-582 + 已知 S-580；README/README.en/docs/README/安装文档 → 2.0.4；`check.sh` 1458+173 passed、`kb_ver --check`/`kb_release --check-docs`/integrity OK、secret_scan 阻断 0。发布提交 `cbcd177f`，注释 tag `v2.0.4`（tag 对象 `9ab24326`）。
+- 两包：FPK 87,564,003 B sha256 `6d48c67e…`；DMG 55,205,725 B sha256 `5ae6e8dd…`；build rc=0。
+- 推送/发布：Gitee `8bc8f6d4..cbcd177f` + tag；GitHub main+tags；`kb_release.py` GitHub 发行版 497807539、Gitee 1516330，两附件 ✓，清旧 v2.0.3（497802568 / 1516321）；下载页 2.0.4，三 ✓。
+- 本机升级（先备份 `...-backup-pre-2.0.4-20261226/`）：
+  - 第 1 趟（2.0.2 旧引擎发起）：`POST check` → latest 2.0.4 / remote 9ab24326（tag 对象）/ local af7914dd / newer；`apply` op **`20261226-070835-218108`** → fetching → checking → **updating 成功**（W-67 悬空链接修复生效）→ restarting → **done 2.0.4**；`/api/about` = 2.0.4 / 9ab24326（旧引擎把 tag 对象写进 marker）。proves W-67 + W-69（新 pycheck 跳过 runtime）在真实升级链路生效。
+  - 第 2 趟（2.0.4 自身 W-68 剥 peeled 提交后发起）：check 报 same 2.0.4 / remote cbcd177f / local 9ab24326；`apply` op **`20261226-070940-78702f`** → updating → restarting → **done**；`/api/about` = **2.0.4 / cbcd177f**（marker 校正为 peeled 提交）。
+  - 再 check：**`state=up_to_date, latest 2.0.4, update_available=false, remote=local=cbcd177f`**；health 200、`/api/version` 2.0.4/cbcd177f、DeepSeek 配置保留（deepseek-flash 默认 + deepseek-v4-pro）、真实 scan-models 两模型已添加、网关 `/agent-settings?embed=1&page=settings` 与新 settings-agent.js 生效。
+- 新观察 **S-583（低，未修）**：`data/update/backups/` 只增不减（1 安装期 + 4 次操作备份），本机 `data` 185M → **534M**（526M 为 backups）；`deploy/self_update.py` 无清理逻辑。升级功能不受影响，本轮未删任何备份，登记待后续按保留策略处理。
+- 证据：[release-2.0.4-20261226/README.md](evidence/release-2.0.4-20261226/README.md)（含两次 apply 响应、三次状态 JSON、构建/上传/推送日志）。
+
 
 ## 2026-12-26 07:05 W-69 / S-582：静态检查跳过安装版 runtime 目录（修 2.0.2→2.0.3 自升级的回滚点）
 
