@@ -1,0 +1,52 @@
+  ok   1440 三组菜单
+  FAIL 1440 八个可见入口  ['智能写作', '知识概览', '语义检索', '文档管理', 'Wiki知识', '知识图谱', '对话记录', '评估优化', '系统设置']
+  ok   1440 八项均用线性 SVG
+  ok   1440 主入口是智能写作
+  ok   1440 主入口不是当前页高亮
+  ok   1440 侧栏 232px
+  ok   1440 顶栏 62px
+  ok   1440 侧栏为浅色
+  ok   1440 顶栏为浅色
+  ok   1440 顶栏标题可见（深墨色）
+  ok   1440 页面无横向溢出
+  ok   侧栏无旧文案
+  FAIL 1440 当前项高亮可见（深色选中）  
+  ok   1440 侧栏可收起为图标栏
+  ok   1440 收起后内容区变宽
+  ok   1440 收起后当前项仍有高亮
+  ok   1440 侧栏可再展开
+  ok   点击评估优化进入页面
+  ok   评估优化选中态正确
+  ok   点击文档管理进入页面
+  ok   点击系统设置进入页面
+  FAIL 系统设置分区标签保留 14 个  
+  FAIL 系统设置默认概览分区  
+Traceback (most recent call last):
+  File "/Users/kevin/知识中枢/tools/ui/shell_check.py", line 241, in <module>
+    sys.exit(main())
+             ^^^^^^
+  File "/Users/kevin/知识中枢/tools/ui/shell_check.py", line 124, in main
+    pg.click('.set-tabs button[data-set="agent_model"]')
+  File "/Users/kevin/知识中枢/venv/lib/python3.12/site-packages/playwright/sync_api/_generated.py", line 16530, in click
+    self._sync(
+  File "/Users/kevin/知识中枢/venv/lib/python3.12/site-packages/playwright/_impl/_sync_base.py", line 125, in _sync
+    return task.result()
+           ^^^^^^^^^^^^^
+  File "/Users/kevin/知识中枢/venv/lib/python3.12/site-packages/playwright/_impl/page.py", line 1127, in click
+    return await self._main_frame.click(
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/Users/kevin/知识中枢/venv/lib/python3.12/site-packages/playwright/_impl/frame.py", line 575, in click
+    return await self._channel.click(
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/Users/kevin/知识中枢/venv/lib/python3.12/site-packages/playwright/_impl/channel_owner.py", line 394, in finish
+    raise e from None
+  File "/Users/kevin/知识中枢/venv/lib/python3.12/site-packages/playwright/_impl/channel_owner.py", line 353, in finish
+    result = await zone.run_async(lambda: awaitable)
+             ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/Users/kevin/知识中枢/venv/lib/python3.12/site-packages/playwright/_impl/utils/zones.py", line 58, in run_async
+    return await func()
+           ^^^^^^^^^^^^
+playwright._impl._errors.TimeoutError: Page.click: Timeout 30000ms exceeded.
+Call log:
+  - waiting for locator(".set-tabs button[data-set=\"agent_model\"]")
+

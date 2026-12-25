@@ -4,7 +4,15 @@
 >
 > **当前批准范围（2026-12-25 21:05 用户最新指令）**：本项目从现在起由本机 DSH 正式接管全部开发，**唯一开发主线与权威源码是 Mac 仓库 `/Users/kevin/知识中枢` 的 `sync-055`**；NAS 及其 DSH 不再开发、不再改代码或配置，只作为生产部署环境（未经用户另行明确指令不改动）。后续需求只在本机主线开发、验证、提交并按流程发布；若发现 NAS 上有未入库的历史源码，只读取回主线审阅，不交回 NAS 开发。
 
-更新时间：**2026-12-26 05:46**（**W-62 / S-571 已修（仅补能力、未使用）**：`kb_gh_push.sh` 新增显式 `--force` + `push_remote()` 包装，默认推送命令与旧脚本逐字一致；新增 3 条回归、全量 `check.sh` **1451+173 passed** rc=0；**未执行任何推送、未加任何 tag 到远端**；主仓仍 2.0.0、未发布；**S-573（密码已进公开历史）仍未关闭**，换密码/重写历史/发布/数据清洗待你回复）；05:47 待决页与 2.0.1 发布说明草稿刷新到基线 f9b0da3f（`48457627`，只文档：1451+173、领先本地 gitee/main 119 提交/687 文件、草稿补 W-60～W-62）｜
+更新时间：**2026-12-26 05:56**（**W-63 / S-456 已修（只改旧壳巡检脚本）**：`tools/ui/shell_check.py` 同步当前旧壳 DOM（9 个入口含 Wiki知识/对话记录、深色滑块 `#navIndicator`、16 分节 `#setToc`、iframe `/agent?embed=1`、`/agent` 代理不改 URL、390 抽屉 300px）；隔离空库实例改前 4 FAIL + 点击设置分区超时 rc=1 → 改后 **55 ok / 0 FAIL，`== SHELL: OK ==`** rc=0；全量 `check.sh` **1451+173 passed** rc=0；未改产品模板/网关/服务/数据/版本、未推送；主仓仍 2.0.0、未发布；**S-573（密码已进公开历史）仍未关闭**，换密码/重写历史/发布/数据清洗待你回复）
+
+## 2026-12-26 05:56 W-63 / S-456：旧壳巡检脚本 shell_check.py 同步当前旧壳 DOM（只改巡检脚本）
+
+- 依据：用户持续指示按既定计划推进；ISSUES S-456（2026-12-24 登记，未修：「旧壳脚本过时，留待旧壳巡检脚本更新」）。在 HEAD `8f74d276` 隔离空库实例实跑旧脚本：4 FAIL + 点击设置分区超时（rc=1）——旧壳已更新 9 个入口（Wiki知识、对话记录）、当前项高亮改为独立滑块 `#navIndicator`、系统设置改为 `#setToc .set-toc-item` + `.set-panel[data-sec]` 共 16 节、iframe 用 `/agent?embed=1`、`/agent` 由网关内部改写到产品 `/writing`（URL 不再变）、390 抽屉宽 `min(300px,86vw)=300px`。开工卡 [W-63/OPENING-CARD.md](evidence/audit-fix-S511-S560/W-63/OPENING-CARD.md)。
+- 改了什么：只改 `tools/ui/shell_check.py`（+26/−20）：`EXPECTED` 9 项；高亮查 `#navIndicator.show` 深色渐变且与当前项矩形对齐（≤2px）；设置分节 16 个、`active`/`aria-current`/面板 `on`；iframe 接受 `/agent?embed=1` 或 `/writing?embed=1` 并验 `#input`；`/agent` 直访验 `#input`；390 抽屉 300px。未改产品模板/网关/样式/服务/数据/版本。
+- 证据（[W-63/README.md](evidence/audit-fix-S511-S560/W-63/README.md)）：红 [red-before.txt](evidence/audit-fix-S511-S560/W-63/red-before.txt) 4 FAIL+超时 rc=1 → 中 [mid-second-pass.txt](evidence/audit-fix-S511-S560/W-63/mid-second-pass.txt) 5 FAIL → 绿 [green-after.txt](evidence/audit-fix-S511-S560/W-63/green-after.txt) **55 ok / 0 FAIL，`== SHELL: OK ==` rc=0**；全量 `check.sh` **1451+173 passed** rc=0；`secret_scan` 阻断 0 / 提示 2；`py_compile`、`git diff --check` OK；`ruff` 仅既有 EXE001（脚本非可执行位，与本轮无关）。
+- 边界：隔离实例 18765/18766/18770/18771（临时根 `/private/tmp/kb-s456-20261226`，`/api/about`=2.0.0/8f74d276）已停、监听 0、临时根已删；**生产 8765–8768 从未启动/重启**；未推送/未打包/未访问远端/未动 NAS；未升版本（仍 2.0.0）。
+- **待决不变**：① 是否发布 2.0.1；② 是否批准 S-566 B 历史重写并同时豁免「禁止强制覆盖推送」；③ S-573 换密码/清旧值（高）；④ S-561 其它部署清洗口径（NAS 不可达）；⑤ 是否升级生产 2.0.0。
 
 ## 2026-12-26 05:46 W-62 / S-571：kb_gh_push.sh 增加显式 --force（默认仍不强推；未执行）
 

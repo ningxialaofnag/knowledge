@@ -3797,7 +3797,7 @@ book-to-skill 的产物是 `SKILL.md + chapters/ + references/`，装进来读�
 
 | S-457 | 首轮 WPS 真实同步把文档内嵌图片以 base64 写进 WPSDCS：87 个 Markdown 达 **235MB**，单份 PPT 49MB；09:30 入库进程已把其中含脏内容的 6 份读入索引。 | `drive.read_file` 即使 `enable_upload_medias=false` 仍会把文档内嵌图片作为 `data:image/...;base64,...` 原样放进 Markdown；管理器未清洗，知识库只需可检索文字。 | 新增 `clean_markdown()`：去掉 Markdown 图片与 data URI，保留文字/占位并压连续占位符；`_content_from_payload` 统一清洗后落盘。已离线清理现有 44 份（省略 2697 个内嵌图片/附件），87 个文件由 **235MB → 3.4MB**；UI 注明“文档内嵌图片也会省略”。 | **已修（2026-12-22）**：清理现有 44 份（省略 2697 个内嵌图片/附件），87 个文件 235MB→3.4M；管理器/测试已上线，重启后续同步未再出现 data:image；6 份 09:30 已入库的脏源已 dropped 重索引，后台按干净内容重新入库。 |
 
-| S-456 | 旧壳 `tools/ui/shell_check.py` 断言 `/agent` 直接访问仍落入旧壳 `page=agent` / `#v-agent`，当前 LAN 网关已把 `/agent` 重定向到新壳 `/writing`，该断言失败 1 项。 | 网关 `/agent`→`/writing` 的迁移早于该旧壳脚本同步。 | 本次只处理 WPS；旧壳脚本未扩大修改。 | **未修（既有脚本过时，与 WPS 无关）**：旧壳 `settings_check` 16 节 OK、新壳 matrix/audit 通过；该断言留待旧壳巡检脚本更新。 |
+| S-456 | 旧壳 `tools/ui/shell_check.py` 断言 `/agent` 直接访问仍落入旧壳 `page=agent` / `#v-agent`，当前 LAN 网关已把 `/agent` 重定向到新壳 `/writing`，该断言失败 1 项。 | 网关 `/agent`→`/writing` 的迁移早于该旧壳脚本同步。 | 本次只处理 WPS；旧壳脚本未扩大修改。 | **已修（W-63，2026-12-26；只改巡检脚本）**：旧壳 `tools/ui/shell_check.py` 同步当前旧壳 DOM——9 个入口（含 Wiki知识/对话记录）、深色滑块 `#navIndicator` 与当前项对齐、系统设置 16 分节 `#setToc/.set-toc-item` + `.set-panel[data-sec]`、iframe 用 `/agent?embed=1`、`/agent` 直接访问走网关内部改写（URL 不变，查 `#input`）、390 抽屉 300px。隔离空库实例（18765/18770/18766/18771；HEAD `8f74d276`）实跑：改前 4 FAIL + 点击设置分区超时 rc=1 → 改后 **55 ok / 0 FAIL，`== SHELL: OK ==`，rc=0**；全量 `check.sh` 1451+173 passed rc=0、`secret_scan` 0/2；未改产品模板/网关/服务/数据/版本；证据 `docs/evidence/audit-fix-S511-S560/W-63/README.md`。 |
 
 
 ## 2026-12-22 审计缺陷精修（A-01、A-23）

@@ -1,0 +1,3 @@
+isolated ports after stop: 18765/18766/18770/18771 listeners=0
+production ports untouched (never started): 8765/8766/8767/8768 listeners=0/0/0/0
+temp root /private/tmp/kb-s456-20261226: removed after stop (chmod u+w for read-only skill fixtures first)
