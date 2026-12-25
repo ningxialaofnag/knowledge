@@ -1,0 +1,6 @@
+模式：干跑（未改动任何数据）
+改造 manifest 根目录：/Users/kevin/Library/Application Support/知识中枢/data/product/skill_transforms
+候选数：0；已写入：0
+按目标：kbx_skill_install=0，kbx_skill_version=0，kbx_audit_log=0，skill_transforms=0
+跳过：skill_transforms=missing_dir
+加 --apply 才会写库/写文件（先备份原始值，再改写并追加审计）。

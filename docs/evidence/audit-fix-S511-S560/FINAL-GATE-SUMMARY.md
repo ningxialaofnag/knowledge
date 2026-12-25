@@ -5,7 +5,7 @@
 - 结论：**50/50 条修复完成、回归通过、一事一提交**；工程侧仍有一个**发布前闸门阻断项 S-566**（既有证据文件含内网地址），**是否发布仍待用户确认**。
 - 本文仅汇总既有证据，不改产品代码/测试/配置/数据/服务/版本，未推送、未打包、未动 NAS。
 
-> **2026-12-26 后续更新**：用户指示按既定计划继续后，已完成 **W-51～W-53**（S-565、S-564、S-562 的 1+2）与 **S-566 方案 A**（当前树证据脱敏）；全量 `check.sh` **1414+173 passed exit 0**，`secret_scan --rev HEAD` **阻断项 0/提示项 2**。详见 [NEXT-BATCH-RESULT.md](NEXT-BATCH-RESULT.md)。（2026-12-26 03:12 补记：W-53 第 3 条会话写入层 guard 已补完，全量 `check.sh` **1418+173 passed exit 0**，见 [W-53/README-step3.md](W-53/README-step3.md)。）仍待用户决定：是否发布、S-561 其它部署清洗口径、S-566 历史重写（B）。
+> **2026-12-26 后续更新**：用户指示按既定计划继续后，已完成 **W-51～W-53**（S-565、S-564、S-562 的 1+2）与 **S-566 方案 A**（当前树证据脱敏）；全量 `check.sh` **1414+173 passed exit 0**，`secret_scan --rev HEAD` **阻断项 0/提示项 2**。详见 [NEXT-BATCH-RESULT.md](NEXT-BATCH-RESULT.md)。（2026-12-26 03:12 补记：W-53 第 3 条会话写入层 guard 已补完，全量 `check.sh` **1418+173 passed exit 0**，见 [W-53/README-step3.md](W-53/README-step3.md)。）（2026-12-26 03:40 补记：W-54/S-561 显式前进清洗入口已实现并验证，全量 `check.sh` **1426+173 passed exit 0**；本机已装数据只读干跑候选 0，未对其它部署执行，见 [W-54/README.md](W-54/README.md)。）仍待用户决定：是否发布、S-561 其它部署清洗口径、S-566 历史重写（B）。
 
 ## 1. 结果一览
 
@@ -81,7 +81,7 @@
 
 | 编号 | 状态 | 说明 | 证据 |
 |---|---|---|---|
-| S-561 | 待评估 | W-03 残余：历史已落库 URL 原文未清。**本机只读盘点**：已安装 2.0.0 数据 install / version / audit 各 24 行、敏感 query/fragment/userinfo 残留 0、旧 transform manifest 0；**其它部署（NAS 未访问）待用户口径** | [W-03/legacy-url-inventory-20261226.txt](W-03/legacy-url-inventory-20261226.txt) |
+| S-561 | 已提供工具（W-54） | W-03 残余：历史已落库 URL 原文未清。**本机只读盘点**：已安装 2.0.0 数据 install / version / audit 各 24 行、敏感 query/fragment/userinfo 残留 0、旧 manifest 0。**W-54**：显式前进清洗入口已实现并验证（默认干跑；`--apply` 备份原值 + 规范化 + 审计；幂等；可回滚；本机只读干跑候选 0 未改数据）；**其它部署（NAS，未访问）是否执行待用户口径** | [W-03/legacy-url-inventory-20261226.txt](W-03/legacy-url-inventory-20261226.txt)、[W-54/README.md](W-54/README.md) |
 | S-562 | 待评估 | W-04 残余：旧写作 run 收尾与迟到助手消息残余窗口；建议固定 confirm run_id + 会话层当前 run 校验（触及 conversations 写入边界） | [RESIDUALS-ASSESSMENT.md](RESIDUALS-ASSESSMENT.md) |
 | S-563 | 已修 | W-06 残余：失败回滚保留旧路由/手工技能（W-27 一并关闭） | [W-27/README.md](W-27/README.md) |
 | S-564 | 待评估 | W-07 残余：换包重算丢请求 body 临时 materials；方案 A 存 prep state 快照 / B 提示重附 | [RESIDUALS-ASSESSMENT.md](RESIDUALS-ASSESSMENT.md) |
@@ -100,9 +100,9 @@
 
 1. S-566 选 **A / B / C**；
 2. 是否**发布**（当前被 S-566 闸门阻断；发布含推送、打包、部署，需用户确认）；
-3. 是否把 4 条残余排为下一批 **W-51～W-54**（建议顺序 S-565 → S-564 → S-562 → S-561）；
-4. 若排 S-561：其它部署（NAS，未访问）历史清洗口径与审计行口径；
-5. 若排 S-562：是否接受改会话写入边界（conversations / assistant 消息层）。
+3. ~~是否把 4 条残余排为下一批 W-51～W-54~~ **已排并完成（W-51～W-54 均已修，W-53 第 3 条、W-54 清洗入口均落地）**；
+4. **W-54 残余待决**：是否对其它部署（NAS，未访问）或旧备份执行 S-561 清洗、审计原值备份的保留期限（工具默认干跑，不自动执行）；
+5. ~~若排 S-562：是否接受改会话写入边界~~ **已补完**（见 W-53/README-step3.md）。
 
 ## 6. 相关证据索引
 
