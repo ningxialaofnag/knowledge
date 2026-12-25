@@ -1,0 +1,594 @@
+# 在修复前 HEAD(9930198c) 临时 worktree 运行最终版 W-10 测试文件（原源码 + 新测试）
+.FFFFFFFFFFFFFFFFF                                                       [100%]
+=================================== FAILURES ===================================
+________ test_concurrent_duplicate_run_message_runs_a1_once_and_replays ________
+
+    async def test_concurrent_duplicate_run_message_runs_a1_once_and_replays():
+        service, conversations = _service()
+        conversations.add(CONV, _interviewing_state())
+        calls: list[str] = []
+        _install_agent(service, calls, delay=0.05)
+    
+        async def one():
+            return await _drain(
+                service,
+                '各生产单位',
+                skills=['gongwen', 'ehs-expert'],
+                client_msg_id='client-key-1',
+            )
+    
+>       first, second = await asyncio.gather(one(), one())
+                        ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+tests/product/test_writing_request_idempotency.py:370: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+tests/product/test_writing_request_idempotency.py:363: in one
+    return await _drain(
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+service = <langbot.pkg.product.webchat.ProductWebChatService object at 0x10fb49400>
+text = '各生产单位'
+kwargs = {'skills': ['gongwen', 'ehs-expert'], 'client_msg_id': 'client-key-1'}
+
+    async def _drain(service, text: str, **kwargs) -> list[dict]:
+        return [
+            item
+>           async for item in service.prep.run_message({'uuid': CONV}, text, **kwargs)
+                              ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+        ]
+E       TypeError: ProductWritingPrepService.run_message() got an unexpected keyword argument 'client_msg_id'
+
+tests/product/test_writing_request_idempotency.py:312: TypeError
+______ test_duplicate_on_first_message_of_empty_conversation_runs_a1_once ______
+
+    async def test_duplicate_on_first_message_of_empty_conversation_runs_a1_once():
+        """初始无 prep 状态（answer_rounds=0）时，同键并发首条消息也只推进一次。"""
+    
+        service, conversations = _service()
+        conversations.add(CONV)  # 新会话：meta 里还没有 writing_prep
+        calls: list[str] = []
+        _install_agent(service, calls, delay=0.05)
+    
+        async def one():
+            return await _drain(service, '各生产单位', client_msg_id='first-msg-key')
+    
+>       first, second = await asyncio.gather(one(), one())
+                        ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+tests/product/test_writing_request_idempotency.py:393: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+tests/product/test_writing_request_idempotency.py:391: in one
+    return await _drain(service, '各生产单位', client_msg_id='first-msg-key')
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+service = <langbot.pkg.product.webchat.ProductWebChatService object at 0x10fb45700>
+text = '各生产单位', kwargs = {'client_msg_id': 'first-msg-key'}
+
+    async def _drain(service, text: str, **kwargs) -> list[dict]:
+        return [
+            item
+>           async for item in service.prep.run_message({'uuid': CONV}, text, **kwargs)
+                              ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+        ]
+E       TypeError: ProductWritingPrepService.run_message() got an unexpected keyword argument 'client_msg_id'
+
+tests/product/test_writing_request_idempotency.py:312: TypeError
+____ test_concurrent_duplicate_to_confirm_card_keeps_route_plan_and_skills _____
+
+    async def test_concurrent_duplicate_to_confirm_card_keeps_route_plan_and_skills():
+        service, conversations = _service(with_route=True)
+        conversations.add(CONV, _interviewing_state())
+        calls: list[str] = []
+        _install_agent(service, calls, ready=True, delay=0.05)
+    
+        async def one():
+            return await _drain(
+                service,
+                '各生产单位',
+                skills=['gongwen', 'ehs-expert'],
+                client_msg_id='client-key-2',
+            )
+    
+>       first, second = await asyncio.gather(one(), one())
+                        ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+tests/product/test_writing_request_idempotency.py:416: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+tests/product/test_writing_request_idempotency.py:409: in one
+    return await _drain(
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+service = <langbot.pkg.product.webchat.ProductWebChatService object at 0x10fc393d0>
+text = '各生产单位'
+kwargs = {'skills': ['gongwen', 'ehs-expert'], 'client_msg_id': 'client-key-2'}
+
+    async def _drain(service, text: str, **kwargs) -> list[dict]:
+        return [
+            item
+>           async for item in service.prep.run_message({'uuid': CONV}, text, **kwargs)
+                              ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+        ]
+E       TypeError: ProductWritingPrepService.run_message() got an unexpected keyword argument 'client_msg_id'
+
+tests/product/test_writing_request_idempotency.py:312: TypeError
+___ test_retry_after_awaiting_confirm_returns_original_result_without_reset ____
+
+    async def test_retry_after_awaiting_confirm_returns_original_result_without_reset():
+        service, conversations = _service(with_route=True)
+        conversations.add(CONV, _interviewing_state())
+        calls: list[str] = []
+        _install_agent(service, calls, ready=True)
+        kwargs = {
+            'skills': ['gongwen', 'ehs-expert'],
+            'client_msg_id': 'client-key-3',
+        }
+>       first = await _drain(service, '各生产单位', **kwargs)
+                ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+tests/product/test_writing_request_idempotency.py:440: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+service = <langbot.pkg.product.webchat.ProductWebChatService object at 0x10fdb1c40>
+text = '各生产单位'
+kwargs = {'skills': ['gongwen', 'ehs-expert'], 'client_msg_id': 'client-key-3'}
+
+    async def _drain(service, text: str, **kwargs) -> list[dict]:
+        return [
+            item
+>           async for item in service.prep.run_message({'uuid': CONV}, text, **kwargs)
+                              ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+        ]
+E       TypeError: ProductWritingPrepService.run_message() got an unexpected keyword argument 'client_msg_id'
+
+tests/product/test_writing_request_idempotency.py:312: TypeError
+_____ test_late_retry_returns_original_text_without_rewinding_later_state ______
+
+    async def test_late_retry_returns_original_text_without_rewinding_later_state():
+        service, conversations = _service()
+        conversations.add(CONV, _interviewing_state())
+        calls: list[str] = []
+        _install_agent(service, calls, ready=False)
+>       first = await _drain(service, '各生产单位', client_msg_id='client-key-4')
+                ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+tests/product/test_writing_request_idempotency.py:462: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+service = <langbot.pkg.product.webchat.ProductWebChatService object at 0x10fdb03e0>
+text = '各生产单位', kwargs = {'client_msg_id': 'client-key-4'}
+
+    async def _drain(service, text: str, **kwargs) -> list[dict]:
+        return [
+            item
+>           async for item in service.prep.run_message({'uuid': CONV}, text, **kwargs)
+                              ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+        ]
+E       TypeError: ProductWritingPrepService.run_message() got an unexpected keyword argument 'client_msg_id'
+
+tests/product/test_writing_request_idempotency.py:312: TypeError
+_______________ test_processed_records_survive_new_writing_cycle _______________
+
+    async def test_processed_records_survive_new_writing_cycle():
+        """上一轮 completed 后开始新写作周期，旧键重试仍能重放而不是变成新一轮。"""
+    
+        service, conversations = _service()
+        conversations.add(CONV, _interviewing_state())
+        calls: list[str] = []
+        _install_agent(service, calls, ready=True)
+>       first = await _drain(service, '各生产单位', client_msg_id='cycle-key-1')
+                ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+tests/product/test_writing_request_idempotency.py:483: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+service = <langbot.pkg.product.webchat.ProductWebChatService object at 0x10fdb34d0>
+text = '各生产单位', kwargs = {'client_msg_id': 'cycle-key-1'}
+
+    async def _drain(service, text: str, **kwargs) -> list[dict]:
+        return [
+            item
+>           async for item in service.prep.run_message({'uuid': CONV}, text, **kwargs)
+                              ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+        ]
+E       TypeError: ProductWritingPrepService.run_message() got an unexpected keyword argument 'client_msg_id'
+
+tests/product/test_writing_request_idempotency.py:312: TypeError
+____ test_retry_after_failure_same_key_runs_again_and_keeps_pending_answer _____
+
+    async def test_retry_after_failure_same_key_runs_again_and_keeps_pending_answer():
+        service, conversations = _service()
+        conversations.add(CONV, _interviewing_state())
+        calls: list[str] = []
+        _install_agent(service, calls, fail_first=True)
+        attachments = [{'artifact_id': 'art-w10', 'name': '名单.xlsx'}]
+        kwargs = {'attachments': attachments, 'client_msg_id': 'client-key-fail'}
+    
+        with pytest.raises(RuntimeError):
+>           await _drain(service, '各生产单位', **kwargs)
+
+tests/product/test_writing_request_idempotency.py:514: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+service = <langbot.pkg.product.webchat.ProductWebChatService object at 0x10fdb85f0>
+text = '各生产单位'
+kwargs = {'attachments': [{'artifact_id': 'art-w10', 'name': '名单.xlsx'}], 'client_msg_id': 'client-key-fail'}
+
+    async def _drain(service, text: str, **kwargs) -> list[dict]:
+        return [
+            item
+>           async for item in service.prep.run_message({'uuid': CONV}, text, **kwargs)
+                              ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+        ]
+E       TypeError: ProductWritingPrepService.run_message() got an unexpected keyword argument 'client_msg_id'
+
+tests/product/test_writing_request_idempotency.py:312: TypeError
+_____ test_retry_after_plan_failure_same_key_runs_again_and_keeps_pending ______
+
+    async def test_retry_after_plan_failure_same_key_runs_again_and_keeps_pending():
+        """A1 成功但方案失败：本轮回滚保留回答/附件，同键重试成功只提交一次。"""
+    
+        service, conversations = _service(with_route=True)
+        conversations.add(CONV, _interviewing_state())
+        calls: list[str] = []
+        _install_agent(service, calls, ready=True, fail_first_plan=True)
+        attachments = [{'artifact_id': 'art-plan-fail', 'name': '口径.docx'}]
+        kwargs = {
+            'skills': ['gongwen', 'ehs-expert'],
+            'attachments': attachments,
+            'client_msg_id': 'plan-fail-key',
+        }
+    
+        with pytest.raises(RuntimeError):
+>           await _drain(service, '各生产单位', **kwargs)
+
+tests/product/test_writing_request_idempotency.py:559: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+service = <langbot.pkg.product.webchat.ProductWebChatService object at 0x10fdba2a0>
+text = '各生产单位'
+kwargs = {'skills': ['gongwen', 'ehs-expert'], 'attachments': [{'artifact_id': 'art-plan-fail', 'name': '口径.docx'}], 'client_msg_id': 'plan-fail-key'}
+
+    async def _drain(service, text: str, **kwargs) -> list[dict]:
+        return [
+            item
+>           async for item in service.prep.run_message({'uuid': CONV}, text, **kwargs)
+                              ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+        ]
+E       TypeError: ProductWritingPrepService.run_message() got an unexpected keyword argument 'client_msg_id'
+
+tests/product/test_writing_request_idempotency.py:312: TypeError
+______ test_same_key_with_different_payload_is_rejected_without_mutation _______
+
+    async def test_same_key_with_different_payload_is_rejected_without_mutation():
+        service, conversations = _service(with_route=True)
+        conversations.add(CONV, _interviewing_state())
+        calls: list[str] = []
+        _install_agent(service, calls, ready=True)
+>       first = await _drain(
+            service,
+            '各生产单位',
+            skills=['gongwen', 'ehs-expert'],
+            client_msg_id='client-key-conflict',
+        )
+
+tests/product/test_writing_request_idempotency.py:597: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+service = <langbot.pkg.product.webchat.ProductWebChatService object at 0x10ff9cb00>
+text = '各生产单位'
+kwargs = {'skills': ['gongwen', 'ehs-expert'], 'client_msg_id': 'client-key-conflict'}
+
+    async def _drain(service, text: str, **kwargs) -> list[dict]:
+        return [
+            item
+>           async for item in service.prep.run_message({'uuid': CONV}, text, **kwargs)
+                              ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+        ]
+E       TypeError: ProductWritingPrepService.run_message() got an unexpected keyword argument 'client_msg_id'
+
+tests/product/test_writing_request_idempotency.py:312: TypeError
+_____ test_same_key_is_scoped_per_conversation_and_different_keys_advance ______
+
+    async def test_same_key_is_scoped_per_conversation_and_different_keys_advance():
+        service, conversations = _service()
+        conversations.add(CONV, _interviewing_state())
+        conversations.add(CONV_B, _interviewing_state())
+        calls: list[str] = []
+        _install_agent(service, calls)
+    
+>       first = await _drain(service, '各生产单位', client_msg_id='shared-key')
+                ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+tests/product/test_writing_request_idempotency.py:646: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+service = <langbot.pkg.product.webchat.ProductWebChatService object at 0x10ff9d190>
+text = '各生产单位', kwargs = {'client_msg_id': 'shared-key'}
+
+    async def _drain(service, text: str, **kwargs) -> list[dict]:
+        return [
+            item
+>           async for item in service.prep.run_message({'uuid': CONV}, text, **kwargs)
+                              ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+        ]
+E       TypeError: ProductWritingPrepService.run_message() got an unexpected keyword argument 'client_msg_id'
+
+tests/product/test_writing_request_idempotency.py:312: TypeError
+_________ test_processed_messages_are_bounded_and_not_exposed_in_view __________
+
+    async def test_processed_messages_are_bounded_and_not_exposed_in_view():
+        service, conversations = _service()
+        conversations.add(CONV, _interviewing_state())
+        calls: list[str] = []
+        _install_agent(service, calls, ready=True)
+        for index in range(25):
+>           await _drain(
+                service,
+                f'第{index}轮意见',
+                client_msg_id=f'key-{index}',
+            )
+
+tests/product/test_writing_request_idempotency.py:677: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+service = <langbot.pkg.product.webchat.ProductWebChatService object at 0x10ff9f110>
+text = '第0轮意见', kwargs = {'client_msg_id': 'key-0'}
+
+    async def _drain(service, text: str, **kwargs) -> list[dict]:
+        return [
+            item
+>           async for item in service.prep.run_message({'uuid': CONV}, text, **kwargs)
+                              ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+        ]
+E       TypeError: ProductWritingPrepService.run_message() got an unexpected keyword argument 'client_msg_id'
+
+tests/product/test_writing_request_idempotency.py:312: TypeError
+________ test_stream_events_duplicate_does_not_touch_pipeline_or_state _________
+
+    async def test_stream_events_duplicate_does_not_touch_pipeline_or_state():
+        service, conversations = _service(with_route=True)
+        conversations.add(CONV, _interviewing_state())
+        calls: list[str] = []
+        _install_agent(service, calls, ready=True)
+        kwargs = {
+            'session_id': CONV,
+            'skills': ['gongwen', 'ehs-expert'],
+            'client_msg_id': 'stream-key-1',
+        }
+>       first = await _collect_stream(service, '各生产单位', **kwargs)
+                ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+tests/product/test_writing_request_idempotency.py:703: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+service = <langbot.pkg.product.webchat.ProductWebChatService object at 0x10ffe4fe0>
+text = '各生产单位'
+kwargs = {'session_id': 'conv-w10', 'skills': ['gongwen', 'ehs-expert'], 'client_msg_id': 'stream-key-1'}
+
+    async def _collect_stream(service, text: str, **kwargs) -> list[dict]:
+>       return [event async for event in service.stream_events(text, **kwargs)]
+                                         ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+E       TypeError: ProductWebChatService.stream_events() got an unexpected keyword argument 'client_msg_id'
+
+tests/product/test_writing_request_idempotency.py:317: TypeError
+___ test_stream_events_waits_for_inflight_duplicate_and_replays_same_result ____
+
+    async def test_stream_events_waits_for_inflight_duplicate_and_replays_same_result():
+        service, conversations = _service(with_route=True)
+        conversations.add(CONV, _interviewing_state())
+        calls: list[str] = []
+        _install_agent(service, calls, ready=True, delay=0.05)
+        kwargs = {
+            'session_id': CONV,
+            'skills': ['gongwen', 'ehs-expert'],
+            'client_msg_id': 'stream-key-2',
+        }
+    
+        async def one():
+            return await _collect_stream(service, '各生产单位', **kwargs)
+    
+>       first, second = await asyncio.gather(one(), one())
+                        ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+tests/product/test_writing_request_idempotency.py:738: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+tests/product/test_writing_request_idempotency.py:736: in one
+    return await _collect_stream(service, '各生产单位', **kwargs)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+service = <langbot.pkg.product.webchat.ProductWebChatService object at 0x10ffe5a60>
+text = '各生产单位'
+kwargs = {'session_id': 'conv-w10', 'skills': ['gongwen', 'ehs-expert'], 'client_msg_id': 'stream-key-2'}
+
+    async def _collect_stream(service, text: str, **kwargs) -> list[dict]:
+>       return [event async for event in service.stream_events(text, **kwargs)]
+                                         ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+E       TypeError: ProductWebChatService.stream_events() got an unexpected keyword argument 'client_msg_id'
+
+tests/product/test_writing_request_idempotency.py:317: TypeError
+_____ test_stream_events_conflicting_payload_is_rejected_without_mutation ______
+
+    async def test_stream_events_conflicting_payload_is_rejected_without_mutation():
+        service, conversations = _service(with_route=True)
+        conversations.add(CONV, _interviewing_state())
+        calls: list[str] = []
+        _install_agent(service, calls, ready=True)
+        kwargs = {
+            'session_id': CONV,
+            'skills': ['gongwen', 'ehs-expert'],
+            'client_msg_id': 'stream-key-3',
+        }
+>       await _collect_stream(service, '各生产单位', **kwargs)
+
+tests/product/test_writing_request_idempotency.py:765: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+service = <langbot.pkg.product.webchat.ProductWebChatService object at 0x10ffe75c0>
+text = '各生产单位'
+kwargs = {'session_id': 'conv-w10', 'skills': ['gongwen', 'ehs-expert'], 'client_msg_id': 'stream-key-3'}
+
+    async def _collect_stream(service, text: str, **kwargs) -> list[dict]:
+>       return [event async for event in service.stream_events(text, **kwargs)]
+                                         ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+E       TypeError: ProductWebChatService.stream_events() got an unexpected keyword argument 'client_msg_id'
+
+tests/product/test_writing_request_idempotency.py:317: TypeError
+_____ test_stream_events_failure_is_not_cached_and_same_key_retry_succeeds _____
+
+    async def test_stream_events_failure_is_not_cached_and_same_key_retry_succeeds():
+        """流入口失败不写成功记录：保留 W-06 pending，同键重试成功后才可重放。"""
+    
+        service, conversations = _service(with_route=True)
+        conversations.add(CONV, _interviewing_state())
+        calls: list[str] = []
+        _install_agent(service, calls, ready=False, fail_first=True)
+        kwargs = {
+            'session_id': CONV,
+            'skills': ['gongwen', 'ehs-expert'],
+            'client_msg_id': 'stream-key-fail',
+        }
+    
+>       first = await _collect_stream(service, '各生产单位', **kwargs)
+                ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+tests/product/test_writing_request_idempotency.py:792: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+service = <langbot.pkg.product.webchat.ProductWebChatService object at 0x10fc0ff50>
+text = '各生产单位'
+kwargs = {'session_id': 'conv-w10', 'skills': ['gongwen', 'ehs-expert'], 'client_msg_id': 'stream-key-fail'}
+
+    async def _collect_stream(service, text: str, **kwargs) -> list[dict]:
+>       return [event async for event in service.stream_events(text, **kwargs)]
+                                         ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+E       TypeError: ProductWebChatService.stream_events() got an unexpected keyword argument 'client_msg_id'
+
+tests/product/test_writing_request_idempotency.py:317: TypeError
+_____ test_late_retry_after_state_completed_still_replays_instead_of_chat ______
+
+    async def test_late_retry_after_state_completed_still_replays_instead_of_chat():
+        """状态已推进到 completed（非 active）时，旧键重试也不能落进普通聊天分支。"""
+    
+        service, conversations = _service()
+        conversations.add(CONV, _interviewing_state())
+        calls: list[str] = []
+        _install_agent(service, calls, ready=False)
+        kwargs = {'session_id': CONV, 'client_msg_id': 'late-state-key'}
+>       first = await _collect_stream(service, '各生产单位', **kwargs)
+                ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+tests/product/test_writing_request_idempotency.py:828: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+service = <langbot.pkg.product.webchat.ProductWebChatService object at 0x10ff9ef30>
+text = '各生产单位'
+kwargs = {'session_id': 'conv-w10', 'client_msg_id': 'late-state-key'}
+
+    async def _collect_stream(service, text: str, **kwargs) -> list[dict]:
+>       return [event async for event in service.stream_events(text, **kwargs)]
+                                         ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+E       TypeError: ProductWebChatService.stream_events() got an unexpected keyword argument 'client_msg_id'
+
+tests/product/test_writing_request_idempotency.py:317: TypeError
+______________ test_http_stream_idempotency_contract_and_conflict ______________
+
+    async def test_http_stream_idempotency_contract_and_conflict():
+        service, conversations = _service(with_route=True)
+        conversations.add(CONV, _interviewing_state())
+        calls: list[str] = []
+        _install_agent(service, calls, ready=True)
+        app = Quart(__name__)
+        service.register_routes(app)
+        client = app.test_client()
+        payload = {
+            'session_id': CONV,
+            'text': '各生产单位',
+            'skills': ['gongwen', 'ehs-expert'],
+            'client_msg_id': 'http-key-1',
+        }
+    
+        first = await client.post('/api/chat/stream', json=payload)
+        first_body = (await first.get_data()).decode('utf-8')
+        assert first.status_code == 200
+        assert '"type":"text"' in first_body
+        assert '"status":"completed"' in first_body
+        assert calls.count('interview') == 1
+        assert _prep(conversations)['status'] == 'awaiting_confirm'
+        state_before = copy.deepcopy(_prep(conversations))
+        messages_before = copy.deepcopy(_messages(conversations))
+    
+        again = await client.post('/api/chat/stream', json=payload)
+        again_body = (await again.get_data()).decode('utf-8')
+        assert again.status_code == 200
+        assert '"type":"text"' in again_body
+        assert '"status":"completed"' in again_body
+>       assert calls.count('interview') == 1
+E       AssertionError: assert 2 == 1
+E        +  where 2 = <built-in method count of list object at 0x1102421c0>('interview')
+E        +    where <built-in method count of list object at 0x1102421c0> = ['interview', 'plan', 'evidence', 'interview', 'plan', 'evidence'].count
+
+tests/product/test_writing_request_idempotency.py:878: AssertionError
+=============================== warnings summary ===============================
+../../../../Users/kevin/知识中枢/kb-next/sdk/src/langbot_plugin/api/entities/builtin/provider/session.py:25
+  /Users/kevin/知识中枢/kb-next/sdk/src/langbot_plugin/api/entities/builtin/provider/session.py:25: PydanticDeprecatedSince20: Support for class-based `config` is deprecated, use ConfigDict instead. Deprecated in Pydantic V2.0 to be removed in V3.0. See Pydantic V2 Migration Guide at https://errors.pydantic.dev/2.14/migration/
+    class Conversation(pydantic.BaseModel):
+
+../../../../Users/kevin/知识中枢/kb-next/sdk/src/langbot_plugin/api/entities/builtin/provider/session.py:71
+  /Users/kevin/知识中枢/kb-next/sdk/src/langbot_plugin/api/entities/builtin/provider/session.py:71: PydanticDeprecatedSince20: Support for class-based `config` is deprecated, use ConfigDict instead. Deprecated in Pydantic V2.0 to be removed in V3.0. See Pydantic V2 Migration Guide at https://errors.pydantic.dev/2.14/migration/
+    class Session(WorkspaceExecutionScope):
+
+../../../../Users/kevin/知识中枢/kb-next/sdk/src/langbot_plugin/api/entities/builtin/resource/tool.py:8
+  /Users/kevin/知识中枢/kb-next/sdk/src/langbot_plugin/api/entities/builtin/resource/tool.py:8: PydanticDeprecatedSince20: Support for class-based `config` is deprecated, use ConfigDict instead. Deprecated in Pydantic V2.0 to be removed in V3.0. See Pydantic V2 Migration Guide at https://errors.pydantic.dev/2.14/migration/
+    class LLMTool(pydantic.BaseModel):
+
+../../../../Users/kevin/知识中枢/kb-next/sdk/src/langbot_plugin/api/definition/abstract/platform/adapter.py:21
+  /Users/kevin/知识中枢/kb-next/sdk/src/langbot_plugin/api/definition/abstract/platform/adapter.py:21: PydanticDeprecatedSince20: Support for class-based `config` is deprecated, use ConfigDict instead. Deprecated in Pydantic V2.0 to be removed in V3.0. See Pydantic V2 Migration Guide at https://errors.pydantic.dev/2.14/migration/
+    class AbstractMessagePlatformAdapter(pydantic.BaseModel, metaclass=abc.ABCMeta):
+
+../../../../Users/kevin/知识中枢/kb-next/sdk/src/langbot_plugin/api/entities/builtin/pipeline/query.py:17
+  /Users/kevin/知识中枢/kb-next/sdk/src/langbot_plugin/api/entities/builtin/pipeline/query.py:17: PydanticDeprecatedSince20: Support for class-based `config` is deprecated, use ConfigDict instead. Deprecated in Pydantic V2.0 to be removed in V3.0. See Pydantic V2 Migration Guide at https://errors.pydantic.dev/2.14/migration/
+    class Query(WorkspaceExecutionScope):
+
+../../../../Users/kevin/知识中枢/kb-next/sdk/src/langbot_plugin/api/entities/events.py:16
+  /Users/kevin/知识中枢/kb-next/sdk/src/langbot_plugin/api/entities/events.py:16: PydanticDeprecatedSince20: Support for class-based `config` is deprecated, use ConfigDict instead. Deprecated in Pydantic V2.0 to be removed in V3.0. See Pydantic V2 Migration Guide at https://errors.pydantic.dev/2.14/migration/
+    class BaseEventModel(WorkspaceExecutionScope):
+
+src/langbot/pkg/platform/adapters/aiocqhttp/adapter.py:28
+  /private/tmp/kb-w10-red.HrTpgX/kb-next/src/langbot/pkg/platform/adapters/aiocqhttp/adapter.py:28: PydanticDeprecatedSince20: Support for class-based `config` is deprecated, use ConfigDict instead. Deprecated in Pydantic V2.0 to be removed in V3.0. See Pydantic V2 Migration Guide at https://errors.pydantic.dev/2.14/migration/
+    class AiocqhttpAdapter(AiocqhttpAPIMixin, abstract_platform_adapter.AbstractPlatformAdapter):
+
+../../../../Users/kevin/知识中枢/kb-next/sdk/src/langbot_plugin/api/entities/builtin/command/context.py:13
+  /Users/kevin/知识中枢/kb-next/sdk/src/langbot_plugin/api/entities/builtin/command/context.py:13: PydanticDeprecatedSince20: Support for class-based `config` is deprecated, use ConfigDict instead. Deprecated in Pydantic V2.0 to be removed in V3.0. See Pydantic V2 Migration Guide at https://errors.pydantic.dev/2.14/migration/
+    class CommandReturn(pydantic.BaseModel):
+
+../../../../Users/kevin/知识中枢/kb-next/sdk/src/langbot_plugin/runtime/plugin/container.py:29
+  /Users/kevin/知识中枢/kb-next/sdk/src/langbot_plugin/runtime/plugin/container.py:29: PydanticDeprecatedSince20: Support for class-based `config` is deprecated, use ConfigDict instead. Deprecated in Pydantic V2.0 to be removed in V3.0. See Pydantic V2 Migration Guide at https://errors.pydantic.dev/2.14/migration/
+    class PluginContainer(pydantic.BaseModel):
+
+../../../../Users/kevin/知识中枢/kb-next/sdk/src/langbot_plugin/runtime/plugin/container.py:110
+  /Users/kevin/知识中枢/kb-next/sdk/src/langbot_plugin/runtime/plugin/container.py:110: PydanticDeprecatedSince20: Support for class-based `config` is deprecated, use ConfigDict instead. Deprecated in Pydantic V2.0 to be removed in V3.0. See Pydantic V2 Migration Guide at https://errors.pydantic.dev/2.14/migration/
+    class ComponentContainer(pydantic.BaseModel):
+
+-- Docs: https://docs.pytest.org/en/stable/how-to/capture-warnings.html
+=========================== short test summary info ============================
+FAILED tests/product/test_writing_request_idempotency.py::test_concurrent_duplicate_run_message_runs_a1_once_and_replays
+FAILED tests/product/test_writing_request_idempotency.py::test_duplicate_on_first_message_of_empty_conversation_runs_a1_once
+FAILED tests/product/test_writing_request_idempotency.py::test_concurrent_duplicate_to_confirm_card_keeps_route_plan_and_skills
+FAILED tests/product/test_writing_request_idempotency.py::test_retry_after_awaiting_confirm_returns_original_result_without_reset
+FAILED tests/product/test_writing_request_idempotency.py::test_late_retry_returns_original_text_without_rewinding_later_state
+FAILED tests/product/test_writing_request_idempotency.py::test_processed_records_survive_new_writing_cycle
+FAILED tests/product/test_writing_request_idempotency.py::test_retry_after_failure_same_key_runs_again_and_keeps_pending_answer
+FAILED tests/product/test_writing_request_idempotency.py::test_retry_after_plan_failure_same_key_runs_again_and_keeps_pending
+FAILED tests/product/test_writing_request_idempotency.py::test_same_key_with_different_payload_is_rejected_without_mutation
+FAILED tests/product/test_writing_request_idempotency.py::test_same_key_is_scoped_per_conversation_and_different_keys_advance
+FAILED tests/product/test_writing_request_idempotency.py::test_processed_messages_are_bounded_and_not_exposed_in_view
+FAILED tests/product/test_writing_request_idempotency.py::test_stream_events_duplicate_does_not_touch_pipeline_or_state
+FAILED tests/product/test_writing_request_idempotency.py::test_stream_events_waits_for_inflight_duplicate_and_replays_same_result
+FAILED tests/product/test_writing_request_idempotency.py::test_stream_events_conflicting_payload_is_rejected_without_mutation
+FAILED tests/product/test_writing_request_idempotency.py::test_stream_events_failure_is_not_cached_and_same_key_retry_succeeds
+FAILED tests/product/test_writing_request_idempotency.py::test_late_retry_after_state_completed_still_replays_instead_of_chat
+FAILED tests/product/test_writing_request_idempotency.py::test_http_stream_idempotency_contract_and_conflict
+17 failed, 1 passed, 10 warnings in 1.87s
+EXIT=1

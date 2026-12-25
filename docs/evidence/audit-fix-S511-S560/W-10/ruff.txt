@@ -1,0 +1,3 @@
+$ ruff check src/langbot/pkg/product/writing_prep.py src/langbot/pkg/product/webchat.py tests/product/test_writing_request_idempotency.py
+All checks passed!
+EXIT=0

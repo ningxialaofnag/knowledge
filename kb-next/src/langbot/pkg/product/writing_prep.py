@@ -51,6 +51,13 @@ STATE_SENTINEL = '【访谈状态】'
 WRITING_LEASE_GRACE_SECONDS = 300
 WRITING_RECOVER_NOTICE = '写作运行中断或超时，已恢复为确认卡，可重新确认开始。'
 WRITING_CANCELLED_NOTICE = '已取消本次写作，方案和旧版本仍保留，可重新确认开始。'
+# S-514：请求幂等键只作用于同一会话；记录有界保留，随状态一起落库，不新增表。
+MAX_CLIENT_MSG_ID_LENGTH = 128
+MAX_PROCESSED_MESSAGES = 20
+CLIENT_MSG_CONFLICT_ERROR = (
+    '同一幂等键已用于不同的消息内容（文本、技能或附件），'
+    '请使用新的 client_msg_id 重新发送'
+)
 SKILL_ID = 'grilling'
 PREP_ROLE_ORDER = ('interview', 'plan', 'evidence')
 PREP_LABELS = {
@@ -226,6 +233,38 @@ def _attachment_keys(rows: Any) -> list[Any]:
 
 def _same_attachments(left: Any, right: Any) -> bool:
     return _attachment_keys(left) == _attachment_keys(right)
+
+
+def clean_client_msg_id(value: Any) -> str:
+    """S-514：可选客户端幂等键；空值/缺省返回空串，旧客户端保持原行为。"""
+
+    if value is None:
+        return ''
+    if not isinstance(value, str):
+        raise ValueError('client_msg_id 必须是字符串')
+    text = value.strip()
+    if len(text) > MAX_CLIENT_MSG_ID_LENGTH:
+        raise ValueError(f'client_msg_id 过长（最多 {MAX_CLIENT_MSG_ID_LENGTH} 个字符）')
+    return text
+
+
+def client_msg_fingerprint(
+    *,
+    text: Any,
+    skills: Any,
+    skill: Any,
+    attachments: Any,
+) -> str:
+    """S-514：同键请求语义指纹；文本/技能选择/附件任一变化都算冲突。"""
+
+    payload = {
+        'text': str(text or ''),
+        'skills': list(skills) if isinstance(skills, (list, tuple)) else None,
+        'skill': str(skill or ''),
+        'attachments': _attachment_keys(attachments or []),
+    }
+    encoded = json.dumps(payload, sort_keys=True, ensure_ascii=False, default=str)
+    return hashlib.sha256(encoded.encode('utf-8')).hexdigest()
 
 
 def _outputs_have_content(outputs: Any) -> bool:
@@ -1108,6 +1147,8 @@ class ProductWritingPrepService:
         # T3-4：写前角色按本次运行临时追加的插件工具与审计上下文；
         # 以 conversation_id 为键，避免并发写前会话互相覆盖。
         self._prep_call_overrides: dict[str, dict[str, Any]] = {}
+        # S-514：同会话同 client_msg_id 正在执行的首个请求；并发重复请求等待其后重放。
+        self._inflight_requests: dict[tuple[str, str], asyncio.Future] = {}
 
     # ------------------------------------------------------------------ helpers
     def _lock(self, conversation_uuid: str) -> asyncio.Lock:
@@ -1116,6 +1157,74 @@ class ProductWritingPrepService:
             lock = asyncio.Lock()
             self._locks[conversation_uuid] = lock
         return lock
+
+    @staticmethod
+    def client_message_record(
+        state: dict[str, Any] | None, client_msg_id: str
+    ) -> dict[str, Any] | None:
+        """S-514：读取已成功处理的消息记录；旧会话无该字段返回 None。"""
+
+        if not isinstance(state, dict) or not client_msg_id:
+            return None
+        rows = state.get('processed_messages')
+        if not isinstance(rows, dict):
+            return None
+        record = rows.get(client_msg_id)
+        return record if isinstance(record, dict) else None
+
+    @staticmethod
+    def remember_client_message(
+        state: dict[str, Any],
+        client_msg_id: str,
+        fingerprint: str,
+        text: str,
+    ) -> None:
+        """S-514：把本轮成功结果写进状态（与状态同一次落库，有界保留）。"""
+
+        if not client_msg_id or not isinstance(state, dict):
+            return
+        rows = state.get('processed_messages')
+        processed = dict(rows) if isinstance(rows, dict) else {}
+        processed.pop(client_msg_id, None)
+        processed[client_msg_id] = {
+            'fingerprint': str(fingerprint or ''),
+            'text': str(text or ''),
+            'status': str(state.get('status') or ''),
+            'answer_rounds': _as_int(state.get('answer_rounds'), 0),
+            'created_at': _now(),
+        }
+        while len(processed) > MAX_PROCESSED_MESSAGES:
+            processed.pop(next(iter(processed)))
+        state['processed_messages'] = processed
+
+    def inflight_future(
+        self, conversation_uuid: str, client_msg_id: str
+    ) -> asyncio.Future | None:
+        if not conversation_uuid or not client_msg_id:
+            return None
+        return self._inflight_requests.get((conversation_uuid, client_msg_id))
+
+    def claim_inflight(
+        self, conversation_uuid: str, client_msg_id: str
+    ) -> asyncio.Future | None:
+        """占用同会话同键的执行权；已有在途请求时返回 None。"""
+
+        key = (conversation_uuid, client_msg_id)
+        if key in self._inflight_requests:
+            return None
+        future: asyncio.Future = asyncio.get_running_loop().create_future()
+        self._inflight_requests[key] = future
+        return future
+
+    def release_inflight(
+        self,
+        conversation_uuid: str,
+        client_msg_id: str,
+        future: asyncio.Future | None,
+    ) -> None:
+        key = (conversation_uuid, client_msg_id)
+        if self._inflight_requests.get(key) is future:
+            self._inflight_requests.pop(key, None)
 
     @staticmethod
     def _state_from_conversation(conversation: dict[str, Any] | None) -> dict[str, Any] | None:
@@ -1941,6 +2050,7 @@ class ProductWritingPrepService:
         model_uuid: str = '',
         skill: str = '',
         skills: list[str] | None = None,
+        client_msg_id: str = '',
     ) -> AsyncIterator[dict[str, Any]]:
         """Handle one user message in the pre-writing conversation.
 
@@ -1952,6 +2062,10 @@ class ProductWritingPrepService:
         conversation_uuid = str(conversation.get('uuid') or '')
         if not conversation_uuid:
             raise ProductWritingPrepError('缺少会话')
+        try:
+            client_msg_key = clean_client_msg_id(client_msg_id)
+        except ValueError as exc:
+            raise ProductWritingPrepError(str(exc)) from exc
         provided_skills: list[str] | None = None
         if skills is not None:
             provided_skills = []
@@ -1963,6 +2077,12 @@ class ProductWritingPrepService:
                     provided_skills.append(skill_id)
             if len(provided_skills) > 8:
                 raise ProductWritingPrepError('一次最多指定 8 个技能包')
+        request_fingerprint = client_msg_fingerprint(
+            text=text,
+            skills=provided_skills,
+            skill=skill,
+            attachments=attachments or [],
+        )
         async with self._lock(conversation_uuid):
             execution = await self.webchat._execution_context()
             current = await self.webchat.conversations.get(execution.workspace_uuid, conversation_uuid)
@@ -1980,6 +2100,18 @@ class ProductWritingPrepService:
             state = self._state_from_conversation(current)
             # S-513：下一次请求/确认/调整前先对账；只恢复租约已过期的 writing。
             state = await self._reconcile_locked(conversation_uuid, current)
+            # S-514：锁内按会话幂等键查已处理消息；重复请求只重放原结果，不推进访谈。
+            if client_msg_key and isinstance(state, dict):
+                record = self.client_message_record(state, client_msg_key)
+                if record is not None:
+                    if str(record.get('fingerprint') or '') != request_fingerprint:
+                        raise ProductWritingPrepError(CLIENT_MSG_CONFLICT_ERROR)
+                    yield {
+                        'type': 'result',
+                        'text': str(record.get('text') or ''),
+                        'prep': self.view(state),
+                    }
+                    return
             if state and state.get('status') == 'writing':
                 raise ProductWritingPrepError('这篇稿正在写作中，等当前流程结束再发')
             if self.has_written_body(state):
@@ -2024,6 +2156,7 @@ class ProductWritingPrepService:
                     for item in ((state or {}).get('versions') or [])
                     if isinstance(item, dict)
                 ]
+                previous_processed = (state or {}).get('processed_messages')
                 version_no = max(1, _as_int((state or {}).get('version_no'), 1))
                 if state and self.has_written_body(state):
                     versions.append(
@@ -2052,6 +2185,9 @@ class ProductWritingPrepService:
                 )
                 state['versions'] = versions
                 state['version_no'] = version_no
+                if isinstance(previous_processed, dict) and previous_processed:
+                    # 新写作周期仍保留本会话的幂等记录，旧键网络重试不会变成新一轮。
+                    state['processed_messages'] = copy.deepcopy(previous_processed)
                 state['profile_name'] = str(profile.get('name') or profile.get('id') or '')
                 state['profile'] = profile
                 if str(profile.get('id') or '') == 'promo':
@@ -2200,6 +2336,13 @@ class ProductWritingPrepService:
                 }
                 state['frontier'] = _str_list(state.get('frontier'), 12)
                 await self._append(conversation_uuid, 'assistant', visible or '请继续回答上面的问题。')
+                if client_msg_key:
+                    self.remember_client_message(
+                        state,
+                        client_msg_key,
+                        request_fingerprint,
+                        visible or '请继续回答上面的问题。',
+                    )
                 await self._persist(conversation_uuid, state)
                 yield {'type': 'result', 'text': visible or '请继续回答上面的问题。', 'prep': self.view(state)}
                 return
@@ -2333,6 +2476,13 @@ class ProductWritingPrepService:
             state['timings']['plan_evidence_ms'] = int((time.monotonic() - t1) * 1000)
             state['frontier'] = []
             await self._append(conversation_uuid, 'assistant', state['plan_text'])
+            if client_msg_key:
+                self.remember_client_message(
+                    state,
+                    client_msg_key,
+                    request_fingerprint,
+                    state['plan_text'],
+                )
             await self._persist(conversation_uuid, state)
             yield {'type': 'result', 'text': state['plan_text'], 'prep': self.view(state)}
             return

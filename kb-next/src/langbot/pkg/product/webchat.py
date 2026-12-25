@@ -56,7 +56,13 @@ from .writing_pipeline import (
     set_outputs,
     set_role_state,
 )
-from .writing_prep import ProductWritingPrepError, ProductWritingPrepService
+from .writing_prep import (
+    CLIENT_MSG_CONFLICT_ERROR,
+    ProductWritingPrepError,
+    ProductWritingPrepService,
+    clean_client_msg_id,
+    client_msg_fingerprint,
+)
 from .writing_route import ProductWritingRouteService
 
 logger = logging.getLogger(__name__)
@@ -1402,6 +1408,50 @@ class ProductWebChatService:
 
         return mimetypes.guess_type(name)[0] or 'application/octet-stream'
 
+    # ------------------------------------------------------------------ 请求幂等（S-514）
+    @staticmethod
+    def _check_client_msg_record(record: dict[str, Any], fingerprint: str) -> None:
+        if str((record or {}).get('fingerprint') or '') != str(fingerprint or ''):
+            raise ProductChatError(CLIENT_MSG_CONFLICT_ERROR)
+
+    async def _complete_inflight(
+        self,
+        future: asyncio.Future,
+        conversation_uuid: str,
+        client_msg_id: str,
+        *,
+        completed: bool,
+    ) -> None:
+        """S-514：首个请求结束后唤醒同键等待者（成功结果或可重试失败）。"""
+
+        outcome: dict[str, Any] = {
+            'ok': False,
+            'error': '同一请求未完成，可用相同 client_msg_id 重试',
+        }
+        try:
+            if completed and self.prep is not None:
+                execution = await self._execution_context()
+                fresh = await self.conversations.get(
+                    execution.workspace_uuid, conversation_uuid
+                )
+                record = self.prep.client_message_record(
+                    self.prep.get_state(fresh), client_msg_id
+                )
+                if record is not None:
+                    outcome = {'ok': True, 'record': record}
+        except Exception:  # noqa: BLE001 - 结果登记失败不能掩盖首个请求的错误
+            logger.exception('登记幂等请求结果失败')
+            outcome = {
+                'ok': False,
+                'error': '同一请求结果暂不可用，可用相同 client_msg_id 重试',
+            }
+        finally:
+            # 即使收尾被取消，也必须唤醒等待者并释放执行权，不能让同键永久卡住。
+            if not future.done():
+                future.set_result(outcome)
+            if self.prep is not None:
+                self.prep.release_inflight(conversation_uuid, client_msg_id, future)
+
     # ------------------------------------------------------------------ 主事件流
     async def stream_events(
         self,
@@ -1418,6 +1468,7 @@ class ProductWebChatService:
         skill: str = '',
         skills: list[str] | None = None,
         prep_action: str = '',
+        client_msg_id: str = '',
     ) -> AsyncIterator[dict[str, Any]]:
         """Yield old-contract SSE event dicts, always ending with run_end."""
 
@@ -1427,6 +1478,10 @@ class ProductWebChatService:
             raise ProductChatError('消息不能为空')
         if len(stripped) > MAX_TEXT_LENGTH:
             raise ProductChatError(f'消息过长（最多 {MAX_TEXT_LENGTH} 字）')
+        try:
+            client_msg_key = clean_client_msg_id(client_msg_id)
+        except ValueError as exc:
+            raise ProductChatError(str(exc)) from exc
         provided_skills: list[str] | None = None
         if skills is not None:
             provided_skills = []
@@ -1455,6 +1510,12 @@ class ProductWebChatService:
                 if skill and skill in provided_skills
                 else (provided_skills[0] if provided_skills else '')
             )
+        request_fingerprint = client_msg_fingerprint(
+            text=stripped,
+            skills=provided_skills,
+            skill=skill,
+            attachments=attachments,
+        )
         execution = await self._execution_context()
         route = self.router.classify(stripped, attachments)
         conversation = None
@@ -1493,22 +1554,6 @@ class ProductWebChatService:
                 logger.warning('写作会话租约对账失败：%s', exc)
         prep_state = self.prep.get_state(conversation) if self.prep is not None else None
         prep_action = str(prep_action or '').strip()
-        if prep_state and prep_state.get('status') == 'writing' and route['kind'] != 'chat':
-            raise ProductChatError('这篇稿正在写作中，等当前流程结束再发')
-        if (
-            prep_state
-            and self.prep is not None
-            and route['kind'] == 'writing'
-            and prep_action != 'confirm'
-        ):
-            incoming = (
-                list(provided_skills)
-                if provided_skills is not None
-                else ([str(skill).strip()] if str(skill or '').strip() else None)
-            )
-            code, message = self.prep.switch_guard(prep_state, incoming)
-            if code:
-                raise ProductChatError(message)
         prep_mode = ''
         if prep_action == 'confirm':
             prep_mode = 'confirm'
@@ -1518,6 +1563,61 @@ class ProductWebChatService:
             prep_mode = 'prep'
         elif route['kind'] == 'writing':
             prep_mode = 'prep'
+
+        # S-514：同会话幂等键。已处理消息直接重放；在途重复请求等待首个结果后重放。
+        # 重复请求不进入 pipeline begin / 访谈，避免覆盖首个请求的 run_id 与状态。
+        replay_record: dict[str, Any] | None = None
+        if (
+            client_msg_key
+            and self.prep is not None
+            and prep_action != 'confirm'
+        ):
+            record = self.prep.client_message_record(prep_state, client_msg_key)
+            if record is not None:
+                self._check_client_msg_record(record, request_fingerprint)
+                replay_record = record
+            elif prep_mode == 'prep':
+                inflight = self.prep.inflight_future(conversation['uuid'], client_msg_key)
+                if inflight is not None:
+                    outcome = await asyncio.shield(inflight)
+                    if not isinstance(outcome, dict) or not outcome.get('ok'):
+                        message = (
+                            str(outcome.get('error') or '')[:500]
+                            if isinstance(outcome, dict)
+                            else ''
+                        )
+                        raise ProductChatError(
+                            message or '同一请求未完成，可用相同 client_msg_id 重试'
+                        )
+                    record = outcome.get('record')
+                    if not isinstance(record, dict):
+                        raise ProductChatError('同一请求结果暂不可用，可用相同 client_msg_id 重试')
+                    self._check_client_msg_record(record, request_fingerprint)
+                    replay_record = record
+                    fresh = await self.conversations.get(
+                        execution.workspace_uuid, conversation['uuid']
+                    )
+                    if fresh is not None:
+                        conversation = fresh
+                        prep_state = self.prep.get_state(conversation)
+
+        if replay_record is None:
+            if prep_state and prep_state.get('status') == 'writing' and route['kind'] != 'chat':
+                raise ProductChatError('这篇稿正在写作中，等当前流程结束再发')
+            if (
+                prep_state
+                and self.prep is not None
+                and route['kind'] == 'writing'
+                and prep_action != 'confirm'
+            ):
+                incoming = (
+                    list(provided_skills)
+                    if provided_skills is not None
+                    else ([str(skill).strip()] if str(skill or '').strip() else None)
+                )
+                code, message = self.prep.switch_guard(prep_state, incoming)
+                if code:
+                    raise ProductChatError(message)
         effective_route = dict(route)
         if prep_mode:
             effective_route.update(
@@ -1526,39 +1626,94 @@ class ProductWebChatService:
                 hint='',
                 reason='写作需求访谈' if prep_mode == 'prep' else '确认写作方案',
             )
+        elif replay_record is not None:
+            # 状态已推进到完成等非 prep 状态时，旧键重放仍按原写作请求路由。
+            effective_route.update(
+                kind='writing',
+                is_task=True,
+                hint='',
+                reason='写作需求访谈',
+            )
 
-        # None=请求没带这个字段（保持会话原选择）；空串=用户显式选“默认”，清掉
-        # 会话级覆盖。模板选择“默认（继承系统设置）”时会显式传空串。
-        if effective_route['kind'] == 'chat' and model_uuid is not None:
-            await self.apply_session_model(
-                execution.workspace_uuid, conversation, str(model_uuid or '').strip()
+        owner_future: asyncio.Future | None = None
+        if (
+            prep_mode == 'prep'
+            and replay_record is None
+            and client_msg_key
+            and self.prep is not None
+        ):
+            owner_future = self.prep.claim_inflight(conversation['uuid'], client_msg_key)
+            if owner_future is None:
+                raise ProductChatError('同一请求正在处理，请稍后重试')
+
+        try:
+            # None=请求没带这个字段（保持会话原选择）；空串=用户显式选“默认”，清掉
+            # 会话级覆盖。模板选择“默认（继承系统设置）”时会显式传空串。
+            if effective_route['kind'] == 'chat' and model_uuid is not None:
+                await self.apply_session_model(
+                    execution.workspace_uuid, conversation, str(model_uuid or '').strip()
+                )
+                conversation = (
+                    await self.conversations.get(
+                        execution.workspace_uuid, conversation['uuid']
+                    )
+                    or conversation
+                )
+            pipeline = self._pipeline_for(conversation)
+            pipeline_run_id = ''
+            if prep_mode == 'prep' and replay_record is None:
+                pipeline_run_id = uuid.uuid4().hex
+                fresh_prep = not bool(prep_state and self.prep.is_active(prep_state))
+                pipeline = await self._update_pipeline(
+                    conversation['uuid'],
+                    lambda cur: begin_prep(cur, fresh=fresh_prep, run_id=pipeline_run_id),
+                )
+            yield _event(
+                'session',
+                session_id=conversation['uuid'],
+                conversation=self._public_session(conversation),
+                prep=self.prep.view(prep_state) if self.prep is not None else None,
+                pipeline=pipeline,
             )
-            conversation = await self.conversations.get(execution.workspace_uuid, conversation['uuid']) or conversation
-        pipeline = self._pipeline_for(conversation)
-        pipeline_run_id = ''
-        if prep_mode == 'prep':
-            pipeline_run_id = uuid.uuid4().hex
-            fresh_prep = not bool(prep_state and self.prep.is_active(prep_state))
-            pipeline = await self._update_pipeline(
-                conversation['uuid'],
-                lambda cur: begin_prep(cur, fresh=fresh_prep, run_id=pipeline_run_id),
+            yield _event(
+                'route',
+                **{key: effective_route[key] for key in ('kind', 'is_task', 'task_type', 'genre', 'reason', 'hint')},
             )
-        yield _event(
-            'session',
-            session_id=conversation['uuid'],
-            conversation=self._public_session(conversation),
-            prep=self.prep.view(prep_state) if self.prep is not None else None,
-            pipeline=pipeline,
-        )
-        yield _event(
-            'route',
-            **{key: effective_route[key] for key in ('kind', 'is_task', 'task_type', 'genre', 'reason', 'hint')},
-        )
-        if prep_mode == 'prep' and pipeline is not None:
-            yield _event('pipeline', pipeline=pipeline)
+            if replay_record is not None:
+                started = time.monotonic()
+                replay_text = str(replay_record.get('text') or '')
+                if replay_text:
+                    yield _event('text', text=replay_text)
+                yield _event(
+                    'writing_prep',
+                    prep=self.prep.view(prep_state) if self.prep is not None else None,
+                )
+                yield _event(
+                    'run_end',
+                    run_id='',
+                    status='completed',
+                    reason='',
+                    steps=1,
+                    elapsed_ms=int((time.monotonic() - started) * 1000),
+                )
+                return
+            if prep_mode == 'prep' and pipeline is not None:
+                yield _event('pipeline', pipeline=pipeline)
+        except BaseException:
+            if owner_future is not None:
+                if not owner_future.done():
+                    owner_future.set_result(
+                        {'ok': False, 'error': '同一请求未开始或已中断，可用相同 client_msg_id 重试'}
+                    )
+                self.prep.release_inflight(
+                    conversation['uuid'], client_msg_key, owner_future
+                )
+                owner_future = None
+            raise
 
         if prep_mode == 'prep':
             started = time.monotonic()
+            completed = False
             try:
                 async for item in self.prep.run_message(
                     conversation,
@@ -1568,6 +1723,7 @@ class ProductWebChatService:
                     model_uuid=str(writing_model_uuid or model_uuid or ''),
                     skill=skill,
                     skills=provided_skills,
+                    client_msg_id=client_msg_key,
                 ):
                     if item.get('type') == 'progress':
                         yield _event('progress', text=str(item.get('text') or ''))
@@ -1612,6 +1768,7 @@ class ProductWebChatService:
                     elif item.get('type') == 'writing_prep':
                         yield _event('writing_prep', prep=item.get('prep'))
                     elif item.get('type') == 'result':
+                        completed = True
                         yield _event('text', text=str(item.get('text') or ''))
                         yield _event('writing_prep', prep=item.get('prep'))
                         pipeline = await self._update_pipeline(
@@ -1665,6 +1822,14 @@ class ProductWebChatService:
                     steps=0,
                     elapsed_ms=int((time.monotonic() - started) * 1000),
                 )
+            finally:
+                if owner_future is not None:
+                    await self._complete_inflight(
+                        owner_future,
+                        conversation['uuid'],
+                        client_msg_key,
+                        completed=completed,
+                    )
             return
 
         if prep_mode == 'confirm':
@@ -2850,6 +3015,10 @@ class ProductWebChatService:
             body = await request.get_json(silent=True) or {}
             if not isinstance(body, dict):
                 return jsonify({'ok': False, 'error': '请求体必须是对象'}), 400
+            try:
+                client_msg_id = clean_client_msg_id(body.get('client_msg_id'))
+            except ValueError as exc:
+                return jsonify({'ok': False, 'error': str(exc)}), 400
             text = str(body.get('text') or '').strip()
             prep_action = str(body.get('prep_action') or '').strip()
             if not text and prep_action != 'confirm':
@@ -2914,10 +3083,30 @@ class ProductWebChatService:
                         self.prep.get_state(conversation) if self.prep is not None else None
                     )
                     guard_route = self.router.classify(text, attachments)
+                    replay_ok = False
+                    if prep_state and self.prep is not None and client_msg_id:
+                        record = self.prep.client_message_record(prep_state, client_msg_id)
+                        if record is not None:
+                            fingerprint = client_msg_fingerprint(
+                                text=text,
+                                skills=manual_skills,
+                                skill=skill,
+                                attachments=attachments,
+                            )
+                            if str(record.get('fingerprint') or '') != fingerprint:
+                                return jsonify(
+                                    {
+                                        'ok': False,
+                                        'error': CLIENT_MSG_CONFLICT_ERROR,
+                                        'code': 'client_msg_conflict',
+                                    }
+                                ), 409
+                            replay_ok = True
                     if (
                         prep_state
                         and self.prep is not None
                         and guard_route.get('kind') == 'writing'
+                        and not replay_ok
                     ):
                         incoming = (
                             manual_skills
@@ -2943,6 +3132,7 @@ class ProductWebChatService:
                         skill=skill,
                         skills=manual_skills,
                         prep_action=prep_action,
+                        client_msg_id=client_msg_id,
                     )
                     async for chunk in with_sse_heartbeat(events):
                         yield chunk
