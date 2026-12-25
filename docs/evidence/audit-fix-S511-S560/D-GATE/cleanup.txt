@@ -4,3 +4,10 @@
 - 删除临时运行产物 /private/tmp/kb-dgate-ui-audit、/private/tmp/kb-dgate-composer、/private/tmp/kb-dgate-full-check.txt、/private/tmp/kb-dgate-ui-audit.log、/private/tmp/kb-dgate-composer.log、/private/tmp/kb-dgate-root.txt 与探测用 /private/tmp/kb-18765-root.html、kb-18770-root.html、kb-18771-root.html、kb-probe.out、p.html。
 - 审计/巡检日志、结果 JSON、3 张代表截图已归档在本证据目录（ui-audit.log、ui-audit.json、composer.log、composer-result.json、full-check.txt、instance.txt、after-stop.txt）。
 - 清理后复核：/private/tmp/kb-dgate-20261226 不存在，也无 kb-dgate-* 残留；18765/18766/18770/18771 无监听；8765/8766/8767/8768/8770 本轮未启动、未停止，保持原状（本轮开始时均无监听）。
+
+## 测试运行临时目录清理（2026-12-26 02:33）
+
+- 清理 `$TMPDIR/kb-next-test-*` 临时根 **496 个、约 58M**：全部为 2026-12-25 21:08～2026-12-26 02:30 本次审计修复期间运行 kb-next 测试产生（`kb-next/tests/conftest.py` 的 `tempfile.mkdtemp(prefix="kb-next-test-")`，无自动清理）。
+- 删除前守卫：无 `check.sh`/`pytest` 进程；早于 2026-12-25 的同名目录 = 0；删除后复核同名目录 = 0。
+- 另删除本次会话在 `/private/tmp` 留下的两个日志 `kb-audit-check.log`、`kb-audit-repair-baseline.log`（各 9.4K；基线结果已记入 BASELINE.md，文档无引用这两个路径）。
+- 不涉及产品代码/数据/配置/服务/端口/版本；8765～8768、18765～18771 仍无监听；未动 NAS、未推送、未打包。
