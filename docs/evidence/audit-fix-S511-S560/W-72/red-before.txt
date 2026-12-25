@@ -1,0 +1,16 @@
+test_successful_archive_upgrade_prunes_old_operation_backups (__main__.ArchiveUpdateTest.test_successful_archive_upgrade_prunes_old_operation_backups) ... FAIL
+test_failed_archive_upgrade_keeps_all_backups (__main__.ArchiveUpdateTest.test_failed_archive_upgrade_keeps_all_backups) ... ok
+
+======================================================================
+FAIL: test_successful_archive_upgrade_prunes_old_operation_backups (__main__.ArchiveUpdateTest.test_successful_archive_upgrade_prunes_old_operation_backups)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/Users/kevin/知识中枢/tests/test_archive_update.py", line 351, in test_successful_archive_upgrade_prunes_old_operation_backups
+    self.assertNotIn('20261220-010101-aaaaaa', left)
+AssertionError: '20261220-010101-aaaaaa' unexpectedly found in {'install-20261218-140346', '20261221-020202-bbbbbb', '20261220-010101-aaaaaa', 'arch-0.0.82', '20261223-040404-dddddd', 'not-an-op', '20261222-030303-cccccc'}
+
+----------------------------------------------------------------------
+Ran 2 tests in 3.560s
+
+FAILED (failures=1)
+EXIT=1

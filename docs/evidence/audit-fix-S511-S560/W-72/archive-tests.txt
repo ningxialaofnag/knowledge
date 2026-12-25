@@ -1,0 +1,61 @@
+test_apply_archive_replaces_code_keeps_data (__main__.ArchiveUpdateTest.test_apply_archive_replaces_code_keeps_data) ... /Users/kevin/知识中枢/tests/test_archive_update.py:237: ResourceWarning: unclosed file <_io.TextIOWrapper name='/var/folders/qf/qzxyhpbj3qz00pl25dhhhmxh0000gn/T/kb-archive-test-cjaklolp/base/config.py' mode='r' encoding='utf-8'>
+  open(os.path.join(self.base, 'config.py'), encoding='utf-8').read())
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+/Users/kevin/知识中枢/tests/test_archive_update.py:238: ResourceWarning: unclosed file <_io.TextIOWrapper name='/var/folders/qf/qzxyhpbj3qz00pl25dhhhmxh0000gn/T/kb-archive-test-cjaklolp/base/.kb-release.json' mode='r' encoding='utf-8'>
+  marker = json.load(open(os.path.join(self.base, '.kb-release.json'), encoding='utf-8'))
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+/Users/kevin/知识中枢/tests/test_archive_update.py:243: ResourceWarning: unclosed file <_io.TextIOWrapper name='/var/folders/qf/qzxyhpbj3qz00pl25dhhhmxh0000gn/T/kb-archive-test-cjaklolp/base/data/keep.txt' mode='r' encoding='UTF-8'>
+  self.assertEqual(open(os.path.join(self.base, 'data', 'keep.txt')).read(), 'user-data')
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+/Users/kevin/知识中枢/tests/test_archive_update.py:244: ResourceWarning: unclosed file <_io.TextIOWrapper name='/var/folders/qf/qzxyhpbj3qz00pl25dhhhmxh0000gn/T/kb-archive-test-cjaklolp/base/runtime/keep.txt' mode='r' encoding='UTF-8'>
+  self.assertEqual(open(os.path.join(self.base, 'runtime', 'keep.txt')).read(), 'runtime')
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+ok
+test_archive_upgrade_ignores_dangling_symlink_in_program_tree (__main__.ArchiveUpdateTest.test_archive_upgrade_ignores_dangling_symlink_in_program_tree) ... /Users/kevin/知识中枢/tests/test_archive_update.py:266: ResourceWarning: unclosed file <_io.TextIOWrapper name='/var/folders/qf/qzxyhpbj3qz00pl25dhhhmxh0000gn/T/kb-archive-test-tgdgsnm9/base/config.py' mode='r' encoding='utf-8'>
+  open(os.path.join(self.base, 'config.py'), encoding='utf-8').read())
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+/Users/kevin/知识中枢/tests/test_archive_update.py:267: ResourceWarning: unclosed file <_io.TextIOWrapper name='/var/folders/qf/qzxyhpbj3qz00pl25dhhhmxh0000gn/T/kb-archive-test-tgdgsnm9/base/.kb-release.json' mode='r' encoding='utf-8'>
+  marker = json.load(open(os.path.join(self.base, '.kb-release.json'), encoding='utf-8'))
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+/Users/kevin/知识中枢/tests/test_archive_update.py:272: ResourceWarning: unclosed file <_io.TextIOWrapper name='/var/folders/qf/qzxyhpbj3qz00pl25dhhhmxh0000gn/T/kb-archive-test-tgdgsnm9/base/data/keep.txt' mode='r' encoding='UTF-8'>
+  self.assertEqual(open(os.path.join(self.base, 'data', 'keep.txt')).read(), 'user-data')
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+/Users/kevin/知识中枢/tests/test_archive_update.py:273: ResourceWarning: unclosed file <_io.TextIOWrapper name='/var/folders/qf/qzxyhpbj3qz00pl25dhhhmxh0000gn/T/kb-archive-test-tgdgsnm9/base/runtime/keep.txt' mode='r' encoding='UTF-8'>
+  self.assertEqual(open(os.path.join(self.base, 'runtime', 'keep.txt')).read(), 'runtime')
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+ok
+test_archive_upgrade_passes_pycheck_with_runtime_site_packages (__main__.ArchiveUpdateTest.test_archive_upgrade_passes_pycheck_with_runtime_site_packages) ... /Users/kevin/知识中枢/tests/test_archive_update.py:289: ResourceWarning: unclosed file <_io.TextIOWrapper name='/var/folders/qf/qzxyhpbj3qz00pl25dhhhmxh0000gn/T/kb-archive-test-0ai98_kb/base/config.py' mode='r' encoding='utf-8'>
+  open(os.path.join(self.base, 'config.py'), encoding='utf-8').read())
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+/Users/kevin/知识中枢/tests/test_archive_update.py:290: ResourceWarning: unclosed file <_io.TextIOWrapper name='/var/folders/qf/qzxyhpbj3qz00pl25dhhhmxh0000gn/T/kb-archive-test-0ai98_kb/base/runtime/agent-venv/lib/python3.12/site-packages/aenum/_py2.py' mode='r' encoding='utf-8'>
+  self.assertEqual(open(bad, encoding='utf-8').read(), 'print "python2 only"\n')
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+/Users/kevin/知识中枢/tests/test_archive_update.py:291: ResourceWarning: unclosed file <_io.TextIOWrapper name='/var/folders/qf/qzxyhpbj3qz00pl25dhhhmxh0000gn/T/kb-archive-test-0ai98_kb/base/data/keep.txt' mode='r' encoding='UTF-8'>
+  self.assertEqual(open(os.path.join(self.base, 'data', 'keep.txt')).read(), 'user-data')
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+ok
+test_bad_archive_preflight_leaves_code_untouched (__main__.ArchiveUpdateTest.test_bad_archive_preflight_leaves_code_untouched) ... /Users/kevin/知识中枢/tests/test_archive_update.py:300: ResourceWarning: unclosed file <_io.TextIOWrapper name='/var/folders/qf/qzxyhpbj3qz00pl25dhhhmxh0000gn/T/kb-archive-test-gdxd5k5_/base/config.py' mode='r' encoding='utf-8'>
+  open(os.path.join(self.base, 'config.py'), encoding='utf-8').read())
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+ok
+test_evaluate_archive_offline (__main__.ArchiveUpdateTest.test_evaluate_archive_offline) ... ok
+test_failed_archive_upgrade_keeps_all_backups (__main__.ArchiveUpdateTest.test_failed_archive_upgrade_keeps_all_backups) ... ok
+test_installation_info_detects_mac_archive (__main__.ArchiveUpdateTest.test_installation_info_detects_mac_archive) ... ok
+test_restart_failure_rolls_back_program_files (__main__.ArchiveUpdateTest.test_restart_failure_rolls_back_program_files) ... /Users/kevin/知识中枢/tests/test_archive_update.py:317: ResourceWarning: unclosed file <_io.TextIOWrapper name='/var/folders/qf/qzxyhpbj3qz00pl25dhhhmxh0000gn/T/kb-archive-test-3hj5isjx/base/config.py' mode='r' encoding='utf-8'>
+  open(os.path.join(self.base, 'config.py'), encoding='utf-8').read())
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+/Users/kevin/知识中枢/tests/test_archive_update.py:320: ResourceWarning: unclosed file <_io.TextIOWrapper name='/var/folders/qf/qzxyhpbj3qz00pl25dhhhmxh0000gn/T/kb-archive-test-3hj5isjx/base/data/keep.txt' mode='r' encoding='UTF-8'>
+  self.assertEqual(open(os.path.join(self.base, 'data', 'keep.txt')).read(), 'user-data')
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+ok
+test_successful_archive_upgrade_prunes_old_operation_backups (__main__.ArchiveUpdateTest.test_successful_archive_upgrade_prunes_old_operation_backups) ... /Users/kevin/知识中枢/tests/test_archive_update.py:359: ResourceWarning: unclosed file <_io.TextIOWrapper name='/var/folders/qf/qzxyhpbj3qz00pl25dhhhmxh0000gn/T/kb-archive-test-yxtp5184/data/update/backups/20261223-040404-dddddd/marker.txt' mode='r' encoding='utf-8'>
+  encoding='utf-8').read(), '20261223-040404-dddddd')
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+ok
+test_refresh_uses_repo_installer_icon (__main__.LauncherRefreshTest.test_refresh_uses_repo_installer_icon) ... ok
+
+----------------------------------------------------------------------
+Ran 10 tests in 7.886s
+
+OK
+EXIT=0

@@ -553,6 +553,41 @@ def _backup_program(base, backup_dir):
         shutil.copy2(src, dst)
 
 
+ARCHIVE_BACKUP_KEEP = 2
+# 自升级操作号：update_engine 生成 %Y%m%d-%H%M%S-<6位hex>
+_OP_BACKUP_RE = re.compile(r'^\d{8}-\d{6}-[0-9a-f]{6}$')
+
+
+def _prune_archive_backups(data_dir, protect=(), keep=ARCHIVE_BACKUP_KEEP):
+    """升级成功后清理旧的程序备份（S-583）。
+
+    只看 data/update/backups/ 下名称符合操作号格式的目录：按名称倒序（时间序）
+    保留最近 keep 个；protect 里的目录（本次操作）永不删除。安装期备份
+    （install-*）与其它不认识的目录一律不动。单个删除失败只跳过、不抛错。
+    返回实际删掉的目录名列表。
+    """
+    backups = os.path.join(data_dir, 'update', 'backups')
+    try:
+        names = os.listdir(backups)
+    except OSError:
+        return []
+    protected = {str(x) for x in protect}
+    ops = sorted((n for n in names
+                  if _OP_BACKUP_RE.match(n)
+                  and os.path.isdir(os.path.join(backups, n))), reverse=True)
+    keep_set = set(ops[:max(0, keep)]) | protected
+    removed = []
+    for name in ops:
+        if name in keep_set:
+            continue
+        try:
+            shutil.rmtree(os.path.join(backups, name))
+            removed.append(name)
+        except OSError:
+            pass
+    return removed
+
+
 def _copy_program(base, stage_root, prev_manifest):
     """把归档里的程序文件铺到 base；成功返回写入的相对路径列表。"""
     members = _archive_members(stage_root)
@@ -794,6 +829,12 @@ def _run_archive(job):
             'error': '',
         })
         ue._write_json(ue._file(data_dir, 'status.json'), st)
+        # S-583：升级已完全成功，清理更早的操作备份（保留最近 KEEP 个 +
+        # 本次操作）；失败/回滚路径不走这里，现场备份保持不动。
+        removed = _prune_archive_backups(
+            data_dir, protect=(os.path.basename(backup_dir),))
+        if removed:
+            _log(base, '已清理旧程序备份 %d 个：%s' % (len(removed), ', '.join(removed)))
         _op_update(data_dir, op_id, state='done', phase='升级完成',
                    message='已升级到 %s' % target_version,
                    result_version=target_version,
