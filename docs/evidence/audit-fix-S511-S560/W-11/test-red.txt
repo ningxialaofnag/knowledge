@@ -1,0 +1,414 @@
+FFFFFFF                                                                  [100%]
+=================================== FAILURES ===================================
+___ test_a1_constraints_are_kept_synced_and_rendered_in_card_and_all_prompts ___
+
+monkeypatch = <_pytest.monkeypatch.MonkeyPatch object at 0x111c26360>
+tmp_path = PosixPath('/private/var/folders/qf/qzxyhpbj3qz00pl25dhhhmxh0000gn/T/pytest-of-kevin/pytest-174/test_a1_constraints_are_kept_s0')
+
+    def test_a1_constraints_are_kept_synced_and_rendered_in_card_and_all_prompts(
+        monkeypatch, tmp_path
+    ):
+        monkeypatch.setenv('LANGBOT_DATA_ROOT', str(tmp_path / 'langbot-data'))
+        service, webchat = _service()
+        conv = _conversation(webchat)
+        seen = {'plan': [], 'evidence': []}
+        calls = {'interview': 0}
+        constraints = [
+            '字数不超过3000字',
+            ' 字数不超过3000字 ',
+            {'text': '禁止编造标准号'},
+            '口径与集团2026年工作会一致',
+            '12月30日前报送',
+            {'text': '12月30日前报送'},
+            '培训时间',
+        ]
+    
+        async def fake_agent(role, *, text, prompt_extra, model_uuid, conversation_id):
+            if role == 'interview':
+                calls['interview'] += 1
+                ready = calls['interview'] >= 2
+                return _interview_output(
+                    '' if ready else 'Q1 需要写清哪些内容？推荐：培训时间。',
+                    {
+                        'ready': ready,
+                        'frontier': [] if ready else ['内容'],
+                        'task_type': 'write',
+                        'need_brief': {
+                            'genre': {'id': 'gongwen', 'name': '通知', 'confidence': 0.92},
+                            'domains': [],
+                            'task': {'id': 'write', 'name': '写作'},
+                            'audience': '各生产单位',
+                            'format': 'docx',
+                            'constraints': constraints,
+                        },
+                        'brief': {
+                            'task': '写一份冬季安全生产培训通知',
+                            'doc_type': '通知',
+                            'audience': '各生产单位',
+                            'length': '3000字以内',
+                            'must_include': ['培训时间', '名单报送'],
+                            'must_avoid': ['编造数据'],
+                        },
+                    },
+                )
+            if role == 'plan':
+                seen['plan'].append(text)
+                return json.dumps(
+                    {'title': '培训通知', 'sections': [{'title': '通知缘由'}]},
+                    ensure_ascii=False,
+                )
+            if role == 'evidence':
+                seen['evidence'].append(text)
+                return json.dumps({'items': [{'claim': '培训安排'}], 'gaps': []})
+            raise AssertionError(role)
+    
+        monkeypatch.setattr(service, '_call_agent', fake_agent)
+        first = _collect(service, conv, '写一份冬季安全生产培训通知')
+        assert first[-1]['prep']['status'] == 'interviewing'
+        events = _collect(
+            service,
+            conv,
+            '是，就按推荐',
+            client_msg_id='w11-replay',
+        )
+        state = conv['meta']['writing_prep']
+        assert events[-1]['prep']['status'] == 'awaiting_confirm'
+    
+        stored = state['need_brief']['constraints']
+        expected = [
+            '字数不超过3000字',
+            '禁止编造标准号',
+            '口径与集团2026年工作会一致',
+            '12月30日前报送',
+            '培训时间',
+        ]
+        for item in expected:
+            assert item in stored
+        assert len(stored) == len(expected)
+        assert len(stored) == len({_constraint_key(item) for item in stored})
+    
+        # 同步进 brief 的独立硬约束列表；同一约束不重复，细节不丢。
+        synced = state['brief'].get('constraints') or []
+        for item in expected:
+>           assert item in synced
+E           AssertionError: assert '字数不超过3000字' in []
+
+tests/product/test_writing_constraints_contract.py:245: AssertionError
+_ test_constraint_normalization_dedupes_dirty_shapes_and_merges_brief_sources __
+
+    def test_constraint_normalization_dedupes_dirty_shapes_and_merges_brief_sources():
+        result = _normalize_need_brief(
+            {
+                'constraints': [
+                    '  字数不超过3000字 ',
+                    {'text': '字数不超过3000字'},
+                    {'constraint': '口径一致'},
+                    {'name': '禁止编造标准号'},
+                    {'value': '12月30日前报送'},
+                    '',
+                    None,
+                    123,
+                    True,
+                    {'x': 1},
+                    ['nested'],
+                    '必须包含培训时间',
+                    '培训时间',
+                    '口径一致',
+                ]
+            },
+            profile={'id': 'notice', 'doc': '通知'},
+            brief={
+                'task': '写一份通知',
+                'must_include': ['培训时间'],
+                'must_avoid': ['编造数据'],
+                'length': '3000字以内',
+            },
+            task_type='write',
+        )
+        stored = result['constraints']
+>       assert stored == [
+            '字数不超过3000字',
+            '口径一致',
+            '禁止编造标准号',
+            '12月30日前报送',
+            '必须包含培训时间',
+        ]
+E       AssertionError: assert ['字数不超过3000字'..., 'True', ...] == ['字数不超过3000字'...', '必须包含培训时间']
+E         
+E         At index 4 diff: '123' != '必须包含培训时间'
+E         Left contains 4 more items, first extra item: 'True'
+E         Use -v to get more diff
+
+tests/product/test_writing_constraints_contract.py:347: AssertionError
+_ test_legacy_need_brief_constraints_forward_migrate_on_confirm_and_writer_payload _
+
+monkeypatch = <_pytest.monkeypatch.MonkeyPatch object at 0x10aee97c0>
+tmp_path = PosixPath('/private/var/folders/qf/qzxyhpbj3qz00pl25dhhhmxh0000gn/T/pytest-of-kevin/pytest-174/test_legacy_need_brief_constra0')
+
+    def test_legacy_need_brief_constraints_forward_migrate_on_confirm_and_writer_payload(
+        monkeypatch, tmp_path
+    ):
+        monkeypatch.setenv('LANGBOT_DATA_ROOT', str(tmp_path / 'langbot-data'))
+        service, webchat = _service()
+        profiles = load_profiles()
+        legacy_brief = {
+            'task': '写一份冬季安全生产培训通知',
+            'doc_type': '通知',
+            'audience': '各生产单位',
+            'must_include': ['培训时间'],
+        }
+        need_brief = _normalize_need_brief(
+            {
+                'genre': {'id': 'gongwen', 'name': '通知', 'confidence': 0.9},
+                'domains': [],
+                'task': {'id': 'write', 'name': '写作'},
+                'audience': '各生产单位',
+                'format': 'docx',
+                'constraints': ['字数不超过3000字', '12月30日前报送'],
+            },
+            profile=profiles['notice'],
+            brief=legacy_brief,
+            task_type='write',
+        )
+        conv, state = _confirm_state(
+            webchat,
+            uuid='conv-legacy-need',
+            brief=legacy_brief,
+            need_brief=need_brief,
+        )
+        # 旧 state：constraints 只在 need_brief，brief 尚未同步；读取视图必须能看到。
+        view = service.view(state)
+        assert '12月30日前报送' in (view['need_brief'].get('constraints') or [])
+>       assert view.get('constraints') and '12月30日前报送' in view['constraints']
+E       AssertionError: assert (None)
+E        +  where None = <built-in method get of dict object at 0x112199a80>('constraints')
+E        +    where <built-in method get of dict object at 0x112199a80> = {'status': 'awaiting_confirm', 'round': 1, 'min_rounds': 1, 'max_rounds': 3, ...}.get
+
+tests/product/test_writing_constraints_contract.py:412: AssertionError
+___ test_legacy_brief_only_constraints_are_derived_for_view_card_and_writer ____
+
+monkeypatch = <_pytest.monkeypatch.MonkeyPatch object at 0x11203a870>
+tmp_path = PosixPath('/private/var/folders/qf/qzxyhpbj3qz00pl25dhhhmxh0000gn/T/pytest-of-kevin/pytest-174/test_legacy_brief_only_constra0')
+
+    def test_legacy_brief_only_constraints_are_derived_for_view_card_and_writer(
+        monkeypatch, tmp_path
+    ):
+        monkeypatch.setenv('LANGBOT_DATA_ROOT', str(tmp_path / 'langbot-data'))
+        service, webchat = _service()
+        old_brief = {
+            'task': '写一份冬季安全生产培训通知',
+            'doc_type': '通知',
+            'must_include': ['培训时间'],
+            'must_avoid': ['编造数据'],
+            'length': '2000字以内',
+        }
+        conv, state = _confirm_state(
+            webchat, uuid='conv-legacy-brief', brief=old_brief, need_brief=None
+        )
+        view = service.view(state)
+        derived = view['need_brief'].get('constraints') or []
+>       assert '培训时间' in derived
+E       AssertionError: assert '培训时间' in []
+
+tests/product/test_writing_constraints_contract.py:469: AssertionError
+_____ test_legacy_session_without_any_constraints_does_not_fabricate_them ______
+
+monkeypatch = <_pytest.monkeypatch.MonkeyPatch object at 0x112038890>
+tmp_path = PosixPath('/private/var/folders/qf/qzxyhpbj3qz00pl25dhhhmxh0000gn/T/pytest-of-kevin/pytest-174/test_legacy_session_without_an0')
+
+    def test_legacy_session_without_any_constraints_does_not_fabricate_them(
+        monkeypatch, tmp_path
+    ):
+        monkeypatch.setenv('LANGBOT_DATA_ROOT', str(tmp_path / 'langbot-data'))
+        service, webchat = _service()
+        old_brief = {'task': '写一份通知', 'doc_type': '通知'}
+        conv, state = _confirm_state(
+            webchat, uuid='conv-legacy-empty', brief=old_brief, need_brief=None
+        )
+        view = service.view(state)
+        assert (view['need_brief'].get('constraints') or []) == []
+        assert 'constraints' not in (state.get('brief') or {})
+    
+        confirmed = asyncio.run(service.confirm(conv))
+        assert (confirmed['need_brief'].get('constraints') or []) == []
+        assert 'constraints' not in confirmed['brief']
+>       card = _render_plan_text(
+            confirmed['brief'],
+            confirmed['plan'],
+            confirmed['evidence'],
+            task='write',
+            need_brief=confirmed['need_brief'],
+        )
+E       TypeError: _render_plan_text() got an unexpected keyword argument 'need_brief'
+
+tests/product/test_writing_constraints_contract.py:514: TypeError
+_ test_switch_rebuild_keeps_constraints_in_new_card_and_plan_evidence_payloads _
+
+monkeypatch = <_pytest.monkeypatch.MonkeyPatch object at 0x112050590>
+
+    def test_switch_rebuild_keeps_constraints_in_new_card_and_plan_evidence_payloads(
+        monkeypatch,
+    ):
+        service, webchat = _service()
+        conv = _conversation(webchat, uuid='conv-switch-w11')
+        profiles = load_profiles()
+        brief = {'task': '写一份冬季安全生产培训通知', 'doc_type': '通知', 'must_include': ['培训时间']}
+        need = _normalize_need_brief(
+            {
+                'genre': {'id': 'gongwen', 'name': '通知', 'confidence': 0.9},
+                'domains': [],
+                'task': {'id': 'write', 'name': '写作'},
+                'audience': '各生产单位',
+                'format': 'docx',
+                'constraints': ['12月30日前报送', '禁止编造标准号'],
+            },
+            profile=profiles['notice'],
+            brief=brief,
+            task_type='write',
+        )
+        state = {
+            'prep_id': 'prep-switch-w11',
+            'status': 'awaiting_confirm',
+            'original_text': '写一份冬季安全生产培训通知',
+            'profile_id': 'notice',
+            'profile': profiles['notice'],
+            'task_type': 'write',
+            'brief': dict(brief),
+            'need_brief': need,
+            'plan': {'title': '通知', 'sections': [{'title': '通知缘由'}]},
+            'evidence': {'items': [], 'gaps': []},
+            'plan_text': '旧确认卡',
+            'answer_rounds': 1,
+            'dialogue': [],
+        }
+        seen = {'plan': [], 'evidence': []}
+    
+        async def fake_agent(role, *, text, prompt_extra, model_uuid, conversation_id):
+            if role == 'plan':
+                seen['plan'].append(text)
+                return json.dumps(
+                    {'title': '论文题名', 'sections': [{'title': '摘要'}]}, ensure_ascii=False
+                )
+            if role == 'evidence':
+                seen['evidence'].append(text)
+                return json.dumps({'items': [], 'gaps': []})
+            raise AssertionError(role)
+    
+        monkeypatch.setattr(service, '_call_agent', fake_agent)
+        previous = {'skills': [{'role': 'writing', 'id': 'gongwen', 'name': '通知'}]}
+        switched = {
+            'skills': [{'role': 'writing', 'id': 'lunwen', 'name': '论文'}],
+            'route_version': 'v-w11',
+        }
+        rebuilt = asyncio.run(service._rebuild_route_contract(conv, state, previous, switched))
+        synced = rebuilt['brief'].get('constraints') or []
+>       assert '12月30日前报送' in synced
+E       AssertionError: assert '12月30日前报送' in []
+
+tests/product/test_writing_constraints_contract.py:602: AssertionError
+_____________ test_revise_review_and_polish_paths_keep_constraints _____________
+
+monkeypatch = <_pytest.monkeypatch.MonkeyPatch object at 0x11205b0b0>
+tmp_path = PosixPath('/private/var/folders/qf/qzxyhpbj3qz00pl25dhhhmxh0000gn/T/pytest-of-kevin/pytest-174/test_revise_review_and_polish_0')
+
+    def test_revise_review_and_polish_paths_keep_constraints(monkeypatch, tmp_path):
+        monkeypatch.setenv('LANGBOT_DATA_ROOT', str(tmp_path / 'langbot-data'))
+        profiles = load_profiles()
+        brief = {
+            'task': '修改这份冬季安全生产培训通知',
+            'doc_type': '通知',
+            'must_include': ['培训时间'],
+        }
+        need = _normalize_need_brief(
+            {
+                'genre': {'id': 'gongwen', 'name': '通知', 'confidence': 0.9},
+                'domains': [],
+                'task': {'id': 'revise', 'name': '修改'},
+                'audience': '各生产单位',
+                'format': 'docx',
+                'constraints': ['12月30日前报送', '不得改变原定培训时间'],
+            },
+            profile=profiles['notice'],
+            brief=brief,
+            task_type='revise',
+        )
+        prep = {
+            'brief': dict(brief),
+            'need_brief': need,
+            'task_type': 'revise',
+            'profile_id': 'notice',
+            'profile': profiles['notice'],
+            'base_draft': '各生产单位：定于2026年12月22日举办培训，请按时参加。',
+        }
+        writer = ProductWritingService(
+            SimpleNamespace(),
+            SimpleNamespace(),
+            cases=WritingCaseStore(tmp_path / 'cases'),
+        )
+        prepared = asyncio.run(
+            writer.prepare_case(
+                {
+                    'text': '修改这份冬季安全生产培训通知',
+                    'profile': 'notice',
+                    'materials': [],
+                    'retrieval': False,
+                    'prep': prep,
+                }
+            )
+        )
+        assert prepared['task_type'] == 'revise'
+>       assert '12月30日前报送' in prepared['brief']
+E       AssertionError: assert '12月30日前报送' in '【任务】\n修改这份冬季安全生产培训通知\n\n【文种配置】通知工作流（通知）\n- 何时使用：把要求、安排、时间节点发到下级或各部门\n- 必须章节（顺序固定）：通知缘由、有关事项、工作要求、联系方式\n- 篇幅：至少 480 字\...026年12月22日举办培训，请按时参加。\n\n请在保留上述已写内容的事实、结构和已完成部分的前提下，按新的技能包继续修改，输出完整新版本；不要从零重写。旧版本已由系统保留。\n\n【素材（唯一事实来源）】\n（本次没有任何可用素材）'
+
+tests/product/test_writing_constraints_contract.py:660: AssertionError
+=============================== warnings summary ===============================
+../../../../Users/kevin/知识中枢/kb-next/sdk/src/langbot_plugin/api/entities/builtin/provider/session.py:25
+  /Users/kevin/知识中枢/kb-next/sdk/src/langbot_plugin/api/entities/builtin/provider/session.py:25: PydanticDeprecatedSince20: Support for class-based `config` is deprecated, use ConfigDict instead. Deprecated in Pydantic V2.0 to be removed in V3.0. See Pydantic V2 Migration Guide at https://errors.pydantic.dev/2.14/migration/
+    class Conversation(pydantic.BaseModel):
+
+../../../../Users/kevin/知识中枢/kb-next/sdk/src/langbot_plugin/api/entities/builtin/provider/session.py:71
+  /Users/kevin/知识中枢/kb-next/sdk/src/langbot_plugin/api/entities/builtin/provider/session.py:71: PydanticDeprecatedSince20: Support for class-based `config` is deprecated, use ConfigDict instead. Deprecated in Pydantic V2.0 to be removed in V3.0. See Pydantic V2 Migration Guide at https://errors.pydantic.dev/2.14/migration/
+    class Session(WorkspaceExecutionScope):
+
+../../../../Users/kevin/知识中枢/kb-next/sdk/src/langbot_plugin/api/entities/builtin/resource/tool.py:8
+  /Users/kevin/知识中枢/kb-next/sdk/src/langbot_plugin/api/entities/builtin/resource/tool.py:8: PydanticDeprecatedSince20: Support for class-based `config` is deprecated, use ConfigDict instead. Deprecated in Pydantic V2.0 to be removed in V3.0. See Pydantic V2 Migration Guide at https://errors.pydantic.dev/2.14/migration/
+    class LLMTool(pydantic.BaseModel):
+
+../../../../Users/kevin/知识中枢/kb-next/sdk/src/langbot_plugin/api/definition/abstract/platform/adapter.py:21
+  /Users/kevin/知识中枢/kb-next/sdk/src/langbot_plugin/api/definition/abstract/platform/adapter.py:21: PydanticDeprecatedSince20: Support for class-based `config` is deprecated, use ConfigDict instead. Deprecated in Pydantic V2.0 to be removed in V3.0. See Pydantic V2 Migration Guide at https://errors.pydantic.dev/2.14/migration/
+    class AbstractMessagePlatformAdapter(pydantic.BaseModel, metaclass=abc.ABCMeta):
+
+../../../../Users/kevin/知识中枢/kb-next/sdk/src/langbot_plugin/api/entities/builtin/pipeline/query.py:17
+  /Users/kevin/知识中枢/kb-next/sdk/src/langbot_plugin/api/entities/builtin/pipeline/query.py:17: PydanticDeprecatedSince20: Support for class-based `config` is deprecated, use ConfigDict instead. Deprecated in Pydantic V2.0 to be removed in V3.0. See Pydantic V2 Migration Guide at https://errors.pydantic.dev/2.14/migration/
+    class Query(WorkspaceExecutionScope):
+
+../../../../Users/kevin/知识中枢/kb-next/sdk/src/langbot_plugin/api/entities/events.py:16
+  /Users/kevin/知识中枢/kb-next/sdk/src/langbot_plugin/api/entities/events.py:16: PydanticDeprecatedSince20: Support for class-based `config` is deprecated, use ConfigDict instead. Deprecated in Pydantic V2.0 to be removed in V3.0. See Pydantic V2 Migration Guide at https://errors.pydantic.dev/2.14/migration/
+    class BaseEventModel(WorkspaceExecutionScope):
+
+src/langbot/pkg/platform/adapters/aiocqhttp/adapter.py:28
+  /private/tmp/kb-w11-red/kb-next/src/langbot/pkg/platform/adapters/aiocqhttp/adapter.py:28: PydanticDeprecatedSince20: Support for class-based `config` is deprecated, use ConfigDict instead. Deprecated in Pydantic V2.0 to be removed in V3.0. See Pydantic V2 Migration Guide at https://errors.pydantic.dev/2.14/migration/
+    class AiocqhttpAdapter(AiocqhttpAPIMixin, abstract_platform_adapter.AbstractPlatformAdapter):
+
+../../../../Users/kevin/知识中枢/kb-next/sdk/src/langbot_plugin/api/entities/builtin/command/context.py:13
+  /Users/kevin/知识中枢/kb-next/sdk/src/langbot_plugin/api/entities/builtin/command/context.py:13: PydanticDeprecatedSince20: Support for class-based `config` is deprecated, use ConfigDict instead. Deprecated in Pydantic V2.0 to be removed in V3.0. See Pydantic V2 Migration Guide at https://errors.pydantic.dev/2.14/migration/
+    class CommandReturn(pydantic.BaseModel):
+
+../../../../Users/kevin/知识中枢/kb-next/sdk/src/langbot_plugin/runtime/plugin/container.py:29
+  /Users/kevin/知识中枢/kb-next/sdk/src/langbot_plugin/runtime/plugin/container.py:29: PydanticDeprecatedSince20: Support for class-based `config` is deprecated, use ConfigDict instead. Deprecated in Pydantic V2.0 to be removed in V3.0. See Pydantic V2 Migration Guide at https://errors.pydantic.dev/2.14/migration/
+    class PluginContainer(pydantic.BaseModel):
+
+../../../../Users/kevin/知识中枢/kb-next/sdk/src/langbot_plugin/runtime/plugin/container.py:110
+  /Users/kevin/知识中枢/kb-next/sdk/src/langbot_plugin/runtime/plugin/container.py:110: PydanticDeprecatedSince20: Support for class-based `config` is deprecated, use ConfigDict instead. Deprecated in Pydantic V2.0 to be removed in V3.0. See Pydantic V2 Migration Guide at https://errors.pydantic.dev/2.14/migration/
+    class ComponentContainer(pydantic.BaseModel):
+
+-- Docs: https://docs.pytest.org/en/stable/how-to/capture-warnings.html
+=========================== short test summary info ============================
+FAILED tests/product/test_writing_constraints_contract.py::test_a1_constraints_are_kept_synced_and_rendered_in_card_and_all_prompts
+FAILED tests/product/test_writing_constraints_contract.py::test_constraint_normalization_dedupes_dirty_shapes_and_merges_brief_sources
+FAILED tests/product/test_writing_constraints_contract.py::test_legacy_need_brief_constraints_forward_migrate_on_confirm_and_writer_payload
+FAILED tests/product/test_writing_constraints_contract.py::test_legacy_brief_only_constraints_are_derived_for_view_card_and_writer
+FAILED tests/product/test_writing_constraints_contract.py::test_legacy_session_without_any_constraints_does_not_fabricate_them
+FAILED tests/product/test_writing_constraints_contract.py::test_switch_rebuild_keeps_constraints_in_new_card_and_plan_evidence_payloads
+FAILED tests/product/test_writing_constraints_contract.py::test_revise_review_and_polish_paths_keep_constraints
+7 failed, 10 warnings in 2.93s
