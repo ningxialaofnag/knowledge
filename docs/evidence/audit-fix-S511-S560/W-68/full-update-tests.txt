@@ -1,0 +1,64 @@
+test_annotated_tag_reports_commit_not_tag_object (__main__.UpdateEngineTest.test_annotated_tag_reports_commit_not_tag_object) ... ok
+test_default_check_interval_is_daily (__main__.UpdateEngineTest.test_default_check_interval_is_daily) ... ok
+test_detects_new_tag_and_fast_forward (__main__.UpdateEngineTest.test_detects_new_tag_and_fast_forward) ... ok
+test_dirty_tree_blocks_apply_but_still_reports_update (__main__.UpdateEngineTest.test_dirty_tree_blocks_apply_but_still_reports_update) ... ok
+test_diverged_local_commit_blocks_apply (__main__.UpdateEngineTest.test_diverged_local_commit_blocks_apply) ... ok
+test_local_ahead_does_not_update (__main__.UpdateEngineTest.test_local_ahead_does_not_update) ... ok
+test_non_git_install_is_unsupported (__main__.UpdateEngineTest.test_non_git_install_is_unsupported) ... ok
+test_parse_helpers (__main__.UpdateEngineTest.test_parse_helpers) ... ok
+test_same_version_remote_ahead_is_updatable (__main__.UpdateEngineTest.test_same_version_remote_ahead_is_updatable) ... ok
+test_status_written_and_preserves_available_since (__main__.UpdateEngineTest.test_status_written_and_preserves_available_since) ... ok
+
+----------------------------------------------------------------------
+Ran 10 tests in 5.805s
+
+OK
+ENGINE_RC=0
+/Users/kevin/知识中枢/tests/test_archive_update.py:237: ResourceWarning: unclosed file <_io.TextIOWrapper name='/var/folders/qf/qzxyhpbj3qz00pl25dhhhmxh0000gn/T/kb-archive-test-6bakh7sq/base/config.py' mode='r' encoding='utf-8'>
+  open(os.path.join(self.base, 'config.py'), encoding='utf-8').read())
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+/Users/kevin/知识中枢/tests/test_archive_update.py:238: ResourceWarning: unclosed file <_io.TextIOWrapper name='/var/folders/qf/qzxyhpbj3qz00pl25dhhhmxh0000gn/T/kb-archive-test-6bakh7sq/base/.kb-release.json' mode='r' encoding='utf-8'>
+  marker = json.load(open(os.path.join(self.base, '.kb-release.json'), encoding='utf-8'))
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+/Users/kevin/知识中枢/tests/test_archive_update.py:243: ResourceWarning: unclosed file <_io.TextIOWrapper name='/var/folders/qf/qzxyhpbj3qz00pl25dhhhmxh0000gn/T/kb-archive-test-6bakh7sq/base/data/keep.txt' mode='r' encoding='UTF-8'>
+  self.assertEqual(open(os.path.join(self.base, 'data', 'keep.txt')).read(), 'user-data')
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+/Users/kevin/知识中枢/tests/test_archive_update.py:244: ResourceWarning: unclosed file <_io.TextIOWrapper name='/var/folders/qf/qzxyhpbj3qz00pl25dhhhmxh0000gn/T/kb-archive-test-6bakh7sq/base/runtime/keep.txt' mode='r' encoding='UTF-8'>
+  self.assertEqual(open(os.path.join(self.base, 'runtime', 'keep.txt')).read(), 'runtime')
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+./Users/kevin/知识中枢/tests/test_archive_update.py:266: ResourceWarning: unclosed file <_io.TextIOWrapper name='/var/folders/qf/qzxyhpbj3qz00pl25dhhhmxh0000gn/T/kb-archive-test-aqbyf52l/base/config.py' mode='r' encoding='utf-8'>
+  open(os.path.join(self.base, 'config.py'), encoding='utf-8').read())
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+/Users/kevin/知识中枢/tests/test_archive_update.py:267: ResourceWarning: unclosed file <_io.TextIOWrapper name='/var/folders/qf/qzxyhpbj3qz00pl25dhhhmxh0000gn/T/kb-archive-test-aqbyf52l/base/.kb-release.json' mode='r' encoding='utf-8'>
+  marker = json.load(open(os.path.join(self.base, '.kb-release.json'), encoding='utf-8'))
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+/Users/kevin/知识中枢/tests/test_archive_update.py:272: ResourceWarning: unclosed file <_io.TextIOWrapper name='/var/folders/qf/qzxyhpbj3qz00pl25dhhhmxh0000gn/T/kb-archive-test-aqbyf52l/base/data/keep.txt' mode='r' encoding='UTF-8'>
+  self.assertEqual(open(os.path.join(self.base, 'data', 'keep.txt')).read(), 'user-data')
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+/Users/kevin/知识中枢/tests/test_archive_update.py:273: ResourceWarning: unclosed file <_io.TextIOWrapper name='/var/folders/qf/qzxyhpbj3qz00pl25dhhhmxh0000gn/T/kb-archive-test-aqbyf52l/base/runtime/keep.txt' mode='r' encoding='UTF-8'>
+  self.assertEqual(open(os.path.join(self.base, 'runtime', 'keep.txt')).read(), 'runtime')
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+./Users/kevin/知识中枢/tests/test_archive_update.py:282: ResourceWarning: unclosed file <_io.TextIOWrapper name='/var/folders/qf/qzxyhpbj3qz00pl25dhhhmxh0000gn/T/kb-archive-test-q0yt92k0/base/config.py' mode='r' encoding='utf-8'>
+  open(os.path.join(self.base, 'config.py'), encoding='utf-8').read())
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+.../Users/kevin/知识中枢/tests/test_archive_update.py:299: ResourceWarning: unclosed file <_io.TextIOWrapper name='/var/folders/qf/qzxyhpbj3qz00pl25dhhhmxh0000gn/T/kb-archive-test-a1499y04/base/config.py' mode='r' encoding='utf-8'>
+  open(os.path.join(self.base, 'config.py'), encoding='utf-8').read())
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+/Users/kevin/知识中枢/tests/test_archive_update.py:302: ResourceWarning: unclosed file <_io.TextIOWrapper name='/var/folders/qf/qzxyhpbj3qz00pl25dhhhmxh0000gn/T/kb-archive-test-a1499y04/base/data/keep.txt' mode='r' encoding='UTF-8'>
+  self.assertEqual(open(os.path.join(self.base, 'data', 'keep.txt')).read(), 'user-data')
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+..
+----------------------------------------------------------------------
+Ran 7 tests in 4.045s
+
+OK
+ARCHIVE_RC=0
+test_fast_forward_then_preflight_rejects_bad_version (__main__.SelfUpdateTest.test_fast_forward_then_preflight_rejects_bad_version) ... ok
+test_rollback_when_new_start_fails (__main__.SelfUpdateTest.test_rollback_when_new_start_fails) ... ok
+test_uses_prefetched_tag_when_gitee_is_unreachable (__main__.SelfUpdateTest.test_uses_prefetched_tag_when_gitee_is_unreachable) ... ok
+
+----------------------------------------------------------------------
+Ran 3 tests in 8.693s
+
+OK
+SELFUPDATE_RC=0

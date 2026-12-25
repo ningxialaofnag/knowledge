@@ -142,6 +142,20 @@ class UpdateEngineTest(unittest.TestCase):
         self.assertTrue(r['update_available'])
         self.assertTrue(r['can_apply'])
 
+    def test_annotated_tag_reports_commit_not_tag_object(self):
+        # S-581：注释 tag 的 ref 指向 tag 对象；标签列表必须给出 peeled 提交，
+        # 否则安装版拿本地提交 SHA 和 tag 对象比较，同版本会被误判为“补发更新”。
+        commit(self.seed, '0.0.83', None, notes={'0.0.83': '注释标签版本'})
+        run(['git', 'tag', '-a', 'v0.0.83', '-m', 'annotated v0.0.83'], self.seed)
+        run(['git', 'push', '-q', 'origin', 'main'], self.seed)
+        run(['git', 'push', '-q', 'origin', 'v0.0.83'], self.seed)
+        tag_object = run(['git', 'rev-parse', 'v0.0.83'], self.seed).stdout.strip()
+        commit_sha = run(['git', 'rev-parse', 'v0.0.83^{commit}'], self.seed).stdout.strip()
+        self.assertNotEqual(tag_object, commit_sha)
+        rows = ue._ls_remote_tags_any(self.remote)
+        by_tag = {tag: sha for _version, tag, sha in rows}
+        self.assertEqual(by_tag['v0.0.83'], commit_sha)
+
     def test_status_written_and_preserves_available_since(self):
         r = ue.perform_check(self.work, self.data, '0.0.81', 'origin')
         self.assertTrue(r['update_available'])

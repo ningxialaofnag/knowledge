@@ -4,7 +4,16 @@
 >
 > **当前批准范围（2026-12-25 21:05 用户最新指令）**：本项目从现在起由本机 DSH 正式接管全部开发，**唯一开发主线与权威源码是 Mac 仓库 `/Users/kevin/知识中枢` 的 `sync-055`**；NAS 及其 DSH 不再开发、不再改代码或配置，只作为生产部署环境（未经用户另行明确指令不改动）。后续需求只在本机主线开发、验证、提交并按流程发布；若发现 NAS 上有未入库的历史源码，只读取回主线审阅，不交回 NAS 开发。
 
-更新时间：**2026-12-26 06:50**（**2.0.2 已发布并升级本机生产；新发现 S-581，下一步修它并出 2.0.3**：2.0.2 版本提交 `af7914dd` / tag `v2.0.2`；FPK 87,558,435 B、DMG 57,875,254 B；Gitee+GitHub main/tag 已推，两站发行版 v2.0.2 两附件 ✓、旧 v2.0.1 已清，下载页 2.0.2；本机生产先走自升级（由 2.0.1 旧码执行，**再次命中 S-578**，rollback_ok、未改程序），后官方手动 DMG 升级成功 → `/api/about` = **2.0.2 / af7914dd**，DeepSeek 配置与 data 186M 保留，真实 scan-models 返回 2 模型 ✓；升级前备份 `~/Library/Application Support/知识中枢-backup-pre-2.0.2-20261226/`；升级后发现 **S-581（中）**：`/api/update/check` 同版本 2.0.2 仍报 update_available，因 remote_commit 为注释 tag 对象 `c06b6f52` 而 local_commit 是提交 `af7914dd` → 下一项 W-68 修 update_engine，再发 2.0.3 并用 2.0.2 自带 self_update 验证 S-578 修复；仍待用户：S-566 B 历史重写并豁免禁强推、S-573 换密码/清旧值、S-561 其它部署清洗（NAS 不可达）；S-580 旧站 PRESETS 未修）
+更新时间：**2026-12-26 06:55**（**S-581 已在本地修好（W-68）；下一步发 2.0.3 并用 2.0.2 自带 self_update 升本机，验证 S-578 修复真实闭环**：W-68 让 `_ls_remote_tags_any` 对注释 tag 取 peeled 提交（`git ls-remote --tags` 去 `--refs`），修「2.0.2 同版本仍提示可更新」；先红 1 failed → engine 10 + archive 7 + self_update 3 tests OK；生产现为 2.0.2 / af7914dd（06:50 手动 DMG 升级，data 186M、DeepSeek 配置保留、真实 scan-models 2 模型已添加），升级前备份 `...-backup-pre-2.0.2-20261226/`；2.0.2 两包已上传两站（只保留 v2.0.2）；未升版未发布 W-68；仍待用户：S-566 B 历史重写并豁免禁强推、S-573 换密码/清旧值、S-561 其它部署清洗（NAS 不可达）；S-580 旧站 PRESETS 未修）
+
+## 2026-12-26 06:55 W-68 / S-581：更新检查剥到注释标签的提交（修同版本误报可更新）
+
+- 依据：2.0.2 发布并本机手动 DMG 升级后实测 `POST /api/update/check` 仍报 `update_available`（latest 2.0.2、version_relation=same）：`remote_commit=c06b6f52…`（v2.0.2 注释 tag 对象）vs `local_commit=af7914dd…`（提交）→ 登记 S-581（中）。开工卡 [W-68/OPENING-CARD.md](evidence/audit-fix-S511-S560/W-68/OPENING-CARD.md)。
+- 根因：`update_engine._ls_remote_tags_any()` 用 `git ls-remote --tags --refs`，`--refs` 过滤掉 `refs/tags/vX.Y.Z^{}` peeled 提交行，只留下 tag 对象行；`_evaluate_archive` 同版本判断拿它与 `.kb-release.json` 的提交 SHA 比较必然不等 → 同版本被当「补发更新」反复提示；Gitee API 兜底回 commit sha 不受影响。
+- 修法：`_ls_remote_tags_any()` 去掉 `--refs`，同时收直连与 `^{}` 行；同 tag 优先 peeled 提交（轻量 tag 用直连 SHA）；仍用 `TAG_RE` 限定 `vX.Y.Z`；未改评估语义、self_update、API 路径。
+- 证据（[W-68/README.md](evidence/audit-fix-S511-S560/W-68/README.md)）：[red-before.txt](evidence/audit-fix-S511-S560/W-68/red-before.txt) 先红 1 failed（实际 tag 对象 `5d0eddf1…`，期望提交 `e96462d3…`）→ [green-annotated.txt](evidence/audit-fix-S511-S560/W-68/green-annotated.txt) OK；[full-update-tests.txt](evidence/audit-fix-S511-S560/W-68/full-update-tests.txt) **update_engine 10 OK + archive 7 OK + self_update 3 OK**；`py_compile`、`git diff --check` OK。
+- 边界：未升版（仍 2.0.2）、未打包/推送/发布、未启停生产、未改生产数据；S-581 与 W-68 随 **2.0.3** 发布生效；生产 2.0.2 在装上 2.0.3 前仍会误报同版本可更新。S-581 状态改「已修（本地待发布）」。下一步：2.0.3 发布 → 用 2.0.2 自带 self_update 升级本机（验证 W-67 修复真实闭环）。
+
 
 ## 2026-12-26 06:50 发布 2.0.2、升级本机生产（手动 DMG）并登记 S-581
 

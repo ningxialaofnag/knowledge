@@ -1,0 +1,7 @@
+test_annotated_tag_reports_commit_not_tag_object (__main__.UpdateEngineTest.test_annotated_tag_reports_commit_not_tag_object) ... ok
+
+----------------------------------------------------------------------
+Ran 1 test in 0.540s
+
+OK
+RC=0
