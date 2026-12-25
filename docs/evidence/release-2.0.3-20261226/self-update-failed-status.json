@@ -1,0 +1,28 @@
+{
+  "current_version": "2.0.2",
+  "current_commit": "af7914ddf41bd1e7c0feffac1d9c0e0cc3d50726",
+  "operation": {
+    "id": "20261226-065353-1afcb5",
+    "state": "failed",
+    "phase": "升级失败",
+    "message": "升级失败：静态检查未通过，不重启：[pycheck] 未安装 pyflakes，只做了语法检查（装：./venv/bin/python -m pip install pyflakes）\n[pycheck] 发现 1 处会让线上直接报错的问题：\n  /Users/kevin/Library/Application Support/知识中枢/runtime/agent-venv/lib/python3.12/site-packages/aenum/_py2.py:5: 语法错误: invalid syntax\n",
+    "error": "静态检查未通过，不重启：[pycheck] 未安装 pyflakes，只做了语法检查（装：./venv/bin/python -m pip install pyflakes）\n[pycheck] 发现 1 处会让线上直接报错的问题：\n  /Users/kevin/Library/Application Support/知识中枢/runtime/agent-venv/lib/python3.12/site-packages/aenum/_py2.py:5: 语法错误: invalid syntax\n；回滚成功",
+    "rollback_ok": true,
+    "rollback_message": "已回滚并重启旧版",
+    "target_version": "2.0.3",
+    "target_commit": "0db1a097004afe0a9bd5d4df9eff69141129c2b6",
+    "from_version": "2.0.2",
+    "finished_at_text": "2026-12-26 06:54:58",
+    "log_tail": "[kbctl] 新智能体就绪 http://127.0.0.1:8771/\n[kbctl] gateway 没在跑\n[kbctl] 混合网关已拉起 pid=60096，等健康检查…\n[kbctl] 混合网关就绪 http://127.0.0.1:8765/\n\n2026-12-26 06:54:58 回滚重启第 1 次 rc=0：tl] 停止 app pid=39614\n[kbctl] 停止 api pid=39584\n[kbctl] api 没在跑\n[kbctl] api 已拉起 pid=59908，等健康检查…\n[kbctl] api 就绪 http://127.0.0.1:8766/\n[kbctl] app 没在跑\n[kbctl] app 已拉起 pid=59940，等健康检查…\n[kbctl] app 就绪 http://127.0.0.1:8770/\n[kbctl] agent 没在跑\n[kbctl] 新智能体已拉起 pid=59975，等健康检查…\n[kbctl] 新智能体就绪 http://127.0.0.1:8771/\n[kbctl] gateway 没在跑\n[kbctl] 混合网关已拉起 pid=60096，等健康检查…\n[kbctl] 混合网关就绪 http://127.0.0.1:8765/\n\n2026-12-26 06:54:58 回滚健康检查 ok=True version=2.0.2 commit=af7914ddf41b\n2026-12-26 06:54:58 回滚健康检查 ok=True version=2.0.2 commit=af7914ddf41b\n2026-12-26 06:54:58 回滚：ok=True 已回滚并重启旧版\n2026-12-26 06:54:58 回滚：ok=True 已回滚并重启旧版\n"
+  },
+  "check": {
+    "state": "update_available",
+    "latest_version": "2.0.3",
+    "latest_tag": "v2.0.3",
+    "remote_commit": "0db1a097004afe0a9bd5d4df9eff69141129c2b6",
+    "local_commit": "af7914ddf41bd1e7c0feffac1d9c0e0cc3d50726",
+    "update_available": true,
+    "can_apply": true,
+    "version_relation": "newer"
+  }
+}

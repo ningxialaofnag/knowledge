@@ -4,7 +4,17 @@
 >
 > **当前批准范围（2026-12-25 21:05 用户最新指令）**：本项目从现在起由本机 DSH 正式接管全部开发，**唯一开发主线与权威源码是 Mac 仓库 `/Users/kevin/知识中枢` 的 `sync-055`**；NAS 及其 DSH 不再开发、不再改代码或配置，只作为生产部署环境（未经用户另行明确指令不改动）。后续需求只在本机主线开发、验证、提交并按流程发布；若发现 NAS 上有未入库的历史源码，只读取回主线审阅，不交回 NAS 开发。
 
-更新时间：**2026-12-26 06:55**（**S-581 已在本地修好（W-68）；下一步发 2.0.3 并用 2.0.2 自带 self_update 升本机，验证 S-578 修复真实闭环**：W-68 让 `_ls_remote_tags_any` 对注释 tag 取 peeled 提交（`git ls-remote --tags` 去 `--refs`），修「2.0.2 同版本仍提示可更新」；先红 1 failed → engine 10 + archive 7 + self_update 3 tests OK；生产现为 2.0.2 / af7914dd（06:50 手动 DMG 升级，data 186M、DeepSeek 配置保留、真实 scan-models 2 模型已添加），升级前备份 `...-backup-pre-2.0.2-20261226/`；2.0.2 两包已上传两站（只保留 v2.0.2）；未升版未发布 W-68；仍待用户：S-566 B 历史重写并豁免禁强推、S-573 换密码/清旧值、S-561 其它部署清洗（NAS 不可达）；S-580 旧站 PRESETS 未修）
+更新时间：**2026-12-26 07:00**（**2.0.3 已发布；本机自升级 2.0.2→2.0.3 已越过 W-67 悬空链接关、但被新发现的 S-582（替换后 pycheck 扫到 runtime 第三方 py2 文件）拦下并自动回滚，生产仍 2.0.2 / af7914dd；下一步 W-69 修 pycheck 跳过 runtime，再发 2.0.4 并重新自升级**：2.0.3 提交 `8bc8f6d4` / tag `v2.0.3`（tag 对象 `0db1a097`）；FPK 87,561,635 B、DMG 57,066,454 B；Gitee+GitHub main/tag 已推、两站发行版 v2.0.3 两附件 ✓、旧 v2.0.2 已清、下载页 2.0.3；2.0.2→2.0.3 自升级操作 `20261226-065353-1afcb5`：fetching→updating 成功（S-578 修复生效）→ checking 失败 `runtime/agent-venv/.../aenum/_py2.py:5 语法错误` → 回滚成功、`/api/about` 2.0.2/af7914dd；升级前备份 `...-backup-pre-2.0.3-20261226/`（data 185M）；仍待用户：S-566 B 历史重写并豁免禁强推、S-573 换密码/清旧值、S-561 其它部署清洗（NAS 不可达）；S-580 旧站 PRESETS 未修）
+
+## 2026-12-26 07:00 发布 2.0.3；自升级 2.0.2→2.0.3 越过 S-578、被新 S-582（pycheck 扫 runtime）拦下并回滚
+
+- 2.0.3 发布：`kb_ver.sh` 2.0.2→2.0.3；CHANGELOG 2.0.3 写 W-68 / S-581 + 已知 S-580；README/README.en/docs/README/安装文档 → 2.0.3；`check.sh` 1458+173 passed、`kb_ver --check`/`kb_release --check-docs`/integrity OK、secret_scan 阻断 0。发布提交 `8bc8f6d4`，注释 tag `v2.0.3`（tag 对象 `0db1a097`）。
+- 两包：FPK 87,561,635 B sha256 `7b17793b…`；DMG 57,066,454 B sha256 `4eb7aee8…`；均 build rc=0。
+- 推送/发布：Gitee `af7914dd..8bc8f6d4` + tag；GitHub main+tags；`kb_release.py` GitHub 发行版 497802568、Gitee 1516321，两附件 ✓，清旧 v2.0.2（497796623 / 1516312）；下载页 2.0.3，三 ✓。
+- 本机升级：先备份 `~/Library/Application Support/知识中枢-backup-pre-2.0.3-20261226/`（data 185M + config.py + marker）。`POST /api/update/check`（2.0.2 旧引擎，remote 0db1a097 tag 对象 / local af7914dd，newer）→ `apply` 操作 `20261226-065353-1afcb5`：fetching → **updating 成功（S-578 悬空链接修复真实生效，不再卡 docs/shots）** → checking 失败：`[pycheck] 发现 1 处 … runtime/agent-venv/lib/python3.12/site-packages/aenum/_py2.py:5 语法错误: invalid syntax`（并提示未装 pyflakes 只做语法检查）→ `rolling_back` → **回滚成功**，`/api/about` 回到 2.0.2 / af7914dd，服务正常。
+- **新登记 S-582（中，未修）**：`tools/pycheck.py` 的 `SKIP_DIRS` 未含安装版 `runtime`（runtime/venv、runtime/agent-venv 及第三方 site-packages 在程序根下）；归档预检扫解压目录通过，替换后的安装根扫描把第三方 `aenum/_py2.py`（Python2 兼容文件）误判为语法错误。开发仓库 venv 在根 `venv/` 被跳过，未暴露。下一项 **W-69**：`SKIP_DIRS` 加 `runtime` + 安装版布局回归，随 **2.0.4** 发布。
+- 证据：[release-2.0.3-20261226/README.md](evidence/release-2.0.3-20261226/README.md)（含 self-update-failed-status.json、apply 响应、构建/上传/推送日志）。
+
 
 ## 2026-12-26 06:55 W-68 / S-581：更新检查剥到注释标签的提交（修同版本误报可更新）
 
