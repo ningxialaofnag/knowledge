@@ -157,7 +157,7 @@ def test_missing_tool_points_to_the_matching_settings_entry(reason) -> None:
         else SETTINGS_EXT_URL
     )
     assert issue['action']['url'] == expected
-    assert issue['action']['target'] == '_top'
+    assert issue['action']['target'] == '_parent'
 
 
 def test_missing_and_disabled_skills_block_but_stale_revision_only_warns() -> None:
@@ -219,7 +219,7 @@ def test_missing_user_skill_has_install_entry_and_enable_keeps_existing_action()
     missing = next(row for row in result['missing'] if row.get('id') == 'ghost-writing')
     assert missing['kind'] == 'not_installed'
     assert missing['install']['url'] == SETTINGS_EXT_URL
-    assert missing['install']['target'] == '_top'
+    assert missing['install']['target'] == '_parent'
     assert 'enable' not in missing
 
 

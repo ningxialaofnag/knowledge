@@ -33,7 +33,7 @@ _HOST_REASONS = frozenset({'host_not_selected', 'host_role_blocked'})
 
 
 def _action(label: str, url: str) -> dict[str, str]:
-    return {'label': label, 'url': url, 'target': '_top'}
+    return {'label': label, 'url': url, 'target': '_parent'}
 
 
 def _skill_action(kind: str) -> dict[str, str]:
