@@ -22,7 +22,8 @@ import re
 import subprocess
 import sys
 
-REPO = os.path.expanduser("~/知识中枢")
+# 仓库根跟随脚本位置（scripts/ 的上一级）：隔离副本/克隆里校验与上传的都是本副本
+REPO = os.path.dirname(os.path.dirname(os.path.realpath(__file__)))
 PAGE = os.path.join(REPO, "docs", "下载.md")
 CFG = os.path.join(REPO, "config.py")
 CRED = os.path.expanduser("~/.config/knowledgehub")

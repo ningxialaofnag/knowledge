@@ -24,7 +24,8 @@ import subprocess
 import sys
 import urllib.parse
 
-REPO = os.path.expanduser("~/知识中枢")
+# 仓库根跟随脚本位置（scripts/ 的上一级）：隔离副本/克隆里校验与上传的都是本副本
+REPO = os.path.dirname(os.path.dirname(os.path.realpath(__file__)))
 CFG = os.path.join(REPO, "config.py")
 DIST = os.path.join(REPO, "dist")
 CRED = os.path.expanduser("~/.config/knowledgehub")
