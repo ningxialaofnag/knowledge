@@ -1,0 +1,34 @@
+FF                                                                       [100%]
+=================================== FAILURES ===================================
+________ test_legacy_revise_does_not_replace_body_with_advice_sentence _________
+
+    def test_legacy_revise_does_not_replace_body_with_advice_sentence():
+        text = '经费预算600万元。'
+        audit = {'rows': [{
+            '原文片段': text,
+            '规范原文': '经费超过500万元须上会',
+            '不符合点': '数值不一致',
+            '修改建议': '建议将600万元改为500万元，并补充会议纪要依据。',
+            '来源库': '内部私有库',
+        }]}
+        revised = RV.revise(text, audit)
+>       assert revised['text'] == text
+E       AssertionError: assert '建议将600万元改为500万元，并补充会议纪要依据。' == '经费预算600万元。'
+E         
+E         - 经费预算600万元。
+E         + 建议将600万元改为500万元，并补充会议纪要依据。
+
+tests/kb_core/test_legacy_writing_pipeline_archived.py:32: AssertionError
+_____________ test_archived_contract_points_to_current_a1_a8_flow ______________
+
+    def test_archived_contract_points_to_current_a1_a8_flow():
+        doc = (REPO_ROOT / 'docs' / 'WRITING_V2_CONTRACT.md').read_text(encoding='utf-8')
+        head = '\n'.join(doc.splitlines()[:12])
+>       assert '已归档' in head
+E       AssertionError: assert '已归档' in '# 文稿智能体 v2 + 外部采集库 接口契约\n\n> 本文件是给并行开发者（含子代理）看的**唯一接口约定**。任何实现都必须遵守这里的方法名与返回结构，否则上层流水线接不上。\n> 硬约束：**禁止修改** `wiki_engi...init__.py\n  config.py             分类定义、开关状态、定时策略、目录\n  store.py              两张新表 ext_std / ext_lit 的写入、检索、列表、删除、版本管理'
+
+tests/kb_core/test_legacy_writing_pipeline_archived.py:41: AssertionError
+=========================== short test summary info ============================
+FAILED tests/kb_core/test_legacy_writing_pipeline_archived.py::test_legacy_revise_does_not_replace_body_with_advice_sentence
+FAILED tests/kb_core/test_legacy_writing_pipeline_archived.py::test_archived_contract_points_to_current_a1_a8_flow
+2 failed, 1 deselected in 0.05s

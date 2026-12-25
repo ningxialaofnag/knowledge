@@ -1,7 +1,13 @@
-# 文稿智能体 v2 + 外部采集库 接口契约
+# 【已归档】文稿智能体 v2 + 外部采集库 接口契约（仅历史参考）
 
-> 本文件是给并行开发者（含子代理）看的**唯一接口约定**。任何实现都必须遵守这里的方法名与返回结构，否则上层流水线接不上。
-> 硬约束：**禁止修改** `wiki_engine.py`、`hybrid_search.py`、`qa_engine.py`、`insights.py`、`bulk_ingest.py`、`tools/kb_*` 这些原有检索/向量库/Wiki 索引代码。新能力一律放在新文件里，通过「调用」复用它们。
+> **2026-12-26 归档（S-551 / W-41）：本文件记录的是旧 writing_v2 六步流水线，已无生产调用，不得作为当前实现依据。**
+>
+> **当前唯一写作流程：`kb-next/src/langbot/pkg/product/writing.py` 的 A1–A8 主流程（短稿/推广档走 `build_fast_writing_graph` 快速通道），由产品工作流门禁、写前 prep（`writing_prep.py`）与写作 case 驱动。**
+> 旧 `kb-next/src/kb_core/writing/pipeline.py` 的 `run_task` 已 tombstone：调用即抛 `LegacyWritingPipelineError`，不再执行旧六步、自带 fail-open 打包或“修改建议直接替换正文”逻辑；旧模块只保留历史参考/共享纯函数，不得重新接入生产。
+> 下列旧接口与目录说明仅为历史记录；实际现行契约见 `kb-next/docs/施工计划-智能写作第二轮完善.md`、`kb-next/docs/施工计划-智能写作多智能体改版.md` 及产品代码/测试。
+
+> 本文件原为旧 writing_v2 并行开发接口约定，现仅作为历史参考保留。
+> 历史硬约束（不再约束当前流程）：**禁止修改** `wiki_engine.py`、`hybrid_search.py`、`qa_engine.py`、`insights.py`、`bulk_ingest.py`、`tools/kb_*` 这些原有检索/向量库/Wiki 索引代码。
 
 ## 0. 目录与职责
 
