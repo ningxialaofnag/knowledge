@@ -4209,7 +4209,7 @@ book-to-skill 的产物是 `SKILL.md + chapters/ + references/`，装进来读�
 | S-540 | 中 | docx/xlsx 生成失败回退 md/csv 后仍按 Word/Excel 标成功并交付。 | 回退文件仍挂 docx/audit_xlsx 键，UI 标签与状态不变。 | 回退改用独立类型并明示，或不标成功。 | 待修（审计） |
 | S-541 | 中 | 待人工确认清单漏终审 warning/中低风险项；版式校验失败仍正常交付。 | `_pending_md` 未接 final warns/全部 audit rows；format_audit 仅记录不阻断。 | 汇入所有未闭环项，版式失败阻断或显著标注。 | 待修（审计） |
 | S-542 | 中 | 仅有 LICENSE 文件的包，许可仍为空，未落库/展示。 | 仅无 frontmatter license 时识别为 declared 但传空串。 | 识别 SPDX 或记录“包内 LICENSE（未识别）”。 | 待修（审计） |
-| S-543 | 中 | 安装 URL 的 query（可能含 token）原样入库/审计/响应。 | `_audit_url` 脱敏只用于局部，主流程仍存 original_url。 | 落库/审计/响应统一用去 query/fragment 的脱敏 URL。 | 待修（审计） |
+| S-543 | 中 | 安装 URL 的 query（可能含 token）原样入库/审计/响应。 | `_audit_url` 脱敏只用于局部，主流程仍存 original_url。 | 落库/审计/响应统一用去 query/fragment 的脱敏 URL。 | 已修（W-03；新增统一 sanitize_source_url 并在安装/改造/存储/审计边界脱敏，下载仍用原 query；证据 `evidence/audit-fix-S511-S560/W-03/README.md`；历史已落库原文另见 S-561） |
 | S-544 | 中 | 技能 `excludes` 元数据在归一/目录层被丢弃，互斥永不生效。 | normalize_skill_metadata 及 skills.py 映射列表没有 excludes。 | 全链路补 excludes，并加 SKILL.md→catalog→route 端到端用例。 | 待修（审计） |
 | S-545 | 中 | 换包确认阶段断流后，恢复按“确认并开始写作”找消息永远匹配不到，禁用 5 分钟。 | `confirmPrep` catch 固定 userText；换包实际发送其他文字。 | 传实际 label；恢复按 run_id/最新消息判定。 | 待修（审计） |
 | S-546 | 中 | 写作 readiness/安装技能链接 target=_top 会让 fnOS 顶层被设置页替换。 | 新入口写死 _top（服务端也返回 _top），旧修复只覆盖别处。 | 统一 _parent 并补 UI 回归。 | 待修（审计） |
@@ -4227,3 +4227,4 @@ book-to-skill 的产物是 `SKILL.md + chapters/ + references/`，装进来读�
 | S-558 | 低 | 写后同一技能集合仅顺序不同被误判需切换。 | switch_guard 有序比较，request_switch/前端按集合。 | 统一集合语义（保持角色顺序归一）。 | 待修（审计） |
 | S-559 | 低 | 访谈仅留最近 8 条（4 轮问答），但 max_rounds 可到 8。 | `_append_dialogue` 截 `out[-8:]`，渲染也最后 8 条。 | 按轮次/字符预算保存并保已确认结论。 | 待修（审计） |
 | S-560 | 低 | 文档称检索可“发给智能写作”/确认卡显示来源，页面实际没有；技能目录不刷新；死 SSE 分支；6200+ `/vol2` 链接失效。 | 2.0 改版后文档/旧脚本/旧逻辑未同步清理。 | 分项核对后补功能或收回文档，统一清理死代码/链接。 | 待确认/待清理 |
+| S-561 | 中 | 修复前已落库的安装 URL（可能含 token query/fragment）仍在历史版本、审计或旧 manifest 中。 | W-03 只阻止新写入与新响应泄漏，未改历史数据；旧 manifest 读取时已脱敏但磁盘原文未删。 | 单独评估是否做前进清洗迁移；不得静默篡改审计证据，需用户确认清理口径。 | 待评估（W-03 残余，计划外只登记） |

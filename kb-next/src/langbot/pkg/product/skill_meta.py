@@ -22,14 +22,42 @@ from __future__ import annotations
 
 import json
 import os
+import re
 import sqlite3
 from collections.abc import Iterable, Mapping
 from contextlib import contextmanager
 from dataclasses import dataclass
 from pathlib import Path
 from typing import Any
+from urllib.parse import urlsplit
 
 from .skill_metadata import build_skill_meta_row, normalize_skill_metadata
+
+
+def sanitize_source_url(value: Any) -> str:
+    """技能来源 URL 只保留 scheme+host+path，去掉 userinfo/query/fragment。"""
+
+    text = str(value or '').strip()
+    if not text:
+        return ''
+    try:
+        parsed = urlsplit(text)
+    except ValueError:
+        parsed = None
+    if parsed is not None and parsed.scheme and parsed.hostname:
+        host = str(parsed.hostname).strip()
+        if ':' in host and not host.startswith('['):
+            host = f'[{host}]'
+        try:
+            port = f':{parsed.port}' if parsed.port else ''
+        except ValueError:
+            port = ''
+        return f'{parsed.scheme}://{host}{port}{parsed.path}'
+    # 非法/相对 URL 也不能把 query、fragment 或 userinfo 带进落库、审计或日志。
+    base = text.split('#', 1)[0].split('?', 1)[0]
+    base = re.sub(r'(?i)(//)[^/@\s]+@', r'\1', base)
+    base = re.sub(r'(?i)^[^/@\s]+@', '', base)
+    return base[:200]
 
 
 def default_skill_meta_db_path() -> Path:
@@ -441,6 +469,8 @@ class SkillMetaStore:
         run_id: str = '',
     ) -> int:
         payload = dict(detail)
+        if 'source_url' in payload:
+            payload['source_url'] = sanitize_source_url(payload['source_url'])
         payload.setdefault('workspace_uuid', self.scope.workspace_uuid)
         payload.setdefault('instance_uuid', self.scope.instance_uuid)
         cursor = connection.execute(
@@ -488,7 +518,9 @@ class SkillMetaStore:
         chosen_source_kind = source_kind if source_kind is not None else (
             existing.get('source_kind') or normalized['source'] or 'builtin'
         )
-        chosen_source_url = source_url if source_url is not None else existing.get('source_url', '')
+        chosen_source_url = sanitize_source_url(
+            source_url if source_url is not None else existing.get('source_url', '')
+        )
         chosen_enabled = int(bool(enabled)) if enabled is not None else int(existing.get('enabled', 1))
         default_confirmed = 1 if normalized['source'] == 'builtin' else 0
         name_confirmed = extra.get('name_confirmed', existing.get('name_confirmed', default_confirmed))
