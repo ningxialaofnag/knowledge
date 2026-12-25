@@ -4,7 +4,16 @@
 >
 > **当前批准范围（2026-12-25 21:05 用户最新指令）**：本项目从现在起由本机 DSH 正式接管全部开发，**唯一开发主线与权威源码是 Mac 仓库 `/Users/kevin/知识中枢` 的 `sync-055`**；NAS 及其 DSH 不再开发、不再改代码或配置，只作为生产部署环境（未经用户另行明确指令不改动）。后续需求只在本机主线开发、验证、提交并按流程发布；若发现 NAS 上有未入库的历史源码，只读取回主线审阅，不交回 NAS 开发。
 
-更新时间：**2026-12-26 04:16**（待决页数字刷新到当前 HEAD `505806a9`：领先公开镜像 92 提交 / 627 文件；`v2.0.0..HEAD` 94 提交、非 docs 103 文件；自最终门 `1010f094` 后新增提交只改 docs，门禁结论仍有效；`kb_ver --check` ✓、`secret_scan --rev HEAD` 阻断 0。新增“同时批准发布与 B 时先 B 后发布”的顺序说明。主仓仍 2.0.0，未发布、未重写历史；待决三件不变）　｜　写单原因：避免待决页给用户过期数字（只写文档/证据）
+更新时间：**2026-12-26 04:24**（在隔离克隆里把 2.0.1 升版并跑完发布全流程：版本记录测试先红 2 项，手工补齐内置扩展/UPSTREAM/README 后 `check.sh` **1430+173 passed、rc=0**，`kb_ver --check`、`kb_release --check-docs`、`check_release_integrity source` 均通过。发现并登记 **S-568**（`kb_ver.sh` 不会自动改这些版本记录；计划外只登记，未改脚本）；校正 03:43 对 `--check-docs` 拦 README 第 577 行项目状态的误记。主仓仍 2.0.0，未发布、未重写历史；待决三件不变）　｜　写单原因：把发布前演练补全到全门禁并登记脚本缺口（只写文档/证据）
+
+
+## 2026-12-26 04:24 发布全流程演练（隔离克隆）：2.0.1 补齐记录后 `check.sh` 1430+173 passed；登记 S-568
+
+- 背景：03:43 的演练只跑到版本记录测试与完整性检查，没有升版后跑完整 `check.sh`；本轮在 `/private/tmp` 的隔离克隆（基线 `79fc1fef`）里补齐。
+- 结果：只跑 `./scripts/kb_ver.sh 2.0.1` 后版本记录测试仍 **2 failed / 2 passed**（`kb-next/builtin/extensions.json` 5 个内置扩展、`kb-next/docs/UPSTREAM.md` 产品版本与回退文案）。按演练记录补齐前两类、README 当前版本（中/英）与项目状态后：`pytest tests/product/test_version_records.py` **4 passed**；`kb-next/scripts/check.sh` **1430 passed + 173 passed，rc=0**；`kb_ver.sh --check` ✓ 2.0.1；`kb_release.py --check-docs` ✓；`deploy/check_release_integrity.sh <clone> source` OK。
+- 校正：`kb_release.py --check-docs` 报的「README.md 项目状态」实际是 **README.md 第 577 行 `2.0.0（个人版）…`**，不是第 11 行「当前版本」横幅；第 11 行中文横幅、第 20 行英文横幅、第 577 行项目状态三处都要改。03:43 的表述已按实测校正。
+- 登记：`kb_ver.sh` 不会自动改 `extensions.json` / `UPSTREAM.md` / README 版本记录 → **S-568**（计划外只登记，未改脚本；发布时先按演练记录手工补齐，或之后另修）。证据 [release-dryrun-full-20261226.txt](evidence/audit-fix-S511-S560/PENDING-DECISIONS-20261226/release-dryrun-full-20261226.txt)；待决页已同步（[README.md](evidence/audit-fix-S511-S560/PENDING-DECISIONS-20261226/README.md)）。
+- 边界：只在临时克隆里升版/改 README；主仓未改代码、未升版本、未打包、未推送、未上传发行版、未启停服务、未访问 NAS/远端；临时克隆已删除，无残留。待决不变：① 是否发布；② 是否重写历史（完整主线）；③ W-54/S-561 清洗口径与保留期。
 
 
 ## 2026-12-26 04:16 待决页数字刷新：镜像差距 92 提交 / 627 文件；发布与 B 同时批准时先 B 后发布

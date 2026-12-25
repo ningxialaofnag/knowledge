@@ -1,0 +1,37 @@
+# 2.0.1 发布全流程演练（隔离克隆，主仓未应用）
+
+- 时间：2026-12-26 04:20–04:23（Asia/Shanghai）
+- 主仓基线：`79fc1fef`（sync-055，工作区干净）；在 `git clone --branch sync-055 --single-branch` 的 /private/tmp 临时克隆里执行；主仓未升版本、未打包、未推送。
+- 目的：把 03:43 的“升版演练”推进到完整门禁：升版后按 `AGENTS.md` 的要求跑完 `check.sh`，确认没有其它版本记录漏改。
+
+## 1) 克隆里只跑 ./scripts/kb_ver.sh 2.0.1
+- `kb_ver.sh --check` ✓ 2.0.1。
+- `pytest tests/product/test_version_records.py`（用克隆 .venv，元数据已刷到 2.0.1）：**2 failed, 2 passed**：
+  - `kb-next/builtin/extensions.json` 5 个内置扩展仍写 2.0.0；
+  - `kb-next/docs/UPSTREAM.md` 产品版本行与回退文案仍写 2.0.0。
+
+## 2) 按人工步骤补齐后
+- `kb-next/builtin/extensions.json`：5 个内置扩展的 `version` → 2.0.1。
+- `kb-next/docs/UPSTREAM.md`：产品版本行 → 2.0.1（2.0.0 归入历史号）；`找不到时回退` → 2.0.1。
+- `README.md` 第 11 行「当前版本：2.0.0」→ 2.0.1；
+- `README.en.md` 第 20 行「Current version: 2.0.0」→ 2.0.1；
+- **`README.md` 第 577 行项目状态 `2.0.0（个人版）已完成合并与工程验收` → 2.0.1**。这一处才是 `kb_release.py --check-docs` 的「README.md: v2.0.0（项目状态）」报错来源；03:43 的记录写成 README 第 11 行，不准确（第 11 行是「当前版本」横幅，不在 check-docs 的三个模式里）。
+- 实测：`pytest tests/product/test_version_records.py` → **4 passed**；`./scripts/kb_ver.sh --check` ✓ 2.0.1。
+
+## 3) 完整门禁（补齐后，在克隆内）
+```
+$ cd <clone>/kb-next && ./scripts/check.sh
+...
+1430 passed, 15 warnings in 54.31s
+173 passed, 7 warnings in 3.20s
+RC=0
+```
+- `pytest tests/product tests/native_agent -q`（克隆 .venv，元数据已刷到 2.0.1）→ 全部通过（与上同套 1430；上一次用主仓 .venv 运行时 `test_upstream_pins` 因元数据还是 2.0.0 而失败，那是环境串用，不是版本记录漏改）。
+- `deploy/check_release_integrity.sh <clone> source` → `[integrity] 版本一致：2.0.1`、`[integrity] OK`，rc=0。
+- `python3 scripts/kb_release.py --check-docs`（仅在克隆内把脚本里的 REPO 临时指向克隆）→ `✓ 文档里没有陈旧的版本下载链接（当前 2.0.1）`，rc=0。
+- 克隆 `git diff --stat`：12 个文件（其中 `scripts/kb_release.py` 的 2 行差异只是上面为让 --check-docs 指向克隆做的临时改动）；`extensions.json` 的 55 行差异是演练用 json.dumps 重排所致，正式发布应只替换 5 个 version 字段以保持最小 diff。
+
+## 4) 结论与待办
+- 按“先手工补两处版本记录 + 三处 README 当前版本/项目状态”的方式，2.0.1 可在克隆内通过当前全部门禁；03:43 的版本号演练结论成立，并补全到完整 `check.sh` 级别。
+- `scripts/kb_ver.sh` 仍不会自动更新上面的记录（`extensions.json`、`UPSTREAM.md`、README 当前版本/项目状态），需在正式发布时手工补齐或另修脚本。已登记 `docs/ISSUES.md` **S-568**（计划外只登记，本轮未改脚本）；是否把这几步并入 `kb_ver.sh` 及是否发布仍待用户定。
+- 本轮未改主仓代码/版本/真实历史/标签；未打包、未推送、未上传发行版、未启停服务、未访问 NAS/远端。临时克隆（`/private/tmp/kb-release-verify.L5hqIn`）与路径记录已删除，无残留。
