@@ -1,0 +1,14 @@
+F                                                                        [100%]
+=================================== FAILURES ===================================
+____________ test_confirm_recovery_uses_actual_label_not_fixed_text ____________
+
+    def test_confirm_recovery_uses_actual_label_not_fixed_text():
+        text = TEMPLATE.read_text(encoding='utf-8')
+        confirm = _function_body(text, 'confirmPrep')
+>       assert 'await handleStreamFailure(e, label);' in confirm
+E       assert 'await handleStreamFailure(e, label);' in "async function confirmPrep(userText){\n  if (busy || !SID) return;\n  if (!PREP || !(PREP.status === 'awaiting_confir...认并开始写作');\n  } finally {\n    busy = false; $('#sendBtn').disabled = false; renderPrepBar();\n    loadSessions();\n  }"
+
+tests/product/test_writing_stream_recovery.py:17: AssertionError
+=========================== short test summary info ============================
+FAILED tests/product/test_writing_stream_recovery.py::test_confirm_recovery_uses_actual_label_not_fixed_text
+1 failed in 0.03s
