@@ -23,6 +23,8 @@
 
 **建议**：先做只读盘点（统计各表/旧 manifest 中含 query、fragment 或 userinfo 的 `source_url` 行数与占比，只看本机数据），把数字给用户后再决定是否做前进清洗迁移。不在未确认前改任何历史行。
 
+**2026-12-26 02:40 本机只读盘点结果**（[W-03/legacy-url-inventory-20261226.txt](W-03/legacy-url-inventory-20261226.txt)）：本机已安装 2.0.0 数据 `data/product/langbot.db` 中 `kbx_skill_install.source_url` 24 行、`kbx_skill_version.source_url` 24 行、`kbx_audit_log.detail.source_url` 24 行，**含 `?`/`#`/userinfo 的可疑行均为 0**；`skill_transforms` 下 0 个 manifest；仓库内 dev 库无 kbx 表。**结论：本机当前数据没有需要清洗的历史对象**；S-561 仅对其它部署（NAS，未访问）或更早备份存在意义，是否清洗待用户口径。
+
 ## S-562（中）旧写作 run 收尾与迟到消息的残余窗口
 
 **核实**：`writing_prep.finish`（`writing_prep.py:3681-3713`）在状态为 `writing` 且 `state.run_id` 非空时要求 `given_run_id == state_run_id`，否则原样返回；`_stream_writing` 收到结果后（`webchat.py:2610-2630` 附近）对带 `prep` 的流程检查 `superseded`（状态已非 `writing` 或 run_id 不同则不写 pipeline/对话/交付物）。
