@@ -880,6 +880,7 @@ let streamEnded = false;
 let streamErrored = false;
 let streamEpoch = 0;
 let activeStreamController = null;
+let openSessionSeq = 0;
 let PIPELINE = null;
 let modelChoice = '';
 let modelReady = false;
@@ -2369,25 +2370,36 @@ async function loadSessions(){
 }
 
 async function openSession(sid){
-  SID = sid;
-  HISTORY_OPEN = false;
-  modelTask = loadModels(sid);
-  const r = await fetch('/api/chat/history?session_id=' + encodeURIComponent(sid));
-  const d = await r.json();
-  if (!d.ok) return;
-  $('#msgs').innerHTML = '';
-  $('#topTitle').textContent = d.session.title || ('会话 ' + sid.slice(-6));
-  resetSkillSelection();
-  setPrep(d.prep || null);
-  setPipeline(d.pipeline || null);
-  if (!d.pipeline || !(d.pipeline.outputs || []).length) renderOutputs(d.outputs || []);
-  d.messages.forEach(m => {
-    if (m.role === 'user') addMsg('user', fmt(m.content));
-    else if (m.role === 'assistant' && (m.content || '').trim()) addMsg('ai', fmt(m.content));
-  });
-  loadSessions();
-  matLoad();
-  closeSide();
+  // S-549：先取回历史并确认成功，再切换 SID/界面；并用序号丢弃并发旧响应。
+  const seq = ++openSessionSeq;
+  try {
+    const r = await fetch('/api/chat/history?session_id=' + encodeURIComponent(sid));
+    let d = null;
+    try { d = await r.json(); } catch(_) {}
+    if (!r.ok || !d || !d.ok) {
+      throw new Error((d && d.error) || ('HTTP ' + r.status));
+    }
+    if (seq !== openSessionSeq) return;
+    SID = sid;
+    HISTORY_OPEN = false;
+    modelTask = loadModels(sid);
+    $('#msgs').innerHTML = '';
+    $('#topTitle').textContent = d.session.title || ('会话 ' + sid.slice(-6));
+    resetSkillSelection();
+    setPrep(d.prep || null);
+    setPipeline(d.pipeline || null);
+    if (!d.pipeline || !(d.pipeline.outputs || []).length) renderOutputs(d.outputs || []);
+    d.messages.forEach(m => {
+      if (m.role === 'user') addMsg('user', fmt(m.content));
+      else if (m.role === 'assistant' && (m.content || '').trim()) addMsg('ai', fmt(m.content));
+    });
+    loadSessions();
+    matLoad();
+    closeSide();
+  } catch(e) {
+    if (seq !== openSessionSeq) return;
+    addMsg('error', fmt('切换会话失败：' + (e && e.message ? e.message : '未知错误')));
+  }
 }
 
 /* 长任务连接被手机浏览器/微信 WebView 断开时，后台通常仍在跑完并落库。
