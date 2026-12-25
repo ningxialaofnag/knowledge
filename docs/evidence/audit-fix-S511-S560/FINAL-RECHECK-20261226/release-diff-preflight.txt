@@ -1,0 +1,26 @@
+release diff preflight 2026-12-26 03:21:27  HEAD=27e42612
+
+gitee/main = 8336186fea853d72398fc014330e88aa367f8575 (public main, local remote-tracking ref)
+gitee/main is ancestor of HEAD: yes  → fast-forward push possible, no force
+
+diff --shortstat gitee/main..HEAD:
+ 595 files changed, 46092 insertions(+), 2363 deletions(-)
+
+changed paths under data/sources/logs/shots/venv: 0
+
+changed-file groups (top 2 path components):
+ 466 docs/evidence
+  60 kb-next/tests
+  29 kb-next/src
+   4 kb-next/builtin
+   4 docs/audit
+   1 tools/ui
+   1 kb-next/tools
+   1 kb-next/scripts
+   1 docs/界面一览-2.0.0.md
+   1 docs/用户手册.md
+   1 docs/渠道接入-飞书.md
+   1 docs/渠道接入-企业微信.md
+
+local HEAD not on gitee/main: 77 commits
+gitee/main not on HEAD: 0 commits

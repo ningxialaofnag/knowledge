@@ -16,6 +16,7 @@
 - 证据：[FINAL-RECHECK-20261226](evidence/audit-fix-S511-S560/FINAL-RECHECK-20261226/README.md)（instance/ui-audit/composer/preflight/chain/after-stop/cleanup + 3 张代表截图）。
 - 边界：空库实例，验证页面渲染与写作输入条交互，非真实模型成稿验收；未改任何产品代码/测试/配置/数据/版本；未推送、未打包、未升级生产、未读 NAS 数据。
 - 其它部署只读盘点尝试（S-561）：`~/bin/nas`（NAS 主机别名 KFNAS）连 22 端口 **Operation timed out**（未读到任何 NAS 数据）；本机旧备份 `~/Documents/nas-backup/20261206-turn0-small.tgz` 仅 16 个配置/脚本条目、不含 `langbot.db`。NAS 清洗候选数仍未测。
+- 发布前只读差异核对（03:21，HEAD `27e42612`）：`gitee/main` = `8336186f…` 是 HEAD 祖先 → 可快进、无需强推；`gitee/main..HEAD` = 77 提交 / 595 文件（+46092 / -2363），其中 `docs/evidence` 466 个；`data/ sources/ logs/ shots/ venv/` 变更 0。未 push、未改版本/CHANGELOG、未打包。证据 [release-diff-preflight.txt](evidence/audit-fix-S511-S560/FINAL-RECHECK-20261226/release-diff-preflight.txt)。
 - 待决不变：**是否发布**（推送公开镜像 / 打包 / 升级生产）；W-54 / S-561 其它部署清洗口径与审计原值备份保留期；**S-566 B** 公开历史重写。
 
 
