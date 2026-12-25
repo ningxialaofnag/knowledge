@@ -174,6 +174,19 @@ def _same_attachments(left: Any, right: Any) -> bool:
     return _attachment_keys(left) == _attachment_keys(right)
 
 
+def _outputs_have_content(outputs: Any) -> bool:
+    """是否有真正可交付的文件行；空字典、纯空白名字不算交付物。"""
+
+    if not isinstance(outputs, list):
+        return False
+    for row in outputs:
+        if not isinstance(row, dict):
+            continue
+        if any(str(row.get(key) or '').strip() for key in ('artifact_id', 'path', 'name')):
+            return True
+    return False
+
+
 def _str_list(value: Any, limit: int = 20) -> list[str]:
     if isinstance(value, str):
         raw = [value]
@@ -1083,11 +1096,22 @@ class ProductWritingPrepService:
 
     @staticmethod
     def has_written_body(state: dict[str, Any] | None) -> bool:
+        """是否已有真正正文/交付物；不能仅凭 failed/completed + 确认时间判断。"""
+
         if not isinstance(state, dict):
             return False
-        if state.get('body_written'):
+        if str(state.get('last_body') or '').strip():
             return True
-        return state.get('status') in ('completed', 'failed') and bool(state.get('confirmed_at'))
+        if _outputs_have_content(state.get('outputs')):
+            return True
+        if state.get('body_written'):
+            # S-512：旧版成稿前失败也会写 body_written=True（last_body/case_id/
+            # outputs 全空）。这种失败态不能继续当已写，否则下一条请求会把确认卡
+            # 归档成“旧正文”。真正已有正文/交付物/ case 的失败态仍保留已写。
+            if state.get('status') == 'failed' and not str(state.get('case_id') or '').strip():
+                return False
+            return True
+        return False
 
     @staticmethod
     def switch_guard(
@@ -1930,12 +1954,16 @@ class ProductWritingPrepService:
                 rollback['route_version'] = ''
                 base_rounds = rollback['answer_rounds']
             else:
-                versions: list[dict[str, Any]] = []
-                version_no = 1
+                # 旧版本历史不随当前版本未写成而丢失（例如 S-512 修复前遗留的
+                # failed+body_written 空正文态）：没有新正文就不归档新版本，但
+                # 原有 versions/version_no 必须原样带进新会话状态。
+                versions = [
+                    dict(item)
+                    for item in ((state or {}).get('versions') or [])
+                    if isinstance(item, dict)
+                ]
+                version_no = max(1, _as_int((state or {}).get('version_no'), 1))
                 if state and self.has_written_body(state):
-                    versions = [
-                        dict(item) for item in (state.get('versions') or []) if isinstance(item, dict)
-                    ]
                     versions.append(
                         await self._archive_version(state, current, reason='new_request')
                     )
@@ -2577,11 +2605,24 @@ class ProductWritingPrepService:
             confirmed_at = _now()
             # T3-6：确认后若在调用模型前因缺技能包/缺工具停住，要能退回确认卡重试，
             # 不能把这次未开始的运行记成已写正文。这里记下确认前的状态用于回滚。
+            # S-512：同时快照正文/交付物/任务上下文，成稿前普通失败回退时不能
+            # 丢掉上一版真正正文，也不能留下本轮半成品 case/outputs。
+            previous_task_context = state.get('task_context')
             state['_confirm_retry'] = {
                 'body_written': bool(state.get('body_written')),
                 'confirmed_at': str(state.get('confirmed_at') or ''),
                 'finished_at': str(state.get('finished_at') or ''),
                 'case_id': str(state.get('case_id') or ''),
+                'last_body': str(state.get('last_body') or ''),
+                'outputs': [
+                    dict(row)
+                    for row in (state.get('outputs') or [])
+                    if isinstance(row, dict)
+                ],
+                'task_context': json.loads(json.dumps(previous_task_context, ensure_ascii=False))
+                if isinstance(previous_task_context, dict)
+                else None,
+                'last_task': str(state.get('last_task') or ''),
             }
             route_task, route_task_row = task_from_route_plan(state.get('route_plan'))
             task = route_task or canonical_task(state.get('task_type')) or 'write'
@@ -2615,6 +2656,55 @@ class ProductWritingPrepService:
             await self._persist(conversation_uuid, state)
             return state
 
+    @staticmethod
+    def _reopen_confirm_state(
+        state: dict[str, Any], retry: dict[str, Any] | None = None
+    ) -> dict[str, Any]:
+        """成稿前失败回到确认卡：恢复确认前快照，保留真实旧正文与版本历史。"""
+
+        state = dict(state)
+        if isinstance(retry, dict):
+            state['confirmed_at'] = str(retry.get('confirmed_at') or '')
+            state['finished_at'] = str(retry.get('finished_at') or '')
+            if 'case_id' in retry:
+                state['case_id'] = str(retry.get('case_id') or '')
+            elif retry.get('case_id'):
+                state['case_id'] = str(retry.get('case_id') or '')
+            if 'last_body' in retry:
+                state['last_body'] = str(retry.get('last_body') or '')
+            if 'outputs' in retry:
+                state['outputs'] = [
+                    dict(row)
+                    for row in (retry.get('outputs') or [])
+                    if isinstance(row, dict)
+                ]
+            if 'task_context' in retry:
+                if isinstance(retry.get('task_context'), dict):
+                    state['task_context'] = dict(retry['task_context'])
+                else:
+                    state.pop('task_context', None)
+            if 'last_task' in retry:
+                state['last_task'] = str(retry.get('last_task') or '')
+            restored_written = bool(retry.get('body_written'))
+        else:
+            restored_written = False
+        # 旧会话没有 body_written 字段但 last_body/outputs 有真实内容时仍算已写；
+        # 普通新会话（last_body/outputs 为空）恢复为 False。
+        restored_written = restored_written or bool(
+            str(state.get('last_body') or '').strip()
+        ) or _outputs_have_content(state.get('outputs'))
+        state['body_written'] = restored_written
+        state['status'] = 'awaiting_confirm'
+        state['ready'] = True
+        state.pop('error', None)
+        route_plan = state.get('route_plan')
+        if isinstance(route_plan, dict):
+            route_plan = dict(route_plan)
+            route_plan['frozen'] = False
+            route_plan.pop('frozen_at', None)
+            state['route_plan'] = route_plan
+        return state
+
     async def reopen_after_readiness(
         self, conversation_uuid: str, *, error: str = ''
     ) -> dict[str, Any] | None:
@@ -2630,19 +2720,7 @@ class ProductWritingPrepService:
                 return None
             state = dict(state)
             retry = state.pop('_confirm_retry')
-            state['status'] = 'awaiting_confirm'
-            state['body_written'] = bool(retry.get('body_written'))
-            state['confirmed_at'] = str(retry.get('confirmed_at') or '')
-            state['finished_at'] = str(retry.get('finished_at') or '')
-            if retry.get('case_id'):
-                state['case_id'] = str(retry.get('case_id') or '')
-            state.pop('error', None)
-            route_plan = state.get('route_plan')
-            if isinstance(route_plan, dict):
-                route_plan = dict(route_plan)
-                route_plan['frozen'] = False
-                route_plan.pop('frozen_at', None)
-                state['route_plan'] = route_plan
+            state = self._reopen_confirm_state(state, retry)
             if error:
                 state['last_readiness_error'] = str(error)[:500]
             await self._persist(conversation_uuid, state)
@@ -2896,6 +2974,12 @@ class ProductWritingPrepService:
     async def _body_for_version(
         self, state: dict[str, Any], conversation: dict[str, Any]
     ) -> str:
+        """旧版本正文只取明确正文：state.last_body 或有效 case draft。
+
+        S-512：不能再用“最后一条 assistant 文本”兜底；确认卡/交付摘要都不是
+        正文，否则成稿前失败后的新请求会把确认卡归档成旧版本正文。
+        """
+
         body = str(state.get('last_body') or '')
         if body.strip():
             return body
@@ -2903,22 +2987,6 @@ class ProductWritingPrepService:
         body = self._case_draft_text(str(state.get('case_id') or pipeline.get('case_id') or ''))
         if body.strip():
             return body
-        conversation_uuid = str((conversation or {}).get('uuid') or '')
-        if not conversation_uuid:
-            return ''
-        try:
-            execution = await self.webchat._execution_context()
-            rows = await self.webchat.conversations.list_messages(
-                execution.workspace_uuid, conversation_uuid, limit=100
-            )
-        except Exception:  # noqa: BLE001 - 旧测试/旧会话可能没有消息列表
-            return ''
-        for row in reversed(rows or []):
-            if not isinstance(row, dict) or row.get('role') != 'assistant':
-                continue
-            content = str(row.get('content') or '').strip()
-            if content:
-                return content
         return ''
 
     async def _archive_version(
@@ -3052,15 +3120,40 @@ class ProductWritingPrepService:
         if not state:
             return None
         state = dict(state)
-        state.pop('_confirm_retry', None)
+        retry = state.pop('_confirm_retry', None)
+        if not isinstance(retry, dict):
+            retry = None
+        previous_status = str(state.get('status') or '')
+        status = str(status or '')
+        # finish 重复/迟到失败：已完成且没有新一轮确认快照时，失败的重复回调
+        # 不能把 completed 退回 failed（也不丢失已写正文/交付物）。
+        stale_failure = (
+            status == 'failed' and previous_status == 'completed' and retry is None
+        )
+        if stale_failure:
+            # 原样保留已完成状态与正文/交付物，不写 error/finished_at/outputs。
+            await self._persist(conversation_uuid, state)
+            return state
         state['status'] = status
         if error:
             state['error'] = str(error)[:500]
         state['finished_at'] = _now()
         text = str(body or '')
         pipe = pipeline if isinstance(pipeline, dict) else self._pipeline_from_conversation(current)
-        case_id = str(pipe.get('case_id') or state.get('case_id') or '')
-        draft_text = self._case_draft_text(case_id)
+        run_case_id = str(pipe.get('case_id') or '')
+        case_id = str(run_case_id or state.get('case_id') or '')
+        # 只有本轮 pipeline 提供的 case_id 下的 draft 才是本轮新正文；
+        # state.case_id 可能是上一版/旧会话保留的 case（readiness 回退、重复确认），
+        # 不能把旧 case draft 当成本轮产出，否则成稿前失败会被误判为已产出。
+        draft_text = self._case_draft_text(run_case_id)
+        produced_text = draft_text if draft_text.strip() else text
+        new_outputs = (
+            [dict(row) for row in (pipe.get('outputs') or []) if isinstance(row, dict)]
+            if isinstance(pipe.get('outputs'), list)
+            else []
+        )
+        # 本轮是否真的产出了正文/交付物；用于“成稿前普通失败回退确认卡”。
+        produced = bool(str(produced_text or '').strip()) or _outputs_have_content(new_outputs)
         if draft_text.strip():
             text = draft_text
         elif canonical_task(state.get('task_type')) != 'write':
@@ -3077,14 +3170,16 @@ class ProductWritingPrepService:
         if task_context:
             state['task_context'] = task_context
             state['last_task'] = str(task_context.get('task_type') or '')
-        if isinstance(pipe.get('outputs'), list):
-            state['outputs'] = [dict(row) for row in pipe['outputs'] if isinstance(row, dict)]
-        state['body_written'] = bool(state.get('confirmed_at')) and (
-            status in ('completed', 'failed')
-            or bool(text.strip())
-            or bool(state.get('case_id'))
-            or bool(state.get('outputs'))
-        )
+        # S-512：失败且本轮没有新交付物时不覆盖旧 deliveries；成功交付以本轮为准。
+        if new_outputs or status == 'completed':
+            state['outputs'] = new_outputs
+        # 只有非空正文/有效交付物才算写成；不再用 confirmed_at+failed 判定。
+        state['body_written'] = bool(
+            str(state.get('last_body') or '').strip()
+        ) or _outputs_have_content(state.get('outputs'))
+        if status == 'failed' and not produced and previous_status == 'writing':
+            # 成稿前普通失败：回到确认卡，恢复确认前正文/交付物/版本状态以便重试。
+            state = self._reopen_confirm_state(state, retry)
         await self._persist(conversation_uuid, state)
         return state
 
