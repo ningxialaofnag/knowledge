@@ -1,0 +1,54 @@
+F.FFF                                                                    [100%]
+=================================== FAILURES ===================================
+____________ test_body_words_do_not_satisfy_missing_section_heading ____________
+
+    def test_body_words_do_not_satisfy_missing_section_heading():
+        text = '本次会议对问题进行了研究，要求限期整改。'
+>       assert W._section_hits(text, ['存在问题']) == (0, ['存在问题'])
+E       AssertionError: assert (1, []) == (0, ['存在问题'])
+E         
+E         At index 0 diff: 1 != 0
+E         Use -v to get more diff
+
+tests/kb_core/test_section_hits.py:9: AssertionError
+_______ test_explicit_plain_controlled_heading_passes_but_prose_does_not _______
+
+    def test_explicit_plain_controlled_heading_passes_but_prose_does_not():
+        text = '是什么\n产品用于文档管理。\n解决什么问题\n减少检索成本。'
+        assert W._section_hits(text, ['是什么', '解决什么问题']) == (2, [])
+    
+        prose = '本篇介绍产品是什么，以及它能解决什么问题。'
+>       assert W._section_hits(prose, ['是什么', '解决什么问题']) == (0, ['是什么', '解决什么问题'])
+E       AssertionError: assert (2, []) == (0, ['是什么', '解决什么问题'])
+E         
+E         At index 0 diff: 2 != 0
+E         Use -v to get more diff
+
+tests/kb_core/test_section_hits.py:24: AssertionError
+_____________ test_draft_gate_and_audit_both_catch_missing_section _____________
+
+    def test_draft_gate_and_audit_both_catch_missing_section():
+        text = '关于工作的通知\n本次会议对问题进行了研究，要求限期整改。'
+        gate = W.draft_gate(text, {'sections': ['存在问题', '工作要求']})
+        sections = next(check for check in gate['checks'] if check['id'] == 'sections')
+>       assert sections['ok'] is False
+E       assert True is False
+
+tests/kb_core/test_section_hits.py:31: AssertionError
+_____ test_heading_in_one_section_does_not_cover_other_section_body_terms ______
+
+    def test_heading_in_one_section_does_not_cover_other_section_body_terms():
+        text = '【小节】工作要求\n要研究问题并限期整改。'
+>       assert W._section_hits(text, ['工作要求', '存在问题']) == (1, ['存在问题'])
+E       AssertionError: assert (2, []) == (1, ['存在问题'])
+E         
+E         At index 0 diff: 2 != 1
+E         Use -v to get more diff
+
+tests/kb_core/test_section_hits.py:42: AssertionError
+=========================== short test summary info ============================
+FAILED tests/kb_core/test_section_hits.py::test_body_words_do_not_satisfy_missing_section_heading
+FAILED tests/kb_core/test_section_hits.py::test_explicit_plain_controlled_heading_passes_but_prose_does_not
+FAILED tests/kb_core/test_section_hits.py::test_draft_gate_and_audit_both_catch_missing_section
+FAILED tests/kb_core/test_section_hits.py::test_heading_in_one_section_does_not_cover_other_section_body_terms
+4 failed, 1 passed in 0.04s

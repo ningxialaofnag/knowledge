@@ -297,20 +297,36 @@ SECTION_ALIAS = {
 
 
 def _section_hits(text: str, sections: list[str]) -> tuple[int, list[str]]:
-    heads = _headings(text) or [text or '']
-    joined = ' '.join(heads)
-    full = text or ''
-    miss = []
+    heads = _headings(text)
+    lines = [line.strip() for line in (text or '').split('\n') if line.strip()]
+    candidates: list[tuple[str, list[str]]] = []
     for s in sections:
         if not s:
             continue
         cands = [s] + list(SECTION_ALIAS.get(s) or [])
         if '与' in s:
             cands.append(s.split('与')[0])
-        if any(c and (c in joined or c in full) for c in cands):
+        candidates.append((s, cands))
+    # 无编号/无【小节】的纯行只在整行正好是受控章节名或其同义标题时才算标题；
+    # 正文句子不参与匹配（否则“对问题进行了研究”会假装存在“存在问题”一节）。
+    controlled = {c for _, cands in candidates for c in cands if c}
+    plain_heads = []
+    for line in lines:
+        if line in controlled:
+            plain_heads.append(line)
             continue
-        miss.append(s)
-    return len(sections) - len(miss), miss
+        for sep in ('：', ':'):
+            if sep in line:
+                label = line.split(sep, 1)[0].strip()
+                if label in controlled:
+                    plain_heads.append(label)
+                break
+    heads = heads + plain_heads
+    miss = []
+    for s, cands in candidates:
+        if not any(c == h or c in h for h in heads for c in cands if c):
+            miss.append(s)
+    return len(candidates) - len(miss), miss
 
 
 def _must_hits(text: str, must: list[list[str]]) -> list[str]:
