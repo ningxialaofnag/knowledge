@@ -172,6 +172,8 @@ _DDL = (
     CREATE TABLE IF NOT EXISTS kbx_audit_log (
         id INTEGER PRIMARY KEY AUTOINCREMENT,
         ts TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
+        workspace_uuid VARCHAR(36) NOT NULL DEFAULT '',
+        instance_uuid VARCHAR(255) NOT NULL DEFAULT '',
         actor TEXT NOT NULL DEFAULT '',
         action TEXT NOT NULL,
         target TEXT NOT NULL DEFAULT '',
@@ -260,6 +262,34 @@ class SkillMetaStore:
             }
             for statement in _DDL:
                 connection.execute(statement)
+            columns = {
+                str(row['name'])
+                for row in connection.execute('PRAGMA table_info(kbx_audit_log)')
+            }
+            for column, declaration in (
+                ('workspace_uuid', 'VARCHAR(36) NOT NULL DEFAULT \'\''),
+                ('instance_uuid', 'VARCHAR(255) NOT NULL DEFAULT \'\''),
+            ):
+                if column not in columns:
+                    connection.execute(
+                        f'ALTER TABLE kbx_audit_log ADD COLUMN {column} {declaration}'
+                    )
+            # S-554：存量审计的作用域原先只写在 detail JSON；无损回填出来，
+            # 缺少作用域的旧行保留为空，不会被任何 workspace 误读。
+            connection.execute(
+                """
+                UPDATE kbx_audit_log
+                SET workspace_uuid = CASE
+                        WHEN json_valid(detail)
+                        THEN COALESCE(json_extract(detail, '$.workspace_uuid'), '')
+                        ELSE '' END,
+                    instance_uuid = CASE
+                        WHEN json_valid(detail)
+                        THEN COALESCE(json_extract(detail, '$.instance_uuid'), '')
+                        ELSE '' END
+                WHERE workspace_uuid = '' OR instance_uuid = ''
+                """
+            )
             after = {
                 row['name']
                 for row in connection.execute(
@@ -353,8 +383,11 @@ class SkillMetaStore:
         after_id: int = 0,
         limit: int = 100,
     ) -> list[dict[str, Any]]:
-        query = 'SELECT * FROM kbx_audit_log WHERE id > ?'
-        params: list[Any] = [int(after_id)]
+        query = (
+            'SELECT * FROM kbx_audit_log '
+            'WHERE workspace_uuid = ? AND instance_uuid = ? AND id > ?'
+        )
+        params: list[Any] = [*self._scope_values(), int(after_id)]
         if target is not None:
             query += ' AND target = ?'
             params.append(target)
@@ -475,10 +508,13 @@ class SkillMetaStore:
         payload.setdefault('instance_uuid', self.scope.instance_uuid)
         cursor = connection.execute(
             """
-            INSERT INTO kbx_audit_log (actor, action, target, detail, result, run_id)
-            VALUES (?, ?, ?, ?, ?, ?)
+            INSERT INTO kbx_audit_log
+                (workspace_uuid, instance_uuid, actor, action, target, detail, result, run_id)
+            VALUES (?, ?, ?, ?, ?, ?, ?, ?)
             """,
             (
+                self.scope.workspace_uuid,
+                self.scope.instance_uuid,
                 str(actor or ''),
                 str(action or ''),
                 str(target or ''),

@@ -4,7 +4,7 @@
 >
 > **当前批准范围（2026-12-25 21:05 用户最新指令）**：本项目从现在起由本机 DSH 正式接管全部开发，**唯一开发主线与权威源码是 Mac 仓库 `/Users/kevin/知识中枢` 的 `sync-055`**；NAS 及其 DSH 不再开发、不再改代码或配置，只作为生产部署环境（未经用户另行明确指令不改动）。后续需求只在本机主线开发、验证、提交并按流程发布；若发现 NAS 上有未入库的历史源码，只读取回主线审阅，不交回 NAS 开发。
 
-更新时间：**2026-12-26 01:59**（50 条已排成逐条任务；W-01～W-43 已完成，继续 W-44）　｜　写单原因：逐条修复审计问题
+更新时间：**2026-12-26 02:01**（50 条已排成逐条任务；W-01～W-44 已完成，继续 W-45）　｜　写单原因：逐条修复审计问题
 
 ## 2026-12-25 21:50 审计问题转修复任务清单（S-511～S-560）
 
@@ -13,8 +13,8 @@
 - **先固定口径**：正式公文/报告仍保留 A1–A8 完整门禁（S-518 按“A5/A6 问题经改稿逐条闭环，否则阻断”修，不改文档降格门禁）；对外介绍短稿快速通道、技能包组合/确认后冻结、知识素材依据、版本与旧数据前进迁移都列为不可破坏契约。不改架构、不加服务/端口、不动 NAS 生产；本轮只修不发布。
 - **开工前基线**：`sync-055` / `0c392a5a`，工作区干净；重跑 `UV_NO_SYNC=1 bash kb-next/scripts/check.sh` = **1185 passed + 103 passed，CHECK_RC=0**。记录见 [修复基线](evidence/audit-fix-S511-S560/BASELINE.md)。
 - **执行方式**：一次只做一条 W；先写失败回归，再最小修复；一条一个提交，证据入 `docs/evidence/audit-fix-S511-S560/<W-xx>/`；完成一条才更新本清单与台账，不夹带下一条。计划外发现只登记。
-- **进展**：**W-01～W-43 已完成**（43/50）。W-43 修正导出同秒同名碰撞与临时件清理（详见下一行与 [W-43](evidence/audit-fix-S511-S560/W-43/README.md)）；W-42 审计 case_id 见 [W-42](evidence/audit-fix-S511-S560/W-42/README.md)。全部为离线测试，未真实调模型，未动服务/NAS/配置/版本/发布。
-- **下一步**：W-44（S-554，`kbx_audit_log` 读写按 workspace/instance 隔离，跨空间拒绝；迁移保留现有记录；前置 W-04）。W-43 已完成：`pack._docx`/`_xlsx` 使用 UUID 唯一导出文件名，`_into` 同目录唯一临时件 `copy2`+`os.replace` 原子发布并清理临时源，失败清临时件保留源；新增并发同标题与失败清理 2 用例，旧 HEAD 隔离先红 **2 failed**，定向 **2 passed**、ruff clean、全量 **1391+173 passed exit 0**，证据 [W-43](evidence/audit-fix-S511-S560/W-43/README.md)。未真实调模型、未动服务/NAS/配置/版本/发布。
+- **进展**：**W-01～W-44 已完成**（44/50）。W-44 修正 kbx_audit_log 跨 workspace 可读（详见下一行与 [W-44](evidence/audit-fix-S511-S560/W-44/README.md)）；W-43 导出唯一/原子见 [W-43](evidence/audit-fix-S511-S560/W-43/README.md)。全部为离线测试，未真实调模型，未动服务/NAS/配置/版本/发布。
+- **下一步**：W-45（S-555，`/api/skills` 在目录缓存为空时重载真实目录或显式降级，不静默只剩种子；前置 W-34）。W-44 已完成：`kbx_audit_log` DDL/ensure_schema 增 workspace_uuid/instance_uuid 列并按旧 detail JSON 回填，`_audit` 写 scope，`list_audit` 强制按 scope 过滤；新用例测旧表迁移、A/B 隔离、同 target 查询，旧 HEAD 隔离先红 **1 failed**，定向 **71 passed**、ruff clean、全量 **1392+173 passed exit 0**，证据 [W-44](evidence/audit-fix-S511-S560/W-44/README.md)。未真实调模型、未动服务/NAS/配置/版本/发布。
 
 ## 2026-12-25 21:20 接管后系统性只读审计（写作专项 + 全仓）
 
