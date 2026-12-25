@@ -22,6 +22,8 @@
 
 > **2026-12-22 最新批准范围（用户指令，覆盖此前待办顺序）**：NAS 实际在 1.3.0 上继续审计修复，计划全部收齐后再统一升 1.5.0；用户要求现在先把 **1.3.0** 同步到主线并发布一版，等 NAS 完成 1.5.0 后再另发一版。同时：① 重做整个软件的截图，更新 README、用户手册、产品说明书、功能介绍、安装/FAQ/下载页，并同步 Gitee/GitHub；② 清理这台 Mac 上本项目过时的旧安装包、旧构建产物、旧截图、临时文件与可安全清理的开发缓存，保留用户个人文件、运行数据、证据链与许可。本轮不改 NAS 生产；文档管理与图谱按 1.3.0 发布口径回归验收，不把 NAS 尚未完成验收的审计项写成“用户已验收”。
 
+> **2026-12-25 21:05 用户指令（正式接管，覆盖此前开发分工）**：本项目从现在起由本机 DSH 正式接手，**唯一开发主线与权威源码是本机 `/Users/kevin/知识中枢` 的 `sync-055`**；NAS 及其 DSH 不再开发、不再改代码或配置，只作为生产部署环境（未经用户另行明确指令不改动）。后续需求只在本机主线开发、验证、提交并按流程发布；若发现 NAS 上有未入库的历史源码，只读取回主线审阅，不把开发任务交回 NAS DSH。
+
 写它的原因是一次真实事故：2026-12-07，一个智能体连续工作 11.5 小时、改了约 2150 行代码，
 结束时仓库 **0 个 commit**、470 个文件裸在工作区，历史只剩两个手打的 `.v1/.v2` 备份文件。
 之后接手的人回答不了三个问题：他改了什么、为什么改、哪一处能单独回滚。
@@ -33,7 +35,7 @@
 
 ## 1. 开工：先看历史，再动手
 
-    cd /vol2/@appdata/trim.knowledgehub/rag-stack
+    cd "/Users/kevin/知识中枢"
     git log --oneline -10                    # 上一任改了什么（每条提交写了现象/根因/修法/证据）
     git status --short                       # 有没有裸着的改动
     git tag --sort=-creatordate | head -5    # 最近的交接点
@@ -126,7 +128,7 @@
 | **主线（权威）** | 这台 Mac 的仓库，分支 `sync-055`，推送 `gitee main` | 所有代码改动只在这里做；`./scripts/kbc.sh` 提交；`git push gitee sync-055:main` |
 | **公开展示（国内）** | https://gitee.com/pcmsc/knowledge | 只做镜像，README / LICENSE / 打赏码以这里显示为准 |
 | **公开展示（海外）** | https://github.com/ningxialaofnag/knowledge | 只做镜像。推它**别用 `git push`**，用 `./scripts/kb_gh_push.sh`（脚本自己挑能通的 IP；说明见 `~/Documents/知识中枢-GitHub镜像说明.md`） |
-| **飞牛 NAS 部署** | `kevin@KFNAS:/vol2/@appdata/trim.knowledgehub/rag-stack` | **只拉取，不开发**：`git fetch gitee && git merge --ff-only gitee/main && ./restart_app.sh` |
+| **飞牛 NAS 部署** | `kevin@KFNAS:/vol2/@appdata/trim.knowledgehub/rag-stack` | **只部署，不开发**：NAS 及其 DSH 不再改源码、配置或自行开发；由 Mac 主线发布后按批准范围升级 |
 | **同事机** | `Hnas`（NAS-2，0.0.51） | 升级要单独确认（它有自己的数据与在现场跑的活） |
 
 > 主机别名 `KFNAS` / `Hnas` 对应的内网地址不写进仓库（开源仓库不放内网 IP）；
