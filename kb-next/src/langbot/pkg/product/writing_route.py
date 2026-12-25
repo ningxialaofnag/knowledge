@@ -533,7 +533,7 @@ class ProductWritingRouteService:
                 row['install'] = {
                     'label': '去安装技能',
                     'url': SETTINGS_EXT_URL,
-                    'target': '_top',
+                    'target': '_parent',
                 }
             missing.append(row)
 

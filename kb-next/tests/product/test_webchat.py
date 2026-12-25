@@ -1366,7 +1366,7 @@ async def test_writing_readiness_failure_reopens_confirm_without_marking_written
                 'action': {
                     'label': '去插件与技能',
                     'url': '/?page=settings#agent_ext',
-                    'target': '_top',
+                    'target': '_parent',
                 },
             }
         ],

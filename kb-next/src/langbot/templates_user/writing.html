@@ -1078,7 +1078,7 @@ function showReadiness(readiness){
   if (actions.length){
     html += '<div class="ready-actions">';
     actions.forEach(action => {
-      html += `<a href="${esc(action.url)}" target="_top">${esc(action.label || '去处理')}</a>`;
+      html += `<a href="${esc(action.url)}" target="_parent">${esc(action.label || '去处理')}</a>`;
     });
     html += '</div>';
   }
@@ -1359,7 +1359,7 @@ function renderPrepRoute(st){
     if (!row || typeof row !== 'object') return;
     const name = row.name ? `「${row.name}」` : '';
     const install = row.install && row.install.url
-      ? `<a class="pr-link" href="${esc(row.install.url)}" target="_top">${esc(row.install.label || '去安装技能')}</a>`
+      ? `<a class="pr-link" href="${esc(row.install.url)}" target="_parent">${esc(row.install.label || '去安装技能')}</a>`
       : '';
     html += `<div class="pr-note warn">缺少${esc(routeRoleName(row.role))}${esc(name)}：${esc(row.reason || '')}${install}</div>`;
   });
