@@ -831,7 +831,7 @@ async def test_slack_setup_creates_disabled_placeholder_and_reuses_it(tmp_path, 
         adapter='slack',
         name='法务',
         access_token='xoxe-access',
-        refresh_token='xoxe-refresh',
+        refresh_token='xoxe-refresh',  # test placeholder
     )
     assert result == {'session_id': 's-1', 'bot_uuid': 'bot-1', 'created': True}
     assert len(bots) == 1
@@ -847,8 +847,8 @@ async def test_slack_setup_creates_disabled_placeholder_and_reuses_it(tmp_path, 
     second = await service.start_slack_setup(
         adapter='slack',
         name='法务',
-        access_token='xoxe-access-2',
-        refresh_token='xoxe-refresh-2',
+        access_token='xoxe-access-2',  # test placeholder
+        refresh_token='xoxe-refresh-2',  # test placeholder
         socket_mode=True,
         redirect_url='http://localhost:8765/api/v1/platform/adapters/slack/setup/callback',
     )

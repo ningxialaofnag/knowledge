@@ -163,7 +163,7 @@ async def live_network_box(tmp_path, monkeypatch, request):
         session_ttl_sec=0,
     )
     runtime.init(config)
-    token = "live-file-transfer-control-" + uuid.uuid4().hex
+    token = "live-file-transfer-control-" + uuid.uuid4().hex  # test placeholder
     server = TestServer(
         create_app(runtime, control_token=token, trusted_instance_uuid=instance)
     )
