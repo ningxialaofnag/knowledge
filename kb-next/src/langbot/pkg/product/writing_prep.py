@@ -829,7 +829,7 @@ def _sync_state_constraints(state: dict[str, Any] | None) -> dict[str, Any]:
     return state
 
 
-def _dialogue_lines(state: dict[str, Any], limit: int = 8) -> str:
+def _dialogue_lines(state: dict[str, Any], limit: int = 32) -> str:
     rows = state.get('dialogue') if isinstance(state.get('dialogue'), list) else []
     lines = []
     for item in rows[-limit:]:
@@ -2589,7 +2589,9 @@ class ProductWritingPrepService:
         out = [item for item in (rows if isinstance(rows, list) else []) if isinstance(item, dict)]
         if str(text or '').strip():
             out.append({'role': role, 'text': _clean_visible(text, 4000)})
-        return out[-8:]
+        # max_rounds 最高 8 轮（约 16 条问答）；保留 32 条给 A1 连续上下文，
+        # 不再只有 4 轮就丢掉用户已经确认的早期约束。
+        return out[-32:]
 
     async def _interview_turn(
         self,
