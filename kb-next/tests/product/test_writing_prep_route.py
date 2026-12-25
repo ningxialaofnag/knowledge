@@ -360,7 +360,7 @@ def test_a1_routes_once_and_route_plan_survives_refresh_and_confirm(monkeypatch)
         asyncio.run(service.adjust_route(conv, ['gongwen', 'writing-task']))
 
 
-def test_manual_adjust_can_add_remove_replace_and_rejects_bad_choices():
+def test_manual_adjust_can_add_remove_replace_and_rejects_bad_choices(monkeypatch):
     async def no_model(**kwargs):  # pragma: no cover
         raise AssertionError('确认前调整不得重新调用模型')
 
@@ -370,6 +370,18 @@ def test_manual_adjust_can_add_remove_replace_and_rejects_bad_choices():
     service, webchat = _service(route)
     conv = _conversation(webchat, state=_manual_state())
 
+    async def fake_agent(role, *, text, prompt_extra, model_uuid, conversation_id):
+        if role == 'plan':
+            return json.dumps(
+                {'title': '论文新方案', 'sections': [{'title': '摘要'}]},
+                ensure_ascii=False,
+            )
+        if role == 'evidence':
+            return json.dumps({'items': [], 'gaps': []}, ensure_ascii=False)
+        raise AssertionError(role)
+
+    # 技能路由仍不调模型；换包后的方案/证据重算由 A2/A3 角色负责。
+    monkeypatch.setattr(service, '_call_agent', fake_agent)
     removed = asyncio.run(service.adjust_route(conv, ['gongwen', 'writing-task']))
     assert [item['id'] for item in removed['route_plan']['skills']] == ['gongwen', 'writing-task']
     assert removed['route_plan']['source'] == 'user'

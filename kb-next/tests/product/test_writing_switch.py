@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import asyncio
 import copy
+import json
 from types import SimpleNamespace
 
 from langbot.pkg.product.router import ProductRouter
@@ -139,6 +140,18 @@ class _Webchat:
 def _service(route=None):
     webchat = _Webchat(route)
     service = ProductWritingPrepService(SimpleNamespace(), webchat)
+
+    async def fake_agent(role, *, text, prompt_extra, model_uuid, conversation_id):
+        if role == 'plan':
+            return json.dumps(
+                {'title': '论文新方案', 'sections': [{'title': '摘要'}]},
+                ensure_ascii=False,
+            )
+        if role == 'evidence':
+            return json.dumps({'items': [], 'gaps': []}, ensure_ascii=False)
+        raise AssertionError(role)
+
+    service._call_agent = fake_agent  # type: ignore[method-assign]
     return service, webchat
 
 
