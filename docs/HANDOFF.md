@@ -4,9 +4,19 @@
 >
 > **当前批准范围（2026-12-25 21:05 用户最新指令）**：本项目从现在起由本机 DSH 正式接管全部开发，**唯一开发主线与权威源码是 Mac 仓库 `/Users/kevin/知识中枢` 的 `sync-055`**；NAS 及其 DSH 不再开发、不再改代码或配置，只作为生产部署环境（未经用户另行明确指令不改动）。后续需求只在本机主线开发、验证、提交并按流程发布；若发现 NAS 上有未入库的历史源码，只读取回主线审阅，不交回 NAS 开发。
 
-更新时间：**2026-12-26 07:45**（**W-70 模型配置大号选择式 + W-71 写作「模型设置」按钮 已本地修好；下一步发 2.0.5 并升级本机**：W-70 目录覆盖全部 40 个内置 LLM 适配器；W-71 `#modelManage` 34px 齿轮按钮全宽度可见可点、点击走 KB_ROOT 到设置模型页、读取失败不再禁用 select；`check.sh` **1461+173 passed**，隔离实例实测/UI 审计 FAIL:0；生产仍 **2.0.4 / cbcd177f**、update check up_to_date；仍待用户：S-566 B、S-573、S-561；S-580、S-583 未修）
+更新时间：**2026-12-26 07:33**（**2.0.5 已发布并升级本机生产；用户 07:16 点名的两件事已交付并实测**：模型配置大号选择式（全部 40 个内置 LLM 适配器，Anthropic/Ollama/LM Studio 等，选完只填 Key/地址；S-584 / W-70）+ 写作输入框右侧 34px 齿轮「模型设置」按钮（窄屏可见、点击走 KB_ROOT 进设置模型页、读取失败不再禁用下拉；S-585 / W-71）；2.0.5 提交 `6f4e371f` / tag `v2.0.5`（tag 对象 `80b054f3`），FPK 87,569,862 B、DMG 57,110,351 B；Gitee+GitHub main/tag 已推、两站发行版 v2.0.5 两附件 ✓、旧 v2.0.4 已清、下载页 2.0.5；本机 2.0.4→2.0.5 官方自升级**一次通过**（op `20261226-073046-752f0f`；W-67 跳过悬空链接、W-69 新 pycheck、W-68 peeled 提交全部生效）→ `/api/about` & `/api/version` = **2.0.5 / 6f4e371f**、health 200、DeepSeek 配置保留、check **up_to_date**；生产 2.0.5 界面实测：服务商下拉 41 option（常用12+更多28+自定义）、输入框 50px、`#modelManage` 98×34 命中并跳 `?page=settings#agent_model`（on=agent_model）、控制台 0 错误；升级前备份 `...-backup-pre-2.0.5-20261226/`（534M）；仍待用户：S-566 B、S-573、S-561；S-580、S-583 未修）
 
-## 2026-12-26 07:45 W-71 / S-585：写作输入框右侧模型设置入口做成明显可点的按钮
+## 2026-12-26 07:33 发布 2.0.5；本机 2.0.4→2.0.5 官方自升级一次通过
+
+- 2.0.5 发布：`kb_ver.sh` 2.0.4→2.0.5；CHANGELOG 2.0.5 写 W-70/S-584、W-71/S-585 + 已知 S-580/S-583；README/README.en/docs/README/安装文档 → 2.0.5、check 计数 1461+173；`check.sh` 1461+173 passed、`kb_ver --check`/`kb_release --check-docs`/integrity OK、secret_scan 阻断 0。发布提交 `6f4e371f`，注释 tag `v2.0.5`（tag 对象 `80b054f3`）。
+- 两包：FPK 87,569,862 B sha256 `9344d469…`；DMG 57,110,351 B sha256 `5522110a…`；build rc=0。
+- 推送/发布：Gitee `628d5ceb..6f4e371f` + tag；GitHub main+tags；`kb_release.py` GitHub 发行版 497828304、Gitee 1516363，两附件 ✓，清旧 v2.0.4（497807539 / 1516330）；下载页 2.0.5，三 ✓。
+- 本机升级（先备份 `...-backup-pre-2.0.5-20261226/`，534M 含 S-583 的 update backups）：`POST /api/update/check` → latest 2.0.5 / remote `6f4e371f…`（peeled 提交，W-68 生效）/ local `cbcd177f…` / newer；`apply` op **`20261226-073046-752f0f`** → fetching → checking（预检）→ updating（W-67 生效）→ restarting → **done 2.0.5**；替换后 pycheck 由 2.0.5 新版本执行（已跳 runtime，W-69 生效）。成功后 `/api/about` & `/api/version` = **2.0.5 / 6f4e371f**，health 200，models 保留（deepseek-flash 默认 + deepseek-v4-pro），catalog 40；再次 check = **up_to_date（remote=local=6f4e371f）**，一次到位无需第二次校正。
+- 生产 2.0.5 界面实测（Playwright，1440×900，只读）：`/?page=settings#agent_model` → 服务商下拉 41 option = 常用 12 + 更多 28 + 自定义 1；当前 DeepSeek、地址 `https://api.deepseek.com`、摘要「已配置 deepseek · 2 个模型 · 默认 deepseek-flash」、三个主输入框 50px、无 `#agentProjection`；截图 `evidence/release-2.0.5-20261226/prod-settings.png`。`/?page=agent` → `#modelManage` 98×34/13px/命中自身，select 192×34/启用/3 选项；点击后 URL `/?page=settings#agent_model`、`.set-panel.on=["agent_model"]`、iframe 加载；控制台 0 错误；截图 prod-writing.png / prod-settings-after-click.png。
+- 证据：[release-2.0.5-20261226/README.md](evidence/release-2.0.5-20261226/README.md)（build/upload/push 日志、apply 响应、self-update & post-check 状态、prod-verify.txt、三张生产截图）。
+
+
+## 2026-12-26 07:27 W-71 / S-585：写作输入框右侧模型设置入口做成明显可点的按钮
 
 - 依据：用户 07:16 点名「写作文字录入框右边儿的模型设置点不动」。开工卡 [W-71/OPENING-CARD.md](evidence/audit-fix-S511-S560/W-71/OPENING-CARD.md)。
 - 根因：`writing.html` 的 `a.model-manage` 是 46×25px/10.5px 的小文本链接（无边框图标），`@media(max-width:560px)` 直接 `display:none`；href 写死 `/` 未走 KB_ROOT；`/api/chat/models` 失败时 select `disabled=true`。用户看到的「点不动」= 入口小/窄屏消失/失败变灰。

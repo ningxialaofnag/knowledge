@@ -1,6 +1,6 @@
 # W-71 开工卡 / S-585：写作输入框右侧「模型设置」做成明显可点的按钮
 
-- 时间：2026-12-26 07:32（Asia/Shanghai）；分支 `sync-055`；基线 HEAD `2194f7cb`（W-70 后）；版本 2.0.4；工作区含 W-70 已提交改动。
+- 时间：2026-12-26 07:27（Asia/Shanghai）；分支 `sync-055`；基线 HEAD `2194f7cb`（W-70 后）；版本 2.0.4；工作区含 W-70 已提交改动。
 - 依据：用户 2026-12-26 07:16 点名「写作那个文字录入框右边儿的那个模型设置的点不动，那个地方也有问题」。ISSUES **S-585**。W-70 已单独提交，本条只修写作输入框的模型入口。
 - 只改：`kb-next/src/langbot/templates_user/writing.html`（入口按钮结构、样式、点击逻辑、加载失败不禁用）、`kb-next/src/langbot/static_user/ui-v2/agent-premium.css`（入口基础样式）、`kb-next/tests/product/test_step16_user_shell.py`（旧断言「管理模型」→「模型设置」）、新增 `kb-next/tests/product/test_writing_model_manage.py`。
 - 不改：模型设置页（W-70 已改）、`/api/chat/models` 接口、模型选择/会话保存语义、旧站外壳、生产/版本。

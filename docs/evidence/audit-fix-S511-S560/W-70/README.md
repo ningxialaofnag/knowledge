@@ -24,7 +24,7 @@
   - 浏览器（Chromium 1208，1440×900，Playwright）见 [ui-flow.txt](ui-flow.txt)：下拉 41 个 option = 常用 12 + 更多 28 + 自定义 1；`#agentProvPreset`/`#agentProvKey`/`#agentProvBase` 实测 **高 50px、字 16px、宽 1134px**；选 **Anthropic** → 地址 `https://api.anthropic.com`、接口类型 `anthropic-messages`、名称 `Anthropic`；选 **Ollama** → 地址 `http://127.0.0.1:11434`、Key 占位「本地模型不需要 Key，可留空」；自定义填 Stub 地址/测试 Key → 保存 → 自动读取 2 个模型（都勾选）→「添加所选模型」→ 两个模型入列、`stub-chat-a` 自动默认、扫描行置灰「已添加」、摘要「已配置 Stub 模型服务 · 2 个模型 · 默认 stub-chat-a」；**控制台 0 错误**。截图 [ui-flow-1-scan.png](ui-flow-1-scan.png)、[ui-flow-2-imported.png](ui-flow-2-imported.png)；脚本 [ui-flow-script.py](ui-flow-script.py)、[stub_models.py](stub_models.py)。
   - UI 审计（`kb-next/tools/ui/audit.py --quick --pages settings-agent_model`）：390×844 / 1024×768 / 1440×900 全 PASS，**`== FAIL: 0 ==`**，rc=0（[ui-audit-agent-model-final.txt](ui-audit-agent-model-final.txt)；中间一次同结果 [ui-audit-agent-model.txt](ui-audit-agent-model.txt)）。
   - 收尾：隔离实例 `mac/kbctl stop`，18865/18866/18870/18871 监听 0；假服务结束 19879 监听 0；临时根已删（`test -e` = no）。**生产 8765–8771 从未启停/访问写接口**，生产仍 2.0.4 / cbcd177f。
-- 范围说明：本轮为工作区改动，**未升版、未打包/推送/发布**；用户看到的正式界面仍是 2.0.4，需随下一个版本（2.0.5）发布并升级后才会变成新布局。S-584 状态：「已修（本地待发布）」。
+- 范围说明：本轮为工作区改动；**2.0.5 已发布并升级本机生产**（发布记录 `docs/evidence/release-2.0.5-20261226/README.md`），生产 2.0.5 实测界面即新布局。S-584 状态：已修（2.0.5 已发布并升级）。
 
 ## 3. 残留/说明
 
