@@ -11,7 +11,9 @@
 # 版本源（必须一致）：
 #   config.py（旧站/API）、kb-next/pyproject.toml、kb-next/PRODUCT_VERSION、
 #   langbot/__init__.py 的源码兜底、kb_core/__init__.py、kb-next/uv.lock、
-#   kb-next/src/knowledgehub.egg-info/PKG-INFO（若存在），以及 CHANGELOG 顶部条目。
+#   kb-next/src/knowledgehub.egg-info/PKG-INFO（若存在）、
+#   kb-next/builtin/extensions.json 的内置扩展版本、
+#   kb-next/docs/UPSTREAM.md 的产品版本与回退文案，以及 CHANGELOG 顶部条目。
 # 不再只改 config.py；源码树和生成元数据一起改，避免出现“旧站 1.0、智能体 0.0”式漂移。
 # 不自动 push 远端；远端/镜像按用户口径由 NAS 主线同步。
 
@@ -40,6 +42,7 @@ check_versions() {
   "$PY" - "$ROOT" <<'PY'
 import re
 import sys
+import json
 from pathlib import Path
 
 root = Path(sys.argv[1])
@@ -69,6 +72,26 @@ add('kb-next/uv.lock', first(r'name = "knowledgehub"\nversion = "([^"]+)"', read
 egg = root / 'kb-next' / 'src' / 'knowledgehub.egg-info' / 'PKG-INFO'
 if egg.is_file():
     add('kb-next/src/knowledgehub.egg-info/PKG-INFO', first(r'^Version: (.+)$', read('kb-next', 'src', 'knowledgehub.egg-info', 'PKG-INFO')))
+extensions_text = read('kb-next', 'builtin', 'extensions.json')
+if extensions_text:
+    try:
+        rows = json.loads(extensions_text).get('extensions', [])
+        rows = [row for row in rows if isinstance(row, dict) and row.get('kind') == 'builtin']
+        versions = sorted({str(row.get('version', '')).strip() for row in rows})
+        if not rows:
+            value = '无内置扩展'
+        elif versions == [expected]:
+            value = expected
+        else:
+            value = ','.join(v or '空' for v in versions)
+    except (ValueError, TypeError, AttributeError):
+        value = 'JSON 解析失败'
+    add('kb-next/builtin/extensions.json（内置扩展版本）', value)
+else:
+    add('kb-next/builtin/extensions.json（内置扩展版本）', '')
+upstream_text = read('kb-next', 'docs', 'UPSTREAM.md')
+add('kb-next/docs/UPSTREAM.md（产品版本）', first(r'^\|\s*产品版本\s*\|\s*([0-9][0-9A-Za-z.\-]*)', upstream_text))
+add('kb-next/docs/UPSTREAM.md（回退文案）', first(r'找不到时回退 `([^`]+)`', upstream_text))
 changelog_top = first(r'^## \[(\d+\.\d+\.\d+)\]', read('CHANGELOG.md'))
 add('CHANGELOG 顶部', changelog_top)
 
@@ -112,6 +135,7 @@ fi
 "$PY" - "$ROOT" "$NEW" <<'PY'
 import re
 import sys
+import json
 from pathlib import Path
 
 root = Path(sys.argv[1])
@@ -138,6 +162,56 @@ rewrite('kb-next/src/langbot/__init__.py', r"__version__ = '[^']+'", f"__version
 rewrite('kb-next/src/kb_core/__init__.py', r'^__version__ = "[^"]+"', f'__version__ = "{new}"')
 rewrite('kb-next/uv.lock', r'(name = "knowledgehub"\nversion = ")[^"]+(")', rf'\g<1>{new}\g<2>')
 rewrite('kb-next/src/knowledgehub.egg-info/PKG-INFO', r'^Version: .+$', f'Version: {new}', required=False)
+
+# 内置扩展目录里的 version 与产品版本同走一个版本号；只改 kind=builtin 的条目，
+# 保留原 JSON 的排版与其它扩展（外部技能/插件）的版本。
+extensions_path = root / 'kb-next' / 'builtin' / 'extensions.json'
+if not extensions_path.is_file():
+    raise SystemExit('✗ 缺少版本文件：kb-next/builtin/extensions.json')
+extensions_raw = extensions_path.read_text(encoding='utf-8')
+try:
+    extensions_data = json.loads(extensions_raw)
+except ValueError as exc:
+    raise SystemExit(f'✗ kb-next/builtin/extensions.json 不是合法 JSON：{exc}') from exc
+builtin_ids = [
+    str(item.get('id') or '')
+    for item in extensions_data.get('extensions', [])
+    if isinstance(item, dict) and item.get('kind') == 'builtin'
+]
+if not builtin_ids or any(not item for item in builtin_ids):
+    raise SystemExit('✗ kb-next/builtin/extensions.json 里找不到可升版的内置扩展')
+cursor = 0
+for item_id in builtin_ids:
+    needle = re.escape(json.dumps(item_id, ensure_ascii=False))
+    found = re.search(r'"id"\s*:\s*' + needle, extensions_raw[cursor:])
+    if not found:
+        raise SystemExit(f'✗ kb-next/builtin/extensions.json 找不到内置扩展 id：{item_id}')
+    start = cursor + found.start()
+    rest = extensions_raw[start + len(found.group(0)):]
+    next_id = re.search(r'"id"\s*:', rest)
+    end = start + len(found.group(0)) + (next_id.start() if next_id else len(rest))
+    block = extensions_raw[start:end]
+    changed, count = re.subn(r'("version"\s*:\s*")[^"]+(")', rf'\g<1>{new}\g<2>', block, count=1)
+    if count != 1:
+        raise SystemExit(f'✗ kb-next/builtin/extensions.json 的内置扩展 {item_id} 找不到唯一 version')
+    extensions_raw = extensions_raw[:start] + changed + extensions_raw[end:]
+    cursor = start + len(changed)
+try:
+    extensions_check = json.loads(extensions_raw)
+except ValueError as exc:
+    raise SystemExit(f'✗ 更新后的 kb-next/builtin/extensions.json 不是合法 JSON：{exc}') from exc
+bad_versions = [
+    item.get('id')
+    for item in extensions_check.get('extensions', [])
+    if isinstance(item, dict) and item.get('kind') == 'builtin' and item.get('version') != new
+]
+if bad_versions:
+    raise SystemExit(f'✗ 内置扩展版本未同步：{bad_versions}')
+extensions_path.write_text(extensions_raw, encoding='utf-8')
+print('  · kb-next/builtin/extensions.json（内置扩展版本）')
+
+rewrite('kb-next/docs/UPSTREAM.md', r'^(\|\s*产品版本\s*\|\s*)[0-9][0-9A-Za-z.\-]*', rf'\g<1>{new}')
+rewrite('kb-next/docs/UPSTREAM.md', r'(找不到时回退 `)[^`]+(`)', rf'\g<1>{new}\g<2>')
 PY
 [ $? -ne 0 ] && { echo "✗ 同步版本源失败" >&2; exit 1; }
 

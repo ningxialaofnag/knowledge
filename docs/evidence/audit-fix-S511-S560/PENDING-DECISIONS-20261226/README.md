@@ -19,11 +19,11 @@
 **发布前必须知道的两点**
 
 1. `dist/` 现有两个 2.0.0 包（`kb-agent_2.0.0_all.fpk` 87,392,412 字节、`知识中枢-2.0.0-macOS.dmg` 58,691,842 字节，2026-12-25 11:22 生成）是**从 `v2.0.0`（`ea211e2b`）构建的**，不含其后修复：`v2.0.0..HEAD` = **94 提交**，非 docs 变更 **103 个文件**（`kb-next/src`、`kb-next/tests`、`scripts`、`deploy`、`mac` 等）。**若发布，两包必须按新版本重建，不能复用。**
-2. 按 `AGENTS.md` §8，用户可见的改动要推一个修订号：先 `./scripts/kb_ver.sh` 升版并补 `CHANGELOG` 正文 → 补 `kb-next/builtin/extensions.json` 5 个内置扩展版本、`kb-next/docs/UPSTREAM.md` 产品版本/回退文案、README 当前版本与项目状态 → 复跑 `check.sh` → `./deploy/build_fpk.sh` + `./mac/installer/build.sh` 重建两包 → 提交 + `v<新版本>` tag → 推 Gitee → `./scripts/kb_gh_push.sh` → `python3 scripts/kb_release.py` 上传核对并清旧发行版 → 更新 `docs/下载.md` 并核验四个公开链接 → 推送收尾提交。
+2. 按 `AGENTS.md` §8，用户可见的改动要推一个修订号：先 `./scripts/kb_ver.sh` 升版（W-56 后已会自动同步 6 个版本源、5 个内置扩展版本、UPSTREAM 产品版本/回退文案和 CHANGELOG 空条目）并补 `CHANGELOG` 正文 → 人工更新 README 当前版本（中/英）与项目状态三处 → 复跑 `check.sh` → `./deploy/build_fpk.sh` + `./mac/installer/build.sh` 重建两包 → 提交 + `v<新版本>` tag → 推 Gitee → `./scripts/kb_gh_push.sh` → `python3 scripts/kb_release.py` 上传核对并清旧发行版 → 更新 `docs/下载.md` 并核验四个公开链接 → 推送收尾提交。
 
 **04:11 补做打包实测**：隔离克隆里实跑 `./deploy/build_fpk.sh` 与 `./mac/installer/build.sh`，均 **rc=0**（FPK 80,667,679 字节 / 载荷 3237 文件；DMG 49,166,546 字节 / 通用二进制 x86_64+arm64 / ad-hoc 签名自检通过；约 1 分钟）。克隆缺主仓未跟踪的 27 个文件，所以包比现有 2.0.0 小（现有 FPK 87,392,412 / DMG 58,691,842）；**真发布须在主仓构建**。证据 [release-build-dryrun-20261226.txt](release-build-dryrun-20261226.txt)。
 
-**04:22 发布全流程演练（隔离克隆）**：只跑 `kb_ver.sh 2.0.1` 后，版本记录测试仍红 2 项（内置扩展 5 个、UPSTREAM 产品版本+回退文案）；补齐它们和 README 三处后，`check.sh` **1430 passed + 173 passed，rc=0**，`kb_ver --check` ✓ 2.0.1，`kb_release --check-docs` ✓，`deploy/check_release_integrity.sh source` OK。`--check-docs` 拦的是 **README.md 第 577 行项目状态**（`2.0.0（个人版）…`），不是第 11 行「当前版本」横幅（03:43 记录已校正）；两处和第 20 行英文横幅都要改。脚本不会自动改这些记录，已登记 **S-568**（计划外只登记，未改脚本）；证据 [release-dryrun-full-20261226.txt](release-dryrun-full-20261226.txt)。
+**04:22 发布全流程演练（隔离克隆）**：只跑 `kb_ver.sh 2.0.1` 后，版本记录测试仍红 2 项（内置扩展 5 个、UPSTREAM 产品版本+回退文案）；补齐它们和 README 三处后，`check.sh` **1430 passed + 173 passed，rc=0**，`kb_ver --check` ✓ 2.0.1，`kb_release --check-docs` ✓，`deploy/check_release_integrity.sh source` OK。`--check-docs` 拦的是 **README.md 第 577 行项目状态**（`2.0.0（个人版）…`），不是第 11 行「当前版本」横幅（03:43 记录已校正）；两处和第 20 行英文横幅都要改。**S-568 已于 W-56 修复**：`kb_ver.sh` 现在会检查/升版内置扩展与 UPSTREAM 记录（新建回归 3 个，主仓全量 `check.sh` **1433+173 passed，rc=0**；隔离克隆真升 2.0.1 后版本记录测试 4 passed）；README 三处仍由发布时人工写实，`kb_release.py --check-docs` 继续负责拦旧版本号。演练证据 [release-dryrun-full-20261226.txt](release-dryrun-full-20261226.txt)；修复证据 [W-56/README.md](../W-56/README.md)。
 
 **批准后要做的范围**：升修订号、CHANGELOG、重建两包、推两站镜像、上传发行版并清旧、下载页/文档；是否同时升级本机 / NAS 生产，请一并说明（NAS 当前不可达）。
 
@@ -65,5 +65,5 @@
 
 ## 附：当前状态
 
-- 04:22 发布全流程演练后新增 S-568（版本脚本漏改记录，仅登记未修）；本轮只改文档，主仓仍 2.0.0。此前 04:16 基线为 HEAD `505806a9`（1381 提交；`v2.0.0..HEAD` 94 提交）；自最终门那次全量检查（`1010f094` 之后）起新增提交只改 `docs/`，全量回归与浏览器门禁结论仍然有效；`kb_ver.sh --check` ✓、`secret_scan --rev HEAD` 阻断 0/提示 2（04:16 复跑）。
-- 已修事项：S-511～S-567 审计批次 W-01～W-55 全部完成；当前无已批准但未执行的工程项。
+- 04:22 发布全流程演练后修复 S-568（W-56：`scripts/kb_ver.sh` + 新回归，主仓全量 `check.sh` 1433+173 passed）；README 版本记录仍由发布时人工写实。04:16 基线为 HEAD `505806a9`（1381 提交；`v2.0.0..HEAD` 94 提交）；自最终门那次全量检查（`1010f094` 之后）起新增代码仅 W-56 的版本脚本与回归，主仓仍 2.0.0；`kb_ver.sh --check` ✓、`secret_scan --rev HEAD` 阻断 0/提示 2（W-56 提交后复跑）。
+- 已修事项：S-511～S-568 审计批次 W-01～W-56 全部完成；当前无已批准但未执行的工程项。
