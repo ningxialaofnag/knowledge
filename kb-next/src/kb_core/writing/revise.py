@@ -81,6 +81,17 @@ def revise(text: str, audit_result: dict) -> dict:
             else:
                 skipped.append({'row': i, 'frag': frag, 'reason': '原文片段在草稿中定位不到'})
             continue
+        # S-551：修改建议是操作指令，不是替换后的正文；旧入口归档后
+        # 这里仍保持 fail-closed，绝不把“建议将…”直接替换进正文。
+        if any(k in fix for k in (
+            '建议', '请', '应当', '需要', '需将', '修改为', '改为',
+            '补充', '核对', '核实', '标注', '调整',
+        )):
+            skipped.append({
+                'row': i, 'frag': frag,
+                'reason': '修改建议是操作指令，不能直接当作正文替换',
+            })
+            continue
         # 标准号补年代号这类：把 fix 里的新标准号搬回原句
         out2, ok = _replace_once(out, frag, fix)
         if ok:
