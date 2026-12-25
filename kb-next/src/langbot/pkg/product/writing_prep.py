@@ -2149,11 +2149,6 @@ class ProductWritingPrepService:
             current = await self.webchat.conversations.get(execution.workspace_uuid, conversation_uuid)
             if current is None:
                 raise ProductWritingPrepError('会话不存在')
-            requested = (
-                list(provided_skills)
-                if provided_skills is not None
-                else ([str(skill).strip()] if str(skill or '').strip() else [])
-            )
             if provided_skills:
                 problems = await self._manual_skill_problems(provided_skills)
                 if problems:
@@ -2161,6 +2156,22 @@ class ProductWritingPrepService:
             state = self._state_from_conversation(current)
             # S-513：下一次请求/确认/调整前先对账；只恢复租约已过期的 writing。
             state = await self._reconcile_locked(conversation_uuid, current)
+            # S-535：skills=None（请求省略）保持会话原手工选择；显式 [] 才是
+            # 改回自动，旧单值 skill 映射为单个手工选择。
+            explicit_skill = str(skill or '').strip()
+            if provided_skills is not None:
+                requested = list(provided_skills)
+                selected_skill = (
+                    explicit_skill
+                    if explicit_skill and explicit_skill in provided_skills
+                    else (provided_skills[0] if provided_skills else '')
+                )
+            elif explicit_skill:
+                requested = [explicit_skill]
+                selected_skill = explicit_skill
+            else:
+                requested = self.requested_ids(state)
+                selected_skill = str((state or {}).get('skill') or '').strip()
             # S-514：锁内按会话幂等键查已处理消息；重复请求只重放原结果，不推进访谈。
             if client_msg_key and isinstance(state, dict):
                 record = self.client_message_record(state, client_msg_key)
@@ -2202,11 +2213,8 @@ class ProductWritingPrepService:
                 rollback['status'] = 'interviewing'
                 rollback['ready'] = False
                 rollback['answer_rounds'] = _as_int(rollback.get('answer_rounds'), 0)
-                # 用户继续改需求时旧路由已过期；等本轮 A1 完成后再按新需求重算。
-                rollback['route_plan'] = None
-                rollback['skills'] = []
-                rollback['requested_skills'] = list(requested)
-                rollback['route_version'] = ''
+                # S-563：失败前状态保留旧路由与手工选择，只有本轮成功的
+                # 工作副本才清旧路由并在 A1 后重算。
                 base_rounds = rollback['answer_rounds']
             else:
                 # 旧版本历史不随当前版本未写成而丢失（例如 S-512 修复前遗留的
@@ -2238,7 +2246,7 @@ class ProductWritingPrepService:
                     text=text,
                     attachments=attachments,
                     model_uuid=str(model_uuid or ''),
-                    skill=str(skill or ''),
+                    skill=str(selected_skill or ''),
                     requested_skills=requested,
                     profile_id=str(profile.get('id') or ''),
                     min_rounds=min_rounds,
@@ -2305,6 +2313,13 @@ class ProductWritingPrepService:
                 pending['transcript_appended'] = True
             # 工作副本带上本轮有效轮次（成功时提交）；失败只落盘 rollback。
             work = copy.deepcopy(rollback)
+            if active:
+                # 成功提交前清过期路由；rollback 仍保留失败前的 route_plan/skills。
+                work['route_plan'] = None
+                work['skills'] = []
+                work['route_version'] = ''
+                work['requested_skills'] = list(requested)
+                work['skill'] = selected_skill
             work['answer_rounds'] = base_rounds + (1 if round_increment else 0)
             work, switched_to_intro = _maybe_switch_to_intro(work, str(text or ''))
             if switched_to_intro:
@@ -2327,7 +2342,6 @@ class ProductWritingPrepService:
             work['answer_rounds'] = base_rounds + (1 if round_increment else 0)
             if model_uuid:
                 work['model_uuid'] = str(model_uuid)
-            work['skill'] = str(skill or '')
             work['status'] = 'interviewing'
             work['ready'] = False
             yield {'type': 'progress', 'text': '需求访谈官正在整理本轮问题…'}

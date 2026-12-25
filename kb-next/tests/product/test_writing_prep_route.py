@@ -592,3 +592,62 @@ def test_empty_skills_list_means_auto_and_clears_previous_manual(monkeypatch):
     assert fake_route.validated == []
     assert fake_route.calls[0]['explicit'] is None
     assert state['requested_skills'] == []
+
+
+def test_omitted_skills_keeps_previous_manual_selection(monkeypatch):
+    fake_route = _FakeRoute()
+    service, webchat = _service(fake_route)
+    state = _manual_state()
+    state['requested_skills'] = ['gongwen', 'writing-task']
+    state['skill'] = 'gongwen'
+    conv = _conversation(webchat, state=state)
+    roles: list[str] = []
+    _install_agent(monkeypatch, service, roles)
+
+    _collect(service, conv, '培训时间改为12月23日')
+
+    state = conv['meta']['writing_prep']
+    assert fake_route.calls[-1]['explicit'] == ['gongwen', 'writing-task']
+    assert state['requested_skills'] == ['gongwen', 'writing-task']
+    assert state['skill'] == 'gongwen'
+
+
+def test_legacy_single_skill_still_means_one_manual_selection(monkeypatch):
+    fake_route = _FakeRoute()
+    service, webchat = _service(fake_route)
+    state = _manual_state()
+    state['requested_skills'] = ['gongwen', 'writing-task']
+    state['skill'] = 'gongwen'
+    conv = _conversation(webchat, state=state)
+    roles: list[str] = []
+    _install_agent(monkeypatch, service, roles)
+
+    _collect(service, conv, '改用论文包', skill='lunwen')
+
+    state = conv['meta']['writing_prep']
+    assert fake_route.calls[-1]['explicit'] == ['lunwen']
+    assert state['requested_skills'] == ['lunwen']
+
+
+def test_failed_turn_keeps_previous_route_and_manual_selection(monkeypatch):
+    fake_route = _FakeRoute()
+    service, webchat = _service(fake_route)
+    state = _manual_state()
+    state['requested_skills'] = ['gongwen', 'writing-task']
+    state['skill'] = 'gongwen'
+    conv = _conversation(webchat, state=state)
+    before_plan = copy.deepcopy(state['route_plan'])
+
+    async def fail_interview(role, **kwargs):
+        raise RuntimeError('provider timeout')
+
+    monkeypatch.setattr(service, '_call_agent', fail_interview)
+    with pytest.raises(RuntimeError, match='provider timeout'):
+        _collect(service, conv, '培训时间改为12月23日')
+
+    saved = conv['meta']['writing_prep']
+    assert saved['requested_skills'] == ['gongwen', 'writing-task']
+    assert saved['skills'] == ['gongwen', 'ehs-expert', 'writing-task']
+    assert saved['skill'] == 'gongwen'
+    assert saved['route_plan'] == before_plan
+    assert saved['route_version'] == 'route-v2'
