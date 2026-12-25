@@ -486,8 +486,11 @@
   }
   .pill:hover{background:rgba(255,255,255,.06);border-color:rgba(31,37,45,.22);color:var(--text)}
   /* 模型选择已移入输入条（2026-12-20 用户要求：放在回车确认前）。 */
-  #modelBar{margin:0;flex:0 1 auto;flex-wrap:nowrap;gap:6px;min-width:0}
-  #modelBar .model-manage{margin-left:0}
+  #modelBar{margin:0;flex:0 1 auto;flex-wrap:nowrap;gap:8px;min-width:0}
+  #modelBar .model-manage{margin-left:0;display:inline-flex;align-items:center;justify-content:center;gap:5px;height:34px;padding:0 12px;border:1px solid var(--line);border-radius:999px;background:var(--card2);color:var(--txt);font-size:13px;font-weight:600;text-decoration:none;white-space:nowrap;flex:none}
+  #modelBar .model-manage:hover{background:rgba(31,37,45,.06);text-decoration:none}
+  #modelBar .model-manage svg{width:15px;height:15px;flex:none}
+  #modelSelect{height:34px;font-size:13px;padding:0 28px 0 12px;min-width:190px;max-width:250px}
   .bar-spacer{flex:1;min-width:4px}
   .kbd-hint{font-size:10.5px;color:var(--caption);white-space:nowrap;margin-right:2px}
   #sendBtn{
@@ -670,8 +673,10 @@
     #sendBtn{width:34px;height:34px}
     .pill{max-width:58%}
     #modelBar{gap:5px}
-    #modelBar .model-lab,#modelBar .model-manage,#modelBar .model-scope{display:none}
-    #modelSelect{width:96px;max-width:96px}
+    #modelBar .model-lab,#modelBar .model-scope{display:none}
+    #modelBar .model-manage{padding:0;width:34px;min-width:34px}
+    #modelBar .model-manage .mm-t{display:none}
+    #modelSelect{width:120px;max-width:120px;min-width:0}
     .bubble{font-size:14.5px}
     .bubble .md-h1{font-size:18px}
     .bubble .md-h2{font-size:16px}
@@ -826,8 +831,11 @@
               <option value="">默认（继承系统设置）</option>
             </select>
             <span class="model-scope" id="modelScope" hidden>对话记住 · 写作仅本次</span>
-            <a class="model-manage" href="/?page=settings#agent_model" target="_parent"
-              title="在系统设置里添加或切换模型">管理模型</a>
+            <a class="model-manage" id="modelManage" href="/?page=settings#agent_model" target="_parent"
+              aria-label="模型设置" title="模型设置：添加或切换模型">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="3.2"/><path d="M19.4 15a1.7 1.7 0 0 0 .34 1.87l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.7 1.7 0 0 0-1.87-.34 1.7 1.7 0 0 0-1.03 1.56V21a2 2 0 1 1-4 0v-.09A1.7 1.7 0 0 0 8.9 19.3a1.7 1.7 0 0 0-1.87.34l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.7 1.7 0 0 0 .34-1.87 1.7 1.7 0 0 0-1.56-1.03H3a2 2 0 1 1 0-4h.09A1.7 1.7 0 0 0 4.7 8.9a1.7 1.7 0 0 0-.34-1.87l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.7 1.7 0 0 0 1.87.34h.01a1.7 1.7 0 0 0 1.03-1.56V3a2 2 0 1 1 4 0v.09a1.7 1.7 0 0 0 1.03 1.56 1.7 1.7 0 0 0 1.87-.34l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.7 1.7 0 0 0-.34 1.87v.01a1.7 1.7 0 0 0 1.56 1.03H21a2 2 0 1 1 0 4h-.09A1.7 1.7 0 0 0 19.4 15z"/></svg>
+              <span class="mm-t">模型设置</span>
+            </a>
           </div>
           <span class="kbd-hint">Enter 发送</span>
           <button id="sendBtn" aria-label="发送" title="发送">
@@ -947,7 +955,9 @@ async function loadModels(sessionId) {
     modelReady = false;
     modelChoice = '';
     sel.value = '';
-    sel.disabled = true;
+    /* 读取失败也保留「默认（继承系统设置）」可选，不让整个入口变灰点不动。 */
+    sel.disabled = false;
+    sel.title = '模型列表读取失败，仍可按系统默认使用：' + ((e && e.message) || '请稍后重试');
     updateModelScope();
   }
 }
@@ -2924,6 +2934,20 @@ if (modelSelect) {
   modelSelect.onchange = () => {
     modelChoice = modelSelect.value;
     updateModelScope();
+  };
+}
+const modelManage = $('#modelManage');
+if (modelManage) {
+  let manageRoot = '/';
+  try { manageRoot = (window.parent && window.parent.KB_ROOT) || window.KB_ROOT || '/'; } catch (_) { manageRoot = window.KB_ROOT || '/'; }
+  const manageUrl = String(manageRoot || '/').replace(/\/?$/, '/') + '?page=settings#agent_model';
+  modelManage.href = manageUrl;
+  modelManage.onclick = (e) => {
+    e.preventDefault();
+    try {
+      if (window.parent && window.parent !== window) window.parent.location.href = manageUrl;
+      else window.location.href = manageUrl;
+    } catch (_) { window.location.href = manageUrl; }
   };
 }
 $('#matBtn').onclick = (e) => {

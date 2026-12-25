@@ -140,7 +140,7 @@ async def test_shell_pages_and_removed_entries(client):
     assert '办公助手' not in writing
     assert 'id="modelSelect"' in writing
     assert '默认（继承系统设置）' in writing
-    assert '管理模型' in writing and 'settings#agent_model' in writing
+    assert '模型设置' in writing and 'settings#agent_model' in writing
     assert 'target="_parent"' in writing
     assert '/api/chat/models' in writing
     assert 'model_uuid' in writing and 'writing_model_uuid' in writing

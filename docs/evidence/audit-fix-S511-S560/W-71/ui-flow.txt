@@ -1,0 +1,10 @@
+OLD_SHELL_1440 {"w": 1208, "link": {"x": 911.15625, "y": 739.40625, "w": 98, "h": 34, "display": "flex", "fs": "13px", "text": "模型设置", "href": "/?page=settings#agent_model", "hit": true}, "select": {"h": 34, "fs": "13px", "disabled": false, "options": ["默认（继承系统设置）"]}}
+AFTER_CLICK {"href": "http://127.0.0.1:18865/?page=settings#agent_model", "page": "", "sec": "", "on": ["agent_model"], "iframe": {"src": "27.0.0.1:18865/agent-settings?embed=1&only=agent#agent_model", "loaded": "1"}}
+WIDTH 1440 {"w": 1440, "scrollW": 1440, "link": {"x": 1027, "y": 721, "w": 98, "h": 34, "display": "flex", "textShown": true, "fs": "13px", "hit": true}, "select": {"w": 192, "h": 34, "fs": "13px", "disabled": false}}
+WIDTH 900 {"w": 900, "scrollW": 900, "link": {"x": 688, "y": 746, "w": 98, "h": 34, "display": "flex", "textShown": true, "fs": "13px", "hit": true}, "select": {"w": 192, "h": 44, "fs": "13px", "disabled": false}}
+WIDTH 700 {"w": 700, "scrollW": 700, "link": {"x": 522, "y": 746, "w": 98, "h": 34, "display": "flex", "textShown": true, "fs": "13px", "hit": true}, "select": {"w": 192, "h": 44, "fs": "13px", "disabled": false}}
+WIDTH 560 {"w": 560, "scrollW": 560, "link": {"x": 446, "y": 746, "w": 34, "h": 34, "display": "flex", "textShown": false, "fs": "13px", "hit": true}, "select": {"w": 120, "h": 44, "fs": "13px", "disabled": false}}
+WIDTH 390 {"w": 390, "scrollW": 390, "link": {"x": 276, "y": 746, "w": 34, "h": 34, "display": "flex", "textShown": false, "fs": "13px", "hit": true}, "select": {"w": 56, "h": 44, "fs": "13px", "disabled": false}}
+LOAD_FAIL {'disabled': False, 'options': ['默认（继承系统设置）'], 'title': '模型列表读取失败，仍可按系统默认使用：Failed to fetch', 'linkVisible': True}
+CONSOLE_ERRORS []
+DONE
