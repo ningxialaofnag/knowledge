@@ -1715,14 +1715,23 @@ class ProductWebChatService:
                             status=status,
                             error=error_message,
                             body=final_text,
-                            pipeline=latest_pipeline,
+                            # S-512：writing_not_ready/未启动到 pipeline 时显式传空，
+                            # 不能回落到旧会话的 writing_pipeline 冒充本轮正文。
+                            pipeline=latest_pipeline
+                            if isinstance(latest_pipeline, dict)
+                            else {},
                         )
                 except Exception:  # noqa: BLE001 - 状态回填失败不能覆盖真实结果
                     logger.exception('写作准备状态回填失败')
             if final_prep is not None:
-                yield _event('writing_prep', prep=self.prep.view(final_prep))
-                if readiness_failed and confirm_run_id:
-                    view = self.prep.view(final_prep)
+                view = self.prep.view(final_prep)
+                yield _event('writing_prep', prep=view)
+                # readiness 或成稿前普通失败回到确认卡时，本次 run 的 pipeline
+                # 也同步回确认态，避免页面停在 failed 挡住重试。
+                if confirm_run_id and (
+                    readiness_failed
+                    or str((final_prep or {}).get('status') or '') == 'awaiting_confirm'
+                ):
                     pipeline = await self._update_pipeline(
                         conversation['uuid'],
                         lambda cur, _view=view: apply_prep_result(cur, _view),

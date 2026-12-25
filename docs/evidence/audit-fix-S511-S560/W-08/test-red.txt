@@ -1,0 +1,303 @@
+FFFFFFFFF                                                                [100%]
+=================================== FAILURES ===================================
+_______ test_confirm_exception_before_content_reopens_and_retry_succeeds _______
+
+    async def test_confirm_exception_before_content_reopens_and_retry_succeeds():
+        service, conversations = _service()
+        conversations.add(CONV, _state())
+        calls = 0
+    
+        async def broken(request, emit):
+            nonlocal calls
+            calls += 1
+            raise RuntimeError('模型在成稿前失败')
+    
+        service.writing_runner = broken
+        for _ in range(2):
+            events = await _collect(
+                service, '确认并开始写作', session_id=CONV, prep_action='confirm'
+            )
+            assert events[-1]['type'] == 'run_end'
+            assert events[-1]['status'] == 'error'
+            errors = [event for event in events if event['type'] == 'error']
+            assert errors and errors[-1]['code'] == 'exception'
+            state = _prep(conversations, CONV)
+>           assert state['status'] == 'awaiting_confirm'
+E           AssertionError: assert 'failed' == 'awaiting_confirm'
+E             
+E             - awaiting_confirm
+E             + failed
+
+tests/product/test_writing_prep_body.py:243: AssertionError
+_____ test_writing_not_ready_before_content_reopens_without_stale_pipeline _____
+
+    async def test_writing_not_ready_before_content_reopens_without_stale_pipeline():
+        service, conversations = _service()
+        stale_pipeline = {
+            'run_id': 'old-run',
+            'status': 'completed',
+            'case_id': 'case-old',
+            'outputs': [{'name': '旧稿.docx', 'artifact_id': 'art-old', 'kind': 'docx'}],
+            'roles': [],
+        }
+        state = _state()
+        state['versions'] = [{'version': 1, 'body': '旧版正文。', 'case_id': 'case-old'}]
+        state['version_no'] = 2
+        conversations.add(
+            CONV,
+            state,
+            pipeline=stale_pipeline,
+            messages=[{'role': 'assistant', 'content': CONFIRM_CARD}],
+        )
+        service.writing_runner = None
+        events = await _collect(
+            service, '确认并开始写作', session_id=CONV, prep_action='confirm'
+        )
+        errors = [event for event in events if event['type'] == 'error']
+        assert errors and errors[-1]['code'] == 'writing_not_ready'
+        state = _prep(conversations, CONV)
+>       assert state['status'] == 'awaiting_confirm'
+E       AssertionError: assert 'failed' == 'awaiting_confirm'
+E         
+E         - awaiting_confirm
+E         + failed
+
+tests/product/test_writing_prep_body.py:308: AssertionError
+_ test_failed_confirm_keeps_old_version_and_new_request_never_archives_confirm_card _
+
+    async def test_failed_confirm_keeps_old_version_and_new_request_never_archives_confirm_card():
+        service, conversations = _service()
+        old_version = {
+            'version': 1,
+            'created_at': '2026-12-25 19:00:00',
+            'archived_at': '2026-12-25 20:00:00',
+            'archived_reason': 'switch_rewrite',
+            'status': 'completed',
+            'body': '真正的旧版正文。',
+            'case_id': 'case-old',
+            'outputs': [{'name': '旧稿.docx', 'artifact_id': 'art-old', 'kind': 'docx'}],
+            'route_plan': {'skills': []},
+            'skills': ['gongwen'],
+        }
+        state = _state(
+            versions=[old_version],
+            version_no=2,
+            route_plan={
+                'skills': [{'id': 'lunwen', 'role': 'writing', 'name': '论文与研究报告'}],
+                'frozen': False,
+            },
+        )
+        state['skills'] = ['lunwen']
+        state['requested_skills'] = ['lunwen']
+        conversations.add(
+            CONV,
+            state,
+            messages=[
+                {'role': 'assistant', 'content': CONFIRM_CARD},
+                {'role': 'user', 'content': '确认并开始写作'},
+            ],
+        )
+    
+        async def broken(request, emit):
+            raise RuntimeError('成稿前失败')
+    
+        service.writing_runner = broken
+        events = await _collect(
+            service, '确认并开始写作', session_id=CONV, prep_action='confirm'
+        )
+        assert events[-1]['status'] == 'error'
+        failed = _prep(conversations, CONV)
+>       assert failed['status'] == 'awaiting_confirm'
+E       AssertionError: assert 'failed' == 'awaiting_confirm'
+E         
+E         - awaiting_confirm
+E         + failed
+
+tests/product/test_writing_prep_body.py:365: AssertionError
+______________ test_finish_body_written_requires_explicit_content ______________
+
+    async def test_finish_body_written_requires_explicit_content():
+        service, conversations = _service()
+        prep = service.prep
+    
+        def seed(state):
+            conversations.add(CONV, state)
+            return state
+    
+        # 1) 纯空白正文不算成功正文。
+        seed(_state(status='writing', confirmed_at='2026-12-25 21:00:00'))
+        blank = await prep.finish(
+            CONV, status='completed', body='   \n\t ', pipeline={'outputs': []}
+        )
+        assert blank['status'] == 'completed'
+>       assert blank['body_written'] is False
+E       assert True is False
+
+tests/product/test_writing_prep_body.py:432: AssertionError
+_______ test_has_written_body_uses_content_and_heals_legacy_failed_state _______
+
+    def test_has_written_body_uses_content_and_heals_legacy_failed_state():
+        has = ProductWritingPrepService.has_written_body
+        # 旧口径：completed/failed + confirmed_at 即已写 → 现在不再成立。
+>       assert has({'status': 'completed', 'confirmed_at': '2026-12-25 21:00:00'}) is False
+E       AssertionError: assert True is False
+E        +  where True = <function ProductWritingPrepService.has_written_body at 0x11016eb60>({'status': 'completed', 'confirmed_at': '2026-12-25 21:00:00'})
+
+tests/product/test_writing_prep_body.py:517: AssertionError
+________ test_body_for_version_never_falls_back_to_assistant_transcript ________
+
+    async def test_body_for_version_never_falls_back_to_assistant_transcript():
+        service, conversations = _service()
+        prep = service.prep
+        conversations.add(
+            CONV,
+            _state(status='completed', last_body=''),
+            messages=[
+                {'role': 'user', 'content': '确认并开始写作'},
+                {'role': 'assistant', 'content': CONFIRM_CARD},
+            ],
+        )
+        conv = conversations.rows[CONV]
+        state = _prep(conversations, CONV)
+>       assert await prep._body_for_version(state, conv) == ''
+E       AssertionError: assert '【方案已备好，确认后写正...写作」开始；要改直接回复。' == ''
+E         
+E         + 【方案已备好，确认后写正文】
+E         + 方案标题：冬季安全生产培训通知
+E         + 点下方「确认并开始写作」开始；要改直接回复。
+
+tests/product/test_writing_prep_body.py:581: AssertionError
+_____ test_finish_repeat_does_not_regress_written_body_or_completed_status _____
+
+    async def test_finish_repeat_does_not_regress_written_body_or_completed_status():
+        service, conversations = _service()
+        prep = service.prep
+        row = conversations.add(
+            CONV,
+            _state(
+                status='completed',
+                body_written=True,
+                last_body='真正的正文。',
+                confirmed_at='2026-12-25 21:00:00',
+                outputs=[{'name': '定稿.docx', 'artifact_id': 'art-1'}],
+            ),
+        )
+        assert row
+        repeated = await prep.finish(CONV, status='failed', error='late', body='', pipeline={})
+>       assert repeated['status'] == 'completed'
+E       AssertionError: assert 'failed' == 'completed'
+E         
+E         - completed
+E         + failed
+
+tests/product/test_writing_prep_body.py:622: AssertionError
+_ test_legacy_awaiting_confirm_with_real_old_body_is_not_lost_on_prewrite_failure _
+
+    async def test_legacy_awaiting_confirm_with_real_old_body_is_not_lost_on_prewrite_failure():
+        service, conversations = _service()
+        # 旧会话没有 body_written 字段，但已有真实正文；确认后成稿前失败不得退成确认卡。
+        state = _state(
+            status='awaiting_confirm',
+            last_body='旧版真正正文。',
+            confirmed_at='2026-12-25 20:30:00',
+            include_body_flag=False,
+        )
+        conversations.add(
+            CONV, state, messages=[{'role': 'assistant', 'content': CONFIRM_CARD}]
+        )
+    
+        async def broken(request, emit):
+            raise RuntimeError('成稿前失败')
+    
+        service.writing_runner = broken
+        events = await _collect(
+            service, '确认并开始写作', session_id=CONV, prep_action='confirm'
+        )
+        assert events[-1]['status'] == 'error'
+        after = _prep(conversations, CONV)
+>       assert after['status'] == 'awaiting_confirm'
+E       AssertionError: assert 'failed' == 'awaiting_confirm'
+E         
+E         - awaiting_confirm
+E         + failed
+
+tests/product/test_writing_prep_body.py:670: AssertionError
+_ test_legacy_bug_failed_state_is_not_written_and_new_request_does_not_archive_card _
+
+    async def test_legacy_bug_failed_state_is_not_written_and_new_request_does_not_archive_card():
+        service, conversations = _service()
+        # 审计复现修复前遗留：status=failed、body_written=True、last_body=''、case_id=''。
+        state = _state(
+            status='failed',
+            body_written=True,
+            last_body='',
+            case_id='',
+            confirmed_at='2026-12-25 21:00:00',
+        )
+        conversations.add(
+            CONV,
+            state,
+            messages=[
+                {'role': 'assistant', 'content': CONFIRM_CARD},
+                {'role': 'user', 'content': '确认并开始写作'},
+            ],
+        )
+>       assert ProductWritingPrepService.has_written_body(state) is False
+E       AssertionError: assert True is False
+E        +  where True = <function ProductWritingPrepService.has_written_body at 0x11016eb60>({'prep_id': 'prep-w08', 'status': 'failed', 'created_at': '2026-12-25 20:00:00', 'original_text': '写一份冬季安全生产培训通知', ...})
+E        +    where <function ProductWritingPrepService.has_written_body at 0x11016eb60> = ProductWritingPrepService.has_written_body
+
+tests/product/test_writing_prep_body.py:694: AssertionError
+=============================== warnings summary ===============================
+sdk/src/langbot_plugin/api/entities/builtin/provider/session.py:25
+  /Users/kevin/知识中枢/kb-next/sdk/src/langbot_plugin/api/entities/builtin/provider/session.py:25: PydanticDeprecatedSince20: Support for class-based `config` is deprecated, use ConfigDict instead. Deprecated in Pydantic V2.0 to be removed in V3.0. See Pydantic V2 Migration Guide at https://errors.pydantic.dev/2.14/migration/
+    class Conversation(pydantic.BaseModel):
+
+sdk/src/langbot_plugin/api/entities/builtin/provider/session.py:71
+  /Users/kevin/知识中枢/kb-next/sdk/src/langbot_plugin/api/entities/builtin/provider/session.py:71: PydanticDeprecatedSince20: Support for class-based `config` is deprecated, use ConfigDict instead. Deprecated in Pydantic V2.0 to be removed in V3.0. See Pydantic V2 Migration Guide at https://errors.pydantic.dev/2.14/migration/
+    class Session(WorkspaceExecutionScope):
+
+sdk/src/langbot_plugin/api/entities/builtin/resource/tool.py:8
+  /Users/kevin/知识中枢/kb-next/sdk/src/langbot_plugin/api/entities/builtin/resource/tool.py:8: PydanticDeprecatedSince20: Support for class-based `config` is deprecated, use ConfigDict instead. Deprecated in Pydantic V2.0 to be removed in V3.0. See Pydantic V2 Migration Guide at https://errors.pydantic.dev/2.14/migration/
+    class LLMTool(pydantic.BaseModel):
+
+sdk/src/langbot_plugin/api/definition/abstract/platform/adapter.py:21
+  /Users/kevin/知识中枢/kb-next/sdk/src/langbot_plugin/api/definition/abstract/platform/adapter.py:21: PydanticDeprecatedSince20: Support for class-based `config` is deprecated, use ConfigDict instead. Deprecated in Pydantic V2.0 to be removed in V3.0. See Pydantic V2 Migration Guide at https://errors.pydantic.dev/2.14/migration/
+    class AbstractMessagePlatformAdapter(pydantic.BaseModel, metaclass=abc.ABCMeta):
+
+sdk/src/langbot_plugin/api/entities/builtin/pipeline/query.py:17
+  /Users/kevin/知识中枢/kb-next/sdk/src/langbot_plugin/api/entities/builtin/pipeline/query.py:17: PydanticDeprecatedSince20: Support for class-based `config` is deprecated, use ConfigDict instead. Deprecated in Pydantic V2.0 to be removed in V3.0. See Pydantic V2 Migration Guide at https://errors.pydantic.dev/2.14/migration/
+    class Query(WorkspaceExecutionScope):
+
+sdk/src/langbot_plugin/api/entities/events.py:16
+  /Users/kevin/知识中枢/kb-next/sdk/src/langbot_plugin/api/entities/events.py:16: PydanticDeprecatedSince20: Support for class-based `config` is deprecated, use ConfigDict instead. Deprecated in Pydantic V2.0 to be removed in V3.0. See Pydantic V2 Migration Guide at https://errors.pydantic.dev/2.14/migration/
+    class BaseEventModel(WorkspaceExecutionScope):
+
+src/langbot/pkg/platform/adapters/aiocqhttp/adapter.py:28
+  /Users/kevin/知识中枢/kb-next/src/langbot/pkg/platform/adapters/aiocqhttp/adapter.py:28: PydanticDeprecatedSince20: Support for class-based `config` is deprecated, use ConfigDict instead. Deprecated in Pydantic V2.0 to be removed in V3.0. See Pydantic V2 Migration Guide at https://errors.pydantic.dev/2.14/migration/
+    class AiocqhttpAdapter(AiocqhttpAPIMixin, abstract_platform_adapter.AbstractPlatformAdapter):
+
+sdk/src/langbot_plugin/api/entities/builtin/command/context.py:13
+  /Users/kevin/知识中枢/kb-next/sdk/src/langbot_plugin/api/entities/builtin/command/context.py:13: PydanticDeprecatedSince20: Support for class-based `config` is deprecated, use ConfigDict instead. Deprecated in Pydantic V2.0 to be removed in V3.0. See Pydantic V2 Migration Guide at https://errors.pydantic.dev/2.14/migration/
+    class CommandReturn(pydantic.BaseModel):
+
+sdk/src/langbot_plugin/runtime/plugin/container.py:29
+  /Users/kevin/知识中枢/kb-next/sdk/src/langbot_plugin/runtime/plugin/container.py:29: PydanticDeprecatedSince20: Support for class-based `config` is deprecated, use ConfigDict instead. Deprecated in Pydantic V2.0 to be removed in V3.0. See Pydantic V2 Migration Guide at https://errors.pydantic.dev/2.14/migration/
+    class PluginContainer(pydantic.BaseModel):
+
+sdk/src/langbot_plugin/runtime/plugin/container.py:110
+  /Users/kevin/知识中枢/kb-next/sdk/src/langbot_plugin/runtime/plugin/container.py:110: PydanticDeprecatedSince20: Support for class-based `config` is deprecated, use ConfigDict instead. Deprecated in Pydantic V2.0 to be removed in V3.0. See Pydantic V2 Migration Guide at https://errors.pydantic.dev/2.14/migration/
+    class ComponentContainer(pydantic.BaseModel):
+
+-- Docs: https://docs.pytest.org/en/stable/how-to/capture-warnings.html
+=========================== short test summary info ============================
+FAILED tests/product/test_writing_prep_body.py::test_confirm_exception_before_content_reopens_and_retry_succeeds
+FAILED tests/product/test_writing_prep_body.py::test_writing_not_ready_before_content_reopens_without_stale_pipeline
+FAILED tests/product/test_writing_prep_body.py::test_failed_confirm_keeps_old_version_and_new_request_never_archives_confirm_card
+FAILED tests/product/test_writing_prep_body.py::test_finish_body_written_requires_explicit_content
+FAILED tests/product/test_writing_prep_body.py::test_has_written_body_uses_content_and_heals_legacy_failed_state
+FAILED tests/product/test_writing_prep_body.py::test_body_for_version_never_falls_back_to_assistant_transcript
+FAILED tests/product/test_writing_prep_body.py::test_finish_repeat_does_not_regress_written_body_or_completed_status
+FAILED tests/product/test_writing_prep_body.py::test_legacy_awaiting_confirm_with_real_old_body_is_not_lost_on_prewrite_failure
+FAILED tests/product/test_writing_prep_body.py::test_legacy_bug_failed_state_is_not_written_and_new_request_does_not_archive_card
+9 failed, 10 warnings in 1.20s
