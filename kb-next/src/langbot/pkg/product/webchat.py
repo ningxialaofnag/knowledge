@@ -1917,8 +1917,11 @@ class ProductWebChatService:
             final_prep: dict[str, Any] | None = None
             tail_events: list[dict[str, Any]] = []
             readiness_failed = False
-            confirm_run_id = ''
             state_run_id = str(state.get('run_id') or '')
+            # W-53 / S-562：本次 run_id 只认 prep.confirm 自己落库的那个，
+            # 不从流里第一条 pipeline 事件反推（旧 run 被拒时 _update_pipeline
+            # 返回的可能是当前新 run 的 pipeline）。
+            confirm_run_id = state_run_id
             try:
                 async for event in self._stream_writing(
                     execution,
@@ -1942,12 +1945,6 @@ class ProductWebChatService:
                         final_text = str(event.get('text') or '')
                     elif event.get('type') == 'pipeline' and isinstance(event.get('pipeline'), dict):
                         event_pipeline = event.get('pipeline')
-                        if not confirm_run_id:
-                            # S-533：本次流第一条 pipeline 事件一定由本次
-                            # begin_writing 生成，保存它自己的 run_id。旧 run
-                            # 被拒绝后 _update_pipeline 会返回当前新 run 的
-                            # pipeline，不能把后续事件的 run_id 当成自己的。
-                            confirm_run_id = str(event_pipeline.get('run_id') or '')
                         latest_pipeline = event_pipeline
                     elif event.get('type') == 'error' and event.get('readiness'):
                         # T3-6：缺工具/缺包在调用模型前停住，退回确认卡，不记成已写正文。
@@ -1987,18 +1984,29 @@ class ProductWebChatService:
                         else:
                             final_prep = None
                     else:
-                        final_prep = await self.prep.finish(
-                            conversation['uuid'],
-                            status=status,
-                            error=error_message,
-                            body=final_text,
-                            # S-512：writing_not_ready/未启动到 pipeline 时显式传空，
-                            # 不能回落到旧会话的 writing_pipeline 冒充本轮正文。
-                            pipeline=latest_pipeline
-                            if isinstance(latest_pipeline, dict)
-                            else {},
-                            run_id=confirm_run_id or state_run_id,
+                        # W-53 / S-562：收尾前再以存储为准复核本次 run 仍是当前
+                        # writing；已被新确认/取消/恢复取代的旧流不再回填状态。
+                        fresh_conv = await self.conversations.get(
+                            execution.workspace_uuid, conversation['uuid']
                         )
+                        fresh_state = self.prep.get_state(fresh_conv)
+                        if self._prep_run_is_current(
+                            fresh_state, confirm_run_id or state_run_id
+                        ):
+                            final_prep = await self.prep.finish(
+                                conversation['uuid'],
+                                status=status,
+                                error=error_message,
+                                body=final_text,
+                                # S-512：writing_not_ready/未启动到 pipeline 时显式传空，
+                                # 不能回落到旧会话的 writing_pipeline 冒充本轮正文。
+                                pipeline=latest_pipeline
+                                if isinstance(latest_pipeline, dict)
+                                else {},
+                                run_id=confirm_run_id or state_run_id,
+                            )
+                        else:
+                            final_prep = None
                 except Exception:  # noqa: BLE001 - 状态回填失败不能覆盖真实结果
                     logger.exception('写作准备状态回填失败')
             if (
@@ -2600,27 +2608,10 @@ class ProductWebChatService:
                 elif kind == 'result':
                     result = payload if isinstance(payload, dict) else {}
                     final_text = str(result.get('final_text') or final_text)
-                    superseded = False
-                    if prep is not None and self.prep is not None:
-                        fresh_conv = await self.conversations.get(
-                            execution.workspace_uuid, conversation['uuid']
-                        )
-                        current_prep = self.prep.get_state(fresh_conv)
-                        if not isinstance(current_prep, dict):
-                            superseded = True
-                        else:
-                            current_run_id = str(current_prep.get('run_id') or '')
-                            superseded = (
-                                str(current_prep.get('status') or '') != 'writing'
-                                or (
-                                    bool(current_run_id)
-                                    and current_run_id != pipeline_run_id
-                                )
-                            )
-                    if superseded:
-                        # S-513：已取消/超时恢复/被新确认取代的旧 run 不再写 pipeline、
-                        # 对话正文或交付物；旧流只收到取消结束事件。
-                        yield _event(
+
+                    def _superseded_end() -> dict[str, Any]:
+                        # S-513 / W-53：旧 run 只收到取消结束事件，不声明完成。
+                        return _event(
                             'run_end',
                             run_id=pipeline_run_id,
                             status='cancelled',
@@ -2628,6 +2619,34 @@ class ProductWebChatService:
                             steps=0,
                             elapsed_ms=int((time.monotonic() - started) * 1000),
                         )
+
+                    async def _result_run_is_current() -> bool:
+                        # W-53 / S-562：结果写入前以存储为准复核当前 run。
+                        # pipeline 的 run_id 已切到新 run 时，旧流（含直接写作）
+                        # 不再写 pipeline、不追加迟到助手消息、不写交付物。
+                        fresh_conv = await self.conversations.get(
+                            execution.workspace_uuid, conversation['uuid']
+                        )
+                        if fresh_conv is None:
+                            return False
+                        fresh_pipeline = self._pipeline_for(fresh_conv) or {}
+                        if str(fresh_pipeline.get('run_id') or '') != pipeline_run_id:
+                            return False
+                        if prep is not None and self.prep is not None:
+                            current_prep = self.prep.get_state(fresh_conv)
+                            if not isinstance(current_prep, dict):
+                                return False
+                            current_run_id = str(current_prep.get('run_id') or '')
+                            if str(current_prep.get('status') or '') != 'writing':
+                                return False
+                            if current_run_id and current_run_id != pipeline_run_id:
+                                return False
+                        return True
+
+                    if not await _result_run_is_current():
+                        # S-513 / W-53：已取消/超时恢复/被新确认取代的旧 run 不再写
+                        # pipeline、对话正文或交付物；旧流只收到取消结束事件。
+                        yield _superseded_end()
                         continue
                     result_files = result.get('files') if isinstance(result.get('files'), list) else []
                     for item in result_files:
@@ -2693,8 +2712,18 @@ class ProductWebChatService:
                         _finish_writing,
                         run_id=pipeline_run_id,
                     )
+                    if str((pipeline or {}).get('run_id') or '') != pipeline_run_id:
+                        # W-53 / S-562：更新被 run_id 守卫拒绝（当前已是新 run），
+                        # 不把新 run 的 pipeline 当成本流结果发出，也不追加消息。
+                        yield _superseded_end()
+                        continue
                     yield _event('pipeline', pipeline=pipeline)
                     if final_text:
+                        if not await _result_run_is_current():
+                            # W-53 / S-562：检查与追加之间仍有极小窗口，追加前再复核
+                            # 一次；彻底原子化需会话写入层校验（另待用户口径）。
+                            yield _superseded_end()
+                            continue
                         await self.conversations.append_message(
                             execution.workspace_uuid,
                             conversation['uuid'],

@@ -4,7 +4,16 @@
 >
 > **当前批准范围（2026-12-25 21:05 用户最新指令）**：本项目从现在起由本机 DSH 正式接管全部开发，**唯一开发主线与权威源码是 Mac 仓库 `/Users/kevin/知识中枢` 的 `sync-055`**；NAS 及其 DSH 不再开发、不再改代码或配置，只作为生产部署环境（未经用户另行明确指令不改动）。后续需求只在本机主线开发、验证、提交并按流程发布；若发现 NAS 上有未入库的历史源码，只读取回主线审阅，不交回 NAS 开发。
 
-更新时间：**2026-12-26 02:42**（W-51、W-52 已修（S-565、S-564），按用户“继续按既定计划”指示接着做 W-53；W-01～W-50 与最终门记录不变；S-566 A/B/C、发布、会话写入边界仍待用户决定）　｜　写单原因：逐条修复审计残余
+更新时间：**2026-12-26 02:45**（W-51、W-52、W-53 已修（S-565、S-564、S-562 的 1+2），W-54 本机无对象仅待其它部署口径；S-566 A/B/C、发布、会话写入层是否改仍待用户决定）　｜　写单原因：逐条修复审计残余
+
+## 2026-12-26 02:45 W-53 / S-562 已修（1+2）：旧写作 run 收尾与迟到助手消息绑定当前 run
+
+- 现象/根因：confirm 把流里首条 pipeline 事件的 run_id 当自己的 run_id（旧 run 被拒时 `_update_pipeline` 返回的可能是当前新 run 的 pipeline），`finally` 里 `prep.finish` 可能把新 run 打回确认卡；result 分支的 superseded 检查与追加助手消息非原子，直接写作无守卫，旧流可迟到落消息/声明 completed。
+- 修法：`webchat.py` confirm 改 `confirm_run_id = state['run_id']`（`prep.confirm` 落库的本轮 run），删除事件反推；非 readiness `finish` 前读取 fresh 状态 `_prep_run_is_current` 复核，非当前 run 跳过；`_stream_writing` result 分支以 pipeline `run_id == pipeline_run_id`（prep 流程加校验 prep writing/run_id）作为当前性复核，`_update_pipeline` 返回的 pipeline run_id 非本次则不发 pipeline/不追加消息，追加前再复核；直接写作旧流同样只收 `cancelled/superseded`。未改 conversations 写入层。
+- 回归：`test_webchat.py` 新增 2 个用例（confirm 旧流不能 finish 新 run；直接写作 A/B 并发只有 B 落助手消息），既有并发写作测试按新契约改为旧流 A 收 cancelled/superseded；修复前隔离 **3 failed/44 passed**；修复后定向 **156 passed**；ruff clean；全量 `check.sh` **1414+173 passed，exit 0**。证据 [W-53](evidence/audit-fix-S511-S560/W-53/README.md)。
+- **残余**：`_result_run_is_current` 复核与 `append_message` 仍非同一事务（极小窗口）；彻底消除需改 conversations 写入层（预置施工卡第 3 条）→ 待用户口径，未做。
+- 下一步：W-54 / S-561 —— 本机已安装 2.0.0 数据可疑行 0、manifest 0，无对象可清；是否对其它部署（NAS 未访问）做前进清洗迁移及其审计行保留口径仍待用户决定，本轮不改历史数据。S-566 A/B/C 与是否发布仍待用户决定。未推送、未打包、未重启服务、未动 NAS。
+
 
 ## 2026-12-26 02:42 W-52 / S-564 已修：换包重算复用本轮临时 materials 快照
 
