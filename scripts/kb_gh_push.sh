@@ -94,7 +94,7 @@ fi
 
 # bash 3.2（macOS 自带）在 set -u 下展开空数组会报 unbound variable，
 # 所以统一走这个包装，别直接写 "${GIT_CFG[@]}"。
-gitc() { if [ "${#GIT_CFG[@]}" -gt 0 ]; then gitc "$@"; else git "$@"; fi; }
+gitc() { if [ "${#GIT_CFG[@]}" -gt 0 ]; then git "${GIT_CFG[@]}" "$@"; else git "$@"; fi; }
 
 BRANCH=$(git rev-parse --abbrev-ref HEAD)
 
