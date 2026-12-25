@@ -93,6 +93,12 @@ class WorkflowRuntime:
     run_timeout_seconds: int | None = None
     """Optional run budget override; the product layer supplies product.workspace.run_timeout_seconds."""
 
+    writing_run_graph: dict | None = None
+    """Product writing: the graph resolved for this run, including role model overrides."""
+
+    writing_role_models: dict[str, str] | None = None
+    """Product writing: role model UUIDs resolved for this run, keyed '<round>:<role>'."""
+
     async def reply(self, chain: platform_message.MessageChain, quote_origin: bool = False) -> str | None:
         if self.reply_sender is not None:
             reason = await self.reply_sender(chain, quote_origin)

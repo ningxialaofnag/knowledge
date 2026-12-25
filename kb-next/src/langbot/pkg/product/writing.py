@@ -2928,11 +2928,11 @@ def _event(type_: str, **fields: Any) -> dict[str, Any]:
     return event
 
 
-def _node_model_uuid(node: dict[str, Any]) -> str:
-    """Return the node's configured primary model UUID (for execution logs)."""
+def _agent_model_uuid(agent: Any) -> str:
+    """Return an Agent config's configured primary model UUID."""
 
-    config = node.get('config') if isinstance(node.get('config'), dict) else {}
-    agent = config.get('agent') if isinstance(config.get('agent'), dict) else {}
+    if not isinstance(agent, dict):
+        return ''
     runner_id = str((agent.get('runner') or {}).get('id') or '')
     values = (agent.get('runner_config') or {}).get(runner_id) if runner_id else None
     if not isinstance(values, dict):
@@ -2941,6 +2941,57 @@ def _node_model_uuid(node: dict[str, Any]) -> str:
     if isinstance(selection, dict):
         selection = selection.get('primary')
     return str(selection or '')
+
+
+def _node_model_uuid(node: dict[str, Any]) -> str:
+    """Return the node's configured primary model UUID (for execution logs)."""
+
+    config = node.get('config') if isinstance(node.get('config'), dict) else {}
+    return _agent_model_uuid(config.get('agent'))
+
+
+def _run_role_models(graph: dict[str, Any], *, fill_review_model: str = '') -> dict[str, str]:
+    """S-517：记录本次运行解析后的角色模型（键 ``<round>:<role>``）。
+
+    并发审校 operation 运行在本次 Workflow 执行里，必须使用本次运行解析后的
+    角色模型，而不是重新从持久化 Workflow 读取旧模型。任务路径/快速通道只
+    复制用到的角色节点，A5/A6 角色节点可能不在图中；显式选模型时
+    ``_graph_for_run`` 已在基础图上把所有角色覆盖为同一模型，这里补齐审校
+    角色，避免任务路径退回持久化旧模型。
+    """
+
+    models: dict[str, str] = {}
+    for node in (graph or {}).get('nodes') or []:
+        if not isinstance(node, dict) or node.get('type') != 'agent':
+            continue
+        config = node.get('config') if isinstance(node.get('config'), dict) else {}
+        role = str(config.get('role') or '')
+        if not role:
+            continue
+        model = _node_model_uuid(node)
+        if model:
+            models[f'{_as_int(config.get("round"), 0)}:{role}'] = model
+    if fill_review_model:
+        for round_no in (1, 2):
+            for role in ('initial', 'detailed'):
+                models.setdefault(f'{round_no}:{role}', fill_review_model)
+    return models
+
+
+def _review_role_nodes(
+    graph: dict[str, Any], round_no: int
+) -> dict[str, dict[str, Any]]:
+    """Select one round's A5/A6 agent nodes from a graph."""
+
+    result: dict[str, dict[str, Any]] = {}
+    for node in (graph or {}).get('nodes') or []:
+        if not isinstance(node, dict) or node.get('type') != 'agent':
+            continue
+        config = node.get('config') if isinstance(node.get('config'), dict) else {}
+        role = str(config.get('role') or '')
+        if role in ('initial', 'detailed') and _as_int(config.get('round'), 0) == round_no:
+            result.setdefault(role, node)
+    return result
 
 
 def _role_progress_payload(event: dict[str, Any], node: dict[str, Any]) -> dict[str, Any] | None:
@@ -3933,21 +3984,47 @@ class ProductWritingService:
         detailed_input = str(payload.get('detailed_input') or '')
         if not initial_input.strip() or not detailed_input.strip():
             raise ProductWritingError('并发双审缺少审稿输入')
-        _workflow_uuid, stored = await self._stored_workflow()
-        graph = copy.deepcopy(stored.get('graph') or {})
-        validate_writing_skeleton(graph)
-        role_nodes: dict[str, dict[str, Any]] = {}
-        for node in graph.get('nodes') or []:
-            if not isinstance(node, dict) or node.get('type') != 'agent':
-                continue
-            config = node.get('config') or {}
-            role = str(config.get('role') or '')
-            if role in ('initial', 'detailed') and _as_int(config.get('round'), 0) == round_no:
-                role_nodes.setdefault(role, node)
+        run_graph = getattr(runtime, 'writing_run_graph', None)
+        raw_role_models = getattr(runtime, 'writing_role_models', None)
+        role_models = (
+            {
+                str(key): str(value)
+                for key, value in raw_role_models.items()
+                if isinstance(key, str) and str(value)
+            }
+            if isinstance(raw_role_models, dict)
+            else {}
+        )
+        graph: dict[str, Any] | None = None
+        if isinstance(run_graph, dict) and len(_review_role_nodes(run_graph, round_no)) == 2:
+            candidate = copy.deepcopy(run_graph)
+            try:
+                validate_writing_skeleton(candidate)
+            except ProductWritingError:
+                # 任务路径/快速通道图不满足主图固定骨架：结构仍取持久化主图，
+                # 但 A5/A6 的角色模型使用本次运行解析结果（见下）。
+                candidate = None
+            graph = candidate
+        if graph is None:
+            _workflow_uuid, stored = await self._stored_workflow()
+            graph = copy.deepcopy(stored.get('graph') or {})
+            validate_writing_skeleton(graph)
+        role_nodes = _review_role_nodes(graph, round_no)
         initial_node = role_nodes.get('initial')
         detailed_node = role_nodes.get('detailed')
         if not initial_node or not detailed_node:
             raise ProductWritingError(f'默认写作 Workflow 缺少第 {round_no} 轮结构审/事实审角色')
+        resolved_models: dict[str, str] = {}
+        for role_name, node in (('initial', initial_node), ('detailed', detailed_node)):
+            expected = role_models.get(f'{round_no}:{role_name}') or ''
+            if expected and _node_model_uuid(node) != expected:
+                self._set_role_models({'nodes': [node]}, expected, override=True)
+            actual = _node_model_uuid(node)
+            if expected and actual != expected:
+                raise ProductWritingError(
+                    f'并发审校 {role_name} 角色模型不一致：预期 {expected}，实际 {actual or "空"}'
+                )
+            resolved_models[role_name] = expected or actual
         case_id = str(payload.get('case_id') or '')
         case_row = self.cases.get(case_id) if case_id else {}
         tool_roles = (
@@ -3976,6 +4053,8 @@ class ProductWritingService:
                 'conversation_id': str(case_row.get('conversation_id') or '') if isinstance(case_row, dict) else '',
             }
         from langbot.pkg.workflow import access
+
+        used_models: dict[str, str] = {}
 
         async def notify(
             node: dict[str, Any],
@@ -4017,13 +4096,22 @@ class ProductWritingService:
                 except (TypeError, ValueError):
                     timeout = 1800
                 timeout = max(1, min(7200, timeout))
+                payload_agent = (node.get('config') or {}).get('agent') or {}
+                payload_model = _agent_model_uuid(payload_agent)
+                expected_model = resolved_models.get(role) or ''
+                if expected_model and payload_model != expected_model:
+                    raise ProductWritingError(
+                        f'并发审校 {role} 模型断言失败：'
+                        f'预期 {expected_model}，实际 payload {payload_model or "空"}'
+                    )
+                used_models[role] = payload_model
                 result = await asyncio.wait_for(
                     access.invoke(
                         self.ap,
                         runtime,
                         'run_agent',
                         {
-                            'agent': (node.get('config') or {}).get('agent') or {},
+                            'agent': payload_agent,
                             'text': text,
                             'deliver': False,
                             'use_history': False,
@@ -4053,17 +4141,24 @@ class ProductWritingService:
             raise ProductWritingError(f'并发双审失败：{error}') from error
         initial_answer = str(results[0])
         detailed_answer = str(results[1])
+        review_models = {
+            'initial': used_models.get('initial') or resolved_models.get('initial') or '',
+            'detailed': used_models.get('detailed') or resolved_models.get('detailed') or '',
+        }
         if case_id:
             case = self.cases.get(case_id)
-            case.setdefault('parallel_reviews', {})[str(round_no)] = {
+            record = case.setdefault('parallel_reviews', {}).setdefault(str(round_no), {})
+            record.update({
                 'initial_chars': len(initial_answer),
                 'detailed_chars': len(detailed_answer),
                 'saved_at': datetime.now().strftime('%Y-%m-%d %H:%M:%S'),
-            }
+                'models': dict(review_models),
+            })
             self.cases.save(case)
         return {
             'initial': initial_answer,
             'detailed': detailed_answer,
+            'models': dict(review_models),
             'summary': (
                 f'并发双审完成（第 {round_no} 轮）：'
                 f'结构审 {len(initial_answer)} 字，事实审 {len(detailed_answer)} 字'
@@ -4898,6 +4993,13 @@ class ProductWritingService:
             graph, chosen_model = await self._graph_for_run(model_uuid, fast=fast)
         else:
             graph, chosen_model = await self._graph_for_run(model_uuid, task=task)
+        # W-12/S-517：并发审校 operation 必须使用本次运行解析后的图/角色模型，
+        # 不再从持久化 Workflow 读取旧模型。图在工具准备前冻结，避免后续
+        # _prepare_run_tools 的运行期工具字段影响固定骨架校验。
+        run_graph = copy.deepcopy(graph)
+        run_role_models = _run_role_models(
+            graph, fill_review_model=chosen_model if str(model_uuid or '').strip() else ''
+        )
         execution = await self._execution_context(str(context.workspace_uuid))
         account_uuid = await self.webchat.ensure_local_owner()
         message = MessageContext(
@@ -4916,6 +5018,8 @@ class ProductWritingService:
             workflow_uuid=workflow_uuid,
             workflow_name=WRITING_WORKFLOW_NAME,
             run_timeout_seconds=run_timeout_seconds(),
+            writing_run_graph=run_graph,
+            writing_role_models=run_role_models,
         )
         skill_catalog: dict[str, Any] | None = None
         if self.skill_preloader is not None:
