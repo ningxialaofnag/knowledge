@@ -6,6 +6,12 @@
 
 更新时间：**2026-12-26 02:35**（50 条逐条修复已完成 50/50；D 门实网补跑通过、全量 1403+173；最终门只读预检通过；4 条残余只读评估已写，是否排下一批与是否发布均待用户决定）　｜　写单原因：残余只读评估
 
+## 2026-12-26 02:55 最终门只读复扫：全量门禁通过，但推送前密钥闸门有 1 个既有阻断项（S-566，计划外，已登记未修）
+
+- 在 `2452bd34` 只读复跑：`UV_NO_SYNC=1 bash kb-next/scripts/check.sh` = **1403 passed + 173 passed，RC=0**；`kb_ver --check` = ✓ 2.0.0；`check_release_integrity.sh "$PWD" source` = OK。
+- **发现**：`./scripts/secret_scan.sh --rev HEAD` 报 `阻断项=1 提示项=2`、RC=1；阻断项为 `docs/evidence/docs-embed-all-tabs-1.6.6/measure-gateway.txt` 第 1/7/13/19 行含内网 IP 与 8765 端口（该文件由 1.6.6 提交 fc44f8f3 引入，已在 v2.0.0 与 gitee/main 公开历史中）。不属 S-511～S-560，按铁律只登记台账 **S-566**（待评估），未改该文件、未推送。
+- 证据 [D-GATE/final-gate-2nd-pass.txt](evidence/audit-fix-S511-S560/D-GATE/final-gate-2nd-pass.txt)。只读观察：8765～8768 仍无监听（未启停服务）。**待决点新增**：是否脱敏该证据文件（及是否处理公开历史）；原待决点（是否发布、是否排 W-51～W-54 等）不变。
+
 ## 2026-12-26 02:45 最终门补充只读复核：W 提交链一事一提交（未改代码/服务/版本）
 
 - 只读核对 git 历史（HEAD `f1a31611`，工作区干净）：W-01～W-50 **50/50** 各有且仅有一条 `W-xx/S-5xx` 提交，无缺失；每条信息含现象/根因/修法/证据四要素、带各自 W 证据目录、未触及 `data/ sources/ logs/ shots/ venv/`；50 条均为单亲提交（非 merge）、均为 HEAD 祖先、W-01→W-50 依序成链，可按条单独回退。证据 [D-GATE/w-commit-chain-verify.txt](evidence/audit-fix-S511-S560/D-GATE/w-commit-chain-verify.txt)。
