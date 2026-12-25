@@ -1,0 +1,7 @@
+dash active: {'label': '知识概览', 'primary': False, 'bg': 'rgba(0, 0, 0, 0)', 'img': 'none', 'color': 'rgb(255, 253, 247)', 'ind': {'cls': 'nav-indicator show', 'opacity': '1', 'img': 'linear-gradient(135deg, rgb(46, 79, 111) 0%, rgb(27, 50, 73) 100%)', 'd': [0, 0, 0, 0]}}
+after hover active: {'label': '知识概览', 'bg': 'rgba(0, 0, 0, 0)', 'img': 'none', 'color': 'rgb(255, 253, 247)', 'ind': {'cls': 'nav-indicator show', 'opacity': '1', 'img': 'linear-gradient(135deg, rgb(46, 79, 111) 0%, rgb(27, 50, 73) 100%)', 'd': [0, 0, 0, 0]}}
+docs frame found: True
+before: {'dirs': True, 'toggle': True, 'treeOpen': False, 'paneDirsActive': 'docs-pane', 'embed': True, 'bodyClass': 'kb-next docs-page docs-files'}
+after tab: {'toggle': True, 'toggleVis': [65, 44, 'flex'], 'treeOpen': False, 'paneDirsActive': 'docs-pane active', 'title': '知识中枢'}
+after toggle: {'treeOpen': True, 'toggleAria': 'true', 'panel': {'w': 274, 'h': 466, 'x': 14}, 'overflow': 0}
+dark fn input: {'mainFrame': True}
