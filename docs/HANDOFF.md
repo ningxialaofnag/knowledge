@@ -4,7 +4,15 @@
 >
 > **当前批准范围（2026-12-25 21:05 用户最新指令）**：本项目从现在起由本机 DSH 正式接管全部开发，**唯一开发主线与权威源码是 Mac 仓库 `/Users/kevin/知识中枢` 的 `sync-055`**；NAS 及其 DSH 不再开发、不再改代码或配置，只作为生产部署环境（未经用户另行明确指令不改动）。后续需求只在本机主线开发、验证、提交并按流程发布；若发现 NAS 上有未入库的历史源码，只读取回主线审阅，不交回 NAS 开发。
 
-更新时间：**2026-12-26 05:44**（**W-61 / S-576 已修**：e2b 上传发布测试在 macOS 的 `/tmp` 符号链接下误报，只改测试桩把暂存前缀映射到 `tmp_path/staging`；产品代码零改动；同文件 **133 passed**、5 个 SDK 文件 **312 passed / 4 skipped / 0 failed**、全量 `check.sh` **1448+173 passed** rc=0；主仓仍 2.0.0、未发布、未推送；**S-573（密码已进公开历史）仍未关闭**，换密码/重写历史/发布/数据清洗待你回复）｜
+更新时间：**2026-12-26 05:46**（**W-62 / S-571 已修（仅补能力、未使用）**：`kb_gh_push.sh` 新增显式 `--force` + `push_remote()` 包装，默认推送命令与旧脚本逐字一致；新增 3 条回归、全量 `check.sh` **1451+173 passed** rc=0；**未执行任何推送、未加任何 tag 到远端**；主仓仍 2.0.0、未发布；**S-573（密码已进公开历史）仍未关闭**，换密码/重写历史/发布/数据清洗待你回复）｜
+
+## 2026-12-26 05:46 W-62 / S-571：kb_gh_push.sh 增加显式 --force（默认仍不强推；未执行）
+
+- 依据：用户持续指示按既定计划推进；ISSUES S-571（中，W-59 前登记：若 S-566 B 获批重写历史，GitHub 端 main 非快进、同名 tag 被改指向会被拒，脚本没有强推参数）；用户 2026-12-13 规则「禁止强制覆盖推送」仍有效，所以只补显式开关、默认行为和以前逐字一致。开工卡 [W-62/OPENING-CARD.md](evidence/audit-fix-S511-S560/W-62/OPENING-CARD.md)。
+- 改了什么：`scripts/kb_gh_push.sh` 新增 `FORCE="0"`、`--force` → `FORCE="1"` 解析、`push_remote()`（仅 `FORCE=1` 时 `gitc push --force "$@"`，否则 `gitc push "$@"`），main 与 `--tags` 两处改走它；显式强推时打印强制覆盖告警；`--help` 用法与未知参数提示同步（`sed -n '2,24p'` 范围跟着修正）。新增 `kb-next/tests/product/test_gh_push_force.py`（假 git 桩，3 条）：默认 push 无 `--force`、`--force` 时 main 与 tags 均带 `--force`、未知 `--force-push` 仍 rc=2 且不 push。
+- 证据（[W-62/README.md](evidence/audit-fix-S511-S560/W-62/README.md)）：先红——HEAD 版脚本跑新测试 **1 failed, 2 passed**（`未知参数: --force` rc=2）；修后 `test_gh_push_force.py + test_gh_push_gitc.py` **4 passed**；`bash -n` OK、`ruff` 新测试通过；全量 `check.sh` **1451 + 173 passed** rc=0（W-61 时 1448，本步 +3）；`secret_scan` 工作区 **阻断 0/提示 2**；`--help` 输出只含注释段；`git diff --check` OK。
+- 边界：**未运行 `--force`、未运行任何推送、未访问远端**；未改 `scripts/gitee.sh` 强推；未执行 S-566 B（仍需用户**同时明确豁免「禁止强制覆盖推送」规则**才可使用 `--force`）；未升版本（仍 2.0.0）、未发布、未重写历史、未换密码、未动服务/数据/NAS。
+- **待决不变**：① 是否发布 2.0.1；② 是否批准 S-566 B 历史重写并同时豁免禁强推规则；③ S-573 换密码/清旧值（高）；④ S-561 其它部署清洗口径（NAS 不可达）；⑤ 是否升级生产 2.0.0。
 
 ## 2026-12-26 05:44 W-61 / S-576：e2b 上传发布测试在 macOS 的 /tmp 符号链接下误报（只改测试桩）
 

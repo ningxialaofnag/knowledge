@@ -1,0 +1,18 @@
+.F.                                                                      [100%]
+=================================== FAILURES ===================================
+________________ test_explicit_force_applies_to_branch_and_tags ________________
+
+tmp_path = PosixPath('/private/var/folders/qf/qzxyhpbj3qz00pl25dhhhmxh0000gn/T/pytest-of-kevin/pytest-482/test_explicit_force_applies_to0')
+
+    def test_explicit_force_applies_to_branch_and_tags(tmp_path):
+        result, pushes = _run_push(tmp_path, '--force')
+>       assert result.returncode == 0, result.stderr
+E       AssertionError: 未知参数: --force（--tags-only / --dry-run / --via https|ssh）
+E         
+E       assert 2 == 0
+E        +  where 2 = CompletedProcess(args=['bash', '/private/var/folders/qf/qzxyhpbj3qz00pl25dhhhmxh0000gn/T/pytest-of-kevin/pytest-482/te..._gh_push.sh', '--force'], returncode=2, stdout='', stderr='未知参数: --force（--tags-only / --dry-run / --via https|ssh）\n').returncode
+
+tests/product/test_gh_push_force.py:59: AssertionError
+=========================== short test summary info ============================
+FAILED tests/product/test_gh_push_force.py::test_explicit_force_applies_to_branch_and_tags
+1 failed, 2 passed in 0.24s

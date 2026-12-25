@@ -1,0 +1,23 @@
+# kb_gh_push.sh — 把主线推到 GitHub 镜像
+#
+# 为什么不能直接 git push：这台机器 -> github.com:443 的路径对**持续传输**会被掐。
+# 不是 IP 被封（换 IP 没用，逐 IP 探测全是「连上、返回 200、然后卡死」）：
+#   - https://github.com/    返回真页面，收到 64KB 后停住 -> git push 传 pack 必然断
+#   - https://api.github.com 0.9 秒正常
+#   - ssh.github.com:443     秒连上，git ls-remote 4.7 秒列完所有引用
+# 所以传输改走 **SSH over 443**（ssh.github.com），它在另一条入口上，不经过 github.com。
+#
+# 通道优先级：
+#   1) SSH over 443（默认，需要 ~/.config/knowledgehub/gh_deploy_key，仓库的 deploy key）
+#   2) HTTPS + 钉 IP（旧办法，SSH 不通时兜底；对持续传输仍可能卡死）
+#
+# 用法：
+#   ./scripts/kb_gh_push.sh                 # 推当前分支到 GitHub main，并补推 tag
+#   ./scripts/kb_gh_push.sh --tags-only     # 只补推 tag
+#   ./scripts/kb_gh_push.sh --dry-run       # 只探测通道 + 看要推什么
+#   ./scripts/kb_gh_push.sh --via https     # 强制走旧的 HTTPS 钉 IP
+#   ./scripts/kb_gh_push.sh --via ssh       # 强制走 SSH（默认）
+#   ./scripts/kb_gh_push.sh --force         # 只在用户明确批准重写远端历史时用：main 与 tag 加强制覆盖
+#
+# 默认永不强推（用户 2026-12-13 规则：禁止强制覆盖推送）；--force 必须显式给出。
+# 退出码：0 成功 / 1 两条通道都不通 / 2 用法错误 / 3 git push 失败
