@@ -1,0 +1,221 @@
+FF                                                                       [100%]
+=================================== FAILURES ===================================
+________ test_download_connects_to_validated_ip_instead_of_reresolving _________
+
+tmp_path = PosixPath('/private/var/folders/qf/qzxyhpbj3qz00pl25dhhhmxh0000gn/T/pytest-of-kevin/pytest-5/test_download_connects_to_vali0')
+monkeypatch = <_pytest.monkeypatch.MonkeyPatch object at 0x112328e60>
+
+    def test_download_connects_to_validated_ip_instead_of_reresolving(tmp_path, monkeypatch) -> None:
+        """校验后 DNS 改答回环地址时，下载仍必须连到校验时的公网 IP。"""
+    
+        answers = iter(['93.184.216.34', '127.0.0.1'])
+        monkeypatch.setattr(
+            socket,
+            'getaddrinfo',
+            lambda *args, **kwargs: [
+                (
+                    socket.AF_INET,
+                    socket.SOCK_STREAM,
+                    6,
+                    '',
+                    (next(answers), 443),
+                )
+            ],
+        )
+        ap, _service_inst, meta, _manager, _store = _service(tmp_path, monkeypatch)
+    
+        def handler(request: httpx.Request) -> httpx.Response:
+            if request.url.host != '93.184.216.34':
+                rebound = socket.getaddrinfo(request.url.host, 443)[0][4][0]
+                raise AssertionError(f'下载重新解析域名并连到了 {rebound}')
+            assert request.headers['host'] == 'example.com'
+            assert request.extensions.get('sni_hostname') == 'example.com'
+            return httpx.Response(200, content=_package())
+    
+        installer = SkillInstaller(
+            ap, meta_store=meta, transport=httpx.MockTransport(handler)
+        )
+>       data, _content_type, final_url = asyncio.run(
+            installer._download('https://example.com/skill.zip')
+        )
+
+tests/product/test_skill_install.py:404: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+../../.local/share/uv/python/cpython-3.12.13-macos-aarch64-none/lib/python3.12/asyncio/runners.py:195: in run
+    return runner.run(main)
+           ^^^^^^^^^^^^^^^^
+../../.local/share/uv/python/cpython-3.12.13-macos-aarch64-none/lib/python3.12/asyncio/runners.py:118: in run
+    return self._loop.run_until_complete(task)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+../../.local/share/uv/python/cpython-3.12.13-macos-aarch64-none/lib/python3.12/asyncio/base_events.py:691: in run_until_complete
+    return future.result()
+           ^^^^^^^^^^^^^^^
+src/langbot/pkg/product/skill_install.py:921: in _download
+    async with client.stream('GET', current, headers=headers) as response:
+               ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+../../.local/share/uv/python/cpython-3.12.13-macos-aarch64-none/lib/python3.12/contextlib.py:210: in __aenter__
+    return await anext(self.gen)
+           ^^^^^^^^^^^^^^^^^^^^^
+.venv/lib/python3.12/site-packages/httpx/_client.py:1583: in stream
+    response = await self.send(
+.venv/lib/python3.12/site-packages/httpx/_client.py:1629: in send
+    response = await self._send_handling_auth(
+.venv/lib/python3.12/site-packages/httpx/_client.py:1657: in _send_handling_auth
+    response = await self._send_handling_redirects(
+.venv/lib/python3.12/site-packages/httpx/_client.py:1694: in _send_handling_redirects
+    response = await self._send_single_request(request)
+               ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+.venv/lib/python3.12/site-packages/httpx/_client.py:1730: in _send_single_request
+    response = await transport.handle_async_request(request)
+               ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+.venv/lib/python3.12/site-packages/httpx/_transports/mock.py:34: in handle_async_request
+    response = self.handler(request)
+               ^^^^^^^^^^^^^^^^^^^^^
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+request = <Request('GET', 'https://example.com/skill.zip')>
+
+    def handler(request: httpx.Request) -> httpx.Response:
+        if request.url.host != '93.184.216.34':
+            rebound = socket.getaddrinfo(request.url.host, 443)[0][4][0]
+>           raise AssertionError(f'下载重新解析域名并连到了 {rebound}')
+E           AssertionError: 下载重新解析域名并连到了 127.0.0.1
+
+tests/product/test_skill_install.py:396: AssertionError
+__________ test_download_pins_each_redirect_hop_against_dns_rebinding __________
+
+tmp_path = PosixPath('/private/var/folders/qf/qzxyhpbj3qz00pl25dhhhmxh0000gn/T/pytest-of-kevin/pytest-5/test_download_pins_each_redire0')
+monkeypatch = <_pytest.monkeypatch.MonkeyPatch object at 0x1123753d0>
+
+    def test_download_pins_each_redirect_hop_against_dns_rebinding(tmp_path, monkeypatch) -> None:
+        """每次跳转都重新校验并连接该跳自己的已验证 IP，不把域名交给连接层再解析。"""
+    
+        resolved = {
+            'origin.example': iter(['93.184.216.34', '127.0.0.1']),
+            'cdn.example': iter(['93.184.216.35', '127.0.0.1']),
+        }
+    
+        def fake_getaddrinfo(host, port, *args, **kwargs):
+            return [
+                (
+                    socket.AF_INET,
+                    socket.SOCK_STREAM,
+                    6,
+                    '',
+                    (next(resolved[host]), port or 443),
+                )
+            ]
+    
+        monkeypatch.setattr(socket, 'getaddrinfo', fake_getaddrinfo)
+        ap, _service_inst, meta, _manager, _store = _service(tmp_path, monkeypatch)
+        expected = {'origin.example': '93.184.216.34', 'cdn.example': '93.184.216.35'}
+    
+        def handler(request: httpx.Request) -> httpx.Response:
+            host = request.headers['host']
+            if request.url.host != expected[host]:
+                rebound = socket.getaddrinfo(request.url.host, 443)[0][4][0]
+                raise AssertionError(f'重定向后重新解析域名并连到了 {rebound}')
+            assert request.extensions.get('sni_hostname') == host
+            if host == 'origin.example':
+                return httpx.Response(
+                    302, headers={'location': 'https://cdn.example/skill.zip'}
+                )
+            return httpx.Response(200, content=_package())
+    
+        installer = SkillInstaller(
+            ap, meta_store=meta, transport=httpx.MockTransport(handler)
+        )
+>       data, _content_type, final_url = asyncio.run(
+            installer._download('https://origin.example/skill.zip')
+        )
+
+tests/product/test_skill_install.py:449: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+../../.local/share/uv/python/cpython-3.12.13-macos-aarch64-none/lib/python3.12/asyncio/runners.py:195: in run
+    return runner.run(main)
+           ^^^^^^^^^^^^^^^^
+../../.local/share/uv/python/cpython-3.12.13-macos-aarch64-none/lib/python3.12/asyncio/runners.py:118: in run
+    return self._loop.run_until_complete(task)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+../../.local/share/uv/python/cpython-3.12.13-macos-aarch64-none/lib/python3.12/asyncio/base_events.py:691: in run_until_complete
+    return future.result()
+           ^^^^^^^^^^^^^^^
+src/langbot/pkg/product/skill_install.py:921: in _download
+    async with client.stream('GET', current, headers=headers) as response:
+               ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+../../.local/share/uv/python/cpython-3.12.13-macos-aarch64-none/lib/python3.12/contextlib.py:210: in __aenter__
+    return await anext(self.gen)
+           ^^^^^^^^^^^^^^^^^^^^^
+.venv/lib/python3.12/site-packages/httpx/_client.py:1583: in stream
+    response = await self.send(
+.venv/lib/python3.12/site-packages/httpx/_client.py:1629: in send
+    response = await self._send_handling_auth(
+.venv/lib/python3.12/site-packages/httpx/_client.py:1657: in _send_handling_auth
+    response = await self._send_handling_redirects(
+.venv/lib/python3.12/site-packages/httpx/_client.py:1694: in _send_handling_redirects
+    response = await self._send_single_request(request)
+               ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+.venv/lib/python3.12/site-packages/httpx/_client.py:1730: in _send_single_request
+    response = await transport.handle_async_request(request)
+               ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+.venv/lib/python3.12/site-packages/httpx/_transports/mock.py:34: in handle_async_request
+    response = self.handler(request)
+               ^^^^^^^^^^^^^^^^^^^^^
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+request = <Request('GET', 'https://origin.example/skill.zip')>
+
+    def handler(request: httpx.Request) -> httpx.Response:
+        host = request.headers['host']
+        if request.url.host != expected[host]:
+            rebound = socket.getaddrinfo(request.url.host, 443)[0][4][0]
+>           raise AssertionError(f'重定向后重新解析域名并连到了 {rebound}')
+E           AssertionError: 重定向后重新解析域名并连到了 127.0.0.1
+
+tests/product/test_skill_install.py:438: AssertionError
+=============================== warnings summary ===============================
+sdk/src/langbot_plugin/api/entities/builtin/provider/session.py:25
+  /Users/kevin/知识中枢/kb-next/sdk/src/langbot_plugin/api/entities/builtin/provider/session.py:25: PydanticDeprecatedSince20: Support for class-based `config` is deprecated, use ConfigDict instead. Deprecated in Pydantic V2.0 to be removed in V3.0. See Pydantic V2 Migration Guide at https://errors.pydantic.dev/2.14/migration/
+    class Conversation(pydantic.BaseModel):
+
+sdk/src/langbot_plugin/api/entities/builtin/provider/session.py:71
+  /Users/kevin/知识中枢/kb-next/sdk/src/langbot_plugin/api/entities/builtin/provider/session.py:71: PydanticDeprecatedSince20: Support for class-based `config` is deprecated, use ConfigDict instead. Deprecated in Pydantic V2.0 to be removed in V3.0. See Pydantic V2 Migration Guide at https://errors.pydantic.dev/2.14/migration/
+    class Session(WorkspaceExecutionScope):
+
+sdk/src/langbot_plugin/api/entities/builtin/resource/tool.py:8
+  /Users/kevin/知识中枢/kb-next/sdk/src/langbot_plugin/api/entities/builtin/resource/tool.py:8: PydanticDeprecatedSince20: Support for class-based `config` is deprecated, use ConfigDict instead. Deprecated in Pydantic V2.0 to be removed in V3.0. See Pydantic V2 Migration Guide at https://errors.pydantic.dev/2.14/migration/
+    class LLMTool(pydantic.BaseModel):
+
+sdk/src/langbot_plugin/api/definition/abstract/platform/adapter.py:21
+  /Users/kevin/知识中枢/kb-next/sdk/src/langbot_plugin/api/definition/abstract/platform/adapter.py:21: PydanticDeprecatedSince20: Support for class-based `config` is deprecated, use ConfigDict instead. Deprecated in Pydantic V2.0 to be removed in V3.0. See Pydantic V2 Migration Guide at https://errors.pydantic.dev/2.14/migration/
+    class AbstractMessagePlatformAdapter(pydantic.BaseModel, metaclass=abc.ABCMeta):
+
+sdk/src/langbot_plugin/api/entities/builtin/pipeline/query.py:17
+  /Users/kevin/知识中枢/kb-next/sdk/src/langbot_plugin/api/entities/builtin/pipeline/query.py:17: PydanticDeprecatedSince20: Support for class-based `config` is deprecated, use ConfigDict instead. Deprecated in Pydantic V2.0 to be removed in V3.0. See Pydantic V2 Migration Guide at https://errors.pydantic.dev/2.14/migration/
+    class Query(WorkspaceExecutionScope):
+
+sdk/src/langbot_plugin/api/entities/events.py:16
+  /Users/kevin/知识中枢/kb-next/sdk/src/langbot_plugin/api/entities/events.py:16: PydanticDeprecatedSince20: Support for class-based `config` is deprecated, use ConfigDict instead. Deprecated in Pydantic V2.0 to be removed in V3.0. See Pydantic V2 Migration Guide at https://errors.pydantic.dev/2.14/migration/
+    class BaseEventModel(WorkspaceExecutionScope):
+
+src/langbot/pkg/platform/adapters/aiocqhttp/adapter.py:28
+  /Users/kevin/知识中枢/kb-next/src/langbot/pkg/platform/adapters/aiocqhttp/adapter.py:28: PydanticDeprecatedSince20: Support for class-based `config` is deprecated, use ConfigDict instead. Deprecated in Pydantic V2.0 to be removed in V3.0. See Pydantic V2 Migration Guide at https://errors.pydantic.dev/2.14/migration/
+    class AiocqhttpAdapter(AiocqhttpAPIMixin, abstract_platform_adapter.AbstractPlatformAdapter):
+
+sdk/src/langbot_plugin/api/entities/builtin/command/context.py:13
+  /Users/kevin/知识中枢/kb-next/sdk/src/langbot_plugin/api/entities/builtin/command/context.py:13: PydanticDeprecatedSince20: Support for class-based `config` is deprecated, use ConfigDict instead. Deprecated in Pydantic V2.0 to be removed in V3.0. See Pydantic V2 Migration Guide at https://errors.pydantic.dev/2.14/migration/
+    class CommandReturn(pydantic.BaseModel):
+
+sdk/src/langbot_plugin/runtime/plugin/container.py:29
+  /Users/kevin/知识中枢/kb-next/sdk/src/langbot_plugin/runtime/plugin/container.py:29: PydanticDeprecatedSince20: Support for class-based `config` is deprecated, use ConfigDict instead. Deprecated in Pydantic V2.0 to be removed in V3.0. See Pydantic V2 Migration Guide at https://errors.pydantic.dev/2.14/migration/
+    class PluginContainer(pydantic.BaseModel):
+
+sdk/src/langbot_plugin/runtime/plugin/container.py:110
+  /Users/kevin/知识中枢/kb-next/sdk/src/langbot_plugin/runtime/plugin/container.py:110: PydanticDeprecatedSince20: Support for class-based `config` is deprecated, use ConfigDict instead. Deprecated in Pydantic V2.0 to be removed in V3.0. See Pydantic V2 Migration Guide at https://errors.pydantic.dev/2.14/migration/
+    class ComponentContainer(pydantic.BaseModel):
+
+-- Docs: https://docs.pytest.org/en/stable/how-to/capture-warnings.html
+=========================== short test summary info ============================
+FAILED tests/product/test_skill_install.py::test_download_connects_to_validated_ip_instead_of_reresolving
+FAILED tests/product/test_skill_install.py::test_download_pins_each_redirect_hop_against_dns_rebinding
+2 failed, 31 deselected, 10 warnings in 1.65s
