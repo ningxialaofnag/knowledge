@@ -1345,7 +1345,8 @@ class ProductWritingPrepService:
                     '这篇稿已有正文，改用自动匹配前请先确认按新包重写或保留已写继续。',
                 )
             return '', ''
-        if incoming != current:
+        # S-558：技能选择语义是集合，顺序不同不算换包；仍能检测增/删。
+        if set(incoming) != set(current):
             return (
                 'switch_required',
                 '这篇稿已有正文，换技能前请先确认“按新包重写”或“保留已写继续”。',
