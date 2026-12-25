@@ -619,24 +619,51 @@ def _materials_md(materials, route_res, out_dir, spec=None) -> str:
     if win:
         lines.append('- 时间范围：%s' % (win.get('label') or ''))
         if win.get('mode') == 'conv':
-            lines.append('- 取料方式：只从「%s」按日期取，区间内共 %s 块 / %s 个文档，'
-                         '本次取样 %s 条进稿；未使用区间外素材'
-                         % (win.get('source') or '对话记录', win.get('available', 0),
-                            win.get('docs', 0), win.get('kept', 0)))
+            source = win.get('source') or '对话记录'
+            if win.get('no_match') or (
+                    not win.get('kept') and not win.get('topped_up')):
+                lines.append('- 取料方式：只从「%s」按日期取，区间内共 %s 块 / %s 个文档；'
+                             '区间内未取到可用素材'
+                             % (source, win.get('available', 0), win.get('docs', 0)))
+            elif win.get('topped_up') or win.get('fallback'):
+                lines.append('- 取料方式：只从「%s」按日期取，区间内共 %s 块 / %s 个文档；'
+                             '区间内取样 %s 条，区间外补料 %s 条'
+                             '（已在模型提示和本清单标注「区间外」，不得当作时间窗内事实）'
+                             % (source, win.get('available', 0), win.get('docs', 0),
+                                win.get('kept', 0), win.get('topped_up', 0)))
+            else:
+                lines.append('- 取料方式：只从「%s」按日期取，区间内共 %s 块 / %s 个文档；'
+                             '本次取样 %s 条进稿（均在时间窗内）'
+                             % (source, win.get('available', 0), win.get('docs', 0),
+                                win.get('kept', 0)))
+            if win.get('submitted'):
+                lines.append('- 另随任务提交待审原文 %s 条（不计入区间检索取样）'
+                             % win.get('submitted'))
             for d in (win.get('days') or []):
                 lines.append('- 命中：%s · %s 块%s'
                              % (d.get('date'), d.get('chunks'),
                                 ('（%s–%s）' % (d.get('first'), d.get('last')))
                                 if d.get('first') and d.get('last') and
                                 d.get('first') != d.get('last') else ''))
-            if win.get('fallback'):
-                lines.append('- 注意：该来源在区间内没有记录，已退回最近日期 %s 条（标「区间外」）'
+            if win.get('no_match') or (
+                    not win.get('kept') and not win.get('topped_up')):
+                lines.append('- 注意：区间内没有可用记录；未用区间外材料顶替，请补料后重试或明确放宽时间范围')
+            elif win.get('fallback'):
+                lines.append('- 注意：该来源在区间内没有记录，已按显式补料设置使用最近日期 %s 条'
+                             '（标「区间外」，仅作参考，不得当作时间窗内事实）'
                              % win.get('topped_up', 0))
         else:
-            lines.append('- 区间内命中 %s 条；区间外补足 %s 条（清单里标「区间外」）；剔除 %s 条'
-                         % (win.get('kept', 0), win.get('topped_up', 0), win.get('dropped', 0)))
+            lines.append('- 区间内命中 %s 条；用户提交 %s 条；区间外补足 %s 条'
+                         '（模型提示和本清单均标「区间外」）；剔除区间外 %s 条'
+                         % (win.get('in_window', win.get('kept', 0)),
+                            win.get('submitted', 0), win.get('topped_up', 0),
+                            win.get('dropped', 0)))
+            if win.get('undated_dropped'):
+                lines.append('- 无日期 %s 条未使用（无法证明落在时间窗内）'
+                             % win.get('undated_dropped'))
             if win.get('fallback'):
-                lines.append('- 注意：指定区间内一条素材都没命中，已退回全库检索，结论请人工确认')
+                lines.append('- 注意：指定区间内没有命中，已按显式补料设置使用区间外材料 %s 条'
+                             '（仅作参考，不得当作时间窗内事实）' % win.get('topped_up', 0))
     lines.append('')
     for lib, items in groups.items():
         lines.append('## %s（%d 条）' % (lib, len(items)))
@@ -645,10 +672,11 @@ def _materials_md(materials, route_res, out_dir, spec=None) -> str:
             lines.append('')
             continue
         for i, m in enumerate(items, 1):
+            flag = '  【区间外补料｜不得当作时间窗内事实】' if m.get('out_of_window') else ''
             lines.append('%d. 《%s》%s%s  \n   - 来源：%s%s  \n   - 摘要：%s'
                          % (i, m.get('title') or '（未命名）',
                             (' 标准号：%s' % m['std_no']) if m.get('std_no') else '',
-                            '（区间外）' if m.get('out_of_window') else '',
+                            flag,
                             m.get('source') or '（内部库）', m.get('anchor') or '',
                             (m.get('excerpt') or (m.get('text') or '')[:100]).replace('\n', ' ')))
         lines.append('')
