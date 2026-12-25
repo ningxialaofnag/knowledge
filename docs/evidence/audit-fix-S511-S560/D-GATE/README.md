@@ -54,3 +54,10 @@
 - 50 条均为**单亲提交（非 merge）**，全部是 HEAD 的祖先，且 W-01→W-50 依序构成祖先链——可按条单独回退；
 - 合计改动文件 746 个（含 docs 与测试）。证据 [w-commit-chain-verify.txt](w-commit-chain-verify.txt)。
 - 未改产品代码/测试/配置/数据/服务/版本，未发布。
+
+
+## 最终门只读复扫：全量绿，但密钥闸门 1 个既有阻断（2026-12-26，HEAD 2452bd34）
+
+- 全量 `kb-next/scripts/check.sh`：**1403 + 173 passed，RC=0**；`kb_ver --check` ✓ 2.0.0；`check_release_integrity.sh source` OK。
+- `secret_scan.sh --rev HEAD`：**阻断项=1（RC=1）** —— `docs/evidence/docs-embed-all-tabs-1.6.6/measure-gateway.txt` 第 1/7/13/19 行含内网 IP（1.6.6 提交 fc44f8f3 引入，已在 v2.0.0 / gitee/main 公开历史中）；与 50 条 W 修复无关，50 条 W 提交均未触及该文件。
+- 按铁律计划外只登记：`docs/ISSUES.md` **S-566（待评估）**，待用户决定是否脱敏该证据文件及是否处理公开历史；未改该文件、未推送、未启停服务。证据 [final-gate-2nd-pass.txt](final-gate-2nd-pass.txt)。

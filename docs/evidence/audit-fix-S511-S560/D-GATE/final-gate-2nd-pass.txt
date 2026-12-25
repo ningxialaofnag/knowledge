@@ -1,0 +1,39 @@
+# 最终门只读复扫（2026-12-26，sync-055，HEAD 2452bd34）
+
+性质：只读复核，未改产品代码/测试/配置/数据/服务/版本，未启停服务，未推送，未动 NAS。
+
+$ git rev-parse --short HEAD
+2452bd34
+$ git status --short
+(clean; only this evidence file was untracked at capture time)
+
+$ UV_NO_SYNC=1 bash kb-next/scripts/check.sh
+1403 passed, 15 warnings in 54.60s
+173 passed, 7 warnings in 3.03s
+RC=0
+
+$ ./scripts/kb_ver.sh --check
+✓ 版本一致：2.0.0
+$ bash deploy/check_release_integrity.sh "$PWD" source
+[integrity] 版本一致：2.0.0
+[integrity] OK：旧站、新智能体、混合网关与启动配置齐全
+
+$ ./scripts/secret_scan.sh --rev HEAD        # RC=1
+✗ [阻断] 内网 IP 192.168.x.x
+    HEAD:docs/evidence/docs-embed-all-tabs-1.6.6/measure-gateway.txt (4 occurrences: lines 1, 7, 13, 19)
+· [提示] NAS 数据卷路径 /vol1 /vol2（脚本口径：公开源码可接受）
+· [提示] 个人应用标识 trim.*（脚本口径：公开源码可接受）
+[secret] 阻断项=1 提示项=2 → 已拒绝
+
+$ ./scripts/secret_scan.sh (worktree)            # RC=1
+同一处阻断：docs/evidence/docs-embed-all-tabs-1.6.6/measure-gateway.txt 第 1/7/13/19 行
+
+来源核对（只读 git）：
+- 该文件由提交 fc44f8f3（S-472：文档管理四个分区统一贴底（1.6.6））引入；
+- fc44f8f3 是 v2.0.0 的祖先；v2.0.0 在 gitee/main 与 kbghssh/main 上（已公开历史中存在该内网地址）；
+- 与 S-511～S-560 的 50 条修复无关，50 条 W 提交均未涉及该文件。
+
+结论：最终门工程检查（全量门禁/版本/完整性）通过；但推送前密钥闸门 present 1 个阻断项，
+属计划外既有问题，已登记 docs/ISSUES.md S-566（待用户决定是否清洗证据文件/公开历史），未擅自修改。
+
+服务面只读观察：本机 8765/8766/8767/8768 当前无监听（与 02:26 预检一致）；未启停任何服务。
