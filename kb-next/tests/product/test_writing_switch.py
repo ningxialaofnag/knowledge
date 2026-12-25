@@ -7,9 +7,11 @@ import copy
 import json
 from types import SimpleNamespace
 
+import pytest
+
 from langbot.pkg.product.router import ProductRouter
 from langbot.pkg.product.writing import _brief
-from langbot.pkg.product.writing_prep import ProductWritingPrepService
+from langbot.pkg.product.writing_prep import ProductWritingPrepError, ProductWritingPrepService
 
 ROLES = {
     'gongwen': 'writing',
@@ -517,3 +519,82 @@ def test_decide_switch_resets_pipeline_outputs_and_current_case():
     assert next_state['case_id'] == ''
     assert next_state['outputs'] == []
     assert next_state['versions'][0]['outputs'][0]['artifact_id'] == 'art-old'
+
+
+def _review_plan() -> dict:
+    plan = _plan_for(['gongwen', 'revise-task'])
+    plan['skills'][1].update({
+        'id': 'review-task',
+        'role': 'task',
+        'task': 'review',
+        'roles': ['A1', 'A5', 'A6', 'A8'],
+    })
+    return plan
+
+
+def _pending_review_state() -> dict:
+    state = _state(ids=['gongwen', 'writing-task'], body='写后真正的旧稿正文。')
+    state['original_text'] = '写一份关于冬季培训的通知'
+    state['switch_pending'] = {
+        'id': 'switch-review',
+        'asked_at': '2026-12-25 10:00:00',
+        'from_version': 1,
+        'requested_skills': ['gongwen', 'review-task'],
+        'route_plan': _review_plan(),
+    }
+    return state
+
+
+def test_rewrite_to_review_refuses_request_sentence_as_new_draft():
+    route = _FakeRoute()
+    service, webchat = _service(route)
+    state = _pending_review_state()
+    conv = _conversation(webchat, state=state)
+
+    with pytest.raises(ProductWritingPrepError, match='原稿'):
+        asyncio.run(service.decide_switch(conv, 'rewrite'))
+
+    saved = conv['meta']['writing_prep']
+    assert saved['status'] == 'completed'
+    assert saved['case_id'] == 'case-old'
+    assert saved['switch_pending']['requested_skills'] == ['gongwen', 'review-task']
+
+
+def test_keep_to_review_carries_real_old_body_not_first_request():
+    route = _FakeRoute()
+    service, webchat = _service(route)
+    state = _pending_review_state()
+    conv = _conversation(webchat, state=state)
+
+    next_state = asyncio.run(service.decide_switch(conv, 'keep'))
+
+    assert next_state['task_type'] == 'review'
+    assert next_state['base_draft'] == '写后真正的旧稿正文。'
+    assert next_state['base_draft'] != state['original_text']
+    confirmed = asyncio.run(service.confirm(conv))
+    assert confirmed['task_type'] == 'review'
+    assert confirmed['base_draft'] == '写后真正的旧稿正文。'
+    assert '写一份关于冬季培训的通知' not in confirmed['base_draft']
+
+
+def test_legacy_rewrite_review_state_cannot_fall_back_to_request_sentence():
+    route = _FakeRoute()
+    service, webchat = _service(route)
+    state = _state(ids=['gongwen', 'writing-task'], body='旧稿正文。')
+    state.update({
+        'status': 'awaiting_confirm',
+        'ready': True,
+        'body_written': False,
+        'switch_action': 'rewrite',
+        'base_draft': '',
+        'original_text': '写一份关于冬季培训的通知',
+        'route_plan': _review_plan(),
+        'skills': ['gongwen', 'review-task'],
+        'requested_skills': ['gongwen', 'review-task'],
+        'task_type': 'review',
+    })
+    conv = _conversation(webchat, state=state)
+
+    with pytest.raises(ProductWritingPrepError, match='原稿'):
+        asyncio.run(service.confirm(conv))
+    assert conv['meta']['writing_prep']['status'] == 'awaiting_confirm'

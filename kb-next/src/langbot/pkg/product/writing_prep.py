@@ -2970,6 +2970,13 @@ class ProductWritingPrepService:
             need['task'] = need_task
             state['need_brief'] = need
             if task != 'write' and not str(state.get('base_draft') or '').strip():
+                if str(state.get('switch_action') or '') == 'rewrite':
+                    # S-538：写后按新包重写为审校/修订/润色必须提供新原稿，
+                    # 不能把旧稿的首条写作请求句当成待审原文。
+                    raise ProductWritingPrepError(
+                        '按新包重写为审校/修订/润色需要先提供新的原稿；'
+                        '请提供原稿，或改用“保留已写继续”并确认旧稿正文'
+                    )
                 # 直接贴稿做修改/审校/润色：把本轮原文作为原稿交给运行时；
                 # 已有写后保留稿时继续使用 base_draft。贴稿消息先去指令段。
                 state['base_draft'] = extract_pasted_draft(
@@ -3605,6 +3612,12 @@ class ProductWritingPrepService:
             old_task = canonical_task(state.get('task_type')) or 'write'
             new_task, _new_task_row = task_from_route_plan(plan)
             new_task = new_task or old_task
+            if clean_action == 'rewrite' and new_task != 'write':
+                raise ProductWritingPrepError(
+                    '按新包重写为审校/修订/润色需要先提供新的原稿；'
+                    '当前没有新原稿，不能把旧写作请求句当作原文；'
+                    '请提供原稿，或选择“保留已写继续”使用旧稿正文'
+                )
             next_state = dict(state)
             next_state['versions'] = versions
             next_state['version_no'] = old_version + 1
