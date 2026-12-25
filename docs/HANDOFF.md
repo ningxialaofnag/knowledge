@@ -9,7 +9,7 @@
 ## 2026-12-26 02:46 S-566 方案 A：当前树唯一阻断证据脱敏为文档保留地址
 
 - 背景：最终门 `secret_scan --rev HEAD` 阻断项=1（`docs/evidence/docs-embed-all-tabs-1.6.6/measure-gateway.txt` 第 1/7/13/19 行内网主机名，见 [D-GATE/S-566-assessment.md](evidence/audit-fix-S511-S560/D-GATE/S-566-assessment.md)）。用户 2026-12-26 指示按既定计划继续、不等确认；按评估推荐的最小方案 A 执行：仅把 4 处主机名替换为 `192.0.2.18`，端口/路径/其余观测内容与行数（24 行）不变，同目录新增 `README.md` 脱敏说明；**不做** B 历史重写、不动其它文件。
-- 验证：`./scripts/secret_scan.sh`（工作区）= **阻断项 0 / 提示项 2，rc=0**（[D-GATE/secret-scan-after-S566-A-worktree.txt](evidence/audit-fix-S511-S560/D-GATE/secret-scan-after-S566-A-worktree.txt)）；提交后另跑 `--rev HEAD` 复核（见下一行/证据文件 `secret-scan-after-S566-A-revHEAD.txt`）。
+- 验证：`./scripts/secret_scan.sh`（工作区）= **阻断项 0 / 提示项 2，rc=0**（[D-GATE/secret-scan-after-S566-A-worktree.txt](evidence/audit-fix-S511-S560/D-GATE/secret-scan-after-S566-A-worktree.txt)）；提交后 `./scripts/secret_scan.sh --rev HEAD` = **阻断项 0 / 提示项 2，rc=0**（[D-GATE/secret-scan-after-S566-A-revHEAD.txt](evidence/audit-fix-S511-S560/D-GATE/secret-scan-after-S566-A-revHEAD.txt)）。
 - 公开历史仍保留旧内网地址（非凭据）；是否做历史级清除（B）仍待用户决定；**是否发布（推送/打包/升级）仍待用户决定**，本轮不推送、不打包、不重启/升级生产、未动 NAS。
 - 其余待决不变：S-562 第 3 条会话写入层校验、W-54/S-561 其它部署是否清洗。
 
