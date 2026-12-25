@@ -4425,21 +4425,9 @@ class ProductWritingService:
             return []
         rows: list[dict[str, Any]] = []
         for item in data or []:
-            if not isinstance(item, dict):
-                continue
-            fragment = str(item.get('原文片段') or '').strip()
-            if not fragment:
-                continue
-            rows.append(
-                legacy_audit._row(
-                    fragment[:120],
-                    str(item.get('规范原文') or '')[:200],
-                    str(item.get('不符合点') or '')[:200],
-                    str(item.get('修改建议') or '')[:200],
-                    str(item.get('来源库') or '内部私有库'),
-                    '中',
-                )
-            )
+            row = legacy_audit._model_row(item)
+            if row is not None:
+                rows.append(row)
         return rows[:20]
 
     async def gate_draft_case(self, payload: dict[str, Any]) -> dict[str, Any]:

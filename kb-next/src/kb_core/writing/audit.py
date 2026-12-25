@@ -347,10 +347,91 @@ AUDIT_SYS = (
     '你是合规审查专家。逐条比对【草稿】与【规范素材】，只挑两类问题：\n'
     'A. 草稿写了规范明确禁止/未要求的内容（越权表述、擅自压缩条款）；\n'
     'B. 规范里的强制性要求（应/须/不得/不低于/不超过）草稿没写到。\n'
-    '只输出 JSON 数组，每项：{"原文片段","规范原文","不符合点","修改建议","来源库"}\n'
+    '只输出 JSON 数组，每项：{"原文片段","规范原文","不符合点","修改建议","来源库",'
+    '"严重程度","类型"}\n'
+    '「严重程度」只能是 高 / 中 / 低（也可用 blocker|high|medium|low）；'
+    '「类型」是 强制遗漏 / 越权表述 / 其他。违反明确禁止、遗漏“应/须/不得/不低于/不超过”的'
+    '强制性要求，严重程度必须为 高、类型必须为 强制遗漏；只是措辞或一般性建议才用中/低。\n'
     '规范原文必须从素材里原文摘录，不许改写；找不到对应原文就不要输出这一条。\n'
     '没有问题输出 []。'
 )
+
+
+_HIGH_SEVERITIES = {'高', 'high', 'blocker', 'critical', 'p0', '严重', '高风险', '严重问题'}
+_MEDIUM_SEVERITIES = {'中', 'medium', 'moderate', 'p1', '中风险'}
+_LOW_SEVERITIES = {'低', 'low', 'minor', 'p2', 'p3', '低风险'}
+_NORMATIVE_RE = re.compile(r'强制|必须|应当|应|须|不得|严禁|不低于|不超过|不少于')
+_OMISSION_RE = re.compile(
+    r'未写|漏写|遗漏|缺失|缺少|未提及|未覆盖|未包含|没有写|未落实|未规定|应写未写'
+)
+
+
+def _normalize_model_severity(value) -> str:
+    """按契约归一模型严重度；无法识别或缺失时 fail-closed 为高。"""
+    raw = str(value or '').strip().lower()
+    raw = raw.strip('`"\'[]【】()（）')
+    compact = re.sub(r'[\s_\-]+', '', raw)
+    if compact in _HIGH_SEVERITIES:
+        return '高'
+    if compact in _MEDIUM_SEVERITIES:
+        return '中'
+    if compact in _LOW_SEVERITIES:
+        return '低'
+    parts = [part for part in re.split(r'[/|,，;；、]+', compact) if part]
+    mapped = set()
+    for part in parts:
+        if part in _HIGH_SEVERITIES:
+            mapped.add('高')
+        elif part in _MEDIUM_SEVERITIES:
+            mapped.add('中')
+        elif part in _LOW_SEVERITIES:
+            mapped.add('低')
+    if mapped:
+        return '高' if '高' in mapped else ('中' if '中' in mapped else '低')
+    if any(word in compact for word in ('high', 'blocker', 'critical', 'p0', '严重')):
+        return '高'
+    if any(word in compact for word in ('medium', 'moderate', 'p1')):
+        return '中'
+    if any(word in compact for word in ('low', 'minor', 'p2', 'p3')):
+        return '低'
+    return '高'
+
+
+def _is_forced_omission(item: dict, problem: str, spec_text: str) -> bool:
+    issue_type = str(
+        item.get('类型') or item.get('类别') or item.get('type') or ''
+    ).strip().lower()
+    if any(word in issue_type for word in ('强制', 'mandatory', 'missing')):
+        return True
+    if item.get('强制性') is True or item.get('强制') is True or item.get('mandatory') is True:
+        return True
+    if not _OMISSION_RE.search(problem):
+        return False
+    return bool(_NORMATIVE_RE.search(spec_text + ' ' + problem))
+
+
+def _model_row(item):
+    """把模型输出项转成统一核查行；严重度契约校验 + 强制遗漏直升高风险。"""
+    if not isinstance(item, dict):
+        return None
+    fragment = str(item.get('原文片段') or '').strip()
+    if not fragment:
+        return None
+    spec_text = str(item.get('规范原文') or '')[:200]
+    problem = str(item.get('不符合点') or '')[:200]
+    severity = _normalize_model_severity(
+        item.get('严重程度') if '严重程度' in item else item.get('severity')
+    )
+    if _is_forced_omission(item, problem, spec_text):
+        severity = '高'
+    return _row(
+        fragment[:120],
+        spec_text,
+        problem,
+        str(item.get('修改建议') or '')[:200],
+        str(item.get('来源库') or R.LIB_INTERNAL),
+        severity,
+    )
 
 
 def _llm_rows(text, materials, limit_chars=7000):
@@ -369,15 +450,9 @@ def _llm_rows(text, materials, limit_chars=7000):
         return []
     rows = []
     for it in data or []:
-        if not isinstance(it, dict):
-            continue
-        frag = str(it.get('原文片段') or '').strip()
-        if not frag:
-            continue
-        rows.append(_row(frag[:120], str(it.get('规范原文') or '')[:200],
-                         str(it.get('不符合点') or '')[:200],
-                         str(it.get('修改建议') or '')[:200],
-                         str(it.get('来源库') or R.LIB_INTERNAL), '中'))
+        row = _model_row(it)
+        if row is not None:
+            rows.append(row)
     return rows[:20]
 
 
