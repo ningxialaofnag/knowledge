@@ -136,7 +136,7 @@ def test_task_graphs_use_role_subsets_without_touching_write_skeleton() -> None:
         assert agents == expected
         assert nodes['gate_final']['config']['params']['task'] == task
         assert nodes['gate_final']['config']['params']['allow_revise'] is False
-        assert nodes['gate_final']['config']['params']['ignore_reviews'] is True
+        assert 'ignore_reviews' not in nodes['gate_final']['config']['params']
         assert nodes['pack_pass']['config']['operation'] == 'product.writing.task.pack'
         if task == 'review':
             assert 'draft' not in nodes and 'task_draft' not in nodes
@@ -592,6 +592,20 @@ def test_revise_task_keeps_original_modified_and_diff(tmp_path, monkeypatch) -> 
     a4 = ORIGINAL.replace('加强检查。', '加强检查和整改闭环。')
     captured = asyncio.run(service.capture_task_draft({'case_id': case_id, 'text': a4}))
     assert captured['text'] == a4
+    for stage in ('initial', 'detailed'):
+        reviewed = asyncio.run(
+            service.gate_review_case(
+                {
+                    'case_id': case_id,
+                    'stage': stage,
+                    'round': 1,
+                    'text': '{"issues":[]}',
+                    'draft': a4,
+                    'task': 'revise',
+                }
+            )
+        )
+        assert reviewed['pass'] is True
     revised = ORIGINAL.replace('加强检查。', '加强检查，确保闭环。')
     collected = asyncio.run(
         service.collect_revision(
