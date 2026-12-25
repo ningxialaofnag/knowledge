@@ -12,12 +12,14 @@
 > automatically, and turns it into a citable evidence base that **any agent can write from**.
 > Ask a question, get the original passage. Point it at a model endpoint, get a Word / PPT / Excel
 > deliverable with numbered citations. Core knowledge data and retrieval stay local; model requests go
-> only to the endpoint *you* configured. 1.6.6 keeps optional native LangBot Space / marketplace /
+> only to the endpoint *you* configured. 2.0 keeps optional native LangBot Space / marketplace /
 > telemetry integrations — disable them if you do not want those external connections.
 
 `MIT licensed` · `macOS 13+` · `fnOS NAS` · `Linux` · `Windows: in progress`
 
-> **Current public release: 1.6.6 (2026-12-23).** Building on 1.6.2, all four Documents tabs — Articles, Folders, WPS Docs and Upload — now fill the viewport down to an 8px bottom gap: the WPS list scrolls inside its card with footer statistics pinned, the upload page scrolls internally, and the directory tree and list fill the remaining height. The doctor script no longer reports a bogus legacy-worker path, short documents move to a permanent skip instead of sitting in the dead-letter queue, orphan sources are cleaned up, and the auto-snapshot heartbeat is no longer misread as stale. The WPS cloud-document workflow, Classification settings and the B-01–B-29 audit closure from 1.6.2 remain. See the [complete 1.6.6 screenshot gallery](docs/界面一览-1.6.6.md) (Chinese).
+> **Current version: 2.0.0 (Personal Edition, 2026-12-25).** Writing 2.0 is live: you no longer pick a skill first — just describe the task. The system reads the request and automatically selects **1 writing pack + 0–1 domain pack + 1 task pack** (genre × domain × task), showing the Chinese rationale, confidence and source (rule / model / fallback / user) on a confirmation card. You can adjust the picks or multi-select manually before confirming; the skill set is frozen after confirmation. The catalogue has **24 skills** (13 writing/office, 6 task, 5 domain): four new packs (fiction, poetry, power & energy expert, engineering & project management expert) and samples filled in for eight existing writing packs including papers, technical specifications and technical documentation. External skills can be found by name in chat or under Settings → Plugins & Skills; candidates show source, licence, update date and description, and are installed from a URL only after you confirm, with catalogue, licence, script, credential, path and size checks. Writing tasks cover new, revise, review and polish; the pre-writing interview defaults to 1 round (max 3), and “external / promotional introduction” uses five customer-facing sections with a clean Word layout. The formal-document A1–A8 main chain is unchanged. Knowledge base, graph, the four Documents tabs, WPS, Classification, channels and skills/plugins all remain. The 2.0 user shell has 8 pages — Writing, Overview, Semantic Search, Documents, Knowledge Pages, Knowledge Graph, Evaluation, Settings; NAS directory sources moved into Documents, and external collection plus legacy conversation sync are deferred. See the [2.0.0 screenshot gallery](docs/界面一览-2.0.0.md) (Chinese).
+>
+> 2.0.0 passed **engineering acceptance** (`kb-next/scripts/check.sh`: **1185 + 103 passed**; 2.0 shell audit: **100 checks, FAIL: 0**). This is engineering acceptance, not personal sign-off by the user. It is the Personal Edition, not an enterprise multi-tenant edition. This Mac did not perform real WPS cloud sync, real model drafting or real external-channel inbound/reply acceptance.
 
 ---
 
@@ -44,8 +46,8 @@ A *hub* — not a store. Six goals; the first three bring knowledge **in**, the 
 | # | Goal | When it's done |
 |---|---|---|
 | 1 | **Ingest and auto-classify everything** | Drop in a directory: no folder naming, no renaming. Format detection, chunking, dedup, then topic clustering over the existing vectors. |
-| 2 | **Bring AI conversations in too** | Doubao exports, WorkBuddy/DSH sessions land in *Conversations*, archived by day, searchable, citable. |
-| 3 | **Pull external sources on a schedule** | Standards / laws / academic literature / technical specs: crawled, parsed, indexed alongside your own material. |
+| 2 | **Make use of existing AI-conversation data** | Already-ingested Doubao, WorkBuddy and DSH sessions stay in the library and remain searchable/citable; the 2.0 shell no longer has a standalone Conversations page and legacy conversation sync is deferred. |
+| 3 | **Extensible external knowledge sources** | The design supports scheduled standards / laws / literature / technical-spec collection alongside your own material; **2.0 defers external collection**, keeps existing data, and does not mount the collection entry point. |
 | 4 | **Write from that knowledge — and revise** | Evidence is numbered `[1]..[n]` first, then written per document genre, every sentence cited. Point at `[3]` and it goes back to the source line. |
 | 5 | **Materials in, deliverables out** | Drop files and ask for "a plan based on this". Your material outranks the library, and conflicts are stated explicitly. Export to Word / PPT / Excel / PDF. |
 | 6 | **Callable by any agent (MCP / REST)** | WorkBuddy, DSH, Claude Desktop, Cursor, Dify, your own scripts — one MCP server and one REST API, one shared evidence base. |
@@ -53,26 +55,17 @@ A *hub* — not a store. Six goals; the first three bring knowledge **in**, the 
 ## How it works
 
 ```
-            Browser: Overview · Wiki · Graph · Writing Agent · Documents
-                                    │
-      ┌─────────────────────────────┴──────────────────────────────┐
-      │  Flask :8765               FastAPI :8766                   │
-      │  pages · search · Q&A · graph     /api/* for other programs │
-      └─────────────────────────────┬──────────────────────────────┘
-                                    │
-      ┌─────────────────────────────┴──────────────────────────────┐
-      │  Retrieval  vector (LanceDB) + BM25 → RRF → LLM rerank      │
-      │  Distill    LLM compiles knowledge pages (verbatim checks)  │
-      │  Generate   any OpenAI-compatible model (local Ollama OK)   │
-      └─────────────────────────────┬──────────────────────────────┘
-                                    │
-      ┌─────────────────────────────┴──────────────────────────────┐
-      │  Index   data/lancedb · data/bm25_fast                      │
-      │          · data/knowledge_pages · graph JSON                │
-      │  Originals  sources/  (your files — untouched, unrenamed)   │
-      └─────────────────────────────┬──────────────────────────────┘
-                                    ▲
-   background ingest: collect → parse → chunk → embed → index (resumable)
+          Browser · macOS WKWebView · fnOS desktop entry
+                              │
+                 Mixed gateway :8765 (kb-next/gateway)
+        ┌────────────────────┼─────────────────────────┐
+   legacy Flask app       kb-next agent           search API :8766
+   Overview/Search/Kpages  Writing/Graph/Docs      /api/search /api/get /api/stats
+   ingest & knowledge jobs Settings/WPS/Classify   for MCP & scripts
+        └────────────────────┼─────────────────────────┘
+                             ▼
+  data/ LanceDB · BM25 · knowledge pages · graph · product state
+  sources/ originals (untouched)   models/ BGE-small-zh-v1.5 ONNX
 ```
 
 **Ingest** — format sniffing by file header (not extension), parsing of PDF / DOCX / DOC / XLSX /
@@ -90,36 +83,50 @@ dropped, return *empty* rather than guessing) → LLM rerank keeping 8 of 14 →
 normalised and compared against the original text and dropped when they don't match. If all points are
 dropped, the page is not written — no page is better than an unsupported one.
 
-**Writing** — retrieve, list numbered evidence, then write per genre (notice / plan / minutes / report /
-briefing), export docx / xlsx / pptx / pdf to the directory you choose. Your own uploaded material wins
-over library evidence, and disagreements are surfaced instead of smoothed over.
+**Writing 2.0** — describe the task and the system auto-routes **genre × domain × task** (1 writing pack,
+0–1 domain pack, 1 task pack), then shows a confirmation card with rationale, confidence and source.
+You can change the picks or select manually before confirming; the skill set is frozen afterwards.
+The fixed multi-role pipeline still runs interview → plan + evidence → confirmation → draft →
+structure review → fact review → revise/polish → final (at most two rounds) and exports docx / xlsx /
+pptx / pdf. New, revise, review and polish tasks are supported; formal documents keep A1–A8.
+Your own uploaded material wins over library evidence, and disagreements are surfaced.
+
+## Writing 2.0: describe the task, get the skills
+
+2.0 changes “pick a skill first” into “understand the request, auto-select, confirm, then write”.
+
+- **Automatic routing** — from your request the router picks **1 writing pack + 0–1 domain pack + 1 task pack** (genre × domain × task). The confirmation card shows the Chinese reason, confidence and source (rule / model / fallback / user) for each pick.
+- **Editable, then frozen** — before confirming you can change the picks in the card, or switch the input-bar skill control to **Manual multi-select** (1 + 1 + 1 at most). The set is frozen after confirmation. If text has already been drafted and you switch packs, the app asks whether to rewrite with the new pack or keep what is written; the old version is kept.
+- **24 skill packs** — 13 writing/office, 6 task, 5 domain. All 22 previously available skills remain and the 13 legacy seed IDs still work. Four packs are new (fiction, poetry, power & energy expert, engineering & project management expert), and eight existing writing packs — including papers/research reports, technical specifications and technical documentation — now carry samples. See the [2.0 core skill list](kb-next/docs/技能包清单-2.0核心.md) (Chinese).
+- **Four writing tasks** — new, revise, review and polish; review first returns findings and only revises after your confirmation. The review checklist combines the genre baseline with domain-specific items; missing tools or plugins produce actionable links instead of a false promise.
+- **Less friction** — the pre-writing interview defaults to 1 round (max 3); the confirmation card and pre-writing assistant text are shorter. External/promotional introductions use five customer-facing sections (what it is, which problem it solves, what value it brings, how it works, how to start) with a clean Word layout; simple introductions take a fast path. Formal official documents keep A1–A8 unchanged.
+- **External skills** — ask in chat for a skill by name, or search under **Settings → Plugins & Skills**. Candidates show source, licence, update date and description; nothing is installed until you confirm a candidate and its URL. Installation runs catalogue checks plus licence, script, credential, path and size checks. Untrusted packages are not auto-installed, scripts are not auto-run, Chinese renaming/aliases are supported, and an installed pack is visible without a restart.
 
 ## Screenshots
 
-Real screenshots of **1.6.6** captured on 2026-12-23 against the local demo library (5 test documents, 20 demo messages) — not mockups. All 36 current screenshots are listed in the [1.6.6 gallery](docs/界面一览-1.6.6.md).
+Real screenshots of **2.0.0** captured on 2026-12-25 against the local demo library (5 test documents and demo data) — not mockups. The full set is listed in the [2.0.0 gallery](docs/界面一览-2.0.0.md) (Chinese).
 
 | View | |
 |---|---|
 | **Overview** — documents, graph nodes, edges, topic density, recent ingest | ![Overview](docs/screenshots/01-overview.jpg) |
-| **Quick jump (Ctrl/⌘+K)** — jump to a page, or search the whole library | ![Quick jump](docs/screenshots/14-quickjump.jpg) |
 | **Semantic search** — hybrid recall, source filename + score on every hit | ![Search](docs/screenshots/02-search.jpg) |
 | **Documents · Articles** — search/filter, rename/move/delete, read-only originals | ![Documents](docs/screenshots/03-docs.jpg) |
 | **Documents · Directories / Upload** — manage folders, choose upload target, upload files or whole folders, NAS sources | ![Directories](docs/screenshots/15-docs-directories.jpg) ![Upload](docs/screenshots/16-docs-upload.jpg) |
 | **Documents · WPS Docs** — synced WPS documents, status, manual sync and settings/help shortcuts (visible only when WPS sync is enabled) | ![WPS Docs](docs/screenshots/37-docs-wps.jpg) |
-| **Wiki** — knowledge pages with verbatim evidence | ![Wiki](docs/screenshots/04-wiki.jpg) |
+| **Knowledge pages** — compiled pages with verbatim evidence | ![Knowledge pages](docs/screenshots/04-wiki.jpg) |
 | **Knowledge graph · Overview / Graph / Docs / Chats** — light shell + dark canvas, directed relations, focus and filters, zoom/pan/pinch, auto-cruise, LOD and reduced-motion support | ![Universe](docs/screenshots/05-graph.jpg) ![Universe graph](docs/screenshots/06-universe-graph.jpg) |
-| **Writing agent** — requirement interview, parallel planning, confirmation-gated drafting, review and document deliverables | ![Agent](docs/screenshots/07-agent.jpg) |
-| **Settings** — 16 main-shell sections including WPS sync, models, channels, workflow/roles, skills and policy; the new settings shell also has Classification | ![Settings](docs/screenshots/08-settings.jpg) |
+| **Writing** — 2.0 request understanding, skill confirmation card, interview, review and document deliverables | ![Agent](docs/screenshots/07-agent.jpg) ![Skill picker](docs/screenshots/14-skill-picker.jpg) |
+| **Settings** — 14 sections: 7 knowledge/source sections plus the Writing group (models, chat assistant, channels, workflow/roles, plugins & skills, policy) and About | ![Settings](docs/screenshots/08-settings.jpg) |
 
 ## Knowledge sources
 
 | Source | How it gets in | Status |
 |---|---|---|
-| Local files / folders | Drag into *Documents*, or configure multiple source roots (first writable, rest read-only) | ✅ |
+| Local files / folders | Drag into *Documents → Upload*, or add a NAS directory source from the same page | ✅ |
 | Your own articles | Same pipeline: Word / Markdown / TXT / PDF / PPT / Excel / WPS / HTML | ✅ |
-| Doubao chats | Export Markdown → *Conversation sync* in Settings (idempotent) | ✅ |
-| WorkBuddy / companion agents | Sessions and generated files are picked up automatically | ✅ |
-| DSH / agent sessions | Synced over the message bus | ✅ |
+| Doubao chats | Existing archives remain in the library and searchable; the legacy *Conversation sync* entry is deferred in 2.0 | Existing data kept; sync deferred |
+| WorkBuddy / companion agents | Existing on-disk sessions and attachments remain in the library; legacy conversation sync is deferred | Existing data kept; sync deferred |
+| DSH / agent sessions | Existing sessions remain searchable; legacy conversation sync is deferred | Existing data kept; sync deferred |
 | WPS cloud docs | Configure `kdocs-cli` and authorize once; background incremental text sync to `WPSDCS`, then review it under **Documents → WPS Docs** | ✅ (local authorization required) |
 | Messaging channels | WeChat QR login plus the native LangBot adapter catalogue (QQ, WeCom, DingTalk, Lark, Slack, Discord, Telegram, LINE, …) | ✅ (platform credentials required for real traffic) |
 
@@ -134,8 +141,8 @@ Mirrors (same builds): [GitHub releases](https://github.com/ningxialaofnag/knowl
 
 | Platform | Package | Download |
 |---|---|---|
-| **fnOS NAS (x86_64)** | `kb-agent_<version>_all.fpk` (~94 MB) | **[Latest release](https://github.com/ningxialaofnag/knowledge/releases/latest)** · Install `nodejs_v22` from the App Center first · [guide (zh)](docs/安装-飞牛NAS.md) |
-| **macOS 13+** (Apple Silicon / Intel) | `KnowledgeHub-<version>-macOS.dmg` (~65 MB) | **[Latest release](https://github.com/ningxialaofnag/knowledge/releases/latest)** · Double-click installer, native WKWebView app · [guide (zh)](docs/安装-macOS.md) |
+| **fnOS NAS (x86_64)** | `kb-agent_<version>_all.fpk` (~84 MB) | **[Latest release](https://github.com/ningxialaofnag/knowledge/releases/latest)** · Install `nodejs_v22` from the App Center first · [guide (zh)](docs/安装-飞牛NAS.md) |
+| **macOS 13+** (Apple Silicon / Intel) | `KnowledgeHub-<version>-macOS.dmg` (~55 MB) | **[Latest release](https://github.com/ningxialaofnag/knowledge/releases/latest)** · Double-click installer, native WKWebView app · [guide (zh)](docs/安装-macOS.md) |
 | **Linux** (Debian / Ubuntu / openSUSE) | Docker or source | [deploy/README.md](deploy/README.md) |
 | **Windows 10 / 11** | — | 🚧 in progress |
 
@@ -206,13 +213,13 @@ REST, if you prefer:
 | `GET /api/get?source=...` | Full text of one source |
 | `GET /api/stats` | Size and health |
 
-1.6.6 also keeps LangBot's native MCP server (`/mcp`, with six read-only knowledge-base tools added in 1.6.0), 40+ `/api/v1` control groups and `/llms.txt`; `/admin` redirects to the product Settings page. The bundled RAG remains replaced by Knowledge Hub.
+2.0 also keeps LangBot's native MCP server (`/mcp`, with six read-only knowledge-base tools added in 1.6.0), 40+ `/api/v1` control groups and `/llms.txt`; `/admin` redirects to the product Settings page. The bundled RAG remains replaced by Knowledge Hub.
 
 ## Measured scale
 
-Sizes are live per installation — see **Overview** or `/api/stats`. The 1.6.6 screenshots were
-captured on 2026-12-23 against the local demo library: **5 documents / 5 knowledge pages /
-23 chunks / 11 graph nodes / 10 relations / 20 demo messages**. No production data is copied
+Sizes are live per installation — see **Overview** or `/api/stats`. The 2.0.0 screenshots were
+captured on 2026-12-25 against the local demo library: **5 documents / 5 knowledge pages /
+23 chunks / 11 graph nodes / 10 relations**. No production data is copied
 into the public repo or screenshots.
 
 ## Privacy
@@ -227,6 +234,8 @@ modules follow LangBot's configuration and may connect to external services; dis
 Deleting the directory does not revoke external platform authorizations or erase remote records.
 For an offline-oriented setup, disable those external integrations and point the model endpoint at
 local Ollama (`http://127.0.0.1:11434/v1`).
+Searching for external skills sends a query to an online search service and may inspect the candidate
+repository (e.g. GitHub) for licence and update facts.
 
 ## Tech stack
 
@@ -239,8 +248,9 @@ local Ollama (`http://127.0.0.1:11434/v1`).
 | Rerank | LLM ranking of candidates (can be disabled) |
 | Knowledge pages | LLM compilation + verbatim evidence validation |
 | Graph | Four views (Overview / Graph / Docs / Chats), directed relations, focus + filters, zoom/pan/pinch, auto-cruise, LOD and reduced-motion support |
+| Writing routing & skills | 24 packs (13 writing/office, 6 task, 5 domain); rule + model routing for 1 writing + 0–1 domain + 1 task, frozen after confirmation; budgeted multi-skill injection; external skill search, user-confirmed URL install and catalogue checks |
 | LLM | Any OpenAI-compatible endpoint (DeepSeek, Qwen, Kimi, Zhipu, Ollama) |
-| Frontend | Build-free legacy SPA + kb-next writing/settings/docs/graph shell, served same-origin through the gateway |
+| Frontend | Build-free 2.0 user shell in `kb-next` (Writing/Overview/Search/Documents/Knowledge Pages/Graph/Evaluation/Settings) plus legacy knowledge APIs, served same-origin through the gateway |
 | Charts | Hand-written WebGL + force-graph |
 | Documents | python-docx / openpyxl / python-pptx / mammoth, LibreOffice fallback |
 
@@ -255,11 +265,17 @@ local Ollama (`http://127.0.0.1:11434/v1`).
 - Retrieval quality depends on the local embedding model; changing models requires reindexing.
 - `.pptx` files with under ~30 characters of body text are skipped as parse failures (known bug).
 - Text PDFs only; scans go through the OCR queue (Apple Vision on macOS, PaddleOCR on Linux).
+- **Personal Edition, not enterprise**: single user and single instance; no multi-tenancy, RBAC or cluster. The 2.0 user shell has 8 pages (Writing, Overview, Semantic Search, Documents, Knowledge Pages, Knowledge Graph, Evaluation, Settings); the old quick-jump, standalone Conversations page and Runtime Environment page are gone; external collection and legacy conversation sync are deferred, with existing data kept.
+- **Acceptance boundary**: 2.0.0 passed engineering acceptance, but this Mac did not perform real WPS cloud sync, real model drafting, real external-channel inbound/reply, or Space/marketplace transaction acceptance. Those need your own component, model endpoint or platform credentials.
+- **Skill packs are data, not commands**: external skills pass catalogue checks (licence, scripts, credentials, path, size); scripts are never auto-run and untrusted packages are never auto-installed. Check the source and licence yourself; an installed pack can be removed.
 
 ## Status
 
 **macOS and fnOS NAS packages ship and are in daily use here** — see [CHANGELOG](CHANGELOG.md) for versions.
 APIs and data structures may still change; don't treat them as a stable protocol.
+
+2.0.0 (Personal Edition) is merged and has passed engineering acceptance: `1185 + 103 passed`
+and `100` UI checks with `FAIL: 0`. Engineering acceptance is not personal sign-off by the user.
 
 ## License & contact
 

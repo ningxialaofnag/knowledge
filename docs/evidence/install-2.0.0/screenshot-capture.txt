@@ -1,0 +1,35 @@
+shot 01-overview.jpg 88200
+shot 02-search.jpg 170939
+shot 03-docs.jpg 124625
+shot 15-docs-directories.jpg 94891
+shot 37-docs-wps.jpg 99262
+shot 16-docs-upload.jpg 136117
+shot 04-wiki.jpg 116105
+shot 17-wiki-detail.jpg 117876
+shot 06-universe-graph.jpg 119443
+shot 05-graph.jpg 100243
+shot 13-universe-docs.jpg 96416
+shot 18-universe-chats.jpg 120622
+shot 07-agent.jpg 78377
+shot 14-skill-picker.jpg 92958
+shot 20-evaluation.jpg 103948
+shot 08-settings.jpg 72906
+shot 21-settings-wps.jpg 117749
+shot 22-settings-channels.jpg 115845
+shot 23-settings-workflow.jpg 112594
+shot 24-settings-skills.jpg 135779
+shot 38-settings-skills-list.jpg 169483
+shot 25-settings-chat.jpg 135112
+shot 26-settings-policy.jpg 90643
+shot 27-settings-model.jpg 95580
+shot 39-settings-classify.jpg 107968
+shot 28-settings-dirsync.jpg 79715
+shot 30-settings-tasks.jpg 87941
+shot 31-settings-graph.jpg 80253
+shot 32-settings-about.jpg 98733
+desktop page errors: []
+shot 34-mobile-docs.jpg 47176
+shot 35-mobile-nebula.jpg 34209
+shot 36-mobile-settings.jpg 34962
+shot 40-mobile-writing.jpg 46531
+CAPTURE_EXIT=0

@@ -7,6 +7,10 @@
 用法：
     KB_WEB_BASE=http://127.0.0.1:18765 ./venv/bin/python tools/ui/capture_release_screenshots.py
     python tools/ui/capture_release_screenshots.py --base http://127.0.0.1:8765
+
+2026-12-25 2.0：用户壳改为单页路由（知识概览/语义检索/文档管理/知识页/
+评估优化/设置不再套 iframe），移除快速跳转、独立对话记录、运行环境与旧
+目录同步/网络采集页；写作页新增技能选择器。选择器按 2.0 实际 DOM 更新。
 """
 from __future__ import annotations
 
@@ -44,7 +48,7 @@ def tidy(pg, width: int, height: int) -> None:
     except Exception:
         pass
     try:
-        pg.evaluate(f"window.scrollTo(0,0)")
+        pg.evaluate("window.scrollTo(0,0); const c=document.querySelector('#contentArea'); if(c) c.scrollTop=0")
     except Exception:
         pass
 
@@ -72,8 +76,8 @@ def frame_for(pg, fragment: str, timeout_ms: int = 20000):
     raise RuntimeError(f"等待 iframe 失败: {fragment}")
 
 
-def wait_text(frame, text: str, timeout_ms: int = 20000) -> None:
-    frame.wait_for_function(
+def wait_text(target, text: str, timeout_ms: int = 20000) -> None:
+    target.wait_for_function(
         "(text) => document.body && document.body.innerText.includes(text)",
         arg=text,
         timeout=timeout_ms,
@@ -85,138 +89,141 @@ def capture_desktop(browser, base: str, out: Path) -> None:
     ctx = browser.new_context(viewport={"width": width, "height": height}, device_scale_factor=1)
     pg = ctx.new_page()
     errors: list[str] = []
-    pg.on("pageerror", lambda e: errors.append(str(e)))
+    pg.on("pageerror", lambda e: errors.append("pageerror: " + str(e)))
+    pg.on("console", lambda m: errors.append("console: " + m.text[:160]) if m.type == "error" else None)
 
     # 01 overview
     goto(pg, base, "/?page=dash", width, height, 3500)
-    pg.wait_for_selector(".view.active h1")
+    pg.wait_for_selector("#v-dash.active h1")
     shot(pg, out, "01-overview.jpg")
 
-    # 14 quick jump
-    pg.locator("[onclick='openCmdk()']").first.click()
-    pg.wait_for_timeout(600)
-    pg.locator("#cmdkInput").fill("文档")
-    pg.wait_for_timeout(500)
-    shot(pg, out, "14-quickjump.jpg")
-    pg.keyboard.press("Escape")
-
     # 02 semantic search (demo query with hits)
-    goto(pg, base, "/?page=search", width, height, 900)
-    pg.locator("#q").fill("系统音量")
-    pg.locator("#q").press("Enter")
-    pg.wait_for_function(
-        "() => document.querySelector('.view.active')?.innerText.includes('条结果')",
-        timeout=30000,
-    )
-    pg.wait_for_timeout(500)
-    shot(pg, out, "02-search.jpg")
-
-    # 03 documents article tab + the other two tabs
-    goto(pg, base, "/?page=docs", width, height, 3200)
-    docs = frame_for(pg, "agent-settings?embed=1&page=docs")
-    wait_text(docs, "文章管理")
-    docs.wait_for_timeout(1000)
-    shot(pg, out, "03-docs.jpg")
-    docs.locator("#docsTabDirs").click()
-    docs.wait_for_timeout(1300)
-    shot(pg, out, "15-docs-directories.jpg")
-    # 后台启用 WPS 同步后文章列表旁才会出现「WPS文档」入口；演示机未装
-    # kdocs-cli 时仍显示入口及真实的「组件未安装」状态，不伪造已连接。
-    try:
-        docs.wait_for_selector("#docsTabWps", state="visible", timeout=8000)
-        docs.locator("#docsTabWps").click()
-        docs.wait_for_timeout(1500)
-        shot(pg, out, "37-docs-wps.jpg")
-    except Exception:
-        pass
-    docs.locator("#docsTabUpload").click()
-    docs.wait_for_timeout(1300)
-    shot(pg, out, "16-docs-upload.jpg")
-
-    # 04 Wiki library + detail page
-    goto(pg, base, "/?page=wiki", width, height, 1700)
-    shot(pg, out, "04-wiki.jpg")
-    pg.locator("[onclick=\"openLib('private')\"]").click()
-    pg.wait_for_timeout(1800)
-    shot(pg, out, "17-wiki-detail.jpg")
-
-    # 05/06/13 + chats: knowledge graph in the current shell
-    goto(pg, base, "/?page=nebula", width, height, 3800)
-    nf = frame_for(pg, "/nebula/universe/")
-    nf.wait_for_selector(".rel-chip", timeout=30000)
-    tidy(nf, width, height)
-    nf.wait_for_timeout(1500)
-    shot(pg, out, "06-universe-graph.jpg")
-    nf.locator('.nav-tab[data-nav="overview"]').click()
-    pg.wait_for_timeout(2600)
-    nt = tidy(nf, width, height)
-    nf.wait_for_timeout(900)
-    shot(pg, out, "05-graph.jpg")
-    nf.locator('.nav-tab[data-nav="library"]').click()
-    pg.wait_for_timeout(2600)
-    tidy(nf, width, height)
-    nf.wait_for_timeout(900)
-    shot(pg, out, "13-universe-docs.jpg")
-    nf.locator("#nav-chats").click()
-    pg.wait_for_timeout(2600)
-    tidy(nf, width, height)
-    nf.wait_for_timeout(900)
-    shot(pg, out, "18-universe-chats.jpg")
-
-    # 07 writing home
-    goto(pg, base, "/writing", width, height, 2600)
-    shot(pg, out, "07-agent.jpg")
-
-    # conversations + evaluation
-    goto(pg, base, "/?page=conv", width, height, 1500)
-    shot(pg, out, "19-conversations.jpg")
-    goto(pg, base, "/?page=eval", width, height, 2200)
-    shot(pg, out, "20-evaluation.jpg")
-
-    # settings: 08 general + key feature sections
-    goto(pg, base, "/?page=settings", width, height, 2200)
-    shot(pg, out, "08-settings.jpg")
-
-    def setting(sec: str, filename: str, wait_marker: str | None = None, settle_ms: int = 5000) -> None:
-        pg.evaluate("sec => setSec(sec,1)", sec)
-        pg.wait_for_timeout(settle_ms)
-        if wait_marker:
-            # select the newest frame for that hash (old frames linger hidden)
-            matches = [f for f in pg.frames if f.url.endswith("#" + sec) or f.url.endswith("#" + sec + "?embed=1")]
-            if matches:
-                try:
-                    wait_text(matches[-1], wait_marker, 15000)
-                except Exception:
-                    pass
-        pg.evaluate("() => { document.querySelector('.main')?.scrollTo(0,0); window.scrollTo(0,0); }")
-        shot(pg, out, filename)
-
-    setting("wps", "21-settings-wps.jpg", "WPS 云文档同步", 5000)
-    setting("agent_channels", "22-settings-channels.jpg", "已载入", 5000)
-    setting("agent_flow", "23-settings-workflow.jpg", "写前角色", 5000)
-    setting("agent_ext", "24-settings-skills.jpg", "扩展列表", 5000)
-    setting("agent_chat", "25-settings-chat.jpg", "已载入", 5000)
-    setting("agent_policy", "26-settings-policy.jpg", "已载入", 5000)
-    setting("agent_model", "27-settings-model.jpg", "模型 Provider", 5000)
-    setting("dirsync", "28-settings-dirsync.jpg", None, 1800)
-    setting("collect", "29-settings-collection.jpg", None, 1800)
-    setting("task", "30-settings-tasks.jpg", None, 1800)
-    setting("graph", "31-settings-graph.jpg", None, 1800)
-    setting("about", "32-settings-about.jpg", None, 1800)
-
-    # environment page: wait up to 35s for probe result, then capture whatever is actual
-    goto(pg, base, "/env", width, height, 0)
+    goto(pg, base, "/?page=search", width, height, 1500)
+    pg.locator("#searchInput").fill("系统音量")
+    pg.locator("#searchBtn").click()
     try:
         pg.wait_for_function(
-            "() => !document.body.innerText.includes('检查中…')",
-            timeout=35000,
+            "() => { const b=document.body.innerText; return b.includes('条结果') || b.includes('结果'); }",
+            timeout=30000,
         )
     except Exception:
         pass
     pg.wait_for_timeout(800)
-    shot(pg, out, "33-environment.jpg")
+    tidy(pg, width, height)
+    shot(pg, out, "02-search.jpg")
 
-    print("desktop page errors:", errors[:5])
+    # 03 documents article tab + the other tabs (2.0 内联页面，不是 iframe)
+    goto(pg, base, "/?page=docs", width, height, 3200)
+    wait_text(pg, "文章管理")
+    pg.wait_for_timeout(900)
+    shot(pg, out, "03-docs.jpg")
+    pg.locator("#docsTabDirs").click()
+    pg.wait_for_timeout(1400)
+    shot(pg, out, "15-docs-directories.jpg")
+    # 后台启用 WPS 同步后文章列表旁才会出现「WPS文档」入口。演示机未授权时如实跳过。
+    if pg.locator("#docsTabWps").is_visible():
+        pg.locator("#docsTabWps").click()
+        pg.wait_for_timeout(1500)
+        shot(pg, out, "37-docs-wps.jpg")
+    pg.locator("#docsTabUpload").click()
+    pg.wait_for_timeout(1400)
+    shot(pg, out, "16-docs-upload.jpg")
+
+    # 04 Wiki library + detail page
+    goto(pg, base, "/?page=wiki", width, height, 1800)
+    pg.wait_for_selector(".wiki-item", timeout=30000)
+    pg.wait_for_timeout(1500)
+    shot(pg, out, "04-wiki.jpg")
+    items = pg.locator("#wikiList .wiki-item")
+    if items.count() > 1:
+        items.nth(1).click()
+    else:
+        items.first.click()
+    pg.wait_for_timeout(1500)
+    shot(pg, out, "17-wiki-detail.jpg")
+
+    # 05/06/13 + chats: knowledge graph in the current shell (iframe remains)
+    goto(pg, base, "/?page=nebula", width, height, 3800)
+    nf = frame_for(pg, "/nebula/universe/")
+    nf.wait_for_selector(".nav-tab", state="attached", timeout=30000)
+    tidy(nf, width, height)
+    nf.wait_for_timeout(1800)
+    shot(pg, out, "06-universe-graph.jpg")
+    try:
+        nf.locator('.nav-tab[data-nav="overview"]').click()
+        pg.wait_for_timeout(2400)
+        tidy(nf, width, height)
+        shot(pg, out, "05-graph.jpg")
+    except Exception as exc:
+        print("skip 05-graph:", str(exc)[:120])
+    try:
+        nf.locator('.nav-tab[data-nav="library"]').click()
+        pg.wait_for_timeout(2400)
+        tidy(nf, width, height)
+        shot(pg, out, "13-universe-docs.jpg")
+    except Exception as exc:
+        print("skip 13-universe-docs:", str(exc)[:120])
+    try:
+        if nf.locator("#nav-chats").count():
+            nf.locator("#nav-chats").click()
+            pg.wait_for_timeout(2400)
+            tidy(nf, width, height)
+            shot(pg, out, "18-universe-chats.jpg")
+    except Exception as exc:
+        print("skip 18-universe-chats:", str(exc)[:120])
+
+    # 07 writing home + 2.0 skill picker
+    goto(pg, base, "/writing", width, height, 3000)
+    pg.wait_for_selector("#skillBtn", timeout=30000)
+    shot(pg, out, "07-agent.jpg")
+    pg.locator("#skillBtn").click()
+    pg.wait_for_timeout(700)
+    pg.locator('#skList .sk-row[data-mode="manual"]').click()
+    pg.wait_for_timeout(1400)
+    shot(pg, out, "14-skill-picker.jpg")
+    pg.keyboard.press("Escape")
+
+    # 20 evaluation
+    goto(pg, base, "/?page=eval", width, height, 3200)
+    shot(pg, out, "20-evaluation.jpg")
+
+    # 08 settings + feature sections (2.0 设置页签是内联 div，不是旧 iframe hash)
+    goto(pg, base, "/?page=settings", width, height, 2600)
+    shot(pg, out, "08-settings.jpg")
+
+    def setting(sec: str, filename: str, wait_marker: str | None = None, settle_ms: int = 3500) -> None:
+        pg.locator(f'.set-tabs button[data-set="{sec}"]').click()
+        pg.wait_for_timeout(settle_ms)
+        if wait_marker:
+            try:
+                wait_text(pg, wait_marker, 15000)
+            except Exception:
+                pass
+        tidy(pg, width, height)
+        pg.wait_for_timeout(400)
+        shot(pg, out, filename)
+
+    setting("wps", "21-settings-wps.jpg", "WPS 云文档同步")
+    setting("agent_channels", "22-settings-channels.jpg")
+    setting("agent_flow", "23-settings-workflow.jpg")
+    setting("agent_ext", "24-settings-skills.jpg", "已安装插件", 5000)
+    # 2.0：插件与技能页下半段（24 条技能与按链接/按名称获取）
+    try:
+        pg.locator("#agentSkills").scroll_into_view_if_needed()
+        pg.wait_for_timeout(1200)
+        shot(pg, out, "38-settings-skills-list.jpg")
+    except Exception as exc:
+        print("skip 38-settings-skills-list:", str(exc)[:120])
+    setting("agent_chat", "25-settings-chat.jpg")
+    setting("agent_policy", "26-settings-policy.jpg")
+    setting("agent_model", "27-settings-model.jpg")
+    setting("classify", "39-settings-classify.jpg", "分类设置")
+    setting("dirsync", "28-settings-dirsync.jpg")
+    setting("task", "30-settings-tasks.jpg")
+    setting("graph", "31-settings-graph.jpg")
+    setting("about", "32-settings-about.jpg")
+
+    print("desktop page errors:", errors[:10])
     ctx.close()
 
 
@@ -224,20 +231,20 @@ def capture_mobile(browser, base: str, out: Path) -> None:
     ctx = browser.new_context(viewport={"width": 390, "height": 844}, device_scale_factor=1)
     pg = ctx.new_page()
     goto(pg, base, "/?page=docs", 390, 844, 3200)
-    docs = frame_for(pg, "agent-settings?embed=1&page=docs")
-    wait_text(docs, "文章管理")
-    docs.wait_for_timeout(800)
+    wait_text(pg, "文章管理")
+    pg.wait_for_timeout(900)
     shot(pg, out, "34-mobile-docs.jpg")
     goto(pg, base, "/?page=nebula", 390, 844, 3600)
     nf = frame_for(pg, "/nebula/universe/")
-    # 手机把主导航收进手机标签条，桌面 .nav-tab 在 DOM 里但不一定“可见”；
-    # 等它挂载即可，不要用 visible 条件把正常手机页面判成超时。
     nf.wait_for_selector(".nav-tab", state="attached", timeout=30000)
     tidy(nf, 390, 844)
     nf.wait_for_timeout(1500)
     shot(pg, out, "35-mobile-nebula.jpg")
     goto(pg, base, "/?page=settings", 390, 844, 2400)
     shot(pg, out, "36-mobile-settings.jpg")
+    goto(pg, base, "/writing", 390, 844, 2600)
+    pg.wait_for_timeout(600)
+    shot(pg, out, "40-mobile-writing.jpg")
     ctx.close()
 
 
