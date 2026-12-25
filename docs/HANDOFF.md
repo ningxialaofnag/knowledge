@@ -4,7 +4,15 @@
 >
 > **当前批准范围（2026-12-25 21:05 用户最新指令）**：本项目从现在起由本机 DSH 正式接管全部开发，**唯一开发主线与权威源码是 Mac 仓库 `/Users/kevin/知识中枢` 的 `sync-055`**；NAS 及其 DSH 不再开发、不再改代码或配置，只作为生产部署环境（未经用户另行明确指令不改动）。后续需求只在本机主线开发、验证、提交并按流程发布；若发现 NAS 上有未入库的历史源码，只读取回主线审阅，不交回 NAS 开发。
 
-更新时间：**2026-12-26 07:33**（**2.0.5 已发布并升级本机生产；用户 07:16 点名的两件事已交付并实测**：模型配置大号选择式（全部 40 个内置 LLM 适配器，Anthropic/Ollama/LM Studio 等，选完只填 Key/地址；S-584 / W-70）+ 写作输入框右侧 34px 齿轮「模型设置」按钮（窄屏可见、点击走 KB_ROOT 进设置模型页、读取失败不再禁用下拉；S-585 / W-71）；2.0.5 提交 `6f4e371f` / tag `v2.0.5`（tag 对象 `80b054f3`），FPK 87,569,862 B、DMG 57,110,351 B；Gitee+GitHub main/tag 已推、两站发行版 v2.0.5 两附件 ✓、旧 v2.0.4 已清、下载页 2.0.5；本机 2.0.4→2.0.5 官方自升级**一次通过**（op `20261226-073046-752f0f`；W-67 跳过悬空链接、W-69 新 pycheck、W-68 peeled 提交全部生效）→ `/api/about` & `/api/version` = **2.0.5 / 6f4e371f**、health 200、DeepSeek 配置保留、check **up_to_date**；生产 2.0.5 界面实测：服务商下拉 41 option（常用12+更多28+自定义）、输入框 50px、`#modelManage` 98×34 命中并跳 `?page=settings#agent_model`（on=agent_model）、控制台 0 错误；升级前备份 `...-backup-pre-2.0.5-20261226/`（534M）；仍待用户：S-566 B、S-573、S-561；S-580、S-583 未修）
+更新时间：**2026-12-26 07:44**（W-72 / S-583 已修（本地待发布，当前发布仍为 2.0.5）；上次 **2.0.5 已发布并升级本机生产；用户 07:16 点名的两件事已交付并实测**：模型配置大号选择式（全部 40 个内置 LLM 适配器，Anthropic/Ollama/LM Studio 等，选完只填 Key/地址；S-584 / W-70）+ 写作输入框右侧 34px 齿轮「模型设置」按钮（窄屏可见、点击走 KB_ROOT 进设置模型页、读取失败不再禁用下拉；S-585 / W-71）；2.0.5 提交 `6f4e371f` / tag `v2.0.5`（tag 对象 `80b054f3`），FPK 87,569,862 B、DMG 57,110,351 B；Gitee+GitHub main/tag 已推、两站发行版 v2.0.5 两附件 ✓、旧 v2.0.4 已清、下载页 2.0.5；本机 2.0.4→2.0.5 官方自升级**一次通过**（op `20261226-073046-752f0f`；W-67 跳过悬空链接、W-69 新 pycheck、W-68 peeled 提交全部生效）→ `/api/about` & `/api/version` = **2.0.5 / 6f4e371f**、health 200、DeepSeek 配置保留、check **up_to_date**；生产 2.0.5 界面实测：服务商下拉 41 option（常用12+更多28+自定义）、输入框 50px、`#modelManage` 98×34 命中并跳 `?page=settings#agent_model`（on=agent_model）、控制台 0 错误；升级前备份 `...-backup-pre-2.0.5-20261226/`（534M）；仍待用户：S-566 B、S-573、S-561；S-580、S-583 未修）
+
+## 2026-12-26 07:44 W-72 / S-583：归档自升级成功后清理旧操作备份（保留最近 2 个）
+
+- 依据：ISSUES **S-583**（低，2.0.4 后登记）；开工卡 [W-72/OPENING-CARD.md](evidence/audit-fix-S511-S560/W-72/OPENING-CARD.md)。工作区基线 `bd5b6285`（2.0.5 发布收尾）。
+- 根因：`_run_archive()` 每次升级在 `data/update/backups/<op_id>/` 备份旧程序；只有同一操作的失败回滚用它；成功后没有清理入口（本机 9 目录约 600M）。
+- 修法：`deploy/self_update.py` 新增 `ARCHIVE_BACKUP_KEEP=2` + `_prune_archive_backups()`（只认操作号目录 `YYYYMMDD-HHMMSS-hex`，按名称倒序保留最近 2 个，`protect` 本次 op 永删不到；`install-*` 与其它目录不动；单个删除失败只跳过）；**只在完全成功、写 done 前**调用，失败/回滚路径不清理。`docs/自动升级-设计.md` archive 小节补保留策略。
+- 证据（[W-72/README.md](evidence/audit-fix-S511-S560/W-72/README.md)）：旧代码下新增成功用例 **1 failed**（`20261220-…` 仍在）→ 修后 archive **10 passed**、self_update **3 passed**、update_engine **10 passed**；全量 `check.sh` **1461+173 passed EXIT=0**；secret_scan 工作区/--rev HEAD 干净；diff --check/py_compile OK。
+- 边界：未删任何真实备份（策略在下次成功归档升级后生效）、未升版本/未打包/未发布/未改生产（仍 2.0.5）。S-583 状态改「已修（W-72，本地待发布）」。下一项 **W-73 / S-580**（旧站 DeepSeek 预设旧模型名），随后发下一版。
 
 ## 2026-12-26 07:33 发布 2.0.5；本机 2.0.4→2.0.5 官方自升级一次通过
 

@@ -323,6 +323,59 @@ class ArchiveUpdateTest(unittest.TestCase):
         self.assertTrue(op.get('rollback_ok'), op.get('error'))
 
 
+    def _seed_old_backups(self):
+        backups = os.path.join(self.data, 'update', 'backups')
+        os.makedirs(backups, exist_ok=True)
+        for name in ('20261220-010101-aaaaaa', '20261221-020202-bbbbbb',
+                     '20261222-030303-cccccc', '20261223-040404-dddddd'):
+            d = os.path.join(backups, name)
+            os.makedirs(d, exist_ok=True)
+            with open(os.path.join(d, 'marker.txt'), 'w', encoding='utf-8') as f:
+                f.write(name)
+        for name in ('install-20261218-140346', 'not-an-op'):
+            os.makedirs(os.path.join(backups, name), exist_ok=True)
+        return backups
+
+    def test_successful_archive_upgrade_prunes_old_operation_backups(self):
+        # S-583：升级成功后只保留最近 2 份操作备份（含本次）；更早的删掉；
+        # 安装期备份、非操作号目录和本次正在用的备份不能动。
+        backups = self._seed_old_backups()
+        port = self._server()
+        url = self._zip('0.0.82')
+        jobpath = self._job(port, url, '0.0.82', 'a' * 40)
+        r = self._worker(jobpath)
+        self.assertEqual(r.returncode, 0, r.stdout + r.stderr)
+        left = set(os.listdir(backups))
+        self.assertIn('20261222-030303-cccccc', left)
+        self.assertIn('20261223-040404-dddddd', left)
+        self.assertNotIn('20261220-010101-aaaaaa', left)
+        self.assertNotIn('20261221-020202-bbbbbb', left)
+        self.assertIn('install-20261218-140346', left)
+        self.assertIn('not-an-op', left)
+        self.assertIn('arch-0.0.82', left)
+        # 留下的操作备份内容完好
+        self.assertEqual(
+            open(os.path.join(backups, '20261223-040404-dddddd', 'marker.txt'),
+                 encoding='utf-8').read(), '20261223-040404-dddddd')
+
+    def test_failed_archive_upgrade_keeps_all_backups(self):
+        # 失败/回滚路径不清理：旧备份与本次回滚用备份都保留。
+        backups = self._seed_old_backups()
+        port = self._server()
+        url = self._zip('0.0.82')
+        cnt = os.path.join(self.tmp, 'prune-restart-count')
+        bad_restart = ['bash', '-c',
+                       'n=$(cat %s 2>/dev/null || echo 0); n=$((n+1)); echo $n > %s; '
+                       'if [ "$n" -le 2 ]; then exit 7; fi; exit 0' % (cnt, cnt)]
+        jobpath = self._job(port, url, '0.0.82', 'a' * 40, restart_cmd=bad_restart)
+        r = self._worker(jobpath)
+        self.assertNotEqual(r.returncode, 0)
+        left = set(os.listdir(backups))
+        for name in ('20261220-010101-aaaaaa', '20261221-020202-bbbbbb',
+                     '20261222-030303-cccccc', '20261223-040404-dddddd',
+                     'install-20261218-140346', 'not-an-op', 'arch-0.0.82'):
+            self.assertIn(name, left)
+
 
 
 class LauncherRefreshTest(unittest.TestCase):

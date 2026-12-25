@@ -1,0 +1,25 @@
+test_fast_forward_then_preflight_rejects_bad_version (__main__.SelfUpdateTest.test_fast_forward_then_preflight_rejects_bad_version) ... ok
+test_rollback_when_new_start_fails (__main__.SelfUpdateTest.test_rollback_when_new_start_fails) ... ok
+test_uses_prefetched_tag_when_gitee_is_unreachable (__main__.SelfUpdateTest.test_uses_prefetched_tag_when_gitee_is_unreachable) ... ok
+
+----------------------------------------------------------------------
+Ran 3 tests in 8.805s
+
+OK
+self_update_EXIT=0
+test_annotated_tag_reports_commit_not_tag_object (__main__.UpdateEngineTest.test_annotated_tag_reports_commit_not_tag_object) ... ok
+test_default_check_interval_is_daily (__main__.UpdateEngineTest.test_default_check_interval_is_daily) ... ok
+test_detects_new_tag_and_fast_forward (__main__.UpdateEngineTest.test_detects_new_tag_and_fast_forward) ... ok
+test_dirty_tree_blocks_apply_but_still_reports_update (__main__.UpdateEngineTest.test_dirty_tree_blocks_apply_but_still_reports_update) ... ok
+test_diverged_local_commit_blocks_apply (__main__.UpdateEngineTest.test_diverged_local_commit_blocks_apply) ... ok
+test_local_ahead_does_not_update (__main__.UpdateEngineTest.test_local_ahead_does_not_update) ... ok
+test_non_git_install_is_unsupported (__main__.UpdateEngineTest.test_non_git_install_is_unsupported) ... ok
+test_parse_helpers (__main__.UpdateEngineTest.test_parse_helpers) ... ok
+test_same_version_remote_ahead_is_updatable (__main__.UpdateEngineTest.test_same_version_remote_ahead_is_updatable) ... ok
+test_status_written_and_preserves_available_since (__main__.UpdateEngineTest.test_status_written_and_preserves_available_since) ... ok
+
+----------------------------------------------------------------------
+Ran 10 tests in 5.837s
+
+OK
+update_engine_EXIT=0
