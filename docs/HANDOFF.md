@@ -7,6 +7,12 @@
 更新时间：**2026-12-26 05:31**（**W-59 / S-572 已应用修复**：`kb_gh_push.sh` 的 `gitc()` 递归改为调用 git；新增 1 条回归；全量 `check.sh` **1444+173 passed** rc=0；主仓仍 2.0.0、未发布、未推送）｜ **S-573（密码已进公开历史）仍未关闭**，换密码/重写历史/发布/数据清洗待你回复
 
 
+
+## 2026-12-26 05:33 S-573 只读复核：泄漏值与当前 KFNAS 登录/GitHub/Gitee 令牌不同；两台 NAS 均不可达无法验旧账号
+
+- 本地内存比对（只输出 same/different，不打印值）：泄漏值（6 字符）与 `~/bin/.nas4_pass` 完全相同、内联在 `~/bin/nas4`；与当前 `~/bin/.nas_pass`、`~/bin/nas`、`~/bin/fnos`、`~/bin/nas.bak-20261215`、`~/.config/knowledgehub/` 的 gitee-token、github_pat、github_token、git-credentials、nas-watch.env、sync-repos.conf、github-device.json 均不同。
+- 连通性：`nc -z -G 2` 对 Hnas 与 KFNAS 的 22/5666 全部不通 → 旧 `fnos` 账号是否还存在/该值是否仍有效无法现场核验（S-172 记 `getent passwd fnos` 无此用户）。证据 [s573-credential-reuse-check-20261226.txt](evidence/audit-fix-S511-S560/PENDING-DECISIONS-20261226/s573-credential-reuse-check-20261226.txt)。
+- 边界：只读，不打印凭据、未改任何凭据、未访问/改动 NAS、未重写历史；S-573 仍待用户决定是否轮换/清理旧值。
 ## 2026-12-26 05:31 W-59 / S-572：kb_gh_push.sh 的 gitc 递归崩溃修复
 
 - `scripts/kb_gh_push.sh` 的 `gitc()`：`then gitc "$@"` → `then git "${GIT_CFG[@]}" "$@"`（保留空数组分支，避开 macOS bash 3.2 + `set -u` 的 unbound variable）。
