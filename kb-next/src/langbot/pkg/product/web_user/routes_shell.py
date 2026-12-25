@@ -102,6 +102,17 @@ def _skills_payload(ap) -> list[dict]:
     return rows
 
 
+async def _skills_payload_for_api(ap) -> list[dict]:
+    """S-555：缓存为空时重载真实目录；失败由调用方显式返回错误。"""
+
+    skills = getattr(ap, 'product_skills', None) if ap is not None else None
+    if skills is not None and not skills.cached_catalog():
+        await skills.catalog(force=True)
+        if not skills.cached_catalog():
+            raise RuntimeError('技能目录加载完成但为空')
+    return _skills_payload(ap)
+
+
 def register_routes(app, ap=None, *, settings=None) -> None:
     if ROUTE_EXTENSION in app.extensions:
         return
@@ -415,12 +426,25 @@ def register_routes(app, ap=None, *, settings=None) -> None:
 
     @app.get('/api/skills')
     async def user_shell_skills():
-        return jsonify({'ok': True, 'skills': _skills_payload(ap)})
+        try:
+            rows = await _skills_payload_for_api(ap)
+        except Exception as exc:  # noqa: BLE001 - 必须显式报错，不能静默只剩种子
+            return jsonify({
+                'ok': False,
+                'error': f'技能目录暂时不可用：{str(exc)[:200]}',
+            }), 503
+        return jsonify({'ok': True, 'skills': rows})
 
     @app.get('/api/skills/get')
     async def user_shell_skill_get():
         wanted = (request.args.get('sid') or request.args.get('name') or '').strip()
-        rows = _skills_payload(ap)
+        try:
+            rows = await _skills_payload_for_api(ap)
+        except Exception as exc:  # noqa: BLE001
+            return jsonify({
+                'ok': False,
+                'error': f'技能目录暂时不可用：{str(exc)[:200]}',
+            }), 503
         hit = None
         for row in rows:
             names = {
