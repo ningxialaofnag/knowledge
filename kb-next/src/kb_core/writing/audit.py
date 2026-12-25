@@ -538,17 +538,47 @@ def _model_report_fields(plan: dict, attempts: int, good_pairs, errors: list[dic
 
 
 def _json_array_checked(text):
-    s = (text or '').strip()
-    s = re.sub(r'^```(?:json)?|```$', '', s, flags=re.M).strip()
-    for cand in (s, (re.search(r'\[.*\]', s, re.S).group(0) if re.search(r'\[.*\]', s, re.S) else '')):
-        if not cand:
+    raw = str(text or '').strip()
+    if not raw:
+        return None, '模型输出不是合法 JSON 数组'
+    fenced = [
+        item.strip()
+        for item in re.findall(r'```(?:json)?\s*(.*?)```', raw, flags=re.I | re.S)
+    ]
+    for candidate in reversed(fenced):
+        if not candidate:
             continue
         try:
-            v = json.loads(cand)
-            if isinstance(v, list):
-                return v, ''
-        except Exception:  # noqa: BLE001
+            value = json.loads(candidate)
+        except (TypeError, ValueError):
             continue
+        if isinstance(value, list):
+            return value, ''
+    try:
+        value = json.loads(raw)
+    except (TypeError, ValueError):
+        value = None
+    if isinstance(value, list):
+        return value, ''
+    decoder = json.JSONDecoder()
+    found = None
+    index = 0
+    while True:
+        start = raw.find('[', index)
+        if start < 0:
+            break
+        try:
+            value, end = decoder.raw_decode(raw[start:])
+        except (TypeError, ValueError):
+            index = start + 1
+            continue
+        if isinstance(value, list):
+            found = value
+            index = start + end
+        else:
+            index = start + 1
+    if found is not None:
+        return found, ''
     return None, '模型输出不是合法 JSON 数组'
 
 
