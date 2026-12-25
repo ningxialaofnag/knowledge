@@ -1,0 +1,66 @@
+# 发布前只读预检 2026-12-26 03:24 CST  HEAD=ccab9b6a9c3c732cc8a406167aa3612059f95e0e
+
+## git status --short
+?? docs/evidence/audit-fix-S511-S560/RELEASE-PREFLIGHT-20261226/
+(端)
+
+## kb_ver --show / --check
+2.0.0
+  ✓ config.py: 2.0.0
+  ✓ kb-next/pyproject.toml: 2.0.0
+  ✓ kb-next/src/langbot/pkg/product/version.py: 2.0.0
+  ✓ kb-next/src/langbot/__init__.py: 2.0.0
+  ✓ kb-next/src/kb_core/__init__.py: 2.0.0
+  ✓ kb-next/uv.lock: 2.0.0
+  ✓ kb-next/src/knowledgehub.egg-info/PKG-INFO: 2.0.0
+  ✓ CHANGELOG 顶部: 2.0.0
+✓ 版本一致：2.0.0
+rc=0
+
+## check_release_integrity.sh source
+[integrity] 版本一致：2.0.0
+[integrity] OK：旧站、新智能体、混合网关与启动配置齐全
+rc=0
+
+## kb_release.py --check-docs
+✓ 文档里没有陈旧的版本下载链接（当前 2.0.0）
+rc=0
+
+## kb_release.py --dry-run
+版本 2.0.0，要传：
+  知识中枢-2.0.0-macOS.dmg  56.0 MB
+  kb-agent_2.0.0_all.fpk  83.3 MB
+rc=0
+
+## dist
+total 290656
+-rw-r--r--  1 kevin  staff    83M Dec 25 11:22 kb-agent_2.0.0_all.fpk
+-rw-------@ 1 kevin  staff   2.6M Dec 25 11:21 用户手册.pdf
+-rw-r--r--@ 1 kevin  staff    56M Dec 25 11:22 知识中枢-2.0.0-macOS.dmg
+
+## v2.0.0 标签（附注标签对象 → 提交）
+tag_object=950ba1381a96fde659deda860f12dd0309ec4918
+tag_commit=ea211e2bdc08fd5ae7c8a70ace23fa614e5f5a71
+2026-12-25 公开发行 2.0.0：文档、整套截图与发布脚本同步
+
+## 打包工具链
+swiftc   /usr/bin/swiftc
+hdiutil  /usr/bin/hdiutil
+codesign /usr/bin/codesign
+node     /Users/kevin/.local/bin/node
+tar      /usr/bin/tar
+python3  /Users/kevin/homebrew/bin/python3
+xcode-select=/Applications/Xcode.app/Contents/Developer
+fnpack=(缺失；build_fpk.sh 不使用 fnpack，tar 自打)
+
+## 模型目录
+models/models/AI-ModelScope--bge-small-zh-v1.5/snapshots/master
+models/onnx
+ 90M	models/onnx
+
+## 磁盘
+/dev/disk3s1   3.6Ti   2.4Ti   1.2Ti    68%    7.8M   13G    0%   /System/Volumes/Data
+
+## kb_download_page.py --check（读两站发行版 API）
+✓ 下载页与发行版一致（最新 2.0.0）
+rc=0
