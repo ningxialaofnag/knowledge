@@ -1,0 +1,12 @@
+OK marker: client_msg_id
+OK marker: newClientMsgId
+OK marker: function clientMsgHash
+OK marker: payload.client_msg_id = newClientMsgId(payload)
+scripts: 3
+OK node --check script 0
+OK node --check script 1
+OK node --check script 2
+clientMsgHash deterministic: ff18578b0cd55a4d-12
+clientMsgHash differs after state change: 77b978a0658fcd8e-12
+UI static checks passed
+EXIT=0

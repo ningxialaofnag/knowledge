@@ -2603,6 +2603,33 @@ chatApply();
 // 嵌入态首次把侧栏从默认 264 过渡到 248；等过渡结束再量一次正文列宽。
 if (EMBEDDED) setTimeout(chatApply, 240);
 
+/* S-514：发送幂等键。同一会话、同一 prep 状态视图下的相同发送得到稳定同键，
+   双击/两标签页/网络重发共享同一键；状态或内容变化后自然换新键。 */
+function clientMsgHash(input){
+  let h1 = 0x811c9dc5 >>> 0, h2 = 0x01000193 >>> 0;
+  for (let i = 0; i < input.length; i++){
+    const c = input.charCodeAt(i);
+    h1 = Math.imul(h1 ^ c, 16777619) >>> 0;
+    h2 = Math.imul(h2 ^ c, 2246822519) >>> 0;
+  }
+  return (h1.toString(16).padStart(8, '0') + h2.toString(16).padStart(8, '0')
+    + '-' + input.length.toString(36));
+}
+function newClientMsgId(payload){
+  const prep = PREP || {};
+  const atts = (payload.attachments || []).map(a => {
+    if (!a || typeof a !== 'object') return String(a || '');
+    return String(a.artifact_id || a.id || a.sha256 || a.path || a.name || '');
+  });
+  const basis = [
+    SID || '', String(prep.prep_id || ''), String(prep.status || ''),
+    prep.round == null ? '' : String(prep.round),
+    String(payload.text || ''), JSON.stringify(payload.skills || []),
+    String(payload.skill || ''), JSON.stringify(atts)
+  ].join('\u0001');
+  return 'web-' + clientMsgHash(basis);
+}
+
 async function send(){
   const input = $('#input');
   const text = input.value.trim();
@@ -2637,6 +2664,7 @@ async function send(){
       session_id: SID, text, attachments: atts,
       skills: skillChoice.skills, skill: skillChoice.skill,
     };
+    payload.client_msg_id = newClientMsgId(payload);
     if (modelReady) {
       payload.model_uuid = modelChoice;
       payload.writing_model_uuid = modelChoice;
