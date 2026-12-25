@@ -18,7 +18,7 @@ import math
 import re
 import time
 import uuid
-from datetime import datetime
+from datetime import datetime, timedelta
 from typing import Any, AsyncIterator
 
 from kb_core import materials as kb_materials
@@ -34,9 +34,11 @@ from .writing import (
     extract_pasted_draft,
     load_profiles,
     prompts_dir,
+    run_timeout_seconds,
     select_profile,
     task_from_route_plan,
 )
+from .writing_pipeline import apply_prep_result, apply_run_end, normalize_pipeline
 from .writing_readiness import build_readiness
 from .writing_review import domain_retrieval_scope
 
@@ -44,6 +46,11 @@ logger = logging.getLogger(__name__)
 
 STATE_KEY = 'writing_prep'
 STATE_SENTINEL = '【访谈状态】'
+# S-513：writing 状态租约 = 本次工作流允许的最长运行时间 + 清理/落库缓冲，
+# 不是写死的 5 分钟锁；仍在租约内的正常运行不得被回收。
+WRITING_LEASE_GRACE_SECONDS = 300
+WRITING_RECOVER_NOTICE = '写作运行中断或超时，已恢复为确认卡，可重新确认开始。'
+WRITING_CANCELLED_NOTICE = '已取消本次写作，方案和旧版本仍保留，可重新确认开始。'
 SKILL_ID = 'grilling'
 PREP_ROLE_ORDER = ('interview', 'plan', 'evidence')
 PREP_LABELS = {
@@ -130,6 +137,53 @@ class ProductWritingPrepReadinessError(ProductWritingPrepError):
 
 def _now() -> str:
     return datetime.now().strftime('%Y-%m-%d %H:%M:%S')
+
+
+def _format_time(value: datetime) -> str:
+    return value.strftime('%Y-%m-%d %H:%M:%S')
+
+
+def _parse_time(value: Any) -> datetime | None:
+    text = str(value or '').strip()
+    if not text:
+        return None
+    try:
+        return datetime.strptime(text, '%Y-%m-%d %H:%M:%S')
+    except ValueError:
+        return None
+
+
+def writing_lease_seconds() -> int:
+    """S-513：写入租约时长，沿用既有产品设置/环境变量的运行超时并加缓冲。"""
+
+    try:
+        base = int(run_timeout_seconds())
+    except Exception:  # noqa: BLE001 - 读不到设置时用既有默认运行超时
+        base = 3600
+    base = max(1, min(7200, base))
+    return base + WRITING_LEASE_GRACE_SECONDS
+
+
+def _writing_lease_expired(state: dict[str, Any] | None, now: datetime | None = None) -> bool:
+    """S-513：仅当会话仍在 writing 且本次租约已过期时返回 True。
+
+    旧会话没有 lease_until/started_at/run_id 时，用 confirmed_at 加当前租约判断，
+    既不误回收仍在有效期内的旧格式运行，也不让没有任何时间戳的旧 writing 永久锁死。
+    """
+
+    if not isinstance(state, dict) or state.get('status') != 'writing':
+        return False
+    moment = now or datetime.now()
+    lease_until = _parse_time(state.get('lease_until'))
+    if lease_until is None:
+        started = _parse_time(state.get('started_at') or state.get('confirmed_at'))
+        if started is None:
+            return True
+        try:
+            lease_until = started + timedelta(seconds=writing_lease_seconds())
+        except Exception:  # noqa: BLE001 - 时间计算异常时保留运行，避免误回收
+            return False
+    return moment >= lease_until
 
 
 def _as_int(value: Any, default: int = 0) -> int:
@@ -1226,6 +1280,12 @@ class ProductWritingPrepService:
             'max_rounds': _as_int(state.get('max_rounds'), DEFAULT_MAX_ROUNDS),
             'plan_ready': state.get('status') == 'awaiting_confirm',
             'prep_id': str(state.get('prep_id') or ''),
+            # S-513：本次写入运行标识/租约与恢复、取消提示；旧会话缺省为空。
+            'run_id': str(state.get('run_id') or ''),
+            'started_at': str(state.get('started_at') or ''),
+            'lease_until': str(state.get('lease_until') or ''),
+            'can_cancel': str(state.get('status') or '') == 'writing',
+            'notice': str(state.get('notice') or ''),
             # T2-1 的固化字段：刷新后页面/后续路由从这里恢复，不改旧事件含义。
             'task_type': task_type,
             'task_package': str(state.get('task_package') or ''),
@@ -1918,6 +1978,8 @@ class ProductWritingPrepService:
                 if problems:
                     raise ProductWritingPrepError('；'.join(dict.fromkeys(problems))[:500])
             state = self._state_from_conversation(current)
+            # S-513：下一次请求/确认/调整前先对账；只恢复租约已过期的 writing。
+            state = await self._reconcile_locked(conversation_uuid, current)
             if state and state.get('status') == 'writing':
                 raise ProductWritingPrepError('这篇稿正在写作中，等当前流程结束再发')
             if self.has_written_body(state):
@@ -2589,6 +2651,8 @@ class ProductWritingPrepService:
             execution = await self.webchat._execution_context()
             current = await self.webchat.conversations.get(execution.workspace_uuid, conversation_uuid)
             state = self._state_from_conversation(current)
+            # S-513：租约过期的 writing 先恢复为可确认状态，再校验/确认。
+            state = await self._reconcile_locked(conversation_uuid, current)
             if not state or state.get('status') != 'awaiting_confirm':
                 raise ProductWritingPrepError('当前还没有待确认的写作方案')
             if not isinstance(state.get('brief'), dict) or not isinstance(state.get('plan'), dict):
@@ -2651,6 +2715,21 @@ class ProductWritingPrepService:
                 frozen['frozen'] = True
                 frozen['frozen_at'] = confirmed_at
                 state['route_plan'] = frozen
+            # S-513：确认即以本次 run_id + started_at + 租约落库，作为崩溃/重启后的对账依据。
+            run_id = uuid.uuid4().hex
+            lease_seconds = writing_lease_seconds()
+            state['run_id'] = run_id
+            state['started_at'] = confirmed_at
+            state['lease_seconds'] = lease_seconds
+            state['lease_until'] = _format_time(
+                (_parse_time(confirmed_at) or datetime.now())
+                + timedelta(seconds=lease_seconds)
+            )
+            state.pop('notice', None)
+            state.pop('cancelled_at', None)
+            state.pop('cancelled_run_id', None)
+            state.pop('recovered_at', None)
+            state.pop('recovered_run_id', None)
             state['status'] = 'writing'
             state['confirmed_at'] = confirmed_at
             await self._persist(conversation_uuid, state)
@@ -2696,6 +2775,10 @@ class ProductWritingPrepService:
         state['body_written'] = restored_written
         state['status'] = 'awaiting_confirm'
         state['ready'] = True
+        # S-513：确认卡状态不保留写入租约；_confirm_retry 已消费。
+        state.pop('_confirm_retry', None)
+        state.pop('lease_until', None)
+        state.pop('lease_seconds', None)
         state.pop('error', None)
         route_plan = state.get('route_plan')
         if isinstance(route_plan, dict):
@@ -2725,6 +2808,181 @@ class ProductWritingPrepService:
                 state['last_readiness_error'] = str(error)[:500]
             await self._persist(conversation_uuid, state)
             return state
+
+    # ------------------------------------------------------------------ lease / recovery
+    async def _sync_pipeline_after_reopen(
+        self,
+        conversation_uuid: str,
+        run_id: str,
+        view: dict[str, Any] | None,
+        *,
+        rotate_run: bool = True,
+    ) -> None:
+        """S-513：state 回到确认卡时同步 pipeline，并轮换 run_id 拒绝旧 run 事件。"""
+
+        update = getattr(self.webchat, '_update_pipeline', None)
+        if not callable(update):
+            return
+
+        def _apply(cur: Any) -> dict[str, Any]:
+            pipeline = normalize_pipeline(cur)
+            current_run = str(pipeline.get('run_id') or '')
+            if run_id and current_run and current_run != run_id:
+                # pipeline 已属于另一个 run，不能被本次恢复覆盖。
+                return pipeline
+            pipeline = apply_run_end(pipeline, 'cancelled', run_id=run_id or None)
+            pipeline = apply_prep_result(pipeline, view)
+            if rotate_run:
+                pipeline['run_id'] = uuid.uuid4().hex
+            return pipeline
+
+        try:
+            await update(conversation_uuid, _apply)
+        except Exception:  # noqa: BLE001 - pipeline 展示态同步失败不阻断 state 恢复
+            logger.warning('写作状态恢复后同步 pipeline 失败：%s', conversation_uuid, exc_info=True)
+
+    def _apply_reconciled_state(
+        self, state: dict[str, Any], run_id: str = ''
+    ) -> dict[str, Any]:
+        """S-513：超时/崩溃的 writing 回到确认卡，恢复确认前快照与旧正文。"""
+
+        retry = state.get('_confirm_retry')
+        next_state = self._reopen_confirm_state(
+            state, retry if isinstance(retry, dict) else None
+        )
+        next_state['recovered_at'] = _now()
+        next_state['recovered_run_id'] = str(run_id or state.get('run_id') or '')
+        next_state['notice'] = WRITING_RECOVER_NOTICE
+        return next_state
+
+    async def _retry_pipeline_after_reopen(
+        self,
+        conversation_uuid: str,
+        state: dict[str, Any],
+        current: dict[str, Any] | None,
+    ) -> None:
+        """S-513：上次恢复/取消时 pipeline 同步失败的补对账（幂等、可重试）。
+
+        只处理仍停留在该次 recovered/cancelled run 的 pipeline；一旦 pipeline
+        已轮换或属于另一个新 run，绝不覆盖。
+        """
+
+        old_run_ids = {
+            str(state.get('recovered_run_id') or ''),
+            str(state.get('cancelled_run_id') or ''),
+        } - {''}
+        if not old_run_ids:
+            return
+        pipeline = self._pipeline_from_conversation(current)
+        pipeline_run_id = str(pipeline.get('run_id') or '')
+        if pipeline_run_id and pipeline_run_id in old_run_ids:
+            await self._sync_pipeline_after_reopen(
+                conversation_uuid, pipeline_run_id, self.view(state)
+            )
+
+    async def _reconcile_locked(
+        self, conversation_uuid: str, current: dict[str, Any] | None
+    ) -> dict[str, Any] | None:
+        state = self._state_from_conversation(current)
+        if _writing_lease_expired(state):
+            assert isinstance(state, dict)
+            old_run_id = str(state.get('run_id') or '') or str(
+                self._pipeline_from_conversation(current).get('run_id') or ''
+            )
+            next_state = self._apply_reconciled_state(state, old_run_id)
+            await self._persist(conversation_uuid, next_state)
+            await self._sync_pipeline_after_reopen(
+                conversation_uuid, old_run_id, self.view(next_state)
+            )
+            return next_state
+        if isinstance(state, dict) and str(state.get('status') or '') == 'awaiting_confirm':
+            # 上次恢复/取消可能已把 state 落成确认卡但 pipeline 同步失败；
+            # 下一次请求/读取继续补对账，直到 pipeline 回到确认态并轮换 run_id。
+            await self._retry_pipeline_after_reopen(conversation_uuid, state, current)
+        return state
+
+    async def reconcile_expired(self, conversation_uuid: str) -> dict[str, Any] | None:
+        """S-513：对账单个会话；只回收租约已过期的 writing，租约内运行不动。"""
+
+        value = str(conversation_uuid or '').strip()
+        if not value:
+            return None
+        async with self._lock(value):
+            execution = await self.webchat._execution_context()
+            current = await self.webchat.conversations.get(execution.workspace_uuid, value)
+            if current is None:
+                return None
+            return await self._reconcile_locked(value, current)
+
+    async def reconcile_expired_writes(self, *, limit: int = 200) -> int:
+        """S-513 启动对账：清扫最近会话里租约过期的 writing，返回恢复数量。"""
+
+        execution = await self.webchat._execution_context()
+        lister = getattr(self.webchat.conversations, 'list', None)
+        if not callable(lister):
+            return 0
+        try:
+            rows = await lister(execution.workspace_uuid, limit=limit)
+        except Exception:  # noqa: BLE001 - 启动清扫失败不阻断启动，后续请求仍会再对账
+            logger.warning('启动对账读取写作会话失败', exc_info=True)
+            return 0
+        recovered = 0
+        for row in rows or []:
+            if not isinstance(row, dict):
+                continue
+            state = self._state_from_conversation(row)
+            if not _writing_lease_expired(state):
+                continue
+            conversation_uuid = str(row.get('uuid') or '')
+            if not conversation_uuid:
+                continue
+            try:
+                updated = await self.reconcile_expired(conversation_uuid)
+            except Exception:  # noqa: BLE001 - 单个会话失败不影响其他会话
+                logger.warning('启动对账恢复写作会话失败：%s', conversation_uuid, exc_info=True)
+                continue
+            if (
+                isinstance(updated, dict)
+                and updated.get('recovered_at')
+                and str(updated.get('status') or '') == 'awaiting_confirm'
+            ):
+                recovered += 1
+        if recovered:
+            logger.warning('启动对账已恢复 %s 个超时写作会话', recovered)
+        return recovered
+
+    async def cancel(self, conversation: dict[str, Any]) -> dict[str, Any] | None:
+        """S-513：显式取消/放弃本次写作，释放 writing 并回到可重试的确认卡。
+
+        保留确认方案、确认前旧正文/交付物/版本；对已结束或其他状态幂等返回。
+        """
+
+        conversation_uuid = str((conversation or {}).get('uuid') or '')
+        if not conversation_uuid:
+            raise ProductWritingPrepError('缺少会话')
+        async with self._lock(conversation_uuid):
+            execution = await self.webchat._execution_context()
+            current = await self.webchat.conversations.get(
+                execution.workspace_uuid, conversation_uuid
+            )
+            state = self._state_from_conversation(current)
+            if not state or state.get('status') != 'writing':
+                return state
+            run_id = str(state.get('run_id') or '') or str(
+                self._pipeline_from_conversation(current).get('run_id') or ''
+            )
+            retry = state.get('_confirm_retry')
+            next_state = self._reopen_confirm_state(
+                state, retry if isinstance(retry, dict) else None
+            )
+            next_state['cancelled_at'] = _now()
+            next_state['cancelled_run_id'] = run_id
+            next_state['notice'] = WRITING_CANCELLED_NOTICE
+            await self._persist(conversation_uuid, next_state)
+            await self._sync_pipeline_after_reopen(
+                conversation_uuid, run_id, self.view(next_state)
+            )
+            return next_state
 
     @staticmethod
     def _clean_skill_ids(skills: Any) -> list[str]:
@@ -2811,6 +3069,7 @@ class ProductWritingPrepService:
             state = self._state_from_conversation(current)
             if not state:
                 raise ProductWritingPrepError('缺少写作准备状态')
+            state = await self._reconcile_locked(conversation_uuid, current)
             if state.get('status') == 'writing' or (
                 isinstance(state.get('route_plan'), dict) and state['route_plan'].get('frozen')
             ):
@@ -2840,6 +3099,7 @@ class ProductWritingPrepService:
             state = self._state_from_conversation(current)
             if not state:
                 raise ProductWritingPrepError('缺少写作准备状态')
+            state = await self._reconcile_locked(conversation_uuid, current)
             if state.get('status') == 'writing':
                 raise ProductWritingPrepError('这篇稿正在写作中，等当前流程结束再发')
             requested = self._clean_skill_ids(skills)
@@ -3113,75 +3373,86 @@ class ProductWritingPrepService:
         error: str = '',
         body: str = '',
         pipeline: dict[str, Any] | None = None,
+        run_id: str = '',
     ) -> dict[str, Any] | None:
-        execution = await self.webchat._execution_context()
-        current = await self.webchat.conversations.get(execution.workspace_uuid, conversation_uuid)
-        state = self._state_from_conversation(current)
-        if not state:
-            return None
-        state = dict(state)
-        retry = state.pop('_confirm_retry', None)
-        if not isinstance(retry, dict):
-            retry = None
-        previous_status = str(state.get('status') or '')
-        status = str(status or '')
-        # finish 重复/迟到失败：已完成且没有新一轮确认快照时，失败的重复回调
-        # 不能把 completed 退回 failed（也不丢失已写正文/交付物）。
-        stale_failure = (
-            status == 'failed' and previous_status == 'completed' and retry is None
-        )
-        if stale_failure:
-            # 原样保留已完成状态与正文/交付物，不写 error/finished_at/outputs。
+        """S-513：finish 幂等且可重试，只有当前 writing 的本次 run 才能推进状态。"""
+
+        given_run_id = str(run_id or '')
+        async with self._lock(conversation_uuid):
+            execution = await self.webchat._execution_context()
+            current = await self.webchat.conversations.get(
+                execution.workspace_uuid, conversation_uuid
+            )
+            state = self._state_from_conversation(current)
+            if not state:
+                return None
+            previous_status = str(state.get('status') or '')
+            state_run_id = str(state.get('run_id') or '')
+            # S-513：已结束、已取消、已超时恢复的状态对重复/迟到 finish 幂等保留；
+            # 旧 run 不能覆盖新 run，也不能把已完成结果降级。
+            if previous_status != 'writing':
+                return state
+            if state_run_id and given_run_id != state_run_id:
+                # 状态已带本次 run_id：不带 run_id 或带旧 run_id 的 finish 都不算当前 run。
+                return state
+            state = dict(state)
+            retry = state.pop('_confirm_retry', None)
+            if not isinstance(retry, dict):
+                retry = None
+            status = str(status or '')
+            state['status'] = status
+            if error:
+                state['error'] = str(error)[:500]
+            state['finished_at'] = _now()
+            text = str(body or '')
+            pipe = pipeline if isinstance(pipeline, dict) else self._pipeline_from_conversation(current)
+            run_case_id = str(pipe.get('case_id') or '')
+            case_id = str(run_case_id or state.get('case_id') or '')
+            # 只有本轮 pipeline 提供的 case_id 下的 draft 才是本轮新正文；
+            # state.case_id 可能是上一版/旧会话保留的 case（readiness 回退、重复确认），
+            # 不能把旧 case draft 当成本轮产出，否则成稿前失败会被误判为已产出。
+            draft_text = self._case_draft_text(run_case_id)
+            produced_text = draft_text if draft_text.strip() else text
+            new_outputs = (
+                [dict(row) for row in (pipe.get('outputs') or []) if isinstance(row, dict)]
+                if isinstance(pipe.get('outputs'), list)
+                else []
+            )
+            # 本轮是否真的产出了正文/交付物；用于“成稿前普通失败回退确认卡”。
+            produced = bool(str(produced_text or '').strip()) or _outputs_have_content(new_outputs)
+            if draft_text.strip():
+                text = draft_text
+            elif canonical_task(state.get('task_type')) != 'write':
+                # 非 write 任务失败在打包前时，case_id 可能还没回写；不能用本轮
+                # 交付摘要覆盖上一版正文，否则“审校后继续修订/润色”会拿摘要当原稿。
+                previous = str(state.get('last_body') or '')
+                if previous.strip():
+                    text = previous
+            if text.strip():
+                state['last_body'] = text
+            if case_id:
+                state['case_id'] = case_id
+            task_context = self._case_task_context(case_id)
+            if task_context:
+                state['task_context'] = task_context
+                state['last_task'] = str(task_context.get('task_type') or '')
+            # S-512：失败且本轮没有新交付物时不覆盖旧 deliveries；成功交付以本轮为准。
+            if new_outputs or status == 'completed':
+                state['outputs'] = new_outputs
+            # 只有非空正文/有效交付物才算写成；不再用 confirmed_at+failed 判定。
+            state['body_written'] = bool(
+                str(state.get('last_body') or '').strip()
+            ) or _outputs_have_content(state.get('outputs'))
+            if status == 'failed' and not produced:
+                # 成稿前普通失败：回到确认卡，恢复确认前正文/交付物/版本状态以便重试。
+                state = self._reopen_confirm_state(state, retry)
+            else:
+                state.pop('_confirm_retry', None)
+                state.pop('lease_until', None)
+                state.pop('lease_seconds', None)
+                state['run_id'] = state_run_id or given_run_id
             await self._persist(conversation_uuid, state)
             return state
-        state['status'] = status
-        if error:
-            state['error'] = str(error)[:500]
-        state['finished_at'] = _now()
-        text = str(body or '')
-        pipe = pipeline if isinstance(pipeline, dict) else self._pipeline_from_conversation(current)
-        run_case_id = str(pipe.get('case_id') or '')
-        case_id = str(run_case_id or state.get('case_id') or '')
-        # 只有本轮 pipeline 提供的 case_id 下的 draft 才是本轮新正文；
-        # state.case_id 可能是上一版/旧会话保留的 case（readiness 回退、重复确认），
-        # 不能把旧 case draft 当成本轮产出，否则成稿前失败会被误判为已产出。
-        draft_text = self._case_draft_text(run_case_id)
-        produced_text = draft_text if draft_text.strip() else text
-        new_outputs = (
-            [dict(row) for row in (pipe.get('outputs') or []) if isinstance(row, dict)]
-            if isinstance(pipe.get('outputs'), list)
-            else []
-        )
-        # 本轮是否真的产出了正文/交付物；用于“成稿前普通失败回退确认卡”。
-        produced = bool(str(produced_text or '').strip()) or _outputs_have_content(new_outputs)
-        if draft_text.strip():
-            text = draft_text
-        elif canonical_task(state.get('task_type')) != 'write':
-            # 非 write 任务失败在打包前时，case_id 可能还没回写；不能用本轮
-            # 交付摘要覆盖上一版正文，否则“审校后继续修订/润色”会拿摘要当原稿。
-            previous = str(state.get('last_body') or '')
-            if previous.strip():
-                text = previous
-        if text.strip():
-            state['last_body'] = text
-        if case_id:
-            state['case_id'] = case_id
-        task_context = self._case_task_context(case_id)
-        if task_context:
-            state['task_context'] = task_context
-            state['last_task'] = str(task_context.get('task_type') or '')
-        # S-512：失败且本轮没有新交付物时不覆盖旧 deliveries；成功交付以本轮为准。
-        if new_outputs or status == 'completed':
-            state['outputs'] = new_outputs
-        # 只有非空正文/有效交付物才算写成；不再用 confirmed_at+failed 判定。
-        state['body_written'] = bool(
-            str(state.get('last_body') or '').strip()
-        ) or _outputs_have_content(state.get('outputs'))
-        if status == 'failed' and not produced and previous_status == 'writing':
-            # 成稿前普通失败：回到确认卡，恢复确认前正文/交付物/版本状态以便重试。
-            state = self._reopen_confirm_state(state, retry)
-        await self._persist(conversation_uuid, state)
-        return state
 
     @staticmethod
     def evidence_materials(state: dict[str, Any]) -> list[dict[str, Any]]:

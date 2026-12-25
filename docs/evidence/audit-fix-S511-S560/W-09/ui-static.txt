@@ -1,0 +1,9 @@
+OK marker: id="prepCancel"
+OK marker: fetch('/api/chat/prep/cancel'
+OK marker: _prepCancel.onclick = cancelWriting
+OK marker: st.status === 'writing'
+OK node --check script 0
+OK node --check script 1
+OK node --check script 2
+UI static checks passed
+EXIT=0
