@@ -1,0 +1,12 @@
+{
+  "ok": true,
+  "operation": {
+    "id": "20261226-064518-f335a4",
+    "state": "queued",
+    "target_version": "2.0.2",
+    "target_tag": "v2.0.2",
+    "target_commit": "c06b6f52e248c7fee3555df1dda4a9ca9ab143be",
+    "from_version": "2.0.1",
+    "started_at_text": "2026-12-26 06:45:18"
+  }
+}

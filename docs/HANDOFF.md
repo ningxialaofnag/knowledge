@@ -4,7 +4,17 @@
 >
 > **当前批准范围（2026-12-25 21:05 用户最新指令）**：本项目从现在起由本机 DSH 正式接管全部开发，**唯一开发主线与权威源码是 Mac 仓库 `/Users/kevin/知识中枢` 的 `sync-055`**；NAS 及其 DSH 不再开发、不再改代码或配置，只作为生产部署环境（未经用户另行明确指令不改动）。后续需求只在本机主线开发、验证、提交并按流程发布；若发现 NAS 上有未入库的历史源码，只读取回主线审阅，不交回 NAS 开发。
 
-更新时间：**2026-12-26 06:45**（**W-66 / S-579 + W-67 / S-578 已在本地修好，门禁全绿；生产仍 2.0.1，待随下个修订版发布**：W-66 模型设置改为「选服务商 + 填 API Key + 自动列出可用模型并勾选导入」（check.sh **1458+173 passed**、隔离实例浏览器实跑 2 模型扫描/导入/自动默认、UI 审计 FAIL:0）；W-67 归档自升级跳过悬空符号链接 `docs/shots`（先红复现生产同形 FileNotFoundError → archive 7 + self_update 3 + update_engine 9 OK）；未升版/未推送/未打包/未重启生产；下一步：准备 2.0.2 发布与升级本机；仍待用户：S-566 B 历史重写并豁免禁强推、S-573 换密码/清旧值、S-561 其它部署清洗（NAS 不可达）；S-580 旧站 PRESETS 未修）
+更新时间：**2026-12-26 06:50**（**2.0.2 已发布并升级本机生产；新发现 S-581，下一步修它并出 2.0.3**：2.0.2 版本提交 `af7914dd` / tag `v2.0.2`；FPK 87,558,435 B、DMG 57,875,254 B；Gitee+GitHub main/tag 已推，两站发行版 v2.0.2 两附件 ✓、旧 v2.0.1 已清，下载页 2.0.2；本机生产先走自升级（由 2.0.1 旧码执行，**再次命中 S-578**，rollback_ok、未改程序），后官方手动 DMG 升级成功 → `/api/about` = **2.0.2 / af7914dd**，DeepSeek 配置与 data 186M 保留，真实 scan-models 返回 2 模型 ✓；升级前备份 `~/Library/Application Support/知识中枢-backup-pre-2.0.2-20261226/`；升级后发现 **S-581（中）**：`/api/update/check` 同版本 2.0.2 仍报 update_available，因 remote_commit 为注释 tag 对象 `c06b6f52` 而 local_commit 是提交 `af7914dd` → 下一项 W-68 修 update_engine，再发 2.0.3 并用 2.0.2 自带 self_update 验证 S-578 修复；仍待用户：S-566 B 历史重写并豁免禁强推、S-573 换密码/清旧值、S-561 其它部署清洗（NAS 不可达）；S-580 旧站 PRESETS 未修）
+
+## 2026-12-26 06:50 发布 2.0.2、升级本机生产（手动 DMG）并登记 S-581
+
+- 2.0.2 发布：`kb_ver.sh` 2.0.1→2.0.2（11 版本源+内置扩展/UPSTREAM）；CHANGELOG 2.0.2 写入 W-66/W-67 + 已知 S-580；README/README.en/docs/README/安装文档 → 2.0.2、check 计数 1458+173；`check.sh` 1458+173 passed、`kb_ver --check`/`kb_release --check-docs`/integrity OK、`secret_scan` 阻断 0；发布提交 `af7914dd`，注释 tag `v2.0.2`（tag 对象 `c06b6f52`）。
+- 两包：FPK `kb-agent_2.0.2_all.fpk` 87,558,435 B sha256 `4bdeaf96…`；DMG `知识中枢-2.0.2-macOS.dmg` 57,875,254 B sha256 `8a271c55…`（内嵌提交 af7914dd 核对 ✓）。
+- 推送/发布：Gitee main `8982ad60..af7914dd` + tag；GitHub（kb_gh_push）main+tags；`kb_release.py` 两站各上传 FPK+DMG ✓、清旧 v2.0.1（GitHub 497774971 / Gitee 1516282），新发行版 GitHub 497796623 / Gitee 1516312；`docs/下载.md` 重生成，2.0.2。
+- 本机升级：先备份 `~/Library/Application Support/知识中枢-backup-pre-2.0.2-20261226/`（data 172M + config.py + marker，0700）。官方自升级从 2.0.1 发起（操作 20261226-064518-f335a4）**再次命中 S-578**（执行者仍是 2.0.1 旧 self_update，不含 W-67）：预检通过后 `[Errno 2] .../docs/shots`，rollback_ok、未改程序文件，生产仍 2.0.1。改用官方手动 DMG 路径：`mac/kbctl stop` → ditto payload → 复现 writeLauncherFile（KBShell/AppIcon/PlistBuddy 2.0.2/写 marker {version 2.0.2, tag v2.0.2, commit af7914dd}）→ `mac/install.sh --json` ready true → `mac/kbctl start`。验证 `/api/about` 8765 = **2.0.2 / af7914dd**，`/api/version` 2.0.2，health ok，data 186M，DeepSeek provider 与模型仍在；真实 `scan-models` 返回 `deepseek-flash`（已添加, func_call/vision/reasoning, ctx 1048576）与 `deepseek-v4-pro`（已添加, func_call/reasoning, ctx 1048576）✓；网关 `/agent-settings?embed=1&page=settings` 与新 settings-agent.js（`agentProvPreset`/`agentScanResult`/`agentImportScanned`）已生效。
+- **新登记 S-581（中，未修）**：2.0.2 装好后 `POST /api/update/check` 仍报 `update_available`（latest 2.0.2，version_relation=same）——`remote_commit=c06b6f52`（注释 tag 对象）≠ `local_commit=af7914dd`（提交）。根因 `update_engine._ls_remote_tags_any()` 用 `git ls-remote --tags --refs` 拿不到 `vX.Y.Z^{}` peeled 提交；Gitee API 本身回 commit。下一项 W-68 修它 + 回归，再发 2.0.3（届时用 2.0.2 自带 self_update 验证 W-67 修复的真实闭环）。
+- 证据：[release-2.0.2-20261226/README.md](evidence/release-2.0.2-20261226/README.md)（含 build/upload/gh-push 日志、post-upgrade-status.json）。
+
 
 ## 2026-12-26 06:45 W-67 / S-578：归档自升级跳过悬空符号链接（只改 self_update 程序文件清单）
 
