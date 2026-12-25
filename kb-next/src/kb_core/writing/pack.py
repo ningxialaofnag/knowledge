@@ -542,8 +542,8 @@ def _xlsx(audit_result, out_dir) -> str:
         out = xlsx_write([{'name': '合规差异核查表',
                            'columns': ['序号'] + FIELDS + ['严重程度'],
                            'rows': rows,
-                           'title': '合规差异核查表（本次流水线自动生成）'}],
-                         filename='合规差异核查表')
+                         'title': '合规差异核查表（本次流水线自动生成）'}],
+                         filename='合规差异核查表', force_text=True)
         path = _output_path(out, '.xlsx')
         return _into(path, out_dir, '合规差异核查表') if path else out
     except Exception as e:  # noqa: BLE001
