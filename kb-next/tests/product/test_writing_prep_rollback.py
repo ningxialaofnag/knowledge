@@ -438,6 +438,30 @@ async def test_stream_events_emits_rolled_back_prep_view_before_error(tmp_path):
     assert calls['plan'] == 1
 
 
+async def test_confirm_with_different_skills_is_rejected_instead_of_ignored(tmp_path):
+    store, prep, webchat, engine = await _env(tmp_path, create=True)
+    webchat.prep = prep
+    state = _seed_state(status='awaiting_confirm', ready=True)
+    state['requested_skills'] = ['gongwen']
+    await _seed(store, state)
+    try:
+        events = [
+            item async for item in webchat.stream_events(
+                '确认并开始写作', session_id=CONV, prep_action='confirm',
+                skills=['lunwen'],
+            )
+        ]
+        saved = await _state(store)
+    finally:
+        await engine.dispose()
+    assert saved['status'] == 'awaiting_confirm'
+    assert any(
+        item.get('type') == 'error' and '技能选择' in str(item.get('message') or '')
+        for item in events
+    )
+    assert events[-1]['type'] == 'run_end' and events[-1]['status'] == 'error'
+
+
 async def test_near_max_plan_failure_waits_for_success_before_force_close(tmp_path):
     store, prep, _webchat, engine = await _env(tmp_path, create=True)
     await _seed(store, _seed_state(answer_rounds=2, max_rounds=3))

@@ -4,7 +4,7 @@
 >
 > **当前批准范围（2026-12-25 21:05 用户最新指令）**：本项目从现在起由本机 DSH 正式接管全部开发，**唯一开发主线与权威源码是 Mac 仓库 `/Users/kevin/知识中枢` 的 `sync-055`**；NAS 及其 DSH 不再开发、不再改代码或配置，只作为生产部署环境（未经用户另行明确指令不改动）。后续需求只在本机主线开发、验证、提交并按流程发布；若发现 NAS 上有未入库的历史源码，只读取回主线审阅，不交回 NAS 开发。
 
-更新时间：**2026-12-26 02:05**（50 条已排成逐条任务；W-01～W-46 已完成，继续 W-47）　｜　写单原因：逐条修复审计问题
+更新时间：**2026-12-26 02:07**（50 条已排成逐条任务；W-01～W-47 已完成，继续 W-48）　｜　写单原因：逐条修复审计问题
 
 ## 2026-12-25 21:50 审计问题转修复任务清单（S-511～S-560）
 
@@ -14,7 +14,7 @@
 - **开工前基线**：`sync-055` / `0c392a5a`，工作区干净；重跑 `UV_NO_SYNC=1 bash kb-next/scripts/check.sh` = **1185 passed + 103 passed，CHECK_RC=0**。记录见 [修复基线](evidence/audit-fix-S511-S560/BASELINE.md)。
 - **执行方式**：一次只做一条 W；先写失败回归，再最小修复；一条一个提交，证据入 `docs/evidence/audit-fix-S511-S560/<W-xx>/`；完成一条才更新本清单与台账，不夹带下一条。计划外发现只登记。
 - **进展**：**W-01～W-46 已完成**（46/50）。W-46 修正多任务包取首项覆盖 A1 判断（详见下一行与 [W-46](evidence/audit-fix-S511-S560/W-46/README.md)）；W-45 目录刷新见 [W-45](evidence/audit-fix-S511-S560/W-45/README.md)。全部为离线测试，未真实调模型，未动服务/NAS/配置/版本/发布。
-- **下一步**：W-47（S-557，confirm 若带 skills 就按它校验并冻结，不一致明确拒绝，不忽略后按旧 route_plan；前置 W-07）。W-46 已完成：`_canonical_task_options` + `task_from_route_plan(preferred)`/`task_from_prep` 多任务包保留 A1 review/revise/polish，单任务/无偏好首项兼容；writing_prep 各路由/确认/换包调用传 preferred；新增3用例，旧 HEAD 隔离先红 **3 failed**，定向 **43 passed**、ruff clean、全量 **1398+173 passed exit 0**，证据 [W-46](evidence/audit-fix-S511-S560/W-46/README.md)。未真实调模型、未动服务/NAS/配置/版本/发布。
+- **下一步**：W-48（S-558，技能集合比较忽略顺序，仍检测真实增删；前置 W-07）。W-47 已完成：confirm 带 skills 时集合比较当前选择，不一致明确拒绝，一致才确认；旧无 skills 请求兼容；新增回归先红 **1 failed**，定向 **2 passed**、route 回归 **11 passed**、ruff clean、全量 **1399+173 passed exit 0**，证据 [W-47](evidence/audit-fix-S511-S560/W-47/README.md)。W-46 已完成：`_canonical_task_options` + `task_from_route_plan(preferred)`/`task_from_prep` 多任务包保留 A1 review/revise/polish，单任务/无偏好首项兼容；writing_prep 各路由/确认/换包调用传 preferred；新增3用例，旧 HEAD 隔离先红 **3 failed**，定向 **43 passed**、ruff clean、全量 **1398+173 passed exit 0**，证据 [W-46](evidence/audit-fix-S511-S560/W-46/README.md)。未真实调模型、未动服务/NAS/配置/版本/发布。
 
 ## 2026-12-25 21:20 接管后系统性只读审计（写作专项 + 全仓）
 
