@@ -10,7 +10,9 @@
 
 - 04:45 只读复核 S-566 B 的推送前置：两个公开镜像的脚本里，`scripts/gitee.sh` 明写 2026-12-13 用户规则「禁止强制覆盖推送」；`kb_gh_push.sh` 无强推参数（S-571）、HTTPS 兜底 `gitc` 自递归 SIGSEGV（S-572，隔离复现 rc=-11）。只登记、未改脚本、未访问远端。证据 [s566b-push-preconditions-20261226.txt](s566b-push-preconditions-20261226.txt)。
 
-- 05:08 全历史敏感信息只读普查（新登记 **S-573 高** / **S-574 低**）：用本机真实凭据值逐一比对 `sync-055` 可达的 19,853 个 blob（949,458,177 字节），并按 `secret_scan.sh` 规则逐提交扫 1,392 个提交。结论：① 公开历史 `docs/ISSUES.md` 的 **115 个提交快照**（2026-12-14 22:00 `21d0470011d0` 至 2026-12-16 23:34 `cc78b0649b99`，全部在 `gitee/main` 可达历史里）明文写着飞牛登录密码（`FNOS/<6位>` / `fnos/<6位>` 形式，这里不复述）；该值与本机 `~/bin/.fnos_pass`（同 `.nas4_pass`）**完全一致**，是真实凭据；`9182ce0710c4`（12-17 09:03）才从快照中移除，HEAD 与 `gitee/main` tip 现已没有，但历史仍在，本机记录的 GitHub 推送点 `kbghssh/main` 也包含（未访问远端）。② 当前在用的 GitHub/Gitee 令牌、三把私钥、KFNAS kevin 密码**0 命中**（没有进过 git 对象）。③ 其余规则命中全是占位/夹具（10.x、172.16 测试地址；postgres 模板口令；sk- 示例；微信号是 README 指定的公开联系方式）。证据 [history-secret-census-20261226.txt](history-secret-census-20261226.txt)。本轮只读+登记，**未轮换密码、未改代码/历史/远端**。
+- 05:08 全历史敏感信息只读普查（新登记 **S-573 高** / **S-574 低**）：用本机真实凭据值逐一比对 `sync-055` 可达的 19,853 个 blob（949,458,177 字节），并按 `secret_scan.sh` 规则逐提交扫 1,392 个提交。结论：① 公开历史 `docs/ISSUES.md` 的 **115 个提交快照**（2026-12-14 22:00 `21d0470011d0` 至 2026-12-16 23:34 `cc78b0649b99`，全部在 `gitee/main` 可达历史里）明文写着飞牛登录密码（`FNOS/<6位>` / `fnos/<6位>` 形式，这里不复述）；该值与本机 `~/bin/.fnos_pass`（同 `.nas4_pass`）**完全一致**，是真实凭据；`9182ce0710c4`（12-17 09:03）才从快照中移除，HEAD 与 `gitee/main` tip 现已没有，但历史仍在；05:11 只读 ls-remote 实测 Gitee 与 GitHub 两镜像 main 均 = `8336186f`（泄漏提交在其历史里），远端历史确认包含。② 当前在用的 GitHub/Gitee 令牌、三把私钥、KFNAS kevin 密码**0 命中**（没有进过 git 对象）。③ 其余规则命中全是占位/夹具（10.x、172.16 测试地址；postgres 模板口令；sk- 示例；微信号是 README 指定的公开联系方式）。证据 [history-secret-census-20261226.txt](history-secret-census-20261226.txt)。本轮只读+登记，**未轮换密码、未改代码/历史/远端**。
+
+- 05:11 把「远端现状」从本机记录升级为实测：只读 `git ls-remote`（Gitee HTTPS 与 GitHub SSH over 443）返回两个镜像 main 都 = `8336186f`；`21d0470011d0` 与 `cc78b0649b99` 都是它的祖先 → **两个公开镜像的远端历史都含这 115 个快照**（tip 树 0 命中）。未 push、未 fetch、未改远端引用。证据 [history-leak-remote-confirm-20261226.txt](history-leak-remote-confirm-20261226.txt)。
 
 ## 待决 1：是否发布
 
