@@ -4,7 +4,15 @@
 >
 > **当前批准范围（2026-12-25 21:05 用户最新指令）**：本项目从现在起由本机 DSH 正式接管全部开发，**唯一开发主线与权威源码是 Mac 仓库 `/Users/kevin/知识中枢` 的 `sync-055`**；NAS 及其 DSH 不再开发、不再改代码或配置，只作为生产部署环境（未经用户另行明确指令不改动）。后续需求只在本机主线开发、验证、提交并按流程发布；若发现 NAS 上有未入库的历史源码，只读取回主线审阅，不交回 NAS 开发。
 
-更新时间：**2026-12-26 02:39**（W-51 已修（S-565），按用户“继续按既定计划”指示接着做 W-52～W-54；W-01～W-50 与最终门记录不变；S-566 A/B/C、发布、会话写入边界仍待用户决定）　｜　写单原因：逐条修复审计残余
+更新时间：**2026-12-26 02:42**（W-51、W-52 已修（S-565、S-564），按用户“继续按既定计划”指示接着做 W-53；W-01～W-50 与最终门记录不变；S-566 A/B/C、发布、会话写入边界仍待用户决定）　｜　写单原因：逐条修复审计残余
+
+## 2026-12-26 02:42 W-52 / S-564 已修：换包重算复用本轮临时 materials 快照
+
+- 现象/根因：`_rebuild_route_contract` 调 `_plan_and_evidence(..., [], ...)`，请求 body 临时传入、未持久化的 materials 在换包重算时丢失。
+- 修法：新增 `_snapshot_plan_materials`（与 `_material_text_from_list` 同口径：≤12 条、每条 2000 字、无效行空占位保编号、只留 title/source/text）；`run_message` 方案/证据成功后写入 `state['plan_materials']`（review/polish 不调用方案/证据写 `[]`）；`_rebuild_route_contract` 改传 `next_state.get('plan_materials') or []`；旧 state 无字段按空；`view()` 与 confirm `prep_payload` 不含该字段，不回显原文。
+- 回归：`test_writing_switch_contract.py` 追加 3 个用例实例（request_switch/adjust_route 重算 plan+evidence 的 `user_materials` 含同一材料；旧 state 无字段仍可重算）；`test_writing_prep_route.py` 追加 2 个（首轮落库且 view 不暴露；限额/编号与渲染一致）。修复前隔离运行 **4 failed, 28 passed**；修复后定向 **118 passed**；ruff clean；全量 `check.sh` **1412+173 passed，exit 0**。证据 [W-52](evidence/audit-fix-S511-S560/W-52/README.md)。
+- 下一步：按同一施工卡继续 **W-53 / S-562**（先做 1+2：confirm_run_id 固定为 prep.confirm 的 run_id + 收尾前复核、result 分支追加助手消息前复核；第 3 条改 conversations 写入边界仍待用户口径）。S-566 A/B/C 与是否发布仍待用户决定。未推送、未打包、未重启服务、未动 NAS。
+
 
 ## 2026-12-26 02:39 W-51 / S-565 已修：首轮显式技能与文本关键词冲突时档案自动对齐
 
