@@ -1969,7 +1969,9 @@ class ProductWritingPrepService:
     @staticmethod
     def _apply_route_task_fields(state: dict[str, Any], route_plan: Any) -> dict[str, Any]:
         next_state = dict(state)
-        route_task, route_task_row = task_from_route_plan(route_plan)
+        route_task, route_task_row = task_from_route_plan(
+            route_plan, preferred=next_state.get('task_type')
+        )
         task = route_task or canonical_task(next_state.get('task_type')) or 'write'
         next_state['task_type'] = task
         next_state['task_package'] = str(
@@ -2455,7 +2457,9 @@ class ProductWritingPrepService:
 
             # T3-3：已选任务包决定写前角色子集；write 仍跑 A2+A3，修改只跑
             # A2，审校/润色直接进入轻量确认；A1 始终先做需求澄清。
-            route_task, route_task_row = task_from_route_plan(route_plan)
+            route_task, route_task_row = task_from_route_plan(
+                route_plan, preferred=state.get('task_type')
+            )
             prep_task = route_task or canonical_task(state.get('task_type')) or 'write'
             state['task_type'] = prep_task
             state['task_package'] = str(
@@ -2955,7 +2959,9 @@ class ProductWritingPrepService:
                 else None,
                 'last_task': str(state.get('last_task') or ''),
             }
-            route_task, route_task_row = task_from_route_plan(state.get('route_plan'))
+            route_task, route_task_row = task_from_route_plan(
+                state.get('route_plan'), preferred=state.get('task_type')
+            )
             task = route_task or canonical_task(state.get('task_type')) or 'write'
             state['task_type'] = task
             state['task_package'] = str(route_task_row.get('id') or state.get('task_package') or '')
@@ -3610,7 +3616,7 @@ class ProductWritingPrepService:
             versions.append(snapshot)
             requested = self._clean_skill_ids(pending.get('requested_skills') or [])
             old_task = canonical_task(state.get('task_type')) or 'write'
-            new_task, _new_task_row = task_from_route_plan(plan)
+            new_task, _new_task_row = task_from_route_plan(plan, preferred=old_task)
             new_task = new_task or old_task
             if clean_action == 'rewrite' and new_task != 'write':
                 raise ProductWritingPrepError(

@@ -2701,17 +2701,37 @@ def task_roles(task: str) -> list[str]:
     return list(TASK_ROLE_SUBSETS.get(canonical_task(task) or 'write', ()))
 
 
-def task_from_route_plan(route_plan: Any) -> tuple[str, dict[str, Any]]:
+def _canonical_task_options(value: Any) -> list[str]:
+    """把一个任务包的 task 字段（可能是多值列表）归一为全部可选任务。"""
+
+    items = value if isinstance(value, (list, tuple, set)) else [value]
+    out: list[str] = []
+    for item in items:
+        found = canonical_task(item)
+        if found and found not in out:
+            out.append(found)
+    return out
+
+
+def task_from_route_plan(
+    route_plan: Any, *, preferred: Any = ''
+) -> tuple[str, dict[str, Any]]:
     """读取已确认 route_plan 里的任务包；返回（任务类型，任务包行）。"""
 
     if not isinstance(route_plan, dict):
         return '', {}
+    preferred_task = canonical_task(preferred)
     for item in route_plan.get('skills') or []:
         if not isinstance(item, dict) or str(item.get('role') or '') != 'task':
             continue
-        task = canonical_task(item.get('task'))
-        if task:
-            return task, dict(item)
+        options = _canonical_task_options(item.get('task'))
+        if not options:
+            continue
+        # S-556：多任务包声明了多个可用任务时，不用 canonical_task(list)
+        # 的第一个值覆盖 A1 已经判定的 review/revise/polish；单任务包保持
+        # 原“任务包决定任务类型”的兼容语义。
+        chosen = preferred_task if len(options) > 1 and preferred_task else options[0]
+        return chosen, dict(item)
     return '', {}
 
 
@@ -2719,15 +2739,17 @@ def task_from_prep(prep: Any, skills: Any = None) -> tuple[str, dict[str, Any]]:
     """确认后的任务类型；优先 route_plan 的任务包，其次 prep.task_type。"""
 
     prep = prep if isinstance(prep, dict) else {}
-    task, row = task_from_route_plan(prep.get('route_plan'))
+    preferred = canonical_task(prep.get('task_type'))
+    task, row = task_from_route_plan(prep.get('route_plan'), preferred=preferred)
     if task:
         return task, row
     for item in skills or []:
         if not isinstance(item, dict) or str(item.get('role') or '') != 'task':
             continue
-        found = canonical_task(item.get('task'))
-        if found:
-            return found, dict(item)
+        options = _canonical_task_options(item.get('task'))
+        if options:
+            chosen = preferred if len(options) > 1 and preferred else options[0]
+            return chosen, dict(item)
     return canonical_task(prep.get('task_type')) or 'write', {}
 
 
