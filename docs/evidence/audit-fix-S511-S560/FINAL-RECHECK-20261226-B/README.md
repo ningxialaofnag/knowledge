@@ -25,6 +25,12 @@
 - [1440x900_agent.png](1440x900_agent.png)
 - [390x844_agent.png](390x844_agent.png)
 
+## 发布前只读差异（复跑后，HEAD `19f90294`）
+
+- `gitee/main` = `8336186f`，是 HEAD 的祖先；`HEAD..gitee/main` = 0（不落后），`gitee/main..HEAD` = **86 提交、620 文件（+47085 / -2379）** → 快进推送可行，无需强推。
+- `data/ sources/ logs/ shots/ venv/` 下变更 **0**。分组：docs/evidence 486、kb-next/tests 63、docs 其它 34、kb-next/src 29、kb-next 其余 6、tools 1、scripts 1。
+- 只读核对，未 push、未改版本/CHANGELOG、未打包。完整输出见 [release-diff-preflight.txt](release-diff-preflight.txt)。
+
 ## 边界与待决
 
 - 空库隔离实例（无真实数据、模型未配）：只验证页面渲染与写作输入条交互，不做真实模型成稿验收。

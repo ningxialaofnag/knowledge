@@ -13,6 +13,7 @@
 - 结果：全量 `UV_NO_SYNC=1 bash kb-next/scripts/check.sh` = **1430 + 173 passed，EXIT=0**；`kb-next/tools/ui/audit.py --url http://127.0.0.1:18771/` → `pass=true, profile_count=5, pages_checked=100, failures=0`，末行 **`== FAIL: 0 ==`**，rc=0；`check_writing_composer.py --url http://127.0.0.1:18765` → **RESULT PASS (10/10)**，rc=0；`kb_ver.sh --check` ✓ 2.0.0；`check_release_integrity.sh "$PWD" source` OK；`secret_scan.sh` 工作区与 `--rev HEAD` 均 **阻断 0 / 提示 2**。
 - 说明：本机 `~/Library/Caches/ms-playwright/chromium-1217` 启动报框架缺失（`TargetClosedError`），改用 `chromium-1208`（`KB_CHROMIUM` 指向其 `Google Chrome for Testing` 可执行）后两脚本一次通过；这是本机缓存状态，与产品无关。
 - 收尾：`mac/kbctl stop` → 18765/18766/18770/18771 与生产 8765–8768 监听全无；临时根（7.2M）`chmod -R u+w` 后删除，无 `kb-final-gate-*` 残留；`git status` 仅本证据目录。
+- 发布前只读差异（复跑后 HEAD `19f90294`）：`gitee/main` = `8336186f` 是祖先、`HEAD..gitee/main` = 0，`gitee/main..HEAD` = **86 提交 / 620 文件（+47085 / -2379）**，`data/ sources/ logs/ shots/ venv/` 变更 0 → 可快进推送。
 - 边界：未改任何产品代码/测试/配置/数据/版本/服务；未推送、未打包、未升级生产、未访问 NAS。仍待用户决定：**是否发布**（推送公开镜像 / 打包 / 升级生产）；W-54 / S-561 其它部署（NAS 当前不可达）清洗口径与审计原值备份保留期；**S-566 B** 公开历史旧内网地址重写。
 - 证据：[FINAL-RECHECK-20261226-B](evidence/audit-fix-S511-S560/FINAL-RECHECK-20261226-B/README.md)（full-check.txt / ui-audit.log / ui-audit.json / composer.log / preflight.txt / instance.txt / after-stop.txt / cleanup.txt + 3 张代表截图）。
 
