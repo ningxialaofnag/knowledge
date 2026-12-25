@@ -1006,7 +1006,11 @@ class ProductWebChatService:
         if pipeline is None and prep_state is not None:
             pipeline = pipeline_from_prep(prep_state)
         outputs = list(pipeline.get('outputs') or []) if pipeline is not None else []
-        if pipeline is not None and not outputs:
+        if (
+            pipeline is not None
+            and not outputs
+            and str(pipeline.get('status') or '') in ('completed', 'failed', 'ended', 'idle')
+        ):
             legacy = self._legacy_outputs(conversation['uuid'])
             if legacy:
                 pipeline = set_outputs(pipeline, legacy)
