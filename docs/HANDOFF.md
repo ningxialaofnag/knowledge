@@ -4,7 +4,16 @@
 >
 > **当前批准范围（2026-12-25 21:05 用户最新指令）**：本项目从现在起由本机 DSH 正式接管全部开发，**唯一开发主线与权威源码是 Mac 仓库 `/Users/kevin/知识中枢` 的 `sync-055`**；NAS 及其 DSH 不再开发、不再改代码或配置，只作为生产部署环境（未经用户另行明确指令不改动）。后续需求只在本机主线开发、验证、提交并按流程发布；若发现 NAS 上有未入库的历史源码，只读取回主线审阅，不交回 NAS 开发。
 
-更新时间：**2026-12-26 05:40**（**W-60 / S-575 已修**：`secret_scan.sh` 其余 BLOCK 规则占位豁免改为只看行内容 + 29 行既有夹具加标记 + 5 条回归（净 +4）；全量 `check.sh` **1448+173 passed** rc=0；主仓仍 2.0.0、未发布、未推送；新登记 S-576 低）｜ **S-573（密码已进公开历史）仍未关闭**，换密码/重写历史/发布/数据清洗待你回复
+更新时间：**2026-12-26 05:45**（**W-61 / S-576 已修**：e2b 上传发布测试在 macOS 的 `/tmp` 符号链接下误报，只改测试桩把暂存前缀映射到 `tmp_path/staging`；产品代码零改动；同文件 **133 passed**、5 个 SDK 文件 **312 passed / 4 skipped / 0 failed**、全量 `check.sh` **1448+173 passed** rc=0；主仓仍 2.0.0、未发布、未推送；**S-573（密码已进公开历史）仍未关闭**，换密码/重写历史/发布/数据清洗待你回复）｜
+
+## 2026-12-26 05:45 W-61 / S-576：e2b 上传发布测试在 macOS 的 /tmp 符号链接下误报（只改测试桩）
+
+- 依据：用户持续指示按既定计划推进；W-60 新登记的 S-576（低）。先读 `docs/ISSUES.md` S-576 与 `sdk/AGENTS.md`、`kb-next/AGENTS.md` 铁律，写开工卡 [W-61/OPENING-CARD.md](evidence/audit-fix-S511-S560/W-61/OPENING-CARD.md)。
+- 复现（先红）：`kb-next/.venv/bin/python -m pytest sdk/tests/box/test_e2b_backend.py::test_upload_publishes_bytes_with_private_staging -q` → **1 failed**（`BoxError: Failed to publish workspace upload` → `_parent_directory` → `NotADirectoryError: [Errno 20] Not a directory: 'tmp'`）；同文件 **1 failed, 132 passed**（HEAD 8ef48bd2 干净树）。
+- 根因：`e2b_backend._file_transfer_once` 把上传暂存路径固定为 Linux 沙箱的 `/tmp/langbot-file-transfer-<uuid>`；测试用宿主 Python 仿真沙箱脚本、只把工作区 `/workspace` monkeypatch 到 `tmp_path`，暂存前缀没映射。`file_io._parent_directory` 逐段 `os.open(part, O_RDONLY|O_DIRECTORY|O_NOFOLLOW)`；macOS `/tmp` 是指向 `private/tmp` 的符号链接 → ENOTDIR。真实 E2B 沙箱是 Linux（`/tmp` 普通目录）→ **非产品缺陷**，`O_NOFOLLOW` 防护不能放松。
+- 修法（只改测试桩）：测试里建 `staging_root = tmp_path / "staging"`，`host_staging(text)` 把 `/tmp/langbot-file-transfer-` 前缀替换成该真实目录；假 `files.write` 写映射后的路径、假 `commands.run` 在执行前改写命令文本（覆盖 mkdir / python3 -c 脚本 / rm -rf 清理）。产品代码 `e2b_backend.py`、`file_io.py` 零改动；断言（含符号链接越界拒绝）原样保留。
+- 证据（[W-61/README.md](evidence/audit-fix-S511-S560/W-61/README.md)）：修后单测 **133 passed**（原 1 failed/132 passed）；W-60 的 5 个 SDK 测试文件 **312 passed / 4 skipped / 0 failed**（W-60 时 311/4/1）；全量 `check.sh` **1448 + 173 passed** rc=0；`secret_scan` 工作区 **阻断 0/提示 2**；`ruff check` 该文件 9 条均为既有（HEAD 同 9 条），未新增；`git diff --check` OK。
+- 边界：未改产品代码/其它测试；未升版本（仍 2.0.0）、未发布/推送/访问远端、未重写历史、未换密码、未动服务/数据/NAS。**待决不变**：发布 2.0.1、S-566 B 历史重写（需豁免禁强推 + S-571 强推参数）、S-573 换密码/清旧值、S-561 清洗口径（NAS 不可达）。
 
 ## 2026-12-26 05:40 W-60 / S-575：secret_scan 其余 BLOCK 规则占位豁免收窄到行内容（并给夹具加标记；新登记 S-576 低）
 

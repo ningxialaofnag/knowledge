@@ -1880,13 +1880,22 @@ async def test_upload_publishes_bytes_with_private_staging(
 
     workspace = tmp_path / "workspace"
     workspace.mkdir()
+    # The sandbox script walks its staging root with O_NOFOLLOW; on hosts where
+    # /tmp is a symlink (macOS) the emulated /tmp path cannot be walked. Point
+    # the staging prefix at a real directory under tmp_path.
+    staging_root = tmp_path / "staging"
+    staging_root.mkdir()
+    host_staging = lambda text: text.replace(
+        "/tmp/langbot-file-transfer-", str(staging_root) + "/"
+    )
     monkeypatch.setattr(e2b_backend, "_adapt_path_for_e2b", lambda path: str(workspace))
     session = await backend.start_session(BoxSpec(session_id="file-owner", cmd="true"))
 
     async def write(path, content, **kwargs):
-        Path(path).write_bytes(content)
+        Path(host_staging(path)).write_bytes(content)
 
     async def run(command, **kwargs):
+        command = host_staging(command)
         args = shlex.split(command)
         if args[:2] == ["python3", "-c"]:
             # Emulate the sandbox account with this test process' existing UID.
