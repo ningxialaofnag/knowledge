@@ -4200,7 +4200,7 @@ book-to-skill 的产物是 `SKILL.md + chapters/ + references/`，装进来读�
 | S-531 | 中 | 模型自检只审前 7000 字，失败/坏 JSON 与“无问题”不可区分。 | 输入切片；异常/解析失败返回 []；只有有行才写 model_checked。 | 分块覆盖全稿并记录尝试/失败/区间；失败需告警或阻断。 | 待修（审计） |
 | S-532 | 中 | JSON 取首个可解析对象，未知严重度静默降 medium，可放行严重问题。 | `_parse_json_object` 宽松；`_severity` 默认 medium；gate 只认 high/blocker。 | 严格解析/校验对象与严重度枚举，拒绝未知值不降级。 | 待修（审计） |
 | S-533 | 中 | prep 与 pipeline 各用一把锁整份读改写 meta_json，可互相覆盖；pipeline 无 run_id。 | `_persist` 不走 `_pipeline_lock`；事件仅 role/round 合并。 | 统一 per-conversation 锁或 CAS/原子 patch；事件带 run_id。 | 已修（W-04；store.update_meta 单写者 + pipeline run_id/完成守卫；含 readiness 回填竞态回归；全量 1209+103；证据 `evidence/audit-fix-S511-S560/W-04/README.md`） |
-| S-534 | 中 | 访谈/证据生成失败仍消耗轮次且丢本轮回答。 | 调模型前 answer_rounds+1 并持久化；失败不回滚，dialogue 未记录回答。 | 成功后提交轮次，或异常回滚并保留本轮回答。 | 待修（审计） |
+| S-534 | 中 | 访谈/证据生成失败仍消耗轮次且丢本轮回答。 | 调模型前 answer_rounds+1 并持久化；失败不回滚，dialogue 未记录回答。 | 成功后提交轮次，或异常回滚并保留本轮回答。 | 已修（W-06；整轮成功才提交 answer_rounds，失败保留 pending_turn 回答/附件并可跨重启同轮重试，方案/证据失败不提前持久化 planning；全量 1237+103；证据 `evidence/audit-fix-S511-S560/W-06/README.md`；旧 routing/skills 清空回滚边界见 S-563） |
 | S-535 | 中 | 请求省略 skills 会清空手工多选；None 与 [] 未区分。 | `run_message` 把 None 转成 []；active 分支写回空 requested_skills。 | None 保持原选择，仅显式 [] 清空；统一旧 skill 字段。 | 待修（审计） |
 | S-536 | 中 | meta_json 损坏静默为 None，下一次写入清掉整份 prep/pipeline 状态。 | `_serialize` 只捕 JSONDecodeError 置 None；写方把非 dict 当 {}。 | 失败告警/隔离原值，拒绝自动重建覆盖。 | 已修（W-05；meta_status/meta_damaged + WARNING + get_meta_raw 原文恢复入口；损坏时 update_meta/update(meta)/prep/pipeline 写路径拒绝覆盖并保留原文；全量 1228+103；证据 `evidence/audit-fix-S511-S560/W-05/README.md`） |
 | S-537 | 中 | 换包清 prep.outputs/case_id 后旧 writing_pipeline 仍显示旧版产物。 | decide_switch 不同步重置 pipeline meta；history 读 pipeline。 | decide 同事务清/重置 pipeline，或 history 以 prep 版本为准。 | 待修（审计） |
@@ -4229,3 +4229,4 @@ book-to-skill 的产物是 `SKILL.md + chapters/ + references/`，装进来读�
 | S-560 | 低 | 文档称检索可“发给智能写作”/确认卡显示来源，页面实际没有；技能目录不刷新；死 SSE 分支；6200+ `/vol2` 链接失效。 | 2.0 改版后文档/旧脚本/旧逻辑未同步清理。 | 分项核对后补功能或收回文档，统一清理死代码/链接。 | 待确认/待清理 |
 | S-561 | 中 | 修复前已落库的安装 URL（可能含 token query/fragment）仍在历史版本、审计或旧 manifest 中。 | W-03 只阻止新写入与新响应泄漏，未改历史数据；旧 manifest 读取时已脱敏但磁盘原文未删。 | 单独评估是否做前进清洗迁移；不得静默篡改审计证据，需用户确认清理口径。 | 待评估（W-03 残余，计划外只登记） |
 | S-562 | 中 | 旧写作 run 收尾时仍可能写入当前会话的 writing_prep 或追加迟到助手消息；run_id 目前只保护 writing_pipeline。 | confirm 非 readiness 分支把 latest_pipeline（旧流被拒后可能是新 run 的 pipeline）交给 prep.finish；迟到旧流仍 append_message。 | 后续条目评估将 prep 收尾与助手消息也绑定当前 run_id；不在 W-04 擅扩。 | 待评估（W-04 残余，计划外只登记） |
+| S-563 | 中 | W-06 失败回滚仍按本轮输入清空旧 `route_plan/skills/requested_skills/route_version`，用户此前已有路由或手工技能选择在模型失败后不会恢复。 | rollback 沿用了旧代码“新输入即清旧路由”的预置；S-534 只要求轮次/回答回滚，但完整回滚应区分旧值与本轮未提交值（并与 S-535 的 skills=None 语义协调）。 | W-27 处理 skills=None 时一并评估：成功才提交新路由/选择，失败保留失败前路由与手工选择。 | 待评估（W-06 残余，计划外只登记） |

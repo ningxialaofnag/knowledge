@@ -10,6 +10,7 @@
 from __future__ import annotations
 
 import asyncio
+import copy
 import hashlib
 import json
 import logging
@@ -142,6 +143,35 @@ def _as_bool(value: Any, default: bool = False) -> bool:
     if isinstance(value, bool):
         return value
     return str(value or '').strip().lower() in ('1', 'true', 'yes', 'y')
+
+
+def _attachment_keys(rows: Any) -> list[Any]:
+    """附件语义指纹：同一附件引用可跨重试复用，不因瞬态字段变化换轮。"""
+    if not isinstance(rows, list):
+        return []
+    keys: list[Any] = []
+    for item in rows:
+        if not isinstance(item, dict):
+            keys.append(('raw', str(item)))
+            continue
+        artifact = str(item.get('artifact_id') or item.get('id') or '').strip()
+        if artifact:
+            keys.append(('artifact', artifact))
+            continue
+        digest = str(item.get('sha256') or '').strip()
+        if digest:
+            keys.append(('sha256', digest, str(item.get('name') or '').strip()))
+            continue
+        path = str(item.get('path') or item.get('url') or item.get('name') or '').strip()
+        if path:
+            keys.append(('path', path))
+            continue
+        keys.append(('json', json.dumps(item, sort_keys=True, ensure_ascii=False, default=str)))
+    return keys
+
+
+def _same_attachments(left: Any, right: Any) -> bool:
+    return _attachment_keys(left) == _attachment_keys(right)
 
 
 def _str_list(value: Any, limit: int = 20) -> list[str]:
@@ -1654,15 +1684,29 @@ class ProductWritingPrepService:
                 if code:
                     raise ProductWritingPrepError(message)
             active = self.is_active(state)
+            existing_pending = (
+                dict(state.get('pending_turn'))
+                if active and isinstance(state, dict) and isinstance(state.get('pending_turn'), dict)
+                else None
+            )
+            round_increment = (
+                _as_bool(existing_pending.get('round_increment'), True)
+                if existing_pending is not None
+                else bool(active)
+            )
             if active:
-                state = dict(state or {})
-                state['status'] = 'interviewing'
-                state['answer_rounds'] = _as_int(state.get('answer_rounds'), 0) + 1
+                # S-534：本轮不先提交有效轮次；只有访谈/方案/证据整轮成功才提交。
+                # rollback 是模型失败/进程重启后仍可重试的失败前状态。
+                rollback = dict(state or {})
+                rollback['status'] = 'interviewing'
+                rollback['ready'] = False
+                rollback['answer_rounds'] = _as_int(rollback.get('answer_rounds'), 0)
                 # 用户继续改需求时旧路由已过期；等本轮 A1 完成后再按新需求重算。
-                state['route_plan'] = None
-                state['skills'] = []
-                state['requested_skills'] = list(requested)
-                state['route_version'] = ''
+                rollback['route_plan'] = None
+                rollback['skills'] = []
+                rollback['requested_skills'] = list(requested)
+                rollback['route_version'] = ''
+                base_rounds = rollback['answer_rounds']
             else:
                 versions: list[dict[str, Any]] = []
                 version_no = 1
@@ -1702,27 +1746,79 @@ class ProductWritingPrepService:
                     state['brief']['doc_type'] = str(profile.get('doc') or '对外介绍')
                 state['task_type'] = _seed_task_type(profile, spec.get('task_type') or '')
                 state['need_brief'] = _seed_need_brief(profile, brief=state['brief'], spec=spec)
-            state, switched_to_intro = _maybe_switch_to_intro(state, str(text or ''))
+                rollback = state
+                base_rounds = 0
+            incoming_attachments = list(attachments or [])
+            pending_attachments = (
+                list(existing_pending.get('attachments') or [])
+                if existing_pending is not None
+                else []
+            )
+            same_pending = bool(
+                existing_pending is not None
+                and str(existing_pending.get('text') or '') == str(text or '')
+                # 本次没带附件可沿用 pending；带了附件则必须与 pending 语义一致才算同一轮。
+                and (
+                    not incoming_attachments
+                    or _same_attachments(pending_attachments, incoming_attachments)
+                )
+            )
+            if existing_pending is not None:
+                pending = dict(existing_pending)
+                pending['round_increment'] = round_increment
+                if not same_pending:
+                    pending['text'] = str(text or '')
+                    pending['attachments'] = incoming_attachments
+                    pending['transcript_appended'] = False
+            else:
+                pending = {
+                    'text': str(text or ''),
+                    'attachments': incoming_attachments,
+                    'round_increment': round_increment,
+                    'created_at': _now(),
+                    'transcript_appended': False,
+                }
+            rollback['pending_turn'] = pending
+            turn_attachments = incoming_attachments
+            if same_pending and not turn_attachments:
+                turn_attachments = [
+                    dict(row)
+                    for row in (pending.get('attachments') or [])
+                    if isinstance(row, dict)
+                ]
+            if not _as_bool(pending.get('transcript_appended'), False):
+                await self._append(
+                    conversation_uuid,
+                    'user',
+                    str(text or ''),
+                    attachments=turn_attachments,
+                )
+                pending['transcript_appended'] = True
+            # 工作副本带上本轮有效轮次（成功时提交）；失败只落盘 rollback。
+            work = copy.deepcopy(rollback)
+            work['answer_rounds'] = base_rounds + (1 if round_increment else 0)
+            work, switched_to_intro = _maybe_switch_to_intro(work, str(text or ''))
             if switched_to_intro:
-                logger.info('访谈方向切换为对外介绍：%s', state.get('profile_id'))
+                logger.info('访谈方向切换为对外介绍：%s', work.get('profile_id'))
             # 旧会话没有 need_brief/task_type 时，从旧 brief + 档案补出默认值；
             # 有值则保持，旧流程仍读旧 brief，不迁移历史数据。
-            profile_now = state.get('profile') if isinstance(state.get('profile'), dict) else {}
-            state_need = state.get('need_brief') if isinstance(state.get('need_brief'), dict) else {}
-            state_task = state_need.get('task') if isinstance(state_need.get('task'), dict) else {}
-            task_hint = state.get('task_type') or state_task.get('id')
-            state['task_type'] = _seed_task_type(profile_now, previous=task_hint)
-            state['need_brief'] = _normalize_need_brief(
-                state.get('need_brief'),
+            profile_now = work.get('profile') if isinstance(work.get('profile'), dict) else {}
+            work_need = work.get('need_brief') if isinstance(work.get('need_brief'), dict) else {}
+            work_task = work_need.get('task') if isinstance(work_need.get('task'), dict) else {}
+            task_hint = work.get('task_type') or work_task.get('id')
+            work['task_type'] = _seed_task_type(profile_now, previous=task_hint)
+            work['need_brief'] = _normalize_need_brief(
+                work.get('need_brief'),
                 profile=profile_now,
-                brief=state.get('brief') if isinstance(state.get('brief'), dict) else {},
-                task_type=state['task_type'],
+                brief=work.get('brief') if isinstance(work.get('brief'), dict) else {},
+                task_type=work['task_type'],
             )
-            state['answer_rounds'] = _as_int(state.get('answer_rounds'), 0)
+            work['answer_rounds'] = base_rounds + (1 if round_increment else 0)
             if model_uuid:
-                state['model_uuid'] = str(model_uuid)
-            state['skill'] = str(skill or '')
-            await self._append(conversation_uuid, 'user', str(text or ''), attachments=attachments)
+                work['model_uuid'] = str(model_uuid)
+            work['skill'] = str(skill or '')
+            work['status'] = 'interviewing'
+            work['ready'] = False
             yield {'type': 'progress', 'text': '需求访谈官正在整理本轮问题…'}
             yield {
                 'type': 'role_progress',
@@ -1731,16 +1827,25 @@ class ProductWritingPrepService:
                 'state': 'started',
             }
             t0 = time.monotonic()
-            await self._persist(conversation_uuid, state)
-            visible, next_state = await self._interview_turn(
-                current,
-                state,
-                str(text or ''),
-                attachments or [],
-                materials or [],
-                force_close=switched_to_intro,
-            )
+            # 先把可重试的失败前状态落盘：模型异常/进程重启后轮次不变、回答仍在。
+            await self._persist(conversation_uuid, rollback)
+            try:
+                visible, next_state = await self._interview_turn(
+                    current,
+                    work,
+                    str(text or ''),
+                    turn_attachments,
+                    materials or [],
+                    force_close=switched_to_intro,
+                )
+            except Exception:
+                try:
+                    await self._persist(conversation_uuid, rollback)
+                except Exception:  # noqa: BLE001 - 回滚写失败不能掩盖原始模型错误
+                    logger.exception('写作访谈失败后回滚状态写入失败')
+                raise
             state = next_state
+            state.pop('pending_turn', None)
             interview_elapsed_ms = int((time.monotonic() - t0) * 1000)
             state.setdefault('timings', {})['interview_turn_ms'] = interview_elapsed_ms
 
@@ -1832,7 +1937,7 @@ class ProductWritingPrepService:
 
             # 需求清空：方案与证据并行；不再询问、不提前写正文。
             state['status'] = 'planning'
-            await self._persist(conversation_uuid, state)
+            # 不提交 planning/有效轮次：方案或证据失败时数据库仍是可重试的 rollback。
             if route_plan is not None:
                 yield {'type': 'route_plan', 'route_plan': route_plan}
                 yield {'type': 'writing_prep', 'prep': self.view(state)}
@@ -1888,11 +1993,13 @@ class ProductWritingPrepService:
                         'label': PREP_LABELS[role],
                         'state': 'failed',
                         'elapsed_ms': plan_elapsed_ms,
-                    }
-                # 方案/证据失败时保留已问清的需求，下一次可重试；不要让状态卡在 planning。
-                state['status'] = 'interviewing'
-                state['ready'] = False
-                await self._persist(conversation_uuid, state)
+                }
+                # S-534：整轮未成功，回滚到失败前状态（轮次不变、本轮回答留在 pending 中），
+                # 重试时重新访谈/整理方案，不把状态卡在 planning。
+                try:
+                    await self._persist(conversation_uuid, rollback)
+                except Exception:  # noqa: BLE001 - 回滚写失败不能掩盖原始模型错误
+                    logger.exception('方案/证据失败后回滚状态写入失败')
                 raise
             plan_elapsed_ms = int((time.monotonic() - t1) * 1000)
             for role in ('plan', 'evidence'):
