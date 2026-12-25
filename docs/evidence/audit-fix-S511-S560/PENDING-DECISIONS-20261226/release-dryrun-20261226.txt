@@ -1,0 +1,90 @@
+# 2.0.1 发布演练（隔离克隆，主仓未应用）
+
+- 时间：2026-12-26 03:43（Asia/Shanghai）
+- 主仓基线：`80f6acce`（sync-055，工作区干净）；演练在 `git clone --branch sync-055 --single-branch` 的临时克隆里执行，克隆位于 /private/tmp，跑完删除。
+- 做过的动作：克隆内 `./scripts/kb_ver.sh`（只影响克隆）、把 RELEASE-NOTES-DRAFT 的 2.0.1 正文贴入克隆的 CHANGELOG、按报错补两处版本记录。主仓未改代码、未升版本、未打包、未推送。
+
+## 1) 只跑 ./scripts/kb_ver.sh（2.0.0 → 2.0.1）后
+- `kb_ver.sh --check`：✓ 版本一致：2.0.1（config.py / pyproject / PRODUCT_VERSION / langbot / kb_core / uv.lock / CHANGELOG 顶部）
+- `tests/product/test_version_records.py`：**2 failed, 2 passed, rc=1**
+  - test_builtin_extension_versions_follow_product：`builtin/extensions.json` 5 个内置扩展仍写 2.0.0
+  - test_upstream_doc_versions_match_single_source：`kb-next/docs/UPSTREAM.md` 产品版本行与回退文案仍写 2.0.0
+
+## 2) 补两处版本记录后（发布时必做，kb_ver.sh 不会自动改）
+- `kb-next/builtin/extensions.json`：5 处 "version": "2.0.0" → "2.0.1"
+- `kb-next/docs/UPSTREAM.md`：产品版本行 → `2.0.1`（此前版本一串里补 2.0.0 为历史号）；第 36 行回退文案 → `2.0.1`
+- 结果：`pytest tests/product/test_version_records.py` → **4 passed, rc=0**
+- `./scripts/kb_ver.sh --check` → rc=0；`./deploy/check_release_integrity.sh <克隆> source` → `[integrity] OK`，rc=0
+- 版本相关改动统计（不含主仓；不含演练时给克隆里 kb_release.py 临时改的路径）：
+```
+CHANGELOG.md                               | 46 ++++++++++++++++++++++++++++++
+ config.py                                  |  2 +-
+ kb-next/builtin/extensions.json            | 10 +++----
+ kb-next/docs/UPSTREAM.md                   |  4 +--
+ kb-next/pyproject.toml                     |  2 +-
+ kb-next/src/kb_core/__init__.py            |  2 +-
+ kb-next/src/langbot/__init__.py            |  2 +-
+ kb-next/src/langbot/pkg/product/version.py |  2 +-
+ kb-next/uv.lock                            |  2 +-
+ scripts/kb_release.py                      |  2 +-
+ 10 files changed, 60 insertions(+), 14 deletions(-)
+```
+- 合计 **9 个文件**：6 个版本源 + CHANGELOG.md + builtin/extensions.json + docs/UPSTREAM.md。发布说明草稿正文让 CHANGELOG.md 增加 46 行。
+
+## 3) 发布时还需要改的文档（演练实测）
+- 把克隆里 kb_release.py 的仓库路径临时指向克隆后跑 `--check-docs`（否则它硬编码 ~/知识中枢，会去查真实仓库）：
+```
+✗ 当前版本 2.0.1，但文档里还写着旧版本号：
+  README.md: v2.0.0（项目状态）
+rc=1
+```
+- 即升版后 README.md 的「当前版本：2.0.0（个人版…）」等项目状态行必须先更新为 2.0.1（README.en.md 同步）；docs/下载.md 的 AUTO 区由发版上传后运行 `scripts/kb_download_page.py` 重生成（它从发行版 API 取数，不在升版前手改）。README 里的截图说明/tests 数字等「2.0.0 历史事实」文字是否改写按发布口径处理，`--check-docs` 不强制。
+
+## 4) 先红后绿原文（克隆内）
+```
+$ pytest tests/product/test_version_records.py
+.FF.                                                                     [100%]
+=================================== FAILURES ===================================
+________________ test_builtin_extension_versions_follow_product ________________
+
+    def test_builtin_extension_versions_follow_product():
+        builtin = [e for e in _catalog()['extensions'] if e.get('kind') == 'builtin']
+        assert builtin, 'extensions.json 里没有内置扩展'
+        bad = {e['id']: e.get('version') for e in builtin if e.get('version') != PRODUCT_VERSION}
+>       assert not bad, f'内置扩展版本应为 {PRODUCT_VERSION}：{bad}'
+E       AssertionError: 内置扩展版本应为 2.0.1：{'builtin-native-agent': '2.0.0', 'builtin-knowledge-tools': '2.0.0', 'builtin-writing-workflow': '2.0.0', 'builtin-wechat-channel': '2.0.0', 'builtin-skills': '2.0.0'}
+E       assert not {'builtin-native-agent': '2.0.0', 'builtin-knowledge-tools': '2.0.0', 'builtin-writing-workflow': '2.0.0', 'builtin-wechat-channel': '2.0.0', ...}
+
+tests/product/test_version_records.py:49: AssertionError
+________________ test_upstream_doc_versions_match_single_source ________________
+
+    def test_upstream_doc_versions_match_single_source():
+        text = (ROOT / 'docs' / 'UPSTREAM.md').read_text(encoding='utf-8')
+        prod = re.search(r'\|\s*产品版本\s*\|\s*([0-9][0-9A-Za-z.\-]*)', text)
+>       assert prod and prod.group(1) == PRODUCT_VERSION, prod
+E       AssertionError: <re.Match object; span=(474, 488), match='| 产品版本 | 2.0.0'>
+E       assert (<re.Match object; span=(474, 488), match='| 产品版本 | 2.0.0'> and '2.0.0' == '2.0.1'
+E         
+E         - 2.0.1
+E         ?     ^
+E         + 2.0.0
+E         ?     ^)
+
+tests/product/test_version_records.py:55: AssertionError
+=========================== short test summary info ============================
+FAILED tests/product/test_version_records.py::test_builtin_extension_versions_follow_product
+FAILED tests/product/test_version_records.py::test_upstream_doc_versions_match_single_source
+2 failed, 2 passed in 0.03s
+rc=1
+
+$ pytest tests/product/test_version_records.py   # 补两处后
+....                                                                     [100%]
+4 passed in 0.01s
+rc=0
+```
+
+## 5) 结论 / 发布时照此执行
+- 升版步骤补一条：运行 `./scripts/kb_ver.sh` 后，必须同步改 `kb-next/builtin/extensions.json`（5 个内置扩展）与 `kb-next/docs/UPSTREAM.md`（产品版本行+回退文案），否则全量门禁会红 2 项。
+- 之后照 AGENTS.md §8 补 CHANGELOG 正文 → 复跑 check.sh 与版本/完整性检查 → 重建两包 → tag → 推两镜像 → 上传发行版 → 重生成下载页 → 更新 README 版本行。
+- 未演练（留待批准后）：打包、uv sync 刷新 .venv 元数据、全量 check.sh、真浏览器 UI 巡检、推送与上传。
+
