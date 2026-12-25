@@ -1,0 +1,16 @@
+发布 2.0.6：2 个包
+  GitHub 发行版 v2.0.6 id=497841386（已有附件 0 个）
+    ↑ KnowledgeHub-2.0.6-macOS.dmg（55.1 MB）… ✓
+    ↑ kb-agent_2.0.6_all.fpk（83.5 MB）… ✓
+  GitHub 保留当前版本 v2.0.6，清理旧发行版 0 个
+  Gitee 发行版 v2.0.6 id=1516382（已有附件 3 个）
+    · 已有，跳过 知识中枢-2.0.6-macOS.dmg
+    ↑ kb-agent_2.0.6_all.fpk（83.5 MB）… ✓
+    - 已清理旧发行版 v2.0.5（id=1516363）
+  Gitee 保留当前版本 v2.0.6，清理旧发行版 1 个
+已更新 docs/下载.md（记得提交）
+[warn] 取不到 https://gitee.com/api/v5/repos/pcmsc/knowledge/releases：
+[warn] 取不到 https://api.github.com/repos/ningxialaofnag/knowledge/releases：
+两个站点都没取到发行版，先确认网络/令牌
+结果：GitHub=✓，Gitee=✓，下载页=✗
+EXIT=1
