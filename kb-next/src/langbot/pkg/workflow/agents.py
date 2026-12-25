@@ -121,6 +121,31 @@ async def run_agent(
     conversation_id: str | None = None,
 ) -> str:
     """Run one Agent turn. ``deliver`` sends the answer to the user as the Agent itself would."""
+    if isinstance(config, dict) and isinstance(config.get('_writing_long_draft'), dict):
+        # W-14 / S-516：只有任务路径的写手/审校/修订/终审节点带此标记。
+        # 长原稿由产品层按分段逐次调用并合并，短稿仍走下面的原单次调用。
+        marker = config.get('_writing_long_draft') or {}
+        plain_config = {
+            key: value for key, value in config.items() if key != '_writing_long_draft'
+        }
+        from ..product.writing_long_draft import LongDraftError, run_writing_long_draft
+
+        try:
+            handled = await run_writing_long_draft(
+                ap,
+                runtime,
+                message,
+                plain_config=plain_config,
+                marker=marker,
+                text=text,
+                step_id=step_id,
+                processor_id=processor_id,
+            )
+        except LongDraftError as exc:
+            raise ValueError(str(exc)) from exc
+        if handled is not None:
+            return handled
+        config = plain_config
     skill_catalog = getattr(runtime, 'skill_catalog', None)
     preloader = getattr(ap, 'product_skill_preloader', None)
     if preloader is not None and not getattr(runtime, 'skill_prompt_injected', False):

@@ -34,6 +34,17 @@ from ..agent.runner.id import BUILTIN_LOCAL_AGENT_RUNNER_ID
 from .files import ProductFileService
 from .settings import repo_root
 from .skill_injection import estimate_tokens
+from .writing_long_draft import (
+    LONG_DRAFT_THRESHOLD,
+    bounded_preview,
+    coverage_entry,
+    draft_scope,
+    merge_issue_answers,
+    preview_for_prompt,
+    record_stage_coverage,
+    review_chunk_prompts,
+    split_spans,
+)
 from .writing_readiness import build_readiness
 from .writing_review import build_review_checklist
 from .writing_tool_audit import record_tool_plan
@@ -383,6 +394,33 @@ def _fact_numbers(text: Any) -> Counter[str]:
     return Counter(_NUMBER_RE.findall(str(text or '')))
 
 
+def _task_case_full_draft(case: dict[str, Any], task: str) -> str:
+    """任务路径确定性校验要读的全文稿：审校=原稿，修改/润色=当前稿。"""
+
+    task = canonical_task(task) or 'write'
+    original = str(case.get('original_draft') or '')
+    current = str((case.get('draft') or {}).get('text') or '')
+    if task == 'review':
+        return original or current
+    return current or original
+
+
+def _task_draft_needs_case(text: Any, full: str) -> bool:
+    """空稿或明确标注的预览稿都要回到 case 读取全文，不能用预览做校验。"""
+
+    raw = str(text or '').strip()
+    if not raw:
+        return True
+    if not full:
+        return False
+    if raw == preview_for_prompt(full).strip() or raw == bounded_preview(full).strip():
+        return True
+    return any(
+        mark in raw
+        for mark in ('【原稿预览】', '【已写内容预览】', '完整原稿由系统按分段输入并合并处理')
+    ) and len(raw) < len(full)
+
+
 def _task_final_guard_items(
     case: dict[str, Any], text: str, task: str, round_no: int
 ) -> list[dict[str, Any]]:
@@ -484,6 +522,65 @@ def _task_final_guard_items(
                     }
                 )
     return items
+
+
+def _task_coverage_lines(case: dict[str, Any], task: str) -> list[str]:
+    """任务交付文档里展示覆盖记录；旧 case 无覆盖台账时返回空。"""
+
+    coverage = case.get('coverage') if isinstance(case.get('coverage'), dict) else {}
+    stages = coverage.get('stages') if isinstance(coverage.get('stages'), dict) else {}
+    if not stages:
+        return []
+    if task == 'review':
+        keys = [
+            key
+            for key in stages
+            if key.startswith('parallel_review.')
+            or key.startswith('review.')
+            or key.startswith('final.')
+        ]
+    elif task == 'polish':
+        keys = [
+            key
+            for key in stages
+            if key.startswith('polish.') or key.startswith('final.')
+        ]
+    else:
+        keys = [
+            key
+            for key in stages
+            if key.startswith('revise.')
+            or key.startswith('parallel_review.')
+            or key.startswith('final.')
+        ]
+    lines: list[str] = []
+    for key in sorted(keys):
+        row = stages.get(key)
+        if not isinstance(row, dict) or row.get('total_chars') is None:
+            continue
+        ranges = row.get('ranges') if isinstance(row.get('ranges'), list) else []
+        ranges_text = '、'.join(
+            f'{item[0]}-{item[1]}'
+            for item in ranges[:12]
+            if isinstance(item, (list, tuple)) and len(item) == 2
+        )
+        if len(ranges) > 12:
+            ranges_text += '…'
+        lines.append(
+            f'- 覆盖记录 {key}：共 {row.get("total_chars")} 字，'
+            f'已覆盖 {row.get("covered_chars")} 字'
+            f'（区间 {ranges_text or "无"}），{row.get("segments")} 段，'
+            f'截断：{"是" if row.get("truncated") else "否"}'
+        )
+        if row.get('original_total_chars'):
+            lines.append(
+                f'  - 原稿全文 {row.get("original_total_chars")} 字；'
+                f'原稿覆盖区间：{row.get("original_ranges") or "无"}'
+                f'（截断：{"是" if row.get("original_truncated") else "否"}）'
+            )
+    return lines
+
+
 REQUIRED_WRITING_NODES = {
     'start': 'start',
     'prepare': 'operation',
@@ -1658,7 +1755,12 @@ def _brief(
                 rendered = json.dumps(value, ensure_ascii=False, indent=1)
             except (TypeError, ValueError):
                 rendered = str(value)
-            lines.extend(['', f'【{title}】', rendered[:16000]])
+            if len(rendered) > 16000:
+                rendered = (
+                    f'{rendered[:16000]}\n'
+                    f'…（预览：仅前 16000 字，共 {len(rendered)} 字）'
+                )
+            lines.extend(['', f'【{title}】', rendered])
         base_draft = prep.get('base_draft')
         if isinstance(base_draft, str) and base_draft.strip():
             # T2-6：用户选择“保留已写继续”后，新技能包在原稿基础上继续改；
@@ -1667,7 +1769,7 @@ def _brief(
                 [
                     '',
                     '【用户选择保留的已写内容（继续修改，不从头重写）】',
-                    base_draft[:16000],
+                    bounded_preview(base_draft, limit=16000, label='已写内容'),
                     '',
                     '请在保留上述已写内容的事实、结构和已完成部分的前提下，按新的技能包继续修改，'
                     '输出完整新版本；不要从零重写。旧版本已由系统保留。',
@@ -1677,11 +1779,17 @@ def _brief(
         if isinstance(review_context, dict) and review_context:
             findings = review_context.get('findings')
             if isinstance(findings, list) and findings:
+                findings_text = json.dumps(findings, ensure_ascii=False, indent=1)
+                if len(findings_text) > 12000:
+                    findings_text = (
+                        f'{findings_text[:12000]}\n'
+                        f'…（预览：仅前 12000 字，共 {len(findings_text)} 字）'
+                    )
                 lines.extend(
                     [
                         '',
                         '【审校意见（用户已确认进入修订）】',
-                        json.dumps(findings, ensure_ascii=False, indent=1)[:12000],
+                        findings_text,
                         '',
                         '请逐条核对并落实已确认的审校意见；不确定的地方列待核实，不得编造。',
                     ]
@@ -2692,6 +2800,18 @@ def _set_agent_system_prompt(node: dict[str, Any], prompt: str) -> None:
         runner_config['prompt'] = [{'role': 'system', 'content': prompt}]
 
 
+def _task_long_draft_marker(stage: str, source: str, strategy: str) -> dict[str, Any]:
+    """任务图角色节点的长稿分段标记；短稿由 helper 记录全文覆盖后走原调用。"""
+
+    return {
+        'case_id': '{{ prepare.result.case_id }}',
+        'stage': stage,
+        'source': source,
+        'strategy': strategy,
+        'round': 1,
+    }
+
+
 def _task_final_node(
     base_nodes: dict[str, dict[str, Any]],
     prompts: dict[str, str],
@@ -2704,7 +2824,7 @@ def _task_final_node(
     if task == 'review':
         input_text = (
             '【任务、任务包规则与已确认需求】\n{{ prepare.result.brief }}\n\n'
-            '【待审校原稿】\n{{ prepare.result.original_draft }}\n\n'
+            '【待审校原稿】\n{{ prepare.result.original_draft_preview }}\n\n'
             '【A5 结构审意见】\n{{ gate_initial.result.summary }}\n\n'
             '【A6 事实审意见】\n{{ gate_detailed.result.summary }}\n\n'
             '你不改写原稿，只对《审校意见》签字：问题是否定位到原文位置、是否有依据、'
@@ -2713,7 +2833,7 @@ def _task_final_node(
     elif task == 'revise':
         input_text = (
             '【任务、任务包规则与已确认需求】\n{{ prepare.result.brief }}\n\n'
-            '【修改前原稿】\n{{ prepare.result.original_draft }}\n\n'
+            '【修改前原稿】\n{{ prepare.result.original_draft_preview }}\n\n'
             '【A5 结构审意见】\n{{ gate_initial.result.summary }}\n\n'
             '【A6 事实审意见】\n{{ gate_detailed.result.summary }}\n\n'
             '【改动对照】\n{{ task_collect.result.summary }}\n{{ task_collect.result.changes_text }}\n\n'
@@ -2724,7 +2844,7 @@ def _task_final_node(
     else:
         input_text = (
             '【任务、任务包规则与已确认需求】\n{{ prepare.result.brief }}\n\n'
-            '【润色前原稿】\n{{ prepare.result.original_draft }}\n\n'
+            '【润色前原稿】\n{{ prepare.result.original_draft_preview }}\n\n'
             '【改动对照】\n{{ task_collect.result.summary }}\n{{ task_collect.result.changes_text }}\n\n'
             f'【润色后稿】\n{final_ref}\n\n'
             '请对润色稿复签：改动是否只在语言表达与衔接，事实、数字、结构、结论是否未变，'
@@ -2734,13 +2854,22 @@ def _task_final_node(
         input_text = (
             '【本次任务：润色复签（polish-task）】\n'
             '【已加载技能与任务包规则】\n{{ prepare.result.skill_block }}\n\n'
-            '【润色前原稿】\n{{ prepare.result.original_draft }}\n\n'
+            '【润色前原稿】\n{{ prepare.result.original_draft_preview }}\n\n'
             '【改动对照】\n{{ task_collect.result.summary }}\n{{ task_collect.result.changes_text }}\n\n'
             f'【润色后稿】\n{final_ref}\n\n'
             '请对润色稿复签：改动是否只在语言表达与衔接，事实、数字、结构、结论是否未变，'
             '对照是否完整。只输出 JSON items/verdict。'
         )
     node.setdefault('config', {})['input'] = input_text
+    # W-14 / S-516：任务路径的 A8 在长原稿时按分段核对原稿/最终稿并合并判定；
+    # 短稿与旧图仍走原单次调用，不改角色/门禁语义。
+    node['config'].setdefault('agent', {})['_writing_long_draft'] = {
+        'case_id': '{{ prepare.result.case_id }}',
+        'stage': 'final',
+        'source': 'pair',
+        'strategy': 'verify_pair',
+        'round': 1,
+    }
     if not str(node['config'].get('instructions') or '').strip():
         node['config']['instructions'] = prompts.get('final') or ''
     if task == 'review':
@@ -2790,9 +2919,9 @@ def build_task_writing_graph(
             prompts,
             task,
             final_ref=(
-                '{{ task_collect.result.text }}'
+                '{{ task_collect.result.text_preview }}'
                 if task in ('revise', 'polish')
-                else '{{ prepare.result.original_draft }}'
+                else '{{ prepare.result.original_draft_preview }}'
             ),
         ),
         'gate_final': copy.deepcopy(base_nodes['gate_final']),
@@ -2808,15 +2937,12 @@ def build_task_writing_graph(
             'case_id': '{{ prepare.result.case_id }}',
             'round': 1,
             'items': '{{ review_final.text }}',
-            'draft': (
-                '{{ prepare.result.original_draft }}'
-                if task == 'review'
-                else '{{ task_collect.result.text }}'
-            ),
             'task': task,
             'allow_revise': False,
         }
     )
+    # 全文校验由 gate_final_case 按 case_id 读取 case 全文，模板里不再搬运全文。
+    gate_params.pop('draft', None)
     gate_params.pop('ignore_reviews', None)
     # 任务路径失败后不回环、不再自动改稿。
     cases = nodes['round1_pass'].setdefault('config', {}).setdefault('cases', [])
@@ -2849,13 +2975,13 @@ def build_task_writing_graph(
         initial_input = (
             '【任务、任务包规则与已确认需求】\n{{ prepare.result.brief }}\n\n'
             + REVIEW_A5_REF
-            + '【待审校原稿】\n{{ prepare.result.original_draft }}\n\n'
+            + '【待审校原稿】\n{{ prepare.result.original_draft_preview }}\n\n'
             '只审结构、逻辑、完整性、必写项与文体合规；不要改稿。只输出 JSON issues。'
         )
         detailed_input = (
             '【任务、任务包规则与已确认需求】\n{{ prepare.result.brief }}\n\n'
             + REVIEW_A6_REF
-            + '【待审校原稿】\n{{ prepare.result.original_draft }}\n\n'
+            + '【待审校原稿】\n{{ prepare.result.original_draft_preview }}\n\n'
             '只审事实、数字、引文、法规、来源与前后矛盾；不要改稿。只输出 JSON issues。'
         )
         nodes['review_parallel']['config']['params'] = {
@@ -2872,10 +2998,10 @@ def build_task_writing_graph(
                     'stage': stage,
                     'round': 1,
                     'text': f'{{{{ review_parallel.result.{stage} }}}}',
-                    'draft': '{{ prepare.result.original_draft }}',
                     'task': 'review',
                 }
             )
+            params.pop('draft', None)
         edges.extend(
             [
                 {'from': 'has_source', 'branch': 'yes', 'to': 'review_parallel'},
@@ -2912,10 +3038,13 @@ def build_task_writing_graph(
             nodes['task_draft']['id'] = 'task_draft'
             nodes['task_draft'].setdefault('config', {})['input'] = (
                 '【任务、原稿与已确认修改方案】\n{{ prepare.result.brief }}\n\n'
-                '【原稿全文】\n{{ prepare.result.original_draft }}\n\n'
+                '【原稿全文】\n{{ prepare.result.original_draft_preview }}\n\n'
                 '请按已确认修改方案执行修改，保留原稿事实与数据，输出完整修改稿；'
                 '不要输出 JSON，不要 Markdown。'
             )
+            nodes['task_draft'].setdefault('config', {}).setdefault('agent', {})[
+                '_writing_long_draft'
+            ] = _task_long_draft_marker('revise.draft', 'original_draft', 'text')
             nodes['task_capture'] = {
                 'id': 'task_capture',
                 'type': 'operation',
@@ -2935,13 +3064,13 @@ def build_task_writing_graph(
             initial_input = (
                 '【任务、任务包规则与已确认需求】\n{{ prepare.result.brief }}\n\n'
                 + REVIEW_A5_REF
-                + '【待审修改稿】\n{{ task_capture.result.text }}\n\n'
+                + '【待审修改稿】\n{{ task_capture.result.text_preview }}\n\n'
                 '只审结构、逻辑、完整性、必写项与文体合规；不要改稿。只输出 JSON issues。'
             )
             detailed_input = (
                 '【任务、任务包规则与已确认需求】\n{{ prepare.result.brief }}\n\n'
                 + REVIEW_A6_REF
-                + '【待审修改稿】\n{{ task_capture.result.text }}\n\n'
+                + '【待审修改稿】\n{{ task_capture.result.text_preview }}\n\n'
                 '只审事实、数字、引文、法规、来源与前后矛盾；不要改稿。只输出 JSON issues。'
             )
             nodes['review_parallel']['config']['params'] = {
@@ -2958,17 +3087,20 @@ def build_task_writing_graph(
                         'stage': stage,
                         'round': 1,
                         'text': f'{{{{ review_parallel.result.{stage} }}}}',
-                        'draft': '{{ task_capture.result.text }}',
                         'task': 'revise',
                     }
                 )
+                params.pop('draft', None)
             nodes['task_revise'].setdefault('config', {})['input'] = (
                 '【任务、任务包规则与已确认需求】\n{{ prepare.result.brief }}\n\n'
                 '【A5 结构审意见】\n{{ gate_initial.result.summary }}\n\n'
                 '【A6 事实审意见】\n{{ gate_detailed.result.summary }}\n\n'
-                '【当前修改稿】\n{{ task_capture.result.text }}\n\n'
+                '【当前修改稿】\n{{ task_capture.result.text_preview }}\n\n'
                 '只按问题清单做必要的修订与润色，保持事实、结构、语气；输出 JSON revised/changes。'
             )
+            nodes['task_revise'].setdefault('config', {}).setdefault('agent', {})[
+                '_writing_long_draft'
+            ] = _task_long_draft_marker('revise.revise', 'current', 'json_revised')
             edges.extend(
                 [
                     {'from': 'has_source', 'branch': 'yes', 'to': 'task_draft'},
@@ -2986,13 +3118,16 @@ def build_task_writing_graph(
             nodes['task_revise'].setdefault('config', {})['input'] = (
                 '【本次任务：润色（polish-task），不是修改、不是重写、不是审校】\n'
                 '【已加载技能与任务包规则】\n{{ prepare.result.skill_block }}\n\n'
-                '【润色前原稿】\n{{ prepare.result.original_draft }}\n\n'
+                '【润色前原稿】\n{{ prepare.result.original_draft_preview }}\n\n'
                 '只改语言表达与衔接，不改事实、数字、结构、结论与引文内容。'
                 '标题、章节标题、编号、行内引导词与段落顺序必须与原文一致；'
                 '不得新增引用、作者、定义、术语全称，不得修正原稿内容或补写缺失内容。'
                 '若原文没有问题，原样返回并给空 changes。'
                 '输出 JSON revised/changes（改动对照）。'
             )
+            nodes['task_revise'].setdefault('config', {}).setdefault('agent', {})[
+                '_writing_long_draft'
+            ] = _task_long_draft_marker('polish', 'original_draft', 'json_revised')
             _set_agent_system_prompt(nodes['task_revise'], str(prompts.get('task_polish') or '').strip())
             # 保留节点配置里的模型/工具/超时，只换润色专用提示词。
             nodes['task_revise'].setdefault('config', {})['instructions'] = str(
@@ -4062,7 +4197,10 @@ class ProductWritingService:
                 original_draft = text
             # S-503：直接贴稿时去掉“修改要求/原稿如下”等指令段，只留干净原稿。
             original_draft = extract_pasted_draft(original_draft)
-            original_draft = original_draft[:24000]
+        # W-14 / S-516：原稿全文入 case，不做 24000 字硬截；长稿只在
+        # 日志/提示里使用明确标注的预览，实际处理按分段输入并记录覆盖。
+        original_preview = preview_for_prompt(original_draft)
+        original_scope = draft_scope(original_draft)
         task_roles = list(
             task_row.get('roles')
             or TASK_ROLE_SUBSETS.get(task, TASK_ROLE_SUBSETS['write'])
@@ -4083,6 +4221,12 @@ class ProductWritingService:
             'task_roles': task_roles,
             'task_deliverable': str(task_row.get('deliverable') or ''),
             'original_draft': original_draft,
+            'original_draft_chars': len(original_draft),
+            'original_draft_coverage': original_scope,
+            'coverage': {
+                'original_draft': dict(original_scope),
+                'stages': {},
+            },
             'skills': skill_hits,
             'skill_snapshot': skill_snapshot_meta,
             'review_checklist': review_checklist,
@@ -4145,6 +4289,9 @@ class ProductWritingService:
             'task_type': task,
             'task_roles': task_roles,
             'original_draft': original_draft,
+            'original_draft_chars': len(original_draft),
+            'original_draft_preview': original_preview,
+            'original_draft_coverage': original_scope,
             'review_checklist': review_checklist,
             'spec': spec,
             'brief': brief,
@@ -4337,6 +4484,10 @@ class ProductWritingService:
         task = canonical_task(payload.get('task') or case.get('task_type')) or 'write'
         raw = str(payload.get('text') or '')
         text = _clean_draft(str(payload.get('draft') or ''))
+        if task != 'write':
+            full_draft = _task_case_full_draft(case, task)
+            if _task_draft_needs_case(text, full_draft):
+                text = _clean_draft(full_draft)
         issues, parse_error = _issue_rows_checked(raw)
         for index, issue in enumerate(issues, 1):
             issue['id'] = f'{stage}-{round_no}-{index}'
@@ -4394,6 +4545,18 @@ class ProductWritingService:
         }
         cases = case.setdefault('reviews', {}).setdefault(stage, {})
         cases[str(round_no)] = result
+        if task != 'write' and text:
+            record_stage_coverage(
+                case,
+                f'{task}.gate_review.round{round_no}.{stage}',
+                coverage_entry(
+                    len(text),
+                    [[0, len(text)]],
+                    segments=1,
+                    mode='full',
+                    source='case_draft',
+                ),
+            )
         case['round'] = round_no
         case['status'] = f'{stage}_reviewed'
         self.cases.save(case)
@@ -4471,6 +4634,17 @@ class ProductWritingService:
             resolved_models[role_name] = expected or actual
         case_id = str(payload.get('case_id') or '')
         case_row = self.cases.get(case_id) if case_id else {}
+        task_type = (
+            canonical_task(case_row.get('task_type')) if isinstance(case_row, dict) else ''
+        ) or ''
+        task_draft = ''
+        if isinstance(case_row, dict):
+            if task_type == 'review':
+                task_draft = str(case_row.get('original_draft') or '')
+            elif task_type == 'revise':
+                task_draft = str((case_row.get('draft') or {}).get('text') or '')
+        long_task_draft = bool(task_draft) and len(task_draft) > LONG_DRAFT_THRESHOLD
+        review_label = '待审校原稿' if task_type == 'review' else '待审修改稿'
         tool_roles = (
             (case_row.get('tool_snapshot') or {}).get('roles')
             if isinstance(case_row, dict)
@@ -4525,8 +4699,8 @@ class ProductWritingService:
             if asyncio.iscoroutine(result):
                 await result
 
-        async def run_review(
-            node: dict[str, Any], role: str, text: str
+        async def run_one(
+            node: dict[str, Any], role: str, prompt: str, segment: int, total: int
         ) -> str:
             started = datetime.now(timezone.utc).replace(tzinfo=None)
             await notify(node, 'started', started)
@@ -4549,6 +4723,9 @@ class ProductWritingService:
                         f'预期 {expected_model}，实际 payload {payload_model or "空"}'
                     )
                 used_models[role] = payload_model
+                step_id = f'parallel_review:{round_no}:{role}'
+                if total > 1:
+                    step_id = f'{step_id}:seg{segment}'
                 result = await asyncio.wait_for(
                     access.invoke(
                         self.ap,
@@ -4556,10 +4733,10 @@ class ProductWritingService:
                         'run_agent',
                         {
                             'agent': payload_agent,
-                            'text': text,
+                            'text': prompt,
                             'deliver': False,
                             'use_history': False,
-                            'step_id': f'parallel_review:{round_no}:{role}',
+                            'step_id': step_id,
                         },
                         message=message or {},
                     ),
@@ -4573,6 +4750,28 @@ class ProductWritingService:
             finished = datetime.now(timezone.utc).replace(tzinfo=None)
             await notify(node, 'completed', started, finished)
             return answer
+
+        async def run_review(
+            node: dict[str, Any], role: str, text: str
+        ) -> str:
+            if not long_task_draft:
+                return await run_one(node, role, text, 1, 1)
+            try:
+                prompts = review_chunk_prompts(text, task_draft, label=review_label)
+            except Exception as exc:  # noqa: BLE001 - 构建分段失败必须阻断
+                raise ProductWritingError(f'长原稿分段审校提示构建失败：{exc}') from exc
+            answers: list[str] = []
+            for item in prompts:
+                answers.append(
+                    await run_one(
+                        node,
+                        role,
+                        str(item['prompt']),
+                        int(item['index']),
+                        len(prompts),
+                    )
+                )
+            return merge_issue_answers(answers)
 
         results = await asyncio.gather(
             run_review(initial_node, 'initial', initial_input),
@@ -4589,6 +4788,28 @@ class ProductWritingService:
             'initial': used_models.get('initial') or resolved_models.get('initial') or '',
             'detailed': used_models.get('detailed') or resolved_models.get('detailed') or '',
         }
+        coverage: dict[str, Any] = {}
+        if case_id and task_type in ('review', 'revise') and task_draft:
+            if long_task_draft:
+                spans = split_spans(task_draft)
+                base_coverage = coverage_entry(
+                    len(task_draft),
+                    [(span['start'], span['end']) for span in spans],
+                    source='original_draft' if task_type == 'review' else 'draft',
+                    mode='chunked',
+                )
+            else:
+                base_coverage = coverage_entry(
+                    len(task_draft),
+                    [[0, len(task_draft)]],
+                    source='original_draft' if task_type == 'review' else 'draft',
+                    mode='full',
+                )
+            for role_name in ('initial', 'detailed'):
+                entry = dict(base_coverage)
+                entry['role'] = role_name
+                entry['round'] = round_no
+                coverage[role_name] = entry
         if case_id:
             case = self.cases.get(case_id)
             record = case.setdefault('parallel_reviews', {}).setdefault(str(round_no), {})
@@ -4598,15 +4819,27 @@ class ProductWritingService:
                 'saved_at': datetime.now().strftime('%Y-%m-%d %H:%M:%S'),
                 'models': dict(review_models),
             })
+            if coverage:
+                record['coverage'] = coverage
+                for role_name, entry in coverage.items():
+                    record_stage_coverage(
+                        case,
+                        f'parallel_review.round{round_no}.{role_name}',
+                        entry,
+                    )
             self.cases.save(case)
+        summary = (
+            f'并发双审完成（第 {round_no} 轮）：'
+            f'结构审 {len(initial_answer)} 字，事实审 {len(detailed_answer)} 字'
+        )
+        if long_task_draft:
+            summary += f'（分段 {len(split_spans(task_draft))} 段，覆盖全文 {len(task_draft)} 字）'
         return {
             'initial': initial_answer,
             'detailed': detailed_answer,
             'models': dict(review_models),
-            'summary': (
-                f'并发双审完成（第 {round_no} 轮）：'
-                f'结构审 {len(initial_answer)} 字，事实审 {len(detailed_answer)} 字'
-            ),
+            'summary': summary,
+            'coverage': coverage or None,
         }
 
     async def capture_task_draft(self, payload: dict[str, Any]) -> dict[str, Any]:
@@ -4632,6 +4865,8 @@ class ProductWritingService:
         chars = len(re.sub(r'\s', '', text))
         return {
             'text': text,
+            'text_preview': preview_for_prompt(text),
+            'text_chars': len(text),
             'chars': chars,
             'summary': f'已接收修改稿：{chars} 字',
         }
@@ -4676,6 +4911,7 @@ class ProductWritingService:
                         }
                     )
         current = str((case.get('draft') or {}).get('text') or '')
+        original = str(case.get('original_draft') or '')
         task = canonical_task(payload.get('task') or case.get('task_type')) or 'write'
         revision_round = 1 if _as_int(payload.get('round'), 1) <= 1 else 2
         prior_round = str(revision_round)
@@ -4694,7 +4930,6 @@ class ProductWritingService:
                     applied = False
                     fallback = '修订稿丢失章节（' + '、'.join(missing) + '），已回退到当前稿'
             elif task == 'polish':
-                original = str(case.get('original_draft') or '')
                 if _structure_headings(revised) != _structure_headings(original):
                     applied = False
                     fallback = '润色稿改动了章节结构，已回退到原稿'
@@ -4705,7 +4940,37 @@ class ProductWritingService:
         raw_changes = [dict(item) for item in changes]
         if task != 'write' and applied:
             changes = _net_revision_changes(
-                str(case.get('original_draft') or ''), revised, changes
+                original, revised, changes
+            )
+        if task in ('review', 'revise', 'polish'):
+            # W-14 / S-516：长度/结构/差异校验都基于全文 original_draft 与 revised，
+            # 回退目标 current 也是全文；这里记录所用全文范围，不用预览。
+            revision_chars = len(revised)
+            original_chars = len(original)
+            record_stage_coverage(
+                case,
+                f'{task}.collect.round{revision_round}',
+                coverage_entry(
+                    revision_chars,
+                    [[0, revision_chars]] if revision_chars else [],
+                    segments=1,
+                    mode='full_compare',
+                    source='original_draft+draft',
+                    original_total_chars=original_chars,
+                    original_ranges=[[0, original_chars]] if original_chars else [],
+                    original_covered_chars=original_chars,
+                    original_truncated=False,
+                    applied=applied,
+                    structure_checked=task == 'polish',
+                    structure_ranges=(
+                        [[0, original_chars]]
+                        if task == 'polish' and original_chars
+                        else []
+                    ),
+                    numbers_checked=False,
+                    changes_returned=len(changes),
+                    changes_capped=len(changes) >= 40,
+                ),
             )
         record = {
             'text': revised,
@@ -4741,6 +5006,8 @@ class ProductWritingService:
         ) or '（模型未列出逐条改动，以下按文本差异核对）'
         return {
             'text': revised,
+            'text_preview': preview_for_prompt(revised),
+            'text_chars': len(revised),
             'changes': changes,
             'applied': applied,
             'summary': summary,
@@ -4818,6 +5085,9 @@ class ProductWritingService:
             '- 说明：本意见只针对原稿，不改动原稿正文，也不作为定稿交付。',
             '',
         ]
+        lines.extend(_task_coverage_lines(case, 'review'))
+        if _task_coverage_lines(case, 'review'):
+            lines.append('')
         lines.extend(self._task_issue_section(case, 'initial', 'A5 结构审'))
         lines.extend(self._task_issue_section(case, 'detailed', 'A6 事实审'))
         lines.extend(self._task_final_section(case, 'review'))
@@ -4914,7 +5184,15 @@ class ProductWritingService:
             '',
         ]
         diff_body.extend(changes or ['- 模型未列出逐条改动，以下用逐行差异兜底。'])
+        coverage_lines = _task_coverage_lines(case, task)
+        if coverage_lines:
+            diff_body.extend(['', '## 覆盖范围', '', *coverage_lines])
         diff_body.extend(['', '## 逐行差异', '', '```diff'])
+        if len(diff_lines) > 400:
+            diff_body.append(
+                f'（逐行差异仅展示前 400 行，共 {len(diff_lines)} 行；'
+                '完整原稿与新稿见本节交付文件）'
+            )
         diff_body.extend(diff_lines[:400] or ['（原文与新稿没有逐行差异）'])
         diff_body.extend(['```', ''])
         diff_path.write_text('\n'.join(diff_body).rstrip() + '\n', encoding='utf-8')
@@ -4929,6 +5207,9 @@ class ProductWritingService:
             f'- 角色子集：{"、".join(case.get("task_roles") or [])}',
             '',
         ]
+        history_lines.extend(_task_coverage_lines(case, task))
+        if _task_coverage_lines(case, task):
+            history_lines.append('')
         history_lines.extend(self._task_issue_section(case, 'initial', 'A5 结构审'))
         history_lines.extend(self._task_issue_section(case, 'detailed', 'A6 事实审'))
         history_lines.extend(self._task_final_section(case, task))
@@ -5029,6 +5310,10 @@ class ProductWritingService:
         task = canonical_task(payload.get('task') or case.get('task_type')) or 'write'
         legacy_ignore_reviews = bool(payload.get('ignore_reviews'))
         text = _clean_draft(str(payload.get('draft') or ''))
+        if task != 'write':
+            full_draft = _task_case_full_draft(case, task)
+            if _task_draft_needs_case(text, full_draft):
+                text = _clean_draft(full_draft)
         model_items, model_verdict, parse_error = _final_rows(str(payload.get('items') or ''))
         deterministic = (
             legacy_agents._det_items(text, case.get('profile') or {}, case.get('audit') or {})
@@ -5103,6 +5388,40 @@ class ProductWritingService:
             'legacy_ignore_reviews_ignored': legacy_ignore_reviews,
             'summary': '',
         }
+        if task != 'write':
+            original = str(case.get('original_draft') or '')
+            record_stage_coverage(
+                case,
+                f'{task}.final_checks.round{round_no}',
+                coverage_entry(
+                    len(text),
+                    [[0, len(text)]] if text else [],
+                    segments=1,
+                    mode='full_compare',
+                    source='original_draft+draft',
+                    original_total_chars=len(original),
+                    original_ranges=[[0, len(original)]] if original else [],
+                    original_covered_chars=len(original),
+                    original_truncated=False,
+                    structure_checked=task == 'polish',
+                    structure_ranges=(
+                        [[0, len(original)]]
+                        if task == 'polish' and original
+                        else []
+                    ),
+                    numbers_checked=task == 'polish',
+                    numbers_ranges=(
+                        [[0, len(original)], [0, len(text)]]
+                        if task == 'polish'
+                        else []
+                    ),
+                    diff_ranges=(
+                        [[0, len(original)], [0, len(text)]]
+                        if task == 'revise'
+                        else []
+                    ),
+                ),
+            )
         cases = case.setdefault('finals', {})
         cases[str(round_no)] = result
         if closure_ledger or task in ('write', 'revise'):

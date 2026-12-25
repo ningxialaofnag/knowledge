@@ -1,0 +1,227 @@
+FFFFFFFF                                                                 [100%]
+=================================== FAILURES ===================================
+________________ test_prepare_persists_full_long_original_draft ________________
+
+tmp_path = PosixPath('/private/var/folders/qf/qzxyhpbj3qz00pl25dhhhmxh0000gn/T/pytest-of-kevin/pytest-225/test_prepare_persists_full_lon0')
+monkeypatch = <_pytest.monkeypatch.MonkeyPatch object at 0x10e336630>
+
+    def test_prepare_persists_full_long_original_draft(tmp_path, monkeypatch) -> None:
+        monkeypatch.setenv('LANGBOT_DATA_ROOT', str(tmp_path / 'lanbot-data'))
+        service = _service(tmp_path)
+        draft = _make_long_draft()
+        assert len(draft) > 24000 and draft.endswith(f'未经批准不得改动。')
+        prepared = _prepare(service, 'polish', draft)
+    
+>       assert prepared['original_draft'] == draft
+E       AssertionError: assert '一、总体要求\n\n20...完成。要建立清单，逐项复核' == '一、总体要求\n\n20...026，未经批准不得改动。'
+E         
+E         Skipping 23989 identical leading characters in diff, use -v to show
+E         + 。要建立清单，逐项复核
+E         - 。要建立清单，逐项复核，确保措施落地见效。
+E         - 
+E         - 388、具体事项388
+E         - ...
+E         
+E         ...Full output truncated, use '-vv' to show
+
+tests/product/test_writing_long_draft.py:131: AssertionError
+______ test_prepare_returns_full_text_and_labeled_preview_for_long_draft _______
+
+tmp_path = PosixPath('/private/var/folders/qf/qzxyhpbj3qz00pl25dhhhmxh0000gn/T/pytest-of-kevin/pytest-225/test_prepare_returns_full_text0')
+monkeypatch = <_pytest.monkeypatch.MonkeyPatch object at 0x10e395520>
+
+    def test_prepare_returns_full_text_and_labeled_preview_for_long_draft(
+        tmp_path, monkeypatch
+    ) -> None:
+        monkeypatch.setenv('LANGBOT_DATA_ROOT', str(tmp_path / 'lanbot-data'))
+        service = _service(tmp_path)
+        draft = _make_long_draft()
+        prepared = _prepare(service, 'polish', draft)
+>       assert len(prepared['original_draft']) == len(draft)
+E       AssertionError: assert 24000 == 29480
+E        +  where 24000 = len('一、总体要求\n\n2026年要完成50%的整改任务，各单位按季度报送进展。\n\n二、主要措施\n\n加强检查，完善台账，对发现的问题限期整改。\n\n3、具体事项3\n\n第3项工作由责任单位牵头，于2026年12月前完成。要建立...6、具体事项386\n\n第386项工作由责任单位牵头，于2026年12月前完成。要建立清单，逐项复核，确保措施落地见效。\n\n387、具体事项387\n\n第387项工作由责任单位牵头，于2026年12月前完成。要建立清单，逐项复核')
+E        +  and   29480 = len('一、总体要求\n\n2026年要完成50%的整改任务，各单位按季度报送进展。\n\n二、主要措施\n\n加强检查，完善台账，对发现的问题限期整改。\n\n3、具体事项3\n\n第3项工作由责任单位牵头，于2026年12月前完成。要建立...73、具体事项473\n\n第473项工作由责任单位牵头，于2026年12月前完成。要建立清单，逐项复核，确保措施落地见效。\n\n九、附则\n\n尾部条款保留数字98.7%与标记TAIL-SENTINEL-2026，未经批准不得改动。')
+
+tests/product/test_writing_long_draft.py:150: AssertionError
+_________ test_polish_long_tail_wording_change_applies_and_keeps_tail __________
+
+tmp_path = PosixPath('/private/var/folders/qf/qzxyhpbj3qz00pl25dhhhmxh0000gn/T/pytest-of-kevin/pytest-225/test_polish_long_tail_wording_0')
+monkeypatch = <_pytest.monkeypatch.MonkeyPatch object at 0x10e394d70>
+
+    def test_polish_long_tail_wording_change_applies_and_keeps_tail(
+        tmp_path, monkeypatch
+    ) -> None:
+        """尾部仅语言变化的润色不能被误判成结构变化而回退到截断稿。"""
+    
+        monkeypatch.setenv('LANGBOT_DATA_ROOT', str(tmp_path / 'lanbot-data'))
+        service = _service(tmp_path)
+        draft = _make_long_draft()
+        prepared = _prepare(service, 'polish', draft)
+        revised = draft.replace(
+            '加强检查，完善台账，对发现的问题限期整改。',
+            '加强检查，完善工作台账，对发现的问题限期整改。',
+        )
+        revised = revised.replace('未经批准不得改动。', '未经批准不得擅自改动。')
+        result = asyncio.run(
+            service.collect_revision(_polish_payload(prepared['case_id'], revised))
+        )
+>       assert result['applied'] is True
+E       assert False is True
+
+tests/product/test_writing_long_draft.py:180: AssertionError
+______ test_polish_tail_structure_change_rejects_and_keeps_full_original _______
+
+tmp_path = PosixPath('/private/var/folders/qf/qzxyhpbj3qz00pl25dhhhmxh0000gn/T/pytest-of-kevin/pytest-225/test_polish_tail_structure_cha0')
+monkeypatch = <_pytest.monkeypatch.MonkeyPatch object at 0x10e3979b0>
+
+    def test_polish_tail_structure_change_rejects_and_keeps_full_original(
+        tmp_path, monkeypatch
+    ) -> None:
+        """尾部新增章节必须判为结构变化；回退目标是完整原稿而不是 24000 截断稿。"""
+    
+        monkeypatch.setenv('LANGBOT_DATA_ROOT', str(tmp_path / 'lanbot-data'))
+        service = _service(tmp_path)
+        draft = _make_long_draft()
+        prepared = _prepare(service, 'polish', draft)
+        revised = draft + '\n\n十、新增章节\n\n未经批准不得新增条款。'
+        result = asyncio.run(
+            service.collect_revision(_polish_payload(prepared['case_id'], revised))
+        )
+        assert result['applied'] is False
+        assert '章节结构' in result['summary']
+>       assert result['text'] == draft
+E       AssertionError: assert '一、总体要求\n\n20...完成。要建立清单，逐项复核' == '一、总体要求\n\n20...026，未经批准不得改动。'
+E         
+E         Skipping 23989 identical leading characters in diff, use -v to show
+E         + 。要建立清单，逐项复核
+E         - 。要建立清单，逐项复核，确保措施落地见效。
+E         - 
+E         - 388、具体事项388
+E         - ...
+E         
+E         ...Full output truncated, use '-vv' to show
+
+tests/product/test_writing_long_draft.py:205: AssertionError
+_____________ test_polish_tail_number_change_fails_full_text_gate ______________
+
+tmp_path = PosixPath('/private/var/folders/qf/qzxyhpbj3qz00pl25dhhhmxh0000gn/T/pytest-of-kevin/pytest-225/test_polish_tail_number_change0')
+monkeypatch = <_pytest.monkeypatch.MonkeyPatch object at 0x10e397fe0>
+
+    def test_polish_tail_number_change_fails_full_text_gate(tmp_path, monkeypatch) -> None:
+        monkeypatch.setenv('LANGBOT_DATA_ROOT', str(tmp_path / 'lanbot-data'))
+        service = _service(tmp_path)
+        draft = _make_long_draft()
+        prepared = _prepare(service, 'polish', draft)
+        revised = draft.replace(TAIL_NUMBER, '99.8%')
+        collected = asyncio.run(
+            service.collect_revision(_polish_payload(prepared['case_id'], revised))
+        )
+>       assert collected['applied'] is True
+E       assert False is True
+
+tests/product/test_writing_long_draft.py:219: AssertionError
+_______________ test_text_helpers_use_full_texts_for_long_draft ________________
+
+    def test_text_helpers_use_full_texts_for_long_draft() -> None:
+        draft = _make_long_draft()
+        out = _brief(
+            {'task_text': '请润色'},
+            {'id': 'default', 'name': '默认', 'sections': ['总体要求']},
+            [],
+            prep={
+                'brief': {'task': '请润色'},
+                'plan': {'title': '润色', 'sections': []},
+                'evidence': {'items': [], 'gaps': []},
+                'base_draft': draft,
+            },
+        )
+>       assert '预览' in out
+E       AssertionError: assert '预览' in '【任务】\n请润色\n\n【文种配置】默认（）\n- 何时使用：\n- 必须章节（顺序固定）：总体要求\n- 篇幅：至少 0 字\n- 必含要素：无\n- 起草额外要求：无\n- 必须避免：无\n- 审稿重点：无\n- 终审检查：无\...26年12月前完成。要建立清单，逐项复核，\n\n请在保留上述已写内容的事实、结构和已完成部分的前提下，按新的技能包继续修改，输出完整新版本；不要从零重写。旧版本已由系统保留。\n\n【素材（唯一事实来源）】\n（本次没有任何可用素材）'
+
+tests/product/test_writing_long_draft.py:255: AssertionError
+______________ test_task_context_labels_preview_with_total_chars _______________
+
+tmp_path = PosixPath('/private/var/folders/qf/qzxyhpbj3qz00pl25dhhhmxh0000gn/T/pytest-of-kevin/pytest-225/test_task_context_labels_previ0')
+monkeypatch = <_pytest.monkeypatch.MonkeyPatch object at 0x10e442360>
+
+    def test_task_context_labels_preview_with_total_chars(tmp_path, monkeypatch) -> None:
+        monkeypatch.setenv('LANGBOT_DATA_ROOT', str(tmp_path / 'lanbot-data'))
+        service = _service(tmp_path)
+        draft = _make_long_draft()
+        prepared = _prepare(service, 'review', draft)
+        prep = ProductWritingPrepService(SimpleNamespace(), SimpleNamespace(writing=service))
+        context = prep._case_task_context(prepared['case_id'])
+        assert len(context['original_draft']) < len(draft)
+>       assert '预览' in context['original_draft']
+E       AssertionError: assert '预览' in '一、总体要求\n\n2026年要完成50%的整改任务，各单位按季度报送进展。\n\n二、主要措施\n\n加强检查，完善台账，对发现的问题限期整改。\n\n3、具体事项3\n\n第3项工作由责任单位牵头，于2026年12月前完成。要建立...、具体事项259\n\n第259项工作由责任单位牵头，于2026年12月前完成。要建立清单，逐项复核，确保措施落地见效。\n\n260、具体事项260\n\n第260项工作由责任单位牵头，于2026年12月前完成。要建立清单，逐项复核，'
+
+tests/product/test_writing_long_draft.py:268: AssertionError
+____ test_task_graph_marks_long_draft_nodes_without_changing_role_skeleton _____
+
+    def test_task_graph_marks_long_draft_nodes_without_changing_role_skeleton() -> None:
+        base = build_writing_graph()
+        for task, node_id in (
+            ('review', 'review_final'),
+            ('revise', 'task_draft'),
+            ('revise', 'task_revise'),
+            ('polish', 'task_revise'),
+            ('polish', 'review_final'),
+        ):
+            graph = build_task_writing_graph(task, base_graph=base)
+            node = next(item for item in graph['nodes'] if item['id'] == node_id)
+>           assert '_writing_long_draft' in node['config']['agent']
+E           AssertionError: assert '_writing_long_draft' in {'runner': {'id': 'builtin:knowledgehub/LocalAgent/default'}, 'runner_config': {'builtin:knowledgehub/LocalAgent/defau...bled': False, 'max-tool-iterations': 4, 'timeout': 1800, ...}}, 'allowed_tools': [], 'allowed_platform_tools': [], ...}
+
+tests/product/test_writing_long_draft.py:283: AssertionError
+=============================== warnings summary ===============================
+sdk/src/langbot_plugin/api/entities/builtin/provider/session.py:25
+  /Users/kevin/知识中枢/kb-next/sdk/src/langbot_plugin/api/entities/builtin/provider/session.py:25: PydanticDeprecatedSince20: Support for class-based `config` is deprecated, use ConfigDict instead. Deprecated in Pydantic V2.0 to be removed in V3.0. See Pydantic V2 Migration Guide at https://errors.pydantic.dev/2.14/migration/
+    class Conversation(pydantic.BaseModel):
+
+sdk/src/langbot_plugin/api/entities/builtin/provider/session.py:71
+  /Users/kevin/知识中枢/kb-next/sdk/src/langbot_plugin/api/entities/builtin/provider/session.py:71: PydanticDeprecatedSince20: Support for class-based `config` is deprecated, use ConfigDict instead. Deprecated in Pydantic V2.0 to be removed in V3.0. See Pydantic V2 Migration Guide at https://errors.pydantic.dev/2.14/migration/
+    class Session(WorkspaceExecutionScope):
+
+sdk/src/langbot_plugin/api/entities/builtin/resource/tool.py:8
+  /Users/kevin/知识中枢/kb-next/sdk/src/langbot_plugin/api/entities/builtin/resource/tool.py:8: PydanticDeprecatedSince20: Support for class-based `config` is deprecated, use ConfigDict instead. Deprecated in Pydantic V2.0 to be removed in V3.0. See Pydantic V2 Migration Guide at https://errors.pydantic.dev/2.14/migration/
+    class LLMTool(pydantic.BaseModel):
+
+sdk/src/langbot_plugin/api/definition/abstract/platform/adapter.py:21
+  /Users/kevin/知识中枢/kb-next/sdk/src/langbot_plugin/api/definition/abstract/platform/adapter.py:21: PydanticDeprecatedSince20: Support for class-based `config` is deprecated, use ConfigDict instead. Deprecated in Pydantic V2.0 to be removed in V3.0. See Pydantic V2 Migration Guide at https://errors.pydantic.dev/2.14/migration/
+    class AbstractMessagePlatformAdapter(pydantic.BaseModel, metaclass=abc.ABCMeta):
+
+sdk/src/langbot_plugin/api/entities/builtin/pipeline/query.py:17
+  /Users/kevin/知识中枢/kb-next/sdk/src/langbot_plugin/api/entities/builtin/pipeline/query.py:17: PydanticDeprecatedSince20: Support for class-based `config` is deprecated, use ConfigDict instead. Deprecated in Pydantic V2.0 to be removed in V3.0. See Pydantic V2 Migration Guide at https://errors.pydantic.dev/2.14/migration/
+    class Query(WorkspaceExecutionScope):
+
+sdk/src/langbot_plugin/api/entities/events.py:16
+  /Users/kevin/知识中枢/kb-next/sdk/src/langbot_plugin/api/entities/events.py:16: PydanticDeprecatedSince20: Support for class-based `config` is deprecated, use ConfigDict instead. Deprecated in Pydantic V2.0 to be removed in V3.0. See Pydantic V2 Migration Guide at https://errors.pydantic.dev/2.14/migration/
+    class BaseEventModel(WorkspaceExecutionScope):
+
+src/langbot/pkg/platform/adapters/aiocqhttp/adapter.py:28
+  /Users/kevin/知识中枢/kb-next/src/langbot/pkg/platform/adapters/aiocqhttp/adapter.py:28: PydanticDeprecatedSince20: Support for class-based `config` is deprecated, use ConfigDict instead. Deprecated in Pydantic V2.0 to be removed in V3.0. See Pydantic V2 Migration Guide at https://errors.pydantic.dev/2.14/migration/
+    class AiocqhttpAdapter(AiocqhttpAPIMixin, abstract_platform_adapter.AbstractPlatformAdapter):
+
+sdk/src/langbot_plugin/api/entities/builtin/command/context.py:13
+  /Users/kevin/知识中枢/kb-next/sdk/src/langbot_plugin/api/entities/builtin/command/context.py:13: PydanticDeprecatedSince20: Support for class-based `config` is deprecated, use ConfigDict instead. Deprecated in Pydantic V2.0 to be removed in V3.0. See Pydantic V2 Migration Guide at https://errors.pydantic.dev/2.14/migration/
+    class CommandReturn(pydantic.BaseModel):
+
+sdk/src/langbot_plugin/runtime/plugin/container.py:29
+  /Users/kevin/知识中枢/kb-next/sdk/src/langbot_plugin/runtime/plugin/container.py:29: PydanticDeprecatedSince20: Support for class-based `config` is deprecated, use ConfigDict instead. Deprecated in Pydantic V2.0 to be removed in V3.0. See Pydantic V2 Migration Guide at https://errors.pydantic.dev/2.14/migration/
+    class PluginContainer(pydantic.BaseModel):
+
+sdk/src/langbot_plugin/runtime/plugin/container.py:110
+  /Users/kevin/知识中枢/kb-next/sdk/src/langbot_plugin/runtime/plugin/container.py:110: PydanticDeprecatedSince20: Support for class-based `config` is deprecated, use ConfigDict instead. Deprecated in Pydantic V2.0 to be removed in V3.0. See Pydantic V2 Migration Guide at https://errors.pydantic.dev/2.14/migration/
+    class ComponentContainer(pydantic.BaseModel):
+
+-- Docs: https://docs.pytest.org/en/stable/how-to/capture-warnings.html
+=========================== short test summary info ============================
+FAILED tests/product/test_writing_long_draft.py::test_prepare_persists_full_long_original_draft
+FAILED tests/product/test_writing_long_draft.py::test_prepare_returns_full_text_and_labeled_preview_for_long_draft
+FAILED tests/product/test_writing_long_draft.py::test_polish_long_tail_wording_change_applies_and_keeps_tail
+FAILED tests/product/test_writing_long_draft.py::test_polish_tail_structure_change_rejects_and_keeps_full_original
+FAILED tests/product/test_writing_long_draft.py::test_polish_tail_number_change_fails_full_text_gate
+FAILED tests/product/test_writing_long_draft.py::test_text_helpers_use_full_texts_for_long_draft
+FAILED tests/product/test_writing_long_draft.py::test_task_context_labels_preview_with_total_chars
+FAILED tests/product/test_writing_long_draft.py::test_task_graph_marks_long_draft_nodes_without_changing_role_skeleton
+8 failed, 10 warnings in 1.34s

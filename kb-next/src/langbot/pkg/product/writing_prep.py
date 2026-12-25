@@ -43,6 +43,7 @@ from .writing import (
     select_profile,
     task_from_route_plan,
 )
+from .writing_long_draft import bounded_preview
 from .writing_pipeline import apply_prep_result, apply_run_end, normalize_pipeline
 from .writing_readiness import build_readiness
 from .writing_review import domain_retrieval_scope
@@ -2785,7 +2786,13 @@ class ProductWritingPrepService:
         if hard_constraints:
             plan_context['hard_constraints'] = hard_constraints
         if str(state.get('base_draft') or '').strip():
-            plan_context['base_draft'] = str(state.get('base_draft') or '')[:16000]
+            base_draft_full = str(state.get('base_draft') or '')
+            plan_context['base_draft'] = bounded_preview(
+                base_draft_full, limit=16000, label='原稿'
+            )
+            if len(base_draft_full) > 16000:
+                plan_context['base_draft_chars'] = len(base_draft_full)
+                plan_context['base_draft_is_preview'] = True
         if isinstance(state.get('review_context'), dict) and state['review_context']:
             plan_context['review_context'] = state['review_context']
         plan_user = (
@@ -3454,8 +3461,16 @@ class ProductWritingPrepService:
         return {
             'task_type': task,
             'case_id': value,
-            'original_draft': str(case.get('original_draft') or '')[:16000],
-            'draft': str((case.get('draft') or {}).get('text') or '')[:16000],
+            'original_draft': bounded_preview(
+                str(case.get('original_draft') or ''), limit=16000, label='原稿'
+            ),
+            'draft': bounded_preview(
+                str((case.get('draft') or {}).get('text') or ''),
+                limit=16000,
+                label='当前稿',
+            ),
+            'original_draft_chars': len(str(case.get('original_draft') or '')),
+            'draft_chars': len(str((case.get('draft') or {}).get('text') or '')),
             'findings': findings[:40],
             'final': {
                 'all_pass': bool(final.get('all_pass')),
