@@ -566,28 +566,60 @@ class ProductConversationStore:
         runner_id: str | None = None,
         attachment_refs: Iterable[dict[str, Any]] | None = None,
         metadata: dict[str, Any] | None = None,
-    ) -> None:
-        """Append a product-written transcript row (writing branch only)."""
+        guard: Callable[[dict[str, Any]], bool] | None = None,
+    ) -> bool:
+        """Append a product-written transcript row (writing branch only).
+
+        S-562 第 3 条：可选的 ``guard`` 在同一会话的 meta 锁内读取最新
+        ``meta_json``，由调用方判断这条消息是否仍属于当前 run。guard 返回
+        falsy 时不追加消息并返回 False。会话 meta 的写入（prep/pipeline 等）
+        都走同一把 per-conversation 锁，所以「复核当前 run → 追加消息」与
+        抢占当前 run 的 meta 写入互相串行，不再有检查通过后、追加前被新
+        run 插入的窗口（与 S-533 相同：同进程单写者口径，不跨进程）。
+        不传 guard 时保持原行为，追加成功返回 True。
+        """
 
         from ..agent.runner.transcript_store import TranscriptStore
 
-        row = await self._row(workspace_uuid, conversation_uuid)
-        if row is not None and row.read_only:
-            raise ProductConversationError('会话为只读，不能写入消息')
-        store = TranscriptStore(self.ap.persistence_mgr.get_db_engine())
-        await store.append_transcript(
-            transcript_id=str(uuid.uuid4()),
-            event_id=event_id or str(uuid.uuid4()),
-            conversation_id=conversation_uuid,
-            role=role,
-            workspace_id=workspace_uuid,
-            content=content,
-            attachment_refs=list(attachment_refs or []) or None,
-            item_type='message',
-            run_id=run_id,
-            runner_id=runner_id,
-            metadata=metadata or {},
-        )
+        async def _append(row) -> None:
+            if row is not None and row.read_only:
+                raise ProductConversationError('会话为只读，不能写入消息')
+            store = TranscriptStore(self.ap.persistence_mgr.get_db_engine())
+            await store.append_transcript(
+                transcript_id=str(uuid.uuid4()),
+                event_id=event_id or str(uuid.uuid4()),
+                conversation_id=conversation_uuid,
+                role=role,
+                workspace_id=workspace_uuid,
+                content=content,
+                attachment_refs=list(attachment_refs or []) or None,
+                item_type='message',
+                run_id=run_id,
+                runner_id=runner_id,
+                metadata=metadata or {},
+            )
+
+        if guard is None:
+            row = await self._row(workspace_uuid, conversation_uuid)
+            await _append(row)
+            return True
+
+        workspace_uuid = str(workspace_uuid or '').strip()
+        conversation_uuid = str(conversation_uuid or '').strip()
+        async with self._meta_lock(workspace_uuid, conversation_uuid):
+            row = await self._row(workspace_uuid, conversation_uuid)
+            if row is None:
+                return False
+            if row.read_only:
+                raise ProductConversationError('会话为只读，不能写入消息')
+            meta, status = self._parse_meta(getattr(row, 'meta_json', None))
+            if status in META_STATUS_DAMAGED:
+                # 损坏的 meta 无法证明该 run 仍是当前 run：按 stale 处理，不追加。
+                return False
+            if not guard(dict(meta or {})):
+                return False
+            await _append(row)
+            return True
 
 
 __all__ = [

@@ -86,6 +86,12 @@ class _Conversations:
         return list(self.messages.get(conversation_uuid, []))[-limit:]
 
     async def append_message(self, workspace_uuid, conversation_uuid, **kwargs):
+        guard = kwargs.pop('guard', None)
+        if guard is not None:
+            row = self.rows.get(conversation_uuid)
+            meta = row.get('meta') if isinstance(row, dict) else None
+            if not isinstance(meta, dict) or not guard(dict(meta)):
+                return False
         item = {
             'id': f'm-{len(self.appends) + 1}',
             'seq': len(self.appends) + 1,
@@ -100,6 +106,7 @@ class _Conversations:
         }
         self.appends.append(item)
         self.messages.setdefault(conversation_uuid, []).append(item)
+        return True
 
 
 def _service() -> tuple[ProductWebChatService, _Conversations]:
@@ -1625,3 +1632,92 @@ async def test_stale_direct_writing_result_does_not_append_late_assistant_messag
     pipeline = conversations.rows['conv-late-direct']['meta']['writing_pipeline']
     assert [item['artifact_id'] for item in pipeline['outputs']] == ['art-B']
     assert pipeline['run_id'] != ''
+
+
+async def test_result_append_guard_rejects_late_assistant_message_after_run_takeover():
+    """W-53 / S-562 第 3 条：复核通过→追加前新 run 抢占时，会话层 guard 拒绝迟到消息。"""
+
+    service, conversations = _service()
+    sid = 'conv-guard-race'
+    _armed_writing(conversations, sid, '写一份通知')
+    meta = conversations.rows[sid]['meta']
+    meta['writing_prep'].update({'status': 'writing', 'run_id': 'run-old'})
+    meta['writing_pipeline'] = {
+        'run_id': 'run-old',
+        'status': 'writing',
+        'roles': [],
+        'outputs': [],
+        'case_id': '',
+    }
+
+    original_append = conversations.append_message
+    raced = {'n': 0}
+
+    async def racing_append(workspace_uuid, conversation_uuid, **kwargs):
+        # 模拟 _result_run_is_current 通过之后、append 真正落库之前，新 run 接管。
+        if kwargs.get('role') == 'assistant' and not raced['n']:
+            raced['n'] += 1
+            row = conversations.rows[conversation_uuid]
+            row['meta']['writing_prep'].update(
+                {
+                    'run_id': 'run-new',
+                    'status': 'writing',
+                    'last_body': '新 run 正文。',
+                }
+            )
+            row['meta']['writing_pipeline'] = {
+                'run_id': 'run-new',
+                'status': 'writing',
+                'roles': [],
+                'outputs': [],
+                'case_id': '',
+            }
+        return await original_append(workspace_uuid, conversation_uuid, **kwargs)
+
+    conversations.append_message = racing_append
+
+    async def fake_writing(request, emit):
+        await emit({'type': 'text', 'text': '旧 run 正文。'})
+        return {
+            'final_text': '旧 run 正文。',
+            'run_id': 'run-old',
+            'case_id': 'case-old',
+            'outcome': 'completed',
+            'deliverables': {
+                'docx': {'name': 'old.docx', 'kind': 'docx', 'artifact_id': 'art-old'}
+            },
+        }
+
+    service.writing_runner = fake_writing
+    execution = await service._execution_context()
+    conversation = conversations.rows[sid]
+    events = [
+        event
+        async for event in service._stream_writing(
+            execution,
+            conversation,
+            '写一份通知',
+            [],
+            prep=dict(meta['writing_prep']),
+            append_user=False,
+            run_id='run-old',
+        )
+    ]
+    assert raced['n'] == 1
+    assert not any(m['role'] == 'assistant' for m in conversations.messages[sid])
+    assert not any(
+        event.get('type') == 'run_end'
+        and event.get('status') == 'completed'
+        and event.get('run_id') == 'run-old'
+        for event in events
+    )
+    assert any(
+        event.get('type') == 'run_end'
+        and event.get('status') == 'cancelled'
+        and event.get('reason') == 'superseded'
+        for event in events
+    )
+    fresh_meta = conversations.rows[sid]['meta']
+    assert fresh_meta['writing_prep']['run_id'] == 'run-new'
+    assert fresh_meta['writing_prep']['last_body'] == '新 run 正文。'
+    assert fresh_meta['writing_pipeline']['run_id'] == 'run-new'

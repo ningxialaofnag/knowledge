@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import asyncio
 import datetime
 from types import SimpleNamespace
 
@@ -183,3 +184,172 @@ async def test_ensure_reports_cross_workspace_uuid_conflict_as_product_error():
     store._row = read_row
     with pytest.raises(ProductConversationError):
         await store.ensure('ws-1', 'conv-other-workspace', kind='chat')
+
+
+def _run_guard(meta, run_id='run-old'):
+    pipeline = meta.get('writing_pipeline') if isinstance(meta.get('writing_pipeline'), dict) else {}
+    prep = meta.get('writing_prep') if isinstance(meta.get('writing_prep'), dict) else {}
+    return (
+        str(pipeline.get('run_id') or '') == run_id
+        and str(prep.get('status') or '') == 'writing'
+        and str(prep.get('run_id') or '') == run_id
+    )
+
+
+async def test_append_message_guard_requires_current_run(store):
+    conversation = await store.ensure(
+        'ws-1',
+        kind='writing',
+        meta={
+            'writing_pipeline': {'run_id': 'run-old', 'status': 'writing'},
+            'writing_prep': {'run_id': 'run-old', 'status': 'writing'},
+        },
+    )
+    ok = await store.append_message(
+        'ws-1',
+        conversation['uuid'],
+        role='assistant',
+        content='当前 run 的正文',
+        run_id='run-old',
+        guard=_run_guard,
+    )
+    assert ok is True
+    # 新 run 接管后，同一 guard 拒绝旧 run 的迟到消息。
+    await store.update_meta(
+        'ws-1',
+        conversation['uuid'],
+        lambda meta: {
+            **meta,
+            'writing_pipeline': {'run_id': 'run-new', 'status': 'writing'},
+        },
+    )
+    stale = await store.append_message(
+        'ws-1',
+        conversation['uuid'],
+        role='assistant',
+        content='迟到旧稿',
+        run_id='run-old',
+        guard=_run_guard,
+    )
+    assert stale is False
+    messages = await store.list_messages('ws-1', conversation['uuid'])
+    assert [(m['role'], m['content']) for m in messages] == [('assistant', '当前 run 的正文')]
+
+    # prep 状态不是 writing 时也拒绝（例如已回退确认卡/已完成）。
+    await store.update_meta(
+        'ws-1',
+        conversation['uuid'],
+        lambda meta: {
+            **meta,
+            'writing_prep': {'run_id': 'run-old', 'status': 'awaiting_confirm'},
+        },
+    )
+    not_writing = await store.append_message(
+        'ws-1',
+        conversation['uuid'],
+        role='assistant',
+        content='不该落库',
+        guard=_run_guard,
+    )
+    assert not_writing is False
+    assert len(await store.list_messages('ws-1', conversation['uuid'])) == 1
+
+
+async def test_append_message_guard_waits_for_meta_writer_and_rejects_stale(store, monkeypatch):
+    conversation = await store.ensure(
+        'ws-1',
+        kind='writing',
+        meta={
+            'writing_pipeline': {'run_id': 'run-old', 'status': 'writing'},
+            'writing_prep': {'run_id': 'run-old', 'status': 'writing'},
+        },
+    )
+    persistence = store.ap.persistence_mgr
+    original_execute = persistence.execute_async
+    entered = asyncio.Event()
+    release = asyncio.Event()
+
+    async def blocked_execute(statement):
+        # update_meta 的 updater 是同步函数；这里卡住它在持锁期间的落库写入，
+        # 模拟「新 run 正在改 meta」与追加此刻并发。
+        if not entered.is_set() and getattr(statement, 'is_update', False):
+            entered.set()
+            await release.wait()
+        return await original_execute(statement)
+
+    monkeypatch.setattr(persistence, 'execute_async', blocked_execute)
+
+    def switch_run(meta):
+        meta['writing_pipeline'] = {'run_id': 'run-new', 'status': 'writing'}
+        meta['writing_prep'] = {'run_id': 'run-new', 'status': 'writing'}
+        return meta
+
+    writer = asyncio.create_task(store.update_meta('ws-1', conversation['uuid'], switch_run))
+    await entered.wait()
+    appender = asyncio.create_task(
+        store.append_message(
+            'ws-1',
+            conversation['uuid'],
+            role='assistant',
+            content='迟到旧稿',
+            run_id='run-old',
+            guard=_run_guard,
+        )
+    )
+    await asyncio.sleep(0)
+    assert not appender.done(), '追加必须等待同一会话的 meta 写入锁'
+    release.set()
+    await writer
+    assert await appender is False
+    assert await store.list_messages('ws-1', conversation['uuid']) == []
+
+
+async def test_append_message_guard_holds_meta_lock_until_append_finished(store, monkeypatch):
+    from langbot.pkg.agent.runner.transcript_store import TranscriptStore
+
+    conversation = await store.ensure(
+        'ws-1',
+        kind='writing',
+        meta={
+            'writing_pipeline': {'run_id': 'run-old', 'status': 'writing'},
+            'writing_prep': {'run_id': 'run-old', 'status': 'writing'},
+        },
+    )
+    entered = asyncio.Event()
+    release = asyncio.Event()
+    original = TranscriptStore.append_transcript
+
+    async def blocked(self, *args, **kwargs):
+        entered.set()
+        await release.wait()
+        return await original(self, *args, **kwargs)
+
+    monkeypatch.setattr(TranscriptStore, 'append_transcript', blocked)
+
+    appender = asyncio.create_task(
+        store.append_message(
+            'ws-1',
+            conversation['uuid'],
+            role='assistant',
+            content='旧 run 仍为当前 run 时追加的正文',
+            run_id='run-old',
+            guard=_run_guard,
+        )
+    )
+    await entered.wait()
+    switched = asyncio.Event()
+
+    def switch_run(meta):
+        meta['writing_pipeline'] = {'run_id': 'run-new', 'status': 'writing'}
+        meta['writing_prep'] = {'run_id': 'run-new', 'status': 'writing'}
+        switched.set()
+        return meta
+
+    writer = asyncio.create_task(store.update_meta('ws-1', conversation['uuid'], switch_run))
+    await asyncio.sleep(0.05)
+    assert not switched.is_set() and not writer.done(), '追加落库前，新 run 不能插入 meta 写入'
+    release.set()
+    assert await appender is True
+    await writer
+    messages = await store.list_messages('ws-1', conversation['uuid'])
+    assert [m['content'] for m in messages] == ['旧 run 仍为当前 run 时追加的正文']

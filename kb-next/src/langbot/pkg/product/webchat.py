@@ -2620,20 +2620,16 @@ class ProductWebChatService:
                             elapsed_ms=int((time.monotonic() - started) * 1000),
                         )
 
-                    async def _result_run_is_current() -> bool:
-                        # W-53 / S-562：结果写入前以存储为准复核当前 run。
-                        # pipeline 的 run_id 已切到新 run 时，旧流（含直接写作）
-                        # 不再写 pipeline、不追加迟到助手消息、不写交付物。
-                        fresh_conv = await self.conversations.get(
-                            execution.workspace_uuid, conversation['uuid']
-                        )
-                        if fresh_conv is None:
-                            return False
-                        fresh_pipeline = self._pipeline_for(fresh_conv) or {}
+                    def _run_is_current_in_meta(meta: Any) -> bool:
+                        # W-53 / S-562：以会话最新 meta 复核当前 run。pipeline 的
+                        # run_id 已切到新 run 时，旧流（含直接写作）不再写
+                        # pipeline、不追加迟到助手消息、不写交付物。
+                        conv = {'meta': meta if isinstance(meta, dict) else None}
+                        fresh_pipeline = self._pipeline_for(conv) or {}
                         if str(fresh_pipeline.get('run_id') or '') != pipeline_run_id:
                             return False
                         if prep is not None and self.prep is not None:
-                            current_prep = self.prep.get_state(fresh_conv)
+                            current_prep = self.prep.get_state(conv)
                             if not isinstance(current_prep, dict):
                                 return False
                             current_run_id = str(current_prep.get('run_id') or '')
@@ -2642,6 +2638,14 @@ class ProductWebChatService:
                             if current_run_id and current_run_id != pipeline_run_id:
                                 return False
                         return True
+
+                    async def _result_run_is_current() -> bool:
+                        fresh_conv = await self.conversations.get(
+                            execution.workspace_uuid, conversation['uuid']
+                        )
+                        if fresh_conv is None:
+                            return False
+                        return _run_is_current_in_meta(fresh_conv.get('meta'))
 
                     if not await _result_run_is_current():
                         # S-513 / W-53：已取消/超时恢复/被新确认取代的旧 run 不再写
@@ -2717,21 +2721,27 @@ class ProductWebChatService:
                         # 不把新 run 的 pipeline 当成本流结果发出，也不追加消息。
                         yield _superseded_end()
                         continue
-                    yield _event('pipeline', pipeline=pipeline)
                     if final_text:
                         if not await _result_run_is_current():
-                            # W-53 / S-562：检查与追加之间仍有极小窗口，追加前再复核
-                            # 一次；彻底原子化需会话写入层校验（另待用户口径）。
+                            # W-53 / S-562：追加前再复核一次，快速失败。
                             yield _superseded_end()
                             continue
-                        await self.conversations.append_message(
+                        appended = await self.conversations.append_message(
                             execution.workspace_uuid,
                             conversation['uuid'],
                             role='assistant',
                             content=final_text,
                             run_id=result_run_id or None,
                             metadata={'source': 'writing'},
+                            guard=_run_is_current_in_meta,
                         )
+                        if appended is False:
+                            # W-53 / S-562 第 3 条：复核后、追加前新 run 抢占了
+                            # 会话，会话层 guard 拒绝写入；旧流不补发 pipeline
+                            # 事件、不追加助手消息，只回取消结束。
+                            yield _superseded_end()
+                            continue
+                    yield _event('pipeline', pipeline=pipeline)
                     yield _event(
                         'run_end',
                         run_id=result_run_id,
