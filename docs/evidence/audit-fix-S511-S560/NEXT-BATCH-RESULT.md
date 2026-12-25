@@ -13,7 +13,7 @@
 | W-53 | S-562（1+2） | `debc1cf2` | `confirm_run_id` 只取 `prep.confirm` 落库的 run_id；finish 前用 `_prep_run_is_current` 复核；result 分支以 pipeline run_id（prep 流程加状态/run_id）复核当前 run，被拒/追加助手消息前均复核；直接写作旧流同样只收 `cancelled/superseded` | [W-53](W-53/README.md) |
 | W-53 第3条 | S-562（3） | `3a68c24c` | `conversations.append_message` 增可选 `guard`：与 `update_meta` 同一 per-conversation meta 锁内取最新 meta 校验当前 run 后追加（`guard=None` 原行为）；`webchat._stream_writing` 助手消息追加传 `_run_is_current_in_meta`，被拒只发 `cancelled/superseded`；新增 3 存储 + 1 并发回归 | [W-53/README-step3.md](W-53/README-step3.md) |
 | 文档更正 | — | `8e85b6b8` | 修正 W-51～W-53 在 ISSUES 中把状态写到「修法」列的错位（仅文档） | 见 `docs/HANDOFF.md` |
-| W-54 | S-561 | 本次提交 | 新增显式前进清洗入口 `cleanup_skill_source_urls.py`：默认只读干跑；`--apply` 才先备份原值到同库 `kbx_skill_url_cleanup_backup` → 规范化 install/version/audit detail/manifest 的 `source_url` → 追加 `skill.source_url.cleanup` 审计；幂等、旧库缺表缺列跳过、缺审计表阻断、可按 run_id 回滚；本机已装数据只读干跑候选 0 未改数据，NAS/其它部署未访问未执行 | [W-54](W-54/README.md) |
+| W-54 | S-561 | `10c62aad` | 新增显式前进清洗入口 `cleanup_skill_source_urls.py`：默认只读干跑；`--apply` 才先备份原值到同库 `kbx_skill_url_cleanup_backup` → 规范化 install/version/audit detail/manifest 的 `source_url` → 追加 `skill.source_url.cleanup` 审计；幂等、旧库缺表缺列跳过、缺审计表阻断、可按 run_id 回滚；本机已装数据只读干跑候选 0 未改数据，NAS/其它部署未访问未执行 | [W-54](W-54/README.md) |
 | S-566 | S-566（A） | `1ad3cc19`、`5d4c111b` | 只把 `docs/evidence/docs-embed-all-tabs-1.6.6/measure-gateway.txt` 4 处主机名改为 `192.0.2.18`（端口/路径/行数不变）+ 脱敏 README；`secret_scan` 工作区与 `--rev HEAD` 均 **阻断项 0 / 提示项 2，rc=0** | [D-GATE/secret-scan-after-S566-A-revHEAD.txt](D-GATE/secret-scan-after-S566-A-revHEAD.txt)、[脱敏说明](../docs-embed-all-tabs-1.6.6/README.md) |
 
 ## 2. 门禁复核（本批完成后）
