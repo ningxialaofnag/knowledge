@@ -1,0 +1,13 @@
+$ RAG_DATA_DIR=$T/data RAG_SOURCES_DIR=$T/sources RAG_LOG_DIR=$T/logs KB_HTTP_PORT=18765 KB_LEGACY_PORT=18770 RAG_PORT=18770 RAG_API_PORT=18766 KB_AGENT_PORT=18771 KB_AGENT_PY=kb-next/.venv/bin/python bash mac/kbctl stop
+stopped isolated instance (gateway 18765, api 18766, app 18770, agent 18771)
+--- listening sockets after stop ---
+18765: 
+18766: 
+18770: 
+18771: 
+--- production services untouched (8765/8766/8767/8768/8770 not started by this run) ---
+8765: 
+8766: 
+8767: 
+8768: 
+8770: 
