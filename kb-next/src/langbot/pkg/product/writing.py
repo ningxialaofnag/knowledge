@@ -5651,15 +5651,21 @@ class ProductWritingService:
         audit_result = case.get('audit') or {}
         revisions = case.get('revisions') or {}
         revise_res = revisions.get('2') or revisions.get('1') or {}
+        final_res = ((case.get('finals') or {}).get(str(case.get('round') or 1)) or {})
         record = legacy_pack.pack(
             case['case_id'],
             case.get('spec') or {},
             route_result,
             draft_res,
             audit_result,
-            {'text': text, 'changes': revise_res.get('changes') or [], 'skipped': []},
+            {
+                'text': text,
+                'changes': revise_res.get('changes') or [],
+                'skipped': revise_res.get('skipped') or [],
+            },
             run_root=str(self.cases.root.parent / 'runs'),
             prep=case.get('prep') or {},
+            final_res=final_res,
         )
         outputs = record.get('outputs') or {}
         history_md = Path(str(outputs.get('dir') or '')) / '修订历史.md'
@@ -5737,7 +5743,24 @@ class ProductWritingService:
         if fallback_warnings:
             summary += '\n注意（格式回退）：' + '；'.join(fallback_warnings)
         case['format_fallback_warnings'] = fallback_warnings
-        case['status'] = 'delivered'
+        format_audit = record.get('format_audit')
+        format_blocked = isinstance(format_audit, dict) and format_audit.get('pass') is False
+        if format_blocked:
+            issues = '；'.join(str(item) for item in (format_audit.get('issues') or [])[:8])
+            summary = (
+                '不可交付：公文版式自动校验未通过'
+                + (f'（{issues}）' if issues else '')
+                + '。当前文件仅供核对，不是定稿。'
+            )
+            if fallback_warnings:
+                summary += '\n注意（格式回退）：' + '；'.join(fallback_warnings)
+        case['format_audit'] = format_audit
+        case['delivery_blocked'] = format_blocked
+        if format_blocked:
+            case['status'] = 'not_passed'
+            case['failure_stage'] = 'format'
+        else:
+            case['status'] = 'delivered'
         case['deliverables'] = deliverables
         case['pack_record'] = record
         self.cases.save(case)

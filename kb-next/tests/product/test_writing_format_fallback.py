@@ -41,7 +41,11 @@ def test_pack_pass_uses_true_fallback_keys_and_prominent_summary(tmp_path, monke
         path.write_text(text, encoding='utf-8')
         files[key] = str(path)
 
+    captured = {}
+
     def fake_pack(*args, **kwargs):
+        captured['args'] = args
+        captured['kwargs'] = kwargs
         return {
             'title': '通知',
             'outputs': {**files, 'dir': str(run_dir)},
@@ -55,8 +59,10 @@ def test_pack_pass_uses_true_fallback_keys_and_prominent_summary(tmp_path, monke
         'task_text': '写一份通知', 'profile_id': 'notice',
         'profile': {'id': 'notice', 'doc': '通知'},
         'spec': {'task_text': '写一份通知'}, 'prep': {}, 'draft': {'text': '正文'},
-        'route': {}, 'materials': [], 'audit': {}, 'revisions': {},
+        'route': {}, 'materials': [], 'audit': {},
+        'revisions': {'1': {'changes': [], 'skipped': [{'row': 2, 'reason': '人工确认'}]}},
         'round': 1, 'draft_history': {'1': {'text': '正文'}},
+        'finals': {'1': {'items': [{'name': '终审警告项', 'verdict': 'warn'}], 'warns': ['终审警告项']}},
     }
 
     result = asyncio.run(service._pack_pass(case, legacy_pack))
@@ -72,6 +78,48 @@ def test_pack_pass_uses_true_fallback_keys_and_prominent_summary(tmp_path, monke
     assert '不是 Excel 文件' in result['summary']
     assert case['format_fallback_warnings']
     assert case['deliverables'] == deliverables
+    assert captured['kwargs']['final_res']['warns'] == ['终审警告项']
+    assert captured['args'][5]['skipped'] == [{'row': 2, 'reason': '人工确认'}]
+
+
+def test_pack_pass_format_failure_is_explicitly_not_deliverable(tmp_path, monkeypatch):
+    run_dir = tmp_path / 'blocked-run'
+    run_dir.mkdir()
+    files = {}
+    for key, name in (
+        ('docx', '定稿.docx'), ('audit_xlsx', '核查表.xlsx'),
+        ('pending_md', '待人工确认疑点清单.md'), ('materials_md', '素材索引清单.md'),
+    ):
+        path = run_dir / name
+        path.write_text('x', encoding='utf-8')
+        files[key] = str(path)
+
+    def fake_pack(*args, **kwargs):
+        return {
+            'title': '通知', 'outputs': {**files, 'dir': str(run_dir)},
+            'format_audit': {'pass': False, 'issues': ['页边距不符', '字体不符']},
+        }
+
+    monkeypatch.setattr(legacy_pack, 'pack', fake_pack)
+    service = _service(tmp_path)
+    case = {
+        'case_id': 'case-format-blocked', 'conversation_id': 'conv-1',
+        'task_text': '写一份通知', 'profile_id': 'notice',
+        'profile': {'id': 'notice', 'doc': '通知'},
+        'spec': {'task_text': '写一份通知'}, 'prep': {}, 'draft': {'text': '正文'},
+        'route': {}, 'materials': [], 'audit': {}, 'revisions': {},
+        'round': 1, 'draft_history': {'1': {'text': '正文'}}, 'finals': {'1': {'all_pass': True}},
+    }
+
+    result = asyncio.run(service._pack_pass(case, legacy_pack))
+
+    assert result['summary'].startswith('不可交付：')
+    assert '页边距不符' in result['summary']
+    assert '不是定稿' in result['summary']
+    assert '已通过起草、初审、详审、终审门禁并完成交付' not in result['summary']
+    assert case['status'] == 'not_passed'
+    assert case['delivery_blocked'] is True
+    assert case['format_audit']['pass'] is False
 
 
 @pytest.mark.parametrize(

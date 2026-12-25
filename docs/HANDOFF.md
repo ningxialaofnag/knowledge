@@ -4,7 +4,7 @@
 >
 > **当前批准范围（2026-12-25 21:05 用户最新指令）**：本项目从现在起由本机 DSH 正式接管全部开发，**唯一开发主线与权威源码是 Mac 仓库 `/Users/kevin/知识中枢` 的 `sync-055`**；NAS 及其 DSH 不再开发、不再改代码或配置，只作为生产部署环境（未经用户另行明确指令不改动）。后续需求只在本机主线开发、验证、提交并按流程发布；若发现 NAS 上有未入库的历史源码，只读取回主线审阅，不交回 NAS 开发。
 
-更新时间：**2026-12-26 01:35**（50 条已排成逐条任务；W-01～W-31 已完成，继续 W-32）　｜　写单原因：逐条修复审计问题
+更新时间：**2026-12-26 01:38**（50 条已排成逐条任务；W-01～W-32 已完成，继续 W-33）　｜　写单原因：逐条修复审计问题
 
 ## 2026-12-25 21:50 审计问题转修复任务清单（S-511～S-560）
 
@@ -13,8 +13,8 @@
 - **先固定口径**：正式公文/报告仍保留 A1–A8 完整门禁（S-518 按“A5/A6 问题经改稿逐条闭环，否则阻断”修，不改文档降格门禁）；对外介绍短稿快速通道、技能包组合/确认后冻结、知识素材依据、版本与旧数据前进迁移都列为不可破坏契约。不改架构、不加服务/端口、不动 NAS 生产；本轮只修不发布。
 - **开工前基线**：`sync-055` / `0c392a5a`，工作区干净；重跑 `UV_NO_SYNC=1 bash kb-next/scripts/check.sh` = **1185 passed + 103 passed，CHECK_RC=0**。记录见 [修复基线](evidence/audit-fix-S511-S560/BASELINE.md)。
 - **执行方式**：一次只做一条 W；先写失败回归，再最小修复；一条一个提交，证据入 `docs/evidence/audit-fix-S511-S560/<W-xx>/`；完成一条才更新本清单与台账，不夹带下一条。计划外发现只登记。
-- **进展**：**W-01～W-31 已完成**（31/50）。W-31 修正文档/核查表生成失败回退仍标 Word/Excel（详见下一行与 [W-31](evidence/audit-fix-S511-S560/W-31/README.md)）；W-30 XLSX 注入见 [W-30](evidence/audit-fix-S511-S560/W-30/README.md)。全部为离线测试，未真实调模型，未动服务/NAS/配置/版本/发布。
-- **下一步**：W-32（S-541，待确认清单收齐未闭环 warning/audit 行；版式失败阻断正常通过或明确不可交付；前置 W-13）。W-31 已完成：`pack.pack` outputs 按扩展名改真实键 `docx_fallback_md`/`audit_xlsx_fallback_csv` 并记 fallback warnings，产品 `_pack_pass`/`_pack_fail`/`_pack_task_changed` 动态注册真实键并醒目提示（修改/润色回退键 `revised_docx_fallback_md`/`polished_docx_fallback_md`），标签新增4个回退名；新增4用例，旧 HEAD 隔离先红 **4 failed**，定向 **4 passed**、写作契约回归 **340 passed**、ruff clean、全量 **1380+166 passed exit 0**，证据 [W-31](evidence/audit-fix-S511-S560/W-31/README.md)。未真实调模型、未动服务/NAS/配置/版本/发布。
+- **进展**：**W-01～W-32 已完成**（32/50）。W-32 修正待确认清单漏终审 warning/audit 行与版式失败仍标正常交付（详见下一行与 [W-32](evidence/audit-fix-S511-S560/W-32/README.md)）；W-31 格式回退见 [W-31](evidence/audit-fix-S511-S560/W-31/README.md)。全部为离线测试，未真实调模型，未动服务/NAS/配置/版本/发布。
+- **下一步**：W-33（S-542，只有包内 LICENSE 的安装记录可识别 SPDX 或记录“包内 LICENSE（未识别）”，并展示；前置 W-02）。W-32 已完成：`_pending_md` 收 final items/warns（非 pass/中低风险）、全部 audit rows、真实 revise skipped，无问题不乱报；`pack.pack` 记录 delivery_blocked；产品 `_pack_pass` 版式失败改 summary“不可交付…”并设 case.status=not_passed、failure_stage=format、delivery_blocked=True，正常通过保持 delivered。新增/调整 4 个用例先红 **4 failed/3 passed**，定向 **7 passed**、写作契约回归 **341 passed**、ruff clean、全量 **1381+168 passed exit 0**，证据 [W-32](evidence/audit-fix-S511-S560/W-32/README.md)。未真实调模型、未动服务/NAS/配置/版本/发布。
 
 ## 2026-12-25 21:20 接管后系统性只读审计（写作专项 + 全仓）
 
