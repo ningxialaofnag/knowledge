@@ -272,6 +272,24 @@ class ArchiveUpdateTest(unittest.TestCase):
         self.assertEqual(open(os.path.join(self.base, 'data', 'keep.txt')).read(), 'user-data')
         self.assertEqual(open(os.path.join(self.base, 'runtime', 'keep.txt')).read(), 'runtime')
 
+    def test_archive_upgrade_passes_pycheck_with_runtime_site_packages(self):
+        # S-582：安装版的运行时依赖在 <base>/runtime/.../site-packages 下；归档
+        # 替换后的 pycheck 不能把第三方 Python 2 兼容文件当成项目语法错误。
+        rt = os.path.join(self.base, 'runtime', 'agent-venv', 'lib', 'python3.12', 'site-packages', 'aenum')
+        os.makedirs(rt, exist_ok=True)
+        bad = os.path.join(rt, '_py2.py')
+        with open(bad, 'w', encoding='utf-8') as f:
+            f.write('print "python2 only"\n')
+        port = self._server()
+        url = self._zip('0.0.82')
+        jobpath = self._job(port, url, '0.0.82', 'a' * 40)
+        r = self._worker(jobpath)
+        self.assertEqual(r.returncode, 0, r.stdout + r.stderr)
+        self.assertIn("VERSION = _env('KB_VERSION', '0.0.82')",
+                      open(os.path.join(self.base, 'config.py'), encoding='utf-8').read())
+        self.assertEqual(open(bad, encoding='utf-8').read(), 'print "python2 only"\n')
+        self.assertEqual(open(os.path.join(self.base, 'data', 'keep.txt')).read(), 'user-data')
+
     def test_bad_archive_preflight_leaves_code_untouched(self):
         port = self._server()
         url = self._zip('0.0.82', app_src='def broken(:\n')
