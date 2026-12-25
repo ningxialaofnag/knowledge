@@ -4037,6 +4037,7 @@ class ProductWritingService:
 
         run_id = str(prep.get('prep_id') or '')
         conversation_id = str(conversation.get('uuid') or '')
+        case_id = str(prep.get('case_id') or '')
         for node in graph.get('nodes') or []:
             if not isinstance(node, dict) or node.get('type') != 'agent':
                 continue
@@ -4056,7 +4057,7 @@ class ProductWritingService:
                 'run_id': run_id,
                 'role': role,
                 'role_stage': ROLE_STAGE.get(role, ''),
-                'case_id': '',
+                'case_id': case_id,
                 'conversation_id': conversation_id,
             }
 
@@ -4073,6 +4074,7 @@ class ProductWritingService:
                 execution,
                 role_plans,
                 run_id=run_id,
+                case_id=case_id,
                 conversation_id=conversation_id,
             )
         except Exception as exc:  # noqa: BLE001 - 审计失败不阻断写作主链路
@@ -4160,9 +4162,10 @@ class ProductWritingService:
         if provided:
             route_result['libs_used'] = list(dict.fromkeys(['用户提供资料', *route_result['libs_used']]))
         route_result['materials'] = materials
-        case_id = uuid.uuid4().hex
+        prep_payload = payload.get('prep') if isinstance(payload.get('prep'), dict) else {}
+        case_id = str(prep_payload.get('case_id') or payload.get('case_id') or uuid.uuid4().hex)
         explicit_skill = str(payload.get('skill') or '').strip()
-        prep = payload.get('prep') if isinstance(payload.get('prep'), dict) else {}
+        prep = prep_payload
         if prep:
             # W-11：旧会话/旧 prep 可能只有 need_brief.constraints 或旧 brief 的
             # must_include/must_avoid；写手运行前统一补齐到 brief 的 canonical
@@ -6101,6 +6104,9 @@ class ProductWritingService:
         # T3-4：运行前冻结工具与技能版本，按角色收敛插件工具；写前 A3 另行处理。
         try:
             prep = dict(prep or {})
+            # S-552：case_id 在 prepare 节点建 case 前预分配，工具授权/调用
+            # 上下文与随后创建的 case 使用同一个 id，A4/A7/A8 可按案例追溯。
+            prep['case_id'] = uuid.uuid4().hex
             tool_snapshot = await self._prepare_run_tools(
                 graph,
                 prep,

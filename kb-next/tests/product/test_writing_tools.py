@@ -218,6 +218,7 @@ def test_prepare_run_tools_injects_only_open_roles_without_persisting(tmp_path, 
     )
     prep = {
         'prep_id': 'prep-1',
+        'case_id': 'case-1',
         'route_plan': _route_plan(['demo_search'], ['A4', 'A5', 'A6', 'A7', 'A8']),
     }
     result = asyncio.run(
@@ -234,11 +235,13 @@ def test_prepare_run_tools_injects_only_open_roles_without_persisting(tmp_path, 
         agent = nodes[node_id]['config']['agent']
         assert 'demo_search' in agent['allowed_tools']
         assert agent['_writing_audit']['run_id'] == 'prep-1'
+        assert agent['_writing_audit']['case_id'] == 'case-1'
         assert agent['_writing_audit']['conversation_id'] == 'conv-1'
     assert 'demo_search' not in nodes['review_final']['config']['agent']['allowed_tools']
     assert result['roles']['final']['plugin'] == []
     assert result['roles']['final']['denied'][0]['reason'] == 'role_blocked'
     assert captured['run_id'] == 'prep-1'
+    assert captured['case_id'] == 'case-1'
     # 注入只运行在本次 graph 副本上；持久化骨架没有被写回。
     stored_graph = asyncio.run(service._stored_workflow())[1]['graph']
     stored_draft = next(node for node in stored_graph['nodes'] if node['id'] == 'draft')
@@ -308,6 +311,45 @@ def test_audit_records_plugin_calls_and_denied_decisions(tmp_path, monkeypatch) 
     assert by_action['writing.tool.granted']['target'] == 'demo_search'
     assert by_action['writing.tool.denied']['target'] == 'other_tool'
     assert by_action['writing.tool.denied']['result'] == 'denied'
+
+
+def test_run_tool_audit_case_ids_do_not_leak_between_cases(tmp_path, monkeypatch) -> None:
+    from langbot.pkg.product import writing as writing_module
+
+    service = ProductWritingService(
+        SimpleNamespace(), SimpleNamespace(), cases=WritingCaseStore(tmp_path / 'cases')
+    )
+
+    async def stored_workflow():
+        return 'wf', {'graph': build_writing_graph()}
+
+    service._stored_workflow = stored_workflow
+
+    async def fake_snapshot(ap):
+        return _snapshot()
+
+    monkeypatch.setattr(writing_module, 'plugin_runtime_snapshot', fake_snapshot)
+    captured: list[dict] = []
+    monkeypatch.setattr(
+        writing_module, 'record_tool_plan', lambda *args, **kwargs: captured.append(kwargs)
+    )
+    for case_id in ('case-A', 'case-B'):
+        graph = build_writing_graph()
+        prep = {
+            'prep_id': f'prep-{case_id}',
+            'case_id': case_id,
+            'route_plan': _route_plan(['demo_search'], ['A4']),
+        }
+        result = asyncio.run(
+            service._prepare_run_tools(
+                graph, prep, SimpleNamespace(workspace_uuid='ws', instance_uuid='inst'),
+                {'uuid': 'conv-1'}, skill_catalog=None,
+            )
+        )
+        draft = next(n for n in graph['nodes'] if n['id'] == 'draft')
+        assert draft['config']['agent']['_writing_audit']['case_id'] == case_id
+        assert result['roles']['draft']['stage'] == 'A4'
+    assert [item['case_id'] for item in captured] == ['case-A', 'case-B']
 
 
 def test_prep_call_agent_uses_temporary_tools_and_audit_context() -> None:
