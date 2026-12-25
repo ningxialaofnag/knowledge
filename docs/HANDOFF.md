@@ -4,7 +4,17 @@
 >
 > **当前批准范围（2026-12-25 21:05 用户最新指令）**：本项目从现在起由本机 DSH 正式接管全部开发，**唯一开发主线与权威源码是 Mac 仓库 `/Users/kevin/知识中枢` 的 `sync-055`**；NAS 及其 DSH 不再开发、不再改代码或配置，只作为生产部署环境（未经用户另行明确指令不改动）。后续需求只在本机主线开发、验证、提交并按流程发布；若发现 NAS 上有未入库的历史源码，只读取回主线审阅，不交回 NAS 开发。
 
-更新时间：**2026-12-26 03:20**（最终门复跑通过：W-51～W-54 后隔离实例 UI 5 档×20 页 = 100 项 FAIL: 0、写作输入条 10/10；发布、其它部署清洗、S-566 B 历史重写仍待用户决定）　｜　写单原因：最终门复跑
+更新时间：**2026-12-26 03:24**（最终门复跑通过后补做只读盘点：本机两份数据库副本 S-561 候选均为 0、旧备份无数据库；NAS 网络不可达；两个公开镜像仍在 8336186f，发布/其它部署清洗/S-566 B 仍待用户决定）　｜　写单原因：只读复核
+
+
+## 2026-12-26 03:24 S-561 只读补全：本机数据库副本候选 0、旧备份无 DB、NAS 不可达（本轮无产品代码改动）
+
+- 上一轮收尾确认：隔离实例端口 18765/18766/18770/18771 与生产 8765–8768 均无监听；`/private/tmp/kb-final-gate-20261226`、`kb-dgate-ui-audit`、`kb-dgate-composer` 均已不存在；`git status` 仅本证据目录。
+- **S-561 只读干跑（未加 `--apply`，未写任何数据）**：已安装数据 `~/Library/Application Support/知识中枢/data/product/langbot.db` → 扫描 install/version/audit 各 24 行，**候选 0 / changed 0**，skill_transforms missing_dir，sha256 前后一致 `fbd1cd8c…fe6b1ae`；仓库 `data/product/langbot.db` → 旧 schema missing_table，**候选 0 / changed 0**，sha256 `f7ce6646…252e4628` 不变；旧备份 `~/Documents/nas-backup/20261206-turn0-small.tgz` 16 条目、无 `.db` / `skill_transforms`。→ **本机无对象可清**，未执行写入。
+- **NAS（别名 KFNAS）只读连通性**：ping 1 发 0 收（100% packet loss）、22 端口 nc rc=1；未登录、未读到任何 NAS 数据 → NAS 候选数仍未知。
+- **公开镜像只读**：Gitee `ls-remote main` = `8336186f…`；GitHub API `branches/main` = `8336186f…`（两者一致）；均为 HEAD 祖先，HEAD 领先 78 提交。未 push、未改版本/CHANGELOG、未打包、未升级生产（2.0.0 不变）。
+- 证据：[LOCAL-INVENTORY-20261226](evidence/audit-fix-S511-S560/LOCAL-INVENTORY-20261226/README.md)（含 `local-inventory.txt` 原始输出）。
+- 仍待用户决定（本轮未越界）：① 是否发布；② W-54 / S-561 其它部署清洗与审计原值备份保留期；③ S-566 B 公开历史重写。
 
 
 ## 2026-12-26 03:20 最终门复跑（W-51～W-54 后）：隔离实例实网通过（提交 `d7ff9d7f`）

@@ -1,0 +1,102 @@
+# 只读盘点原始输出 2026-12-26 03:22 CST  HEAD=44052a4c3f643d7e4b961a45d97021cd7306dbf9
+
+## git status --short
+?? docs/evidence/audit-fix-S511-S560/LOCAL-INVENTORY-20261226/
+(端)
+
+## 隔离实例端口 18765/18766/18770/18771
+no listeners
+
+## 生产端口 8765-8768
+no listeners
+
+## 临时根
+absent /private/tmp/kb-final-gate-20261226
+absent /private/tmp/kb-dgate-ui-audit
+absent /private/tmp/kb-dgate-composer
+
+## NAS 主机存活（别名 KFNAS；不记录地址）
+ping_rc=2 (0=通, 非0=不通)
+nc_port22_rc=1
+
+## 已安装数据只读干跑
+db=/Users/kevin/Library/Application Support/知识中枢/data/product/langbot.db
+sha_before=fbd1cd8cd3bacce4304b1acbb6ad6339347a6372f06e956a2b75d9925fe6b1ae
+{
+  "dry_run": true,
+  "run_id": "",
+  "changed": 0,
+  "candidates": 0,
+  "counts": {
+    "kbx_skill_install": 0,
+    "kbx_skill_version": 0,
+    "kbx_audit_log": 0,
+    "skill_transforms": 0
+  },
+  "scanned": {
+    "kbx_skill_install": 24,
+    "kbx_skill_version": 24,
+    "kbx_audit_log": 24
+  },
+  "skipped": {
+    "skill_transforms": "missing_dir"
+  },
+  "unreadable": 0,
+  "blocked": "",
+  "conflicts": 0,
+  "conflict_details": [],
+  "backup_table": "kbx_skill_url_cleanup_backup",
+  "transform_root": "/Users/kevin/Library/Application Support/知识中枢/data/product/skill_transforms",
+  "audit_id": null
+}
+sha_after=fbd1cd8cd3bacce4304b1acbb6ad6339347a6372f06e956a2b75d9925fe6b1ae
+
+## 仓库 data 副本只读干跑
+db=/Users/kevin/知识中枢/data/product/langbot.db
+sha_before=f7ce6646aacf636baa82b66cf8acdd4dc716d033bd725c4d37f9b8b5252e4628
+{
+  "dry_run": true,
+  "run_id": "",
+  "changed": 0,
+  "candidates": 0,
+  "counts": {
+    "kbx_skill_install": 0,
+    "kbx_skill_version": 0,
+    "kbx_audit_log": 0,
+    "skill_transforms": 0
+  },
+  "scanned": {},
+  "skipped": {
+    "kbx_skill_install": "missing_table",
+    "kbx_skill_version": "missing_table",
+    "kbx_audit_log": "missing_table",
+    "skill_transforms": "missing_dir"
+  },
+  "unreadable": 0,
+  "blocked": "",
+  "conflicts": 0,
+  "conflict_details": [],
+  "backup_table": "kbx_skill_url_cleanup_backup",
+  "transform_root": "/Users/kevin/知识中枢/data/product/skill_transforms",
+  "audit_id": null
+}
+sha_after=f7ce6646aacf636baa82b66cf8acdd4dc716d033bd725c4d37f9b8b5252e4628
+
+## 旧备份归档（只读列目录，不解包）
+archive=~/Documents/nas-backup/20261206-turn0-small.tgz
+      16
+无 .db / skill_transforms 条目
+
+## 公开镜像 main（只读）
+gitee_ls_remote=8336186fea853d72398fc014330e88aa367f8575
+local_HEAD=44052a4c3f643d7e4b961a45d97021cd7306dbf9
+HEAD_ahead_of_gitee_main=78
+gitee_main_is_ancestor=yes
+gh_tracking_ref=43578ed29cb4ea764aec120bf0eaef90161eb328
+
+## GitHub 远端 main（API，只读）
+remote_main_sha=8336186fea853d72398fc014330e88aa367f8575
+api_url=https://api.github.com/repos/ningxialaofnag/knowledge/branches/main
+checked_at=2026-12-26 03:23 CST
+## ping 结果统计行（不含地址）
+1 packets transmitted, 0 packets received, 100.0% packet loss
