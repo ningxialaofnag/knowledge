@@ -4,8 +4,15 @@
 >
 > **当前批准范围（2026-12-25 21:05 用户最新指令）**：本项目从现在起由本机 DSH 正式接管全部开发，**唯一开发主线与权威源码是 Mac 仓库 `/Users/kevin/知识中枢` 的 `sync-055`**；NAS 及其 DSH 不再开发、不再改代码或配置，只作为生产部署环境（未经用户另行明确指令不改动）。后续需求只在本机主线开发、验证、提交并按流程发布；若发现 NAS 上有未入库的历史源码，只读取回主线审阅，不交回 NAS 开发。
 
-更新时间：**2026-12-26 03:12**（W-53 第 3 条会话写入层原子化已补完；S-566 当前树 A 已脱敏；公开历史/是否发布/W-54 其它部署清洗仍待用户决定）　｜　写单原因：W-53 / S-562 第 3 条补修
+更新时间：**2026-12-26 03:40**（W-54 / S-561 显式前进清洗入口已实现并验证；本机只读干跑候选 0；公开历史/是否发布/其它部署清洗仍待用户决定）　｜　写单原因：W-54 / S-561
 
+
+## 2026-12-26 03:40 W-54 / S-561 已做：历史技能来源 URL 的显式前进清洗入口
+
+- 现象/根因：W-03 只处理新写入与新响应；修复前已落库的 `source_url`（install/version/audit detail 顶层）与旧 transform manifest 原文仍可能带 query/fragment/userinfo，且没有可重复的入口；审计证据不能静默改写。
+- 修法：新增 `skill_url_cleanup.py` + `scripts/cleanup_skill_source_urls.py`：只规范化上述 `source_url`（与 `sanitize_source_url` 同规则）；默认干跑只读；`--apply` 在同一事务内先备份原值到同库 `kbx_skill_url_cleanup_backup`、再改写（manifest 原子写）、再追加系统级审计 `skill.source_url.cleanup`（时间/规则/行数/备份位置/run_id）；幂等、旧库缺表缺列跳过、缺审计表时阻断、可按 run_id 回滚（冲突不覆盖）。不随启动自动执行。
+- 验证：先红（`test-red.txt`，模块未建 1 error）；定向 **8 passed**；相关工作流回归 **92 passed**；ruff clean；全量 `check.sh` **1426+173 passed，exit 0**（此前 1418+173）。本机已安装 2.0.0 数据只读干跑 **候选 0**（install/version/audit 各 0、skill_transforms 无目录），DB sha256 前后一致 `fbd1cd8c…fe6b1ae`。证据 [W-54/README.md](evidence/audit-fix-S511-S560/W-54/README.md)。
+- 边界：未访问/未修改 NAS 或其它部署、未在其上执行；未推送、未打包、未重启/升级生产、未改版本 2.0.0。仍待用户决定：是否发布、S-566 B 历史重写、其它部署/旧备份是否执行清洗与备份保留口径。
 
 ## 2026-12-26 03:12 W-53 / S-562 第 3 条：会话写入层同一 meta 锁内校验当前 run
 
