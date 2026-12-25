@@ -741,6 +741,19 @@ def pack(run_id: str, spec: dict, route_res: dict, draft_res: dict,
     format_audit = (_format_audit(docx_path, title, recipient, author, date_text)
                     if style == 'gongwen' else None)
     audit_xlsx = _xlsx(audit_result, out_dir)
+    docx_is_word = str(docx_path).lower().endswith('.docx')
+    audit_is_xlsx = str(audit_xlsx).lower().endswith('.xlsx')
+    docx_key = 'docx' if docx_is_word else 'docx_fallback_md'
+    audit_key = 'audit_xlsx' if audit_is_xlsx else 'audit_xlsx_fallback_csv'
+    fallback_warnings = []
+    if not docx_is_word:
+        fallback_warnings.append(
+            'Word（.docx）生成失败：当前是 Markdown 回退稿（docx_fallback_md），不是 Word 定稿。'
+        )
+    if not audit_is_xlsx:
+        fallback_warnings.append(
+            'Excel（.xlsx）生成失败：当前是 CSV 回退核查表（audit_xlsx_fallback_csv），不是 Excel 文件。'
+        )
     pending_md = _pending_md(spec, draft_res, audit_result, revise_res, materials, out_dir,
                              format_audit=format_audit)
     materials_md = _materials_md(materials, route_res, out_dir, spec)
@@ -750,9 +763,10 @@ def pack(run_id: str, spec: dict, route_res: dict, draft_res: dict,
         'title': title, 'doc_style': style, 'doc_recipient': recipient,
         'doc_author': author, 'doc_date': date_text, 'spec': spec,
         'format_audit': format_audit,
-        'outputs': {'docx': docx_path, 'audit_xlsx': audit_xlsx,
+        'outputs': {docx_key: docx_path, audit_key: audit_xlsx,
                     'pending_md': pending_md, 'materials_md': materials_md,
                     'dir': os.path.abspath(out_dir)},
+        'fallback_warnings': fallback_warnings,
         'audit': {'score': audit_result.get('score'),
                   'rows': len(audit_result.get('rows') or []),
                   'by_lib': audit_result.get('by_lib') or {}},

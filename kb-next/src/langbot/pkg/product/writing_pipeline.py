@@ -42,7 +42,9 @@ TASK_PIPELINE_ROLES = {
 
 DELIVERABLE_LABELS = {
     'docx': '定稿（Word）',
+    'docx_fallback_md': '定稿（Markdown 回退；Word 生成失败）',
     'audit_xlsx': '合规差异核查表（Excel）',
+    'audit_xlsx_fallback_csv': '合规差异核查表（CSV 回退；Excel 生成失败）',
     'pending_md': '待人工确认清单（Markdown）',
     'materials_md': '素材索引清单（Markdown）',
     'history_md': '修订历史（Markdown）',
@@ -50,7 +52,9 @@ DELIVERABLE_LABELS = {
     'draft': '未通过稿（Markdown）',
     'review_md': '审校意见（Markdown）',
     'revised_docx': '修改稿（Word）',
+    'revised_docx_fallback_md': '修改稿（Markdown 回退；Word 生成失败）',
     'polished_docx': '润色稿（Word）',
+    'polished_docx_fallback_md': '润色稿（Markdown 回退；Word 生成失败）',
     'diff_md': '改动对照（Markdown）',
     'original_md': '原稿（Markdown）',
     'task_history_md': '审改记录（Markdown）',

@@ -991,6 +991,27 @@ def _pack_summary(title: str, *, fast: bool = False) -> str:
     )
 
 
+def _deliverable_fallback_warnings(deliverables: dict[str, Any]) -> list[str]:
+    warnings: list[str] = []
+    if 'docx_fallback_md' in deliverables:
+        warnings.append(
+            'Word 生成失败：当前交付的是 Markdown 回退稿（docx_fallback_md），不是 Word 文件。'
+        )
+    if 'audit_xlsx_fallback_csv' in deliverables:
+        warnings.append(
+            'Excel 生成失败：当前交付的是 CSV 回退核查表（audit_xlsx_fallback_csv），不是 Excel 文件。'
+        )
+    if 'revised_docx_fallback_md' in deliverables:
+        warnings.append(
+            'Word 生成失败：当前交付的是修改稿 Markdown 回退（revised_docx_fallback_md），不是 Word 文件。'
+        )
+    if 'polished_docx_fallback_md' in deliverables:
+        warnings.append(
+            'Word 生成失败：当前交付的是润色稿 Markdown 回退（polished_docx_fallback_md），不是 Word 文件。'
+        )
+    return warnings
+
+
 def _parse_json_object(text: str) -> dict[str, Any] | None:
     raw = str(text or '').strip()
     if not raw:
@@ -5325,7 +5346,11 @@ class ProductWritingService:
         history_lines.extend(self._task_final_section(case, task))
         history_path.write_text('\n'.join(history_lines).rstrip() + '\n', encoding='utf-8')
 
-        doc_key = 'revised_docx' if task == 'revise' else 'polished_docx'
+        doc_is_word = str(docx_path).lower().endswith('.docx')
+        if task == 'revise':
+            doc_key = 'revised_docx' if doc_is_word else 'revised_docx_fallback_md'
+        else:
+            doc_key = 'polished_docx' if doc_is_word else 'polished_docx_fallback_md'
         deliverables = {
             doc_key: self._register_file(docx_path, case),
             'diff_md': self._register_file(str(diff_path), case),
@@ -5337,6 +5362,10 @@ class ProductWritingService:
             f'{label}任务已完成：已保留原稿、{label}稿与改动对照；'
             'A8 复签已通过。'
         )
+        fallback_warnings = _deliverable_fallback_warnings(deliverables)
+        if fallback_warnings:
+            summary += '\n注意（格式回退）：' + '；'.join(fallback_warnings)
+        case['format_fallback_warnings'] = fallback_warnings
         case['status'] = 'delivered'
         case['deliverables'] = deliverables
         self.cases.save(case)
@@ -5683,13 +5712,18 @@ class ProductWritingService:
         run_json = str(record.get('run_json') or '')
         if run_json:
             Path(run_json).write_text(json.dumps(record, ensure_ascii=False, indent=1), encoding='utf-8')
-        deliverables = {
-            'docx': self._register_file(str(outputs.get('docx') or ''), case),
-            'audit_xlsx': self._register_file(str(outputs.get('audit_xlsx') or ''), case),
+        deliverables = {}
+        for key in ('docx', 'docx_fallback_md'):
+            if outputs.get(key):
+                deliverables[key] = self._register_file(str(outputs[key]), case)
+        for key in ('audit_xlsx', 'audit_xlsx_fallback_csv'):
+            if outputs.get(key):
+                deliverables[key] = self._register_file(str(outputs[key]), case)
+        deliverables.update({
             'pending_md': self._register_file(str(outputs.get('pending_md') or ''), case),
             'materials_md': self._register_file(str(outputs.get('materials_md') or ''), case),
             'history_md': self._register_file(str(history_md), case),
-        }
+        })
         title = record.get('title') or case.get('task_text') or '文稿'
         summary = _pack_summary(
             title,
@@ -5697,6 +5731,12 @@ class ProductWritingService:
                 str(case.get('profile_id') or (case.get('profile') or {}).get('id') or '')
             ),
         )
+        fallback_warnings = _deliverable_fallback_warnings(deliverables)
+        if not fallback_warnings:
+            fallback_warnings = [str(item) for item in (record.get('fallback_warnings') or [])]
+        if fallback_warnings:
+            summary += '\n注意（格式回退）：' + '；'.join(fallback_warnings)
+        case['format_fallback_warnings'] = fallback_warnings
         case['status'] = 'delivered'
         case['deliverables'] = deliverables
         case['pack_record'] = record
@@ -5806,15 +5846,24 @@ class ProductWritingService:
             encoding='utf-8',
         )
         audit_xlsx = legacy_pack._xlsx(case.get('audit') or {}, str(out_dir))
+        audit_key = (
+            'audit_xlsx'
+            if str(audit_xlsx).lower().endswith('.xlsx')
+            else 'audit_xlsx_fallback_csv'
+        )
         deliverables = {
             'notice': self._register_file(str(notice), case),
             'draft': self._register_file(str(draft_file), case),
-            'audit_xlsx': self._register_file(str(audit_xlsx), case),
+            audit_key: self._register_file(str(audit_xlsx), case),
         }
         summary = (
             f'本次写作在{stage_label}未通过（第 {round_no} 轮），已输出未通过说明、未通过稿和核查表；'
             '未通过稿不是定稿。'
         )
+        fallback_warnings = _deliverable_fallback_warnings(deliverables)
+        if fallback_warnings:
+            summary += '\n注意（格式回退）：' + '；'.join(fallback_warnings)
+        case['format_fallback_warnings'] = fallback_warnings
         case['status'] = 'not_passed'
         case['failure_stage'] = failure_stage
         case['deliverables'] = deliverables
