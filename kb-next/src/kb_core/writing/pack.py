@@ -558,7 +558,7 @@ def _xlsx(audit_result, out_dir) -> str:
 
 
 def _pending_md(spec, draft_res, audit_result, revise_res, materials, out_dir,
-                format_audit=None) -> str:
+                format_audit=None, final_res=None) -> str:
     lines = ['# 待人工确认疑点清单', '',
              '- 任务：%s' % (spec.get('task_text') or ''),
              '- 类型：%s ｜ 体裁：%s' % (spec.get('task_type'), spec.get('genre')),
@@ -585,6 +585,55 @@ def _pending_md(spec, draft_res, audit_result, revise_res, materials, out_dir,
         n += 1
         lines.append('%d. **核查表第 %s 条未能自动改**：%s  \n   - 原因：%s'
                      % (n, s.get('row'), (s.get('frag') or '')[:120], s.get('reason')))
+    final_items = list((final_res or {}).get('items') or [])
+    final_names: set[str] = set()
+    for item in final_items:
+        if not isinstance(item, dict):
+            continue
+        verdict = str(item.get('verdict') or '').strip().lower()
+        severity = str(item.get('severity') or '').strip().lower()
+        if verdict in ('pass', 'passed', '通过', '') and severity not in (
+            'warn', 'warning', 'low', 'medium', '低', '中'
+        ):
+            continue
+        name = str(item.get('name') or item.get('id') or '终审项')
+        if name in final_names:
+            continue
+        final_names.add(name)
+        n += 1
+        lines.append(
+            '%d. **终审待确认项**：%s（%s）  \n   - 说明：%s'
+            % (n, name[:80], str(item.get('verdict') or 'warning')[:30],
+               str(item.get('note') or '请人工核对')[:200])
+        )
+    for warn in (final_res or {}).get('warns') or []:
+        if isinstance(warn, dict):
+            name = str(warn.get('name') or '').strip()
+            note = str(warn.get('note') or '').strip()
+        else:
+            name = str(warn).strip()
+            note = ''
+        if not name or name in final_names:
+            continue
+        final_names.add(name)
+        n += 1
+        lines.append(
+            '%d. **终审警告**：%s%s'
+            % (n, name[:120], ('  \n   - 说明：%s' % note[:200]) if note else '')
+        )
+    for row in audit_result.get('rows') or []:
+        if not isinstance(row, dict):
+            continue
+        sev = str(row.get('严重程度') or row.get('severity') or '').strip()
+        detail = str(row.get('不符合点') or row.get('问题') or row.get('problem') or '')
+        fragment = str(row.get('原文片段') or row.get('原文') or row.get('loc') or '')
+        fix = str(row.get('修改建议') or row.get('建议') or '')
+        n += 1
+        lines.append(
+            '%d. **合规差异（%s）**：%s  \n   - 原文：%s  \n   - 建议：%s'
+            % (n, sev or '需确认', detail[:200] or '请人工核对',
+               fragment[:160] or '—', fix[:200] or '—')
+        )
     if draft_res.get('missing_sections'):
         n += 1
         lines.append('%d. **漏写章节已补占位**：%s（内容待补）'
@@ -714,7 +763,8 @@ def _materials_md(materials, route_res, out_dir, spec=None) -> str:
 
 def pack(run_id: str, spec: dict, route_res: dict, draft_res: dict,
          audit_result: dict, revise_res: dict, out_dir: str | None = None,
-         run_root: str | None = None, prep: dict | None = None) -> dict:
+         run_root: str | None = None, prep: dict | None = None,
+         final_res: dict | None = None) -> dict:
     """步骤6。返回 4 个交付物路径 + 运行记录路径。"""
     materials = route_res.get('materials') or []
     out_dir = out_dir or os.path.join(OUT_ROOT, run_id)
@@ -755,7 +805,7 @@ def pack(run_id: str, spec: dict, route_res: dict, draft_res: dict,
             'Excel（.xlsx）生成失败：当前是 CSV 回退核查表（audit_xlsx_fallback_csv），不是 Excel 文件。'
         )
     pending_md = _pending_md(spec, draft_res, audit_result, revise_res, materials, out_dir,
-                             format_audit=format_audit)
+                             format_audit=format_audit, final_res=final_res)
     materials_md = _materials_md(materials, route_res, out_dir, spec)
 
     record = {
@@ -763,6 +813,9 @@ def pack(run_id: str, spec: dict, route_res: dict, draft_res: dict,
         'title': title, 'doc_style': style, 'doc_recipient': recipient,
         'doc_author': author, 'doc_date': date_text, 'spec': spec,
         'format_audit': format_audit,
+        'delivery_blocked': bool(
+            isinstance(format_audit, dict) and format_audit.get('pass') is False
+        ),
         'outputs': {docx_key: docx_path, audit_key: audit_xlsx,
                     'pending_md': pending_md, 'materials_md': materials_md,
                     'dir': os.path.abspath(out_dir)},

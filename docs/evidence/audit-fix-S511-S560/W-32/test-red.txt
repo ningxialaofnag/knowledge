@@ -1,0 +1,243 @@
+.FFFF..                                                                  [100%]
+=================================== FAILURES ===================================
+_________ test_pending_lists_final_warnings_all_audit_rows_and_skipped _________
+
+tmp_path = PosixPath('/private/var/folders/qf/qzxyhpbj3qz00pl25dhhhmxh0000gn/T/pytest-of-kevin/pytest-327/test_pending_lists_final_warni0')
+monkeypatch = <_pytest.monkeypatch.MonkeyPatch object at 0x10e2e5bb0>
+
+    def test_pending_lists_final_warnings_all_audit_rows_and_skipped(tmp_path, monkeypatch):
+>       record = _pending_pack(
+            tmp_path, monkeypatch,
+            final_res={
+                'items': [{'name': '低风险待核对', 'verdict': 'warn', 'note': '建议人工核对'}],
+                'warns': ['低风险待核对'],
+            },
+            audit_rows=[{
+                '原文片段': '原文里的数字', '不符合点': '与规范口径不一致',
+                '修改建议': '改为规范表述', '严重程度': '中',
+            }],
+            skipped=[{'row': 2, 'frag': '某段未改', 'reason': '需人工确认'}],
+        )
+
+tests/kb_core/test_format_fallback.py:63: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+tmp_path = PosixPath('/private/var/folders/qf/qzxyhpbj3qz00pl25dhhhmxh0000gn/T/pytest-of-kevin/pytest-327/test_pending_lists_final_warni0')
+monkeypatch = <_pytest.monkeypatch.MonkeyPatch object at 0x10e2e5bb0>
+final_res = {'items': [{'name': '低风险待核对', 'verdict': 'warn', 'note': '建议人工核对'}], 'warns': ['低风险待核对']}
+audit_rows = [{'原文片段': '原文里的数字', '不符合点': '与规范口径不一致', '修改建议': '改为规范表述', '严重程度': '中'}]
+skipped = [{'row': 2, 'frag': '某段未改', 'reason': '需人工确认'}]
+
+    def _pending_pack(tmp_path, monkeypatch, *, final_res, audit_rows, skipped):
+        out_dir = tmp_path / 'out'
+        out_dir.mkdir(exist_ok=True)
+        md = out_dir / '定稿.md'
+        md.write_text('# 稿', encoding='utf-8')
+        xlsx = out_dir / '核查表.xlsx'
+        xlsx.write_text('x', encoding='utf-8')
+        monkeypatch.setattr(P, '_docx', lambda *a, **k: str(md))
+        monkeypatch.setattr(P, '_xlsx', lambda *a, **k: str(xlsx))
+>       return P.pack(
+            'pending-run',
+            {'task_text': '写通知', 'task_type': 'write', 'genre': '通用', 'sections': ['事项']},
+            {'materials': [], 'libs_used': [], 'libs_disabled': [], 'conflicts': []},
+            {'sections': [], 'unsupported': [], 'gate_failed': [], 'gate_warns': []},
+            {'rows': audit_rows, 'score': 90, 'by_lib': {}},
+            {'text': '', 'changes': [], 'skipped': skipped},
+            out_dir=str(out_dir), run_root=str(tmp_path / 'runs'), final_res=final_res,
+        )
+E       TypeError: pack() got an unexpected keyword argument 'final_res'
+
+tests/kb_core/test_format_fallback.py:51: TypeError
+_____________ test_pending_is_clean_when_no_warnings_or_audit_rows _____________
+
+tmp_path = PosixPath('/private/var/folders/qf/qzxyhpbj3qz00pl25dhhhmxh0000gn/T/pytest-of-kevin/pytest-327/test_pending_is_clean_when_no_0')
+monkeypatch = <_pytest.monkeypatch.MonkeyPatch object at 0x10e2e7b00>
+
+    def test_pending_is_clean_when_no_warnings_or_audit_rows(tmp_path, monkeypatch):
+>       record = _pending_pack(
+            tmp_path, monkeypatch,
+            final_res={'items': [{'name': '终审项', 'verdict': 'pass'}], 'warns': []},
+            audit_rows=[], skipped=[],
+        )
+
+tests/kb_core/test_format_fallback.py:84: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+tmp_path = PosixPath('/private/var/folders/qf/qzxyhpbj3qz00pl25dhhhmxh0000gn/T/pytest-of-kevin/pytest-327/test_pending_is_clean_when_no_0')
+monkeypatch = <_pytest.monkeypatch.MonkeyPatch object at 0x10e2e7b00>
+final_res = {'items': [{'name': '终审项', 'verdict': 'pass'}], 'warns': []}
+audit_rows = [], skipped = []
+
+    def _pending_pack(tmp_path, monkeypatch, *, final_res, audit_rows, skipped):
+        out_dir = tmp_path / 'out'
+        out_dir.mkdir(exist_ok=True)
+        md = out_dir / '定稿.md'
+        md.write_text('# 稿', encoding='utf-8')
+        xlsx = out_dir / '核查表.xlsx'
+        xlsx.write_text('x', encoding='utf-8')
+        monkeypatch.setattr(P, '_docx', lambda *a, **k: str(md))
+        monkeypatch.setattr(P, '_xlsx', lambda *a, **k: str(xlsx))
+>       return P.pack(
+            'pending-run',
+            {'task_text': '写通知', 'task_type': 'write', 'genre': '通用', 'sections': ['事项']},
+            {'materials': [], 'libs_used': [], 'libs_disabled': [], 'conflicts': []},
+            {'sections': [], 'unsupported': [], 'gate_failed': [], 'gate_warns': []},
+            {'rows': audit_rows, 'score': 90, 'by_lib': {}},
+            {'text': '', 'changes': [], 'skipped': skipped},
+            out_dir=str(out_dir), run_root=str(tmp_path / 'runs'), final_res=final_res,
+        )
+E       TypeError: pack() got an unexpected keyword argument 'final_res'
+
+tests/kb_core/test_format_fallback.py:51: TypeError
+_________ test_pack_pass_uses_true_fallback_keys_and_prominent_summary _________
+
+tmp_path = PosixPath('/private/var/folders/qf/qzxyhpbj3qz00pl25dhhhmxh0000gn/T/pytest-of-kevin/pytest-327/test_pack_pass_uses_true_fallb0')
+monkeypatch = <_pytest.monkeypatch.MonkeyPatch object at 0x10e2e57c0>
+
+    def test_pack_pass_uses_true_fallback_keys_and_prominent_summary(tmp_path, monkeypatch):
+        run_dir = tmp_path / 'run'
+        run_dir.mkdir()
+        files = {}
+        for key, name, text in (
+            ('docx_fallback_md', '定稿.md', '# 定稿'),
+            ('audit_xlsx_fallback_csv', '核查表.csv', '序号,问题\n'),
+            ('pending_md', '待人工确认疑点清单.md', '# 待确认'),
+            ('materials_md', '素材索引清单.md', '# 素材'),
+        ):
+            path = run_dir / name
+            path.write_text(text, encoding='utf-8')
+            files[key] = str(path)
+    
+        captured = {}
+    
+        def fake_pack(*args, **kwargs):
+            captured['args'] = args
+            captured['kwargs'] = kwargs
+            return {
+                'title': '通知',
+                'outputs': {**files, 'dir': str(run_dir)},
+                'fallback_warnings': ['Word/Excel 生成失败'],
+            }
+    
+        monkeypatch.setattr(legacy_pack, 'pack', fake_pack)
+        service = _service(tmp_path)
+        case = {
+            'case_id': 'case-pass-fallback', 'conversation_id': 'conv-1',
+            'task_text': '写一份通知', 'profile_id': 'notice',
+            'profile': {'id': 'notice', 'doc': '通知'},
+            'spec': {'task_text': '写一份通知'}, 'prep': {}, 'draft': {'text': '正文'},
+            'route': {}, 'materials': [], 'audit': {},
+            'revisions': {'1': {'changes': [], 'skipped': [{'row': 2, 'reason': '人工确认'}]}},
+            'round': 1, 'draft_history': {'1': {'text': '正文'}},
+            'finals': {'1': {'items': [{'name': '终审警告项', 'verdict': 'warn'}], 'warns': ['终审警告项']}},
+        }
+    
+        result = asyncio.run(service._pack_pass(case, legacy_pack))
+    
+        deliverables = result['deliverables']
+        assert set(deliverables) == {
+            'docx_fallback_md', 'audit_xlsx_fallback_csv', 'pending_md',
+            'materials_md', 'history_md',
+        }
+        assert 'docx' not in deliverables and 'audit_xlsx' not in deliverables
+        assert '注意（格式回退）' in result['summary']
+        assert '不是 Word 文件' in result['summary']
+        assert '不是 Excel 文件' in result['summary']
+        assert case['format_fallback_warnings']
+        assert case['deliverables'] == deliverables
+>       assert captured['kwargs']['final_res']['warns'] == ['终审警告项']
+               ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+E       KeyError: 'final_res'
+
+tests/product/test_writing_format_fallback.py:81: KeyError
+_________ test_pack_pass_format_failure_is_explicitly_not_deliverable __________
+
+tmp_path = PosixPath('/private/var/folders/qf/qzxyhpbj3qz00pl25dhhhmxh0000gn/T/pytest-of-kevin/pytest-327/test_pack_pass_format_failure_0')
+monkeypatch = <_pytest.monkeypatch.MonkeyPatch object at 0x10e2eb140>
+
+    def test_pack_pass_format_failure_is_explicitly_not_deliverable(tmp_path, monkeypatch):
+        run_dir = tmp_path / 'blocked-run'
+        run_dir.mkdir()
+        files = {}
+        for key, name in (
+            ('docx', '定稿.docx'), ('audit_xlsx', '核查表.xlsx'),
+            ('pending_md', '待人工确认疑点清单.md'), ('materials_md', '素材索引清单.md'),
+        ):
+            path = run_dir / name
+            path.write_text('x', encoding='utf-8')
+            files[key] = str(path)
+    
+        def fake_pack(*args, **kwargs):
+            return {
+                'title': '通知', 'outputs': {**files, 'dir': str(run_dir)},
+                'format_audit': {'pass': False, 'issues': ['页边距不符', '字体不符']},
+            }
+    
+        monkeypatch.setattr(legacy_pack, 'pack', fake_pack)
+        service = _service(tmp_path)
+        case = {
+            'case_id': 'case-format-blocked', 'conversation_id': 'conv-1',
+            'task_text': '写一份通知', 'profile_id': 'notice',
+            'profile': {'id': 'notice', 'doc': '通知'},
+            'spec': {'task_text': '写一份通知'}, 'prep': {}, 'draft': {'text': '正文'},
+            'route': {}, 'materials': [], 'audit': {}, 'revisions': {},
+            'round': 1, 'draft_history': {'1': {'text': '正文'}}, 'finals': {'1': {'all_pass': True}},
+        }
+    
+        result = asyncio.run(service._pack_pass(case, legacy_pack))
+    
+>       assert result['summary'].startswith('不可交付：')
+E       AssertionError: assert False
+E        +  where False = <built-in method startswith of str object at 0x10e7a1790>('不可交付：')
+E        +    where <built-in method startswith of str object at 0x10e7a1790> = '《通知》已通过起草、初审、详审、终审门禁并完成交付；附定稿、合规差异核查表、待人工确认清单、本次素材索引和修订历史。'.startswith
+
+tests/product/test_writing_format_fallback.py:116: AssertionError
+=============================== warnings summary ===============================
+../../../../Users/kevin/知识中枢/kb-next/sdk/src/langbot_plugin/api/entities/builtin/provider/session.py:25
+  /Users/kevin/知识中枢/kb-next/sdk/src/langbot_plugin/api/entities/builtin/provider/session.py:25: PydanticDeprecatedSince20: Support for class-based `config` is deprecated, use ConfigDict instead. Deprecated in Pydantic V2.0 to be removed in V3.0. See Pydantic V2 Migration Guide at https://errors.pydantic.dev/2.14/migration/
+    class Conversation(pydantic.BaseModel):
+
+../../../../Users/kevin/知识中枢/kb-next/sdk/src/langbot_plugin/api/entities/builtin/provider/session.py:71
+  /Users/kevin/知识中枢/kb-next/sdk/src/langbot_plugin/api/entities/builtin/provider/session.py:71: PydanticDeprecatedSince20: Support for class-based `config` is deprecated, use ConfigDict instead. Deprecated in Pydantic V2.0 to be removed in V3.0. See Pydantic V2 Migration Guide at https://errors.pydantic.dev/2.14/migration/
+    class Session(WorkspaceExecutionScope):
+
+../../../../Users/kevin/知识中枢/kb-next/sdk/src/langbot_plugin/api/entities/builtin/resource/tool.py:8
+  /Users/kevin/知识中枢/kb-next/sdk/src/langbot_plugin/api/entities/builtin/resource/tool.py:8: PydanticDeprecatedSince20: Support for class-based `config` is deprecated, use ConfigDict instead. Deprecated in Pydantic V2.0 to be removed in V3.0. See Pydantic V2 Migration Guide at https://errors.pydantic.dev/2.14/migration/
+    class LLMTool(pydantic.BaseModel):
+
+../../../../Users/kevin/知识中枢/kb-next/sdk/src/langbot_plugin/api/definition/abstract/platform/adapter.py:21
+  /Users/kevin/知识中枢/kb-next/sdk/src/langbot_plugin/api/definition/abstract/platform/adapter.py:21: PydanticDeprecatedSince20: Support for class-based `config` is deprecated, use ConfigDict instead. Deprecated in Pydantic V2.0 to be removed in V3.0. See Pydantic V2 Migration Guide at https://errors.pydantic.dev/2.14/migration/
+    class AbstractMessagePlatformAdapter(pydantic.BaseModel, metaclass=abc.ABCMeta):
+
+../../../../Users/kevin/知识中枢/kb-next/sdk/src/langbot_plugin/api/entities/builtin/pipeline/query.py:17
+  /Users/kevin/知识中枢/kb-next/sdk/src/langbot_plugin/api/entities/builtin/pipeline/query.py:17: PydanticDeprecatedSince20: Support for class-based `config` is deprecated, use ConfigDict instead. Deprecated in Pydantic V2.0 to be removed in V3.0. See Pydantic V2 Migration Guide at https://errors.pydantic.dev/2.14/migration/
+    class Query(WorkspaceExecutionScope):
+
+../../../../Users/kevin/知识中枢/kb-next/sdk/src/langbot_plugin/api/entities/events.py:16
+  /Users/kevin/知识中枢/kb-next/sdk/src/langbot_plugin/api/entities/events.py:16: PydanticDeprecatedSince20: Support for class-based `config` is deprecated, use ConfigDict instead. Deprecated in Pydantic V2.0 to be removed in V3.0. See Pydantic V2 Migration Guide at https://errors.pydantic.dev/2.14/migration/
+    class BaseEventModel(WorkspaceExecutionScope):
+
+src/langbot/pkg/platform/adapters/aiocqhttp/adapter.py:28
+  /private/tmp/kb-w32-red/kb-next/src/langbot/pkg/platform/adapters/aiocqhttp/adapter.py:28: PydanticDeprecatedSince20: Support for class-based `config` is deprecated, use ConfigDict instead. Deprecated in Pydantic V2.0 to be removed in V3.0. See Pydantic V2 Migration Guide at https://errors.pydantic.dev/2.14/migration/
+    class AiocqhttpAdapter(AiocqhttpAPIMixin, abstract_platform_adapter.AbstractPlatformAdapter):
+
+../../../../Users/kevin/知识中枢/kb-next/sdk/src/langbot_plugin/api/entities/builtin/command/context.py:13
+  /Users/kevin/知识中枢/kb-next/sdk/src/langbot_plugin/api/entities/builtin/command/context.py:13: PydanticDeprecatedSince20: Support for class-based `config` is deprecated, use ConfigDict instead. Deprecated in Pydantic V2.0 to be removed in V3.0. See Pydantic V2 Migration Guide at https://errors.pydantic.dev/2.14/migration/
+    class CommandReturn(pydantic.BaseModel):
+
+../../../../Users/kevin/知识中枢/kb-next/sdk/src/langbot_plugin/runtime/plugin/container.py:29
+  /Users/kevin/知识中枢/kb-next/sdk/src/langbot_plugin/runtime/plugin/container.py:29: PydanticDeprecatedSince20: Support for class-based `config` is deprecated, use ConfigDict instead. Deprecated in Pydantic V2.0 to be removed in V3.0. See Pydantic V2 Migration Guide at https://errors.pydantic.dev/2.14/migration/
+    class PluginContainer(pydantic.BaseModel):
+
+../../../../Users/kevin/知识中枢/kb-next/sdk/src/langbot_plugin/runtime/plugin/container.py:110
+  /Users/kevin/知识中枢/kb-next/sdk/src/langbot_plugin/runtime/plugin/container.py:110: PydanticDeprecatedSince20: Support for class-based `config` is deprecated, use ConfigDict instead. Deprecated in Pydantic V2.0 to be removed in V3.0. See Pydantic V2 Migration Guide at https://errors.pydantic.dev/2.14/migration/
+    class ComponentContainer(pydantic.BaseModel):
+
+-- Docs: https://docs.pytest.org/en/stable/how-to/capture-warnings.html
+=========================== short test summary info ============================
+FAILED tests/kb_core/test_format_fallback.py::test_pending_lists_final_warnings_all_audit_rows_and_skipped
+FAILED tests/kb_core/test_format_fallback.py::test_pending_is_clean_when_no_warnings_or_audit_rows
+FAILED tests/product/test_writing_format_fallback.py::test_pack_pass_uses_true_fallback_keys_and_prominent_summary
+FAILED tests/product/test_writing_format_fallback.py::test_pack_pass_format_failure_is_explicitly_not_deliverable
+4 failed, 3 passed, 10 warnings in 2.41s
