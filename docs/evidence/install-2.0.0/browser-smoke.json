@@ -1,0 +1,36 @@
+{
+  "base": "http://127.0.0.1:8765",
+  "pages": [
+    {
+      "path": "/?page=dash",
+      "status": 200,
+      "title": "知识中枢"
+    },
+    {
+      "path": "/?page=docs",
+      "status": 200,
+      "title": "知识中枢"
+    },
+    {
+      "path": "/?page=nebula",
+      "status": 200,
+      "title": "知识中枢"
+    },
+    {
+      "path": "/?page=settings",
+      "status": 200,
+      "title": "知识中枢"
+    },
+    {
+      "path": "/writing",
+      "status": 200,
+      "title": "知识中枢 · 智能写作"
+    }
+  ],
+  "console_errors": [],
+  "page_errors": [],
+  "http_errors": [],
+  "skill_button_visible": true,
+  "skill_options": 24,
+  "skill_panel_visible": true
+}

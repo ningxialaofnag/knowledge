@@ -1,0 +1,5 @@
+public download URL | HTTP | Content-Length (bytes) | expected
+https://gitee.com/pcmsc/knowledge/releases/download/v2.0.0/%E7%9F%A5%E8%AF%86%E4%B8%AD%E6%9E%A2-2.0.0-macOS.dmg | 200 | 58691842 | 58691842
+https://gitee.com/pcmsc/knowledge/releases/download/v2.0.0/kb-agent_2.0.0_all.fpk | 200 | 87392412 | 87392412
+https://github.com/ningxialaofnag/knowledge/releases/download/v2.0.0/KnowledgeHub-2.0.0-macOS.dmg | 200 | 58691842 | 58691842
+https://github.com/ningxialaofnag/knowledge/releases/download/v2.0.0/kb-agent_2.0.0_all.fpk | 200 | 87392412 | 87392412

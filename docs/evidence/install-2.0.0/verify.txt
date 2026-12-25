@@ -1,0 +1,32 @@
+== installed facts ==
+{
+  "commit" : "ea211e2bdc08fd5ae7c8a70ace23fa614e5f5a71",
+  "installed_at" : 1798168989.3690381,
+  "tag" : "v2.0.0",
+  "version" : "2.0.0"
+}
+2.0.0
+== port versions ==
+http://127.0.0.1:8765/api/version -> {"commit":"ea211e2bdc08fd5ae7c8a70ace23fa614e5f5a71","ok":true,"owner":"\u65b9\u5fd7\u5b81","product":"\u77e5\u8bc6\u4e2d\u67a2","time":"2026-12-25 11:23:33","version":"2.0.0"} 
+http://127.0.0.1:8767/api/version -> {"commit":"ea211e2bdc08fd5ae7c8a70ace23fa614e5f5a71","ok":true,"owner":"\u65b9\u5fd7\u5b81","product":"\u77e5\u8bc6\u4e2d\u67a2","time":"2026-12-25 11:23:33","version":"2.0.0"} 
+http://127.0.0.1:8768/api/product/status -> {"capabilities":{"agent":true,"channels":true,"knowledge":true,"writing":true},"edition":"kb-next","knowledge":{"ready":true,"workers":4},"ok":true,"product":"\u77e5\u8bc6\u4e2d\u67a2","stage":"step-16-user-shell","storage":{"data_roots_configured":true,"edition":"kb-next","profile":"prod"},"time":"
+http://127.0.0.1:8765/api/about -> {"commit":"ea211e2bdc08fd5ae7c8a70ace23fa614e5f5a71","contact":"","copyright":"\u00a9 2026 \u65b9\u5fd7\u5b81 \u00b7 \u77e5\u8bc6\u4e2d\u67a2","copyright_line":"\u00a9 2026 \u65b9\u5fd7\u5b81 \u00b7 \u77e5\u8bc6\u4e2d\u67a2 v2.0.0","endpoints":["/api/health","/api/version","/api/about","/api/update/
+http://127.0.0.1:8765/api/v1/system/info -> {"code":0,"data":{"allow_modify_login_info":true,"beta":false,"cloud_banner":null,"cloud_service_url":"https://space.langbot.app","debug":false,"deployment_mode":"oss","disable_models_service":false,"edition":"community","enable_marketplace":true,"invitation_delivery":{"enabled":false,"provider":nul
+http://127.0.0.1:8765/llms.txt -> # LangBot instance  > This is a self-hosted LangBot (community edition), running LangBot v2.0.0. LangBot is the open-source platform for AI agents that work in your chats. This file says how an agent reaches and operates this instance; product overview, deployment and how-to guides are in the online
+== http statuses ==
+/?page=dash -> 200 text/html; charset=utf-8
+/?page=search -> 200 text/html; charset=utf-8
+/?page=docs -> 200 text/html; charset=utf-8
+/?page=wiki -> 200 text/html; charset=utf-8
+/?page=nebula -> 200 text/html; charset=utf-8
+/?page=eval -> 200 text/html; charset=utf-8
+/?page=settings -> 200 text/html; charset=utf-8
+/writing -> 200 text/html; charset=utf-8
+/api/v1 -> 200 application/json
+/llms.txt -> 200 text/plain; charset=utf-8
+/admin -> 302 text/html; charset=utf-8
+/mcp -> 401 application/json
+/api/classify/status -> 200 application/json
+/api/wps/status -> 200 application/json
+== process ==
+56942 00:11 /Users/kevin/Library/Application Support/知识中枢/runtime/agent-venv/bin/python main.py --host 127.0.0.1 --port 8768 --profile prod

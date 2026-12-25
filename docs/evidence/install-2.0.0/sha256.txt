@@ -1,0 +1,17 @@
+tag commit: ea211e2bdc08fd5ae7c8a70ace23fa614e5f5a71
+HEAD: ea211e2bdc08fd5ae7c8a70ace23fa614e5f5a71
+--- sha256 ---
+5f2abe5b3b0bef13d0cd5b9ccf8f095476957e57f69139c1e52d80e8cbb12778  dist/kb-agent_2.0.0_all.fpk
+6bd97fa32e7f4da21ce9a6265aa719f0a951319261b16cad7451b33cd783e25f  dist/知识中枢-2.0.0-macOS.dmg
+--- sizes ---
+87392412 dist/kb-agent_2.0.0_all.fpk
+58691842 dist/知识中枢-2.0.0-macOS.dmg
+--- dmg verify ---
+     GPT Header（Backup GPT Header：6）：已验证CRC32 $BC45AF02
+已验证CRC32 $B8EC84EB
+hdiutil: verify: checksum of "dist/知识中枢-2.0.0-macOS.dmg" is VALID
+--- fpk manifest ---
+version               = 2.0.0
+display_name          = 知识中枢·办公智能体
+os_min_version        = 1.2.03
+service_port          = 8765

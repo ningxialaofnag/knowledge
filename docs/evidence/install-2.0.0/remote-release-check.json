@@ -1,0 +1,46 @@
+{
+  "github": [
+    {
+      "tag": "v2.0.0",
+      "id": 496885374,
+      "assets": [
+        {
+          "name": "kb-agent_2.0.0_all.fpk",
+          "size": 87392412,
+          "state": "uploaded",
+          "digest": "sha256:5f2abe5b3b0bef13d0cd5b9ccf8f095476957e57f69139c1e52d80e8cbb12778"
+        },
+        {
+          "name": "KnowledgeHub-2.0.0-macOS.dmg",
+          "size": 58691842,
+          "state": "uploaded",
+          "digest": "sha256:6bd97fa32e7f4da21ce9a6265aa719f0a951319261b16cad7451b33cd783e25f"
+        }
+      ]
+    }
+  ],
+  "gitee": [
+    {
+      "tag": "v2.0.0",
+      "id": 1510911,
+      "assets": [
+        {
+          "name": "知识中枢-2.0.0-macOS.dmg",
+          "size": null
+        },
+        {
+          "name": "kb-agent_2.0.0_all.fpk",
+          "size": null
+        },
+        {
+          "name": "v2.0.0.zip",
+          "size": null
+        },
+        {
+          "name": "v2.0.0.tar.gz",
+          "size": null
+        }
+      ]
+    }
+  ]
+}
