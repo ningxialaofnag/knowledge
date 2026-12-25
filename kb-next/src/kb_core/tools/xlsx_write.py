@@ -39,7 +39,16 @@ def _sheet_title(name: str, idx: int) -> str:
     return (n or f'Sheet{idx}')[:31]
 
 
-def build_workbook(sheets: list) -> tuple[object, int, int]:
+def _force_text_cell(cell) -> None:
+    """展示型不可信文本写成字符串单元格，不让 Excel 当公式执行。"""
+    if not isinstance(cell.value, str):
+        return
+    cell.data_type = 's'
+    if cell.value[:1] in ('=', '+', '-', '@', '\t', '\r'):
+        cell.quotePrefix = True
+
+
+def build_workbook(sheets: list, *, force_text: bool = False) -> tuple[object, int, int]:
     from openpyxl import Workbook
     from openpyxl.styles import Alignment, Border, Font, PatternFill, Side
     from openpyxl.utils import get_column_letter
@@ -71,6 +80,8 @@ def build_workbook(sheets: list) -> tuple[object, int, int]:
         ws.append(cols)
         for j in range(1, len(cols) + 1):
             c = ws.cell(row=1, column=j)
+            if force_text:
+                _force_text_cell(c)
             c.fill = head_fill
             c.font = head_font
             c.alignment = Alignment(horizontal='center', vertical='center',
@@ -83,12 +94,14 @@ def build_workbook(sheets: list) -> tuple[object, int, int]:
             ws.append(cells)
             for j in range(1, len(cols) + 1):
                 c = ws.cell(row=ri, column=j)
+                if force_text:
+                    _force_text_cell(c)
                 val = c.value
                 c.font = body_font
                 c.border = border
                 if ri % 2 == 0:
                     c.fill = alt_fill
-                if isinstance(val, str) and val.startswith('='):
+                if isinstance(val, str) and c.data_type == 'f':
                     c.alignment = Alignment(horizontal='right', vertical='center')
                 elif isinstance(val, (int, float)):
                     c.alignment = Alignment(horizontal='right', vertical='center')
@@ -157,10 +170,10 @@ def _safe(name: str) -> str:
     },
     permission=PERM_WRITE,
 )
-def xlsx_write(sheets: list, filename: str = '') -> str:
+def xlsx_write(sheets: list, filename: str = '', *, force_text: bool = False) -> str:
     if not isinstance(sheets, list) or not sheets:
         raise ToolError('sheets 不能为空')
-    wb, n_sheets, n_rows = build_workbook(sheets)
+    wb, n_sheets, n_rows = build_workbook(sheets, force_text=force_text)
     os.makedirs(EXPORT_DIR, exist_ok=True)
     first = ''
     for sh in sheets:

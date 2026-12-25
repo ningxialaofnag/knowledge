@@ -1,0 +1,56 @@
+F.F                                                                      [100%]
+=================================== FAILURES ===================================
+______ test_untrusted_text_cells_are_forced_text_and_content_is_preserved ______
+
+tmp_path = PosixPath('/private/var/folders/qf/qzxyhpbj3qz00pl25dhhhmxh0000gn/T/pytest-of-kevin/pytest-317/test_untrusted_text_cells_are_0')
+
+    def test_untrusted_text_cells_are_forced_text_and_content_is_preserved(tmp_path):
+        columns = ['=表头公式', '列2', '列3', '列4', '列5', '列6', '列7', '列8']
+        rows = [[
+            '=HYPERLINK("http://example.invalid/a","x")',
+            '+SUM(1,2)', '-1+1', '@cmd', '正常文字', '00123', 123, 45.6,
+        ]]
+>       wb, n_sheets, n_rows = xw.build_workbook(
+            [{'name': '核查', 'columns': columns, 'rows': rows}], force_text=True
+        )
+E       TypeError: build_workbook() got an unexpected keyword argument 'force_text'
+
+tests/kb_core/test_xlsx_formula_safe.py:19: TypeError
+__________________ test_audit_pack_xlsx_forces_untrusted_text __________________
+
+tmp_path = PosixPath('/private/var/folders/qf/qzxyhpbj3qz00pl25dhhhmxh0000gn/T/pytest-of-kevin/pytest-317/test_audit_pack_xlsx_forces_un0')
+monkeypatch = <_pytest.monkeypatch.MonkeyPatch object at 0x1081cec90>
+
+    def test_audit_pack_xlsx_forces_untrusted_text(tmp_path, monkeypatch):
+        monkeypatch.setattr(xw, 'EXPORT_DIR', str(tmp_path / 'exports'))
+        audit = {'rows': [{
+            '原文片段': '=HYPERLINK("http://example.invalid","x")',
+            '规范原文': '+1+1',
+            '不符合点': '-1+1',
+            '修改建议': '@cmd',
+            '来源库': '=evil',
+            '严重程度': '高',
+        }]}
+        path = P._xlsx(audit, str(tmp_path / 'out'))
+        assert path.endswith('.xlsx')
+        ws = _reload(path).active
+        values = [cell.value for cell in ws[2]]
+        assert values[0] == 1
+        assert values[1] == '=HYPERLINK("http://example.invalid","x")'
+        assert values[2] == '+1+1'
+        assert values[3] == '-1+1'
+        assert values[4] == '@cmd'
+        assert values[5] == '=evil'
+        for index in range(2, 8):
+            cell = ws.cell(row=2, column=index)
+>           assert cell.data_type == 's'
+E           AssertionError: assert 'f' == 's'
+E             
+E             - s
+E             + f
+
+tests/kb_core/test_xlsx_formula_safe.py:76: AssertionError
+=========================== short test summary info ============================
+FAILED tests/kb_core/test_xlsx_formula_safe.py::test_untrusted_text_cells_are_forced_text_and_content_is_preserved
+FAILED tests/kb_core/test_xlsx_formula_safe.py::test_audit_pack_xlsx_forces_untrusted_text
+2 failed, 1 passed in 0.50s
