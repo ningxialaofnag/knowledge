@@ -513,11 +513,15 @@ def _program_files(base):
         if os.path.isdir(p):
             for dp, dns, fns in os.walk(p):
                 dns[:] = sorted(d for d in dns
-                                if d not in ue.ARCHIVE_KEEP and d != '__pycache__')
+                                if d not in ue.ARCHIVE_KEEP and d != '__pycache__'
+                                and not os.path.islink(os.path.join(dp, d)))
                 for fn in fns:
-                    if fn.endswith('.pyc'):
+                    full = os.path.join(dp, fn)
+                    # 悬空/有效符号链接都不是程序文件：copy2 读悬空链接会
+                    # FileNotFoundError（S-578），且归档解压本来就会跳过链接。
+                    if fn.endswith('.pyc') or os.path.islink(full) or not os.path.isfile(full):
                         continue
-                    out.append(os.path.relpath(os.path.join(dp, fn), base))
+                    out.append(os.path.relpath(full, base))
         elif os.path.isfile(p):
             out.append(name)
     return out

@@ -1,0 +1,18 @@
+/Users/kevin/知识中枢/tests/test_archive_update.py:266: ResourceWarning: unclosed file <_io.TextIOWrapper name='/var/folders/qf/qzxyhpbj3qz00pl25dhhhmxh0000gn/T/kb-archive-test-q9eh7tj3/base/config.py' mode='r' encoding='utf-8'>
+  open(os.path.join(self.base, 'config.py'), encoding='utf-8').read())
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+/Users/kevin/知识中枢/tests/test_archive_update.py:267: ResourceWarning: unclosed file <_io.TextIOWrapper name='/var/folders/qf/qzxyhpbj3qz00pl25dhhhmxh0000gn/T/kb-archive-test-q9eh7tj3/base/.kb-release.json' mode='r' encoding='utf-8'>
+  marker = json.load(open(os.path.join(self.base, '.kb-release.json'), encoding='utf-8'))
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+/Users/kevin/知识中枢/tests/test_archive_update.py:272: ResourceWarning: unclosed file <_io.TextIOWrapper name='/var/folders/qf/qzxyhpbj3qz00pl25dhhhmxh0000gn/T/kb-archive-test-q9eh7tj3/base/data/keep.txt' mode='r' encoding='UTF-8'>
+  self.assertEqual(open(os.path.join(self.base, 'data', 'keep.txt')).read(), 'user-data')
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+/Users/kevin/知识中枢/tests/test_archive_update.py:273: ResourceWarning: unclosed file <_io.TextIOWrapper name='/var/folders/qf/qzxyhpbj3qz00pl25dhhhmxh0000gn/T/kb-archive-test-q9eh7tj3/base/runtime/keep.txt' mode='r' encoding='UTF-8'>
+  self.assertEqual(open(os.path.join(self.base, 'runtime', 'keep.txt')).read(), 'runtime')
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+.
+----------------------------------------------------------------------
+Ran 1 test in 0.287s
+
+OK
+RC=0

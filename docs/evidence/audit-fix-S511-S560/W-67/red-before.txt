@@ -1,0 +1,20 @@
+F
+======================================================================
+FAIL: test_archive_upgrade_ignores_dangling_symlink_in_program_tree (__main__.ArchiveUpdateTest.test_archive_upgrade_ignores_dangling_symlink_in_program_tree)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/Users/kevin/知识中枢/tests/test_archive_update.py", line 264, in test_archive_upgrade_ignores_dangling_symlink_in_program_tree
+    self.assertEqual(r.returncode, 0, r.stdout + r.stderr)
+AssertionError: 1 != 0 : 2026-12-26 06:39:18 安装包版升级开始：0.0.81 → 0.0.82 (v0.0.82)
+2026-12-26 06:39:18 已下载 v0.0.82（0.0 MB）
+2026-12-26 06:39:18 预检 pycheck rc=0：[pycheck] OK：4 个文件，无语法错误、无未定义名字
+2026-12-26 06:39:18 预检 import app rc=0：
+2026-12-26 06:39:18 新版本预检通过（0.0.82）
+2026-12-26 06:39:18 升级失败：[Errno 2] No such file or directory: '/var/folders/qf/qzxyhpbj3qz00pl25dhhhmxh0000gn/T/kb-archive-test-w06r84sz/base/docs/shots'
+
+
+----------------------------------------------------------------------
+Ran 1 test in 0.284s
+
+FAILED (failures=1)
+RC=1

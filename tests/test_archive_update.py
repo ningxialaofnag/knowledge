@@ -248,6 +248,30 @@ class ArchiveUpdateTest(unittest.TestCase):
         self.assertEqual(op['state'], 'done')
         self.assertTrue(op.get('result_version') == '0.0.82')
 
+    def test_archive_upgrade_ignores_dangling_symlink_in_program_tree(self):
+        # S-578：安装目录里可能有悬空链接（如 docs/shots -> ../shots）；备份清单
+        # 不能把它当普通文件 copy，否则升级在替换程序文件前就 FileNotFoundError。
+        os.makedirs(os.path.join(self.base, 'docs'), exist_ok=True)
+        link = os.path.join(self.base, 'docs', 'shots')
+        os.symlink('../shots', link)
+        self.assertTrue(os.path.islink(link))
+        self.assertFalse(os.path.exists(link))
+        port = self._server()
+        url = self._zip('0.0.82')
+        commit = 'a' * 40
+        jobpath = self._job(port, url, '0.0.82', commit)
+        r = self._worker(jobpath)
+        self.assertEqual(r.returncode, 0, r.stdout + r.stderr)
+        self.assertIn("VERSION = _env('KB_VERSION', '0.0.82')",
+                      open(os.path.join(self.base, 'config.py'), encoding='utf-8').read())
+        marker = json.load(open(os.path.join(self.base, '.kb-release.json'), encoding='utf-8'))
+        self.assertEqual(marker['commit'], commit)
+        # 链接保持原位、不跟随、不复制；data/runtime 哨兵不变
+        self.assertTrue(os.path.islink(link))
+        self.assertEqual(os.readlink(link), '../shots')
+        self.assertEqual(open(os.path.join(self.base, 'data', 'keep.txt')).read(), 'user-data')
+        self.assertEqual(open(os.path.join(self.base, 'runtime', 'keep.txt')).read(), 'runtime')
+
     def test_bad_archive_preflight_leaves_code_untouched(self):
         port = self._server()
         url = self._zip('0.0.82', app_src='def broken(:\n')
