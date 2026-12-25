@@ -1,0 +1,13 @@
+F                                                                        [100%]
+=================================== FAILURES ===================================
+_ test_open_session_waits_for_history_before_switching_sid_and_reports_failure _
+
+    def test_open_session_waits_for_history_before_switching_sid_and_reports_failure():
+        text = TEMPLATE.read_text(encoding='utf-8')
+>       assert 'let openSessionSeq = 0;' in text
+E       assert 'let openSessionSeq = 0;' in '<!DOCTYPE html>\n<html lang="zh-CN">\n<head>\n<meta charset="utf-8">\n<meta name="viewport" content="width=device-wid....value = p; ta.dispatchEvent(new Event(\'input\')); ta.focus(); }\n  }catch(e){}\n})();\n</script>\n</body>\n</html>\n'
+
+tests/product/test_writing_open_session.py:9: AssertionError
+=========================== short test summary info ============================
+FAILED tests/product/test_writing_open_session.py::test_open_session_waits_for_history_before_switching_sid_and_reports_failure
+1 failed in 0.04s
