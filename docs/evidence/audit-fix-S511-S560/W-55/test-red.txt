@@ -1,0 +1,12 @@
+修复前基线（旧 scripts/secret_scan.sh 整行占位豁免）跑新回归的失败摘要：
+  kb-next$ UV_NO_SYNC=1 uv run --frozen pytest tests/product/test_secret_scan_ip_exemption.py -q
+
+  FAILED tests/product/test_secret_scan_ip_exemption.py::test_ip_rule_not_exempted_by_test_path
+  FAILED tests/product/test_secret_scan_ip_exemption.py::test_ip_rule_not_exempted_by_test_path_in_rev_mode
+  2 failed, 2 passed in 0.92s
+
+两个 --rev 断言实际返回：
+  E   assert 0 == 1
+  E    ... returncode=0, stdout='[secret] 扫描范围：--rev HEAD\n[secret] 阻断项=0 提示项=0\n[secret] ✓ 干净\n'
+（路径含 test 时，测试文件里的真实私有地址被整行豁免，扫描报 0 == 没有拦住）
+另 2 例通过：内容带占位标记仍放行、非 IP 规则维持整行豁免。

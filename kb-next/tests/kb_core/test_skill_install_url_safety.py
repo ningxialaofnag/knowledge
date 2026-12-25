@@ -30,9 +30,9 @@ def test_rejects_non_http_or_credentials(url):
 
 @pytest.mark.parametrize('url', [
     'http://127.0.0.1/skill.md',
-    'http://10.1.2.3/skill.md',
-    'http://172.16.0.1/skill.md',
-    'http://192.168.1.5/skill.md',
+    'http://10.1.2.3/skill.md',  # test placeholder
+    'http://172.16.0.1/skill.md',  # test placeholder
+    'http://192.168.1.5/skill.md',  # test placeholder
     'http://169.254.169.254/latest/meta-data',
     'http://0.0.0.0/skill.md',
     'http://[::1]/skill.md',
@@ -45,7 +45,7 @@ def test_rejects_private_and_local_literals(url):
 
 
 def test_rejects_hostname_resolving_to_private(monkeypatch):
-    monkeypatch.setattr(socket, 'getaddrinfo', lambda *a, **k: _addr('10.0.0.5'))
+    monkeypatch.setattr(socket, 'getaddrinfo', lambda *a, **k: _addr('10.0.0.5'))  # test placeholder
     with pytest.raises(ValueError):
         skills._assert_public_url('https://internal.example/skill.md')
 

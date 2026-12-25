@@ -12,14 +12,14 @@ def _cfg(**api):
 
 def test_preserve_configured_webhook_prefix(monkeypatch):
     monkeypatch.delenv('API__WEBHOOK_PREFIX', raising=False)
-    cfg = _cfg(webhook_prefix='http://192.168.1.18:8765')
+    cfg = _cfg(webhook_prefix='http://192.0.2.18:8765')
     _apply_env_defaults(cfg)
-    assert cfg['api']['webhook_prefix'] == 'http://192.168.1.18:8765'
+    assert cfg['api']['webhook_prefix'] == 'http://192.0.2.18:8765'
 
 
 def test_env_webhook_prefix_overrides(monkeypatch):
     monkeypatch.setenv('API__WEBHOOK_PREFIX', 'https://kb.example.com')
-    cfg = _cfg(webhook_prefix='http://192.168.1.18:8765')
+    cfg = _cfg(webhook_prefix='http://192.0.2.18:8765')
     _apply_env_defaults(cfg)
     assert cfg['api']['webhook_prefix'] == 'https://kb.example.com'
 
