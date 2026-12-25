@@ -1,0 +1,44 @@
+# 2.0.1 发布全输入演练（隔离副本实建两包；主仓未应用）
+
+- 时间：2026-12-26 04:30–04:34（Asia/Shanghai）
+- 基线：主仓 HEAD `e257fb13`（sync-055，2.0.0，工作区干净）；只在 `/private/tmp/kb-release-full-sSENCN` 的隔离副本操作，主仓未升版、未构建、未推送。
+- 目的：补上 04:10 演练“裸克隆缺 27 个包内文件、包偏小”的缺口，用同步了全部打包输入的副本实跑 2.0.1 升版、全量门禁、两包构建。
+
+## 1) 输入与升版
+
+- 隔离副本：`git clone --shared --branch sync-055 --single-branch` 后，用 rsync 从主仓同步工作树（只排除 `.git`、两处 venv、`deploy/.build`、旧 `dist` 包与不参与打包的数据/日志/测试目录）；`docs/` 整树（含主仓被忽略的图片、日志、PDF/DOCX 资产）、`static/` 整树、`deploy/`、`models/` 都已同步；另复制 `dist/用户手册.pdf`。
+- 在副本里 `uv sync --frozen --offline` 建独立 venv，确认 `import langbot` 与 `kb_core` 的 `__file__` 都指向副本的 `kb-next/src`（不串主仓编辑安装）。
+- `./scripts/kb_ver.sh 2.0.1` 自动改 6 个版本源、5 个内置扩展、UPSTREAM 产品版本/回退文案并插入 CHANGELOG 空条目；`./scripts/kb_ver.sh --check`：`✓ 版本一致：2.0.1`。
+- 副本里按发布时人工步骤改 README 三处：`README.md` 第 11 行当前版本、`README.en.md` 第 20 行英文横幅改 2.0.1（日期 2026-12-26），`README.md` 第 577 行项目状态开头改 2.0.1。
+- 文档检查：在副本直接跑 `./scripts/kb_release.py --check-docs` 时显示“当前 2.0.0”——该脚本的 REPO 硬编码为 `~/知识中枢`，检查的是主仓，不是副本。把临时 `HOME` 指向副本的符号链接后重跑：`✓ 文档里没有陈旧的版本下载链接（当前 2.0.1）`。已登记 **S-569**（见 `docs/ISSUES.md`），本轮不改脚本。**04:22 演练记录里直接跑 `--check-docs` 得到 ✓ 只证明主仓 2.0.0 文档一致；本轮才真正校验了副本的 2.0.1 README，结论仍成立。**
+
+## 2) 全量门禁（副本内）
+
+```
+$ cd <clone>/kb-next && ./scripts/check.sh
+1433 passed, 18 warnings in 82.20s
+173 passed, 7 warnings in 2.19s
+rc=0
+$ ./deploy/check_release_integrity.sh <clone> source
+[integrity] 版本一致：2.0.1
+[integrity] OK：旧站、新智能体、混合网关与启动配置齐全
+```
+
+版本记录定向回归（`test_version_records.py` + `test_version_script.py`）：`7 passed in 0.47s`。
+
+## 3) 两包实建（副本内，带齐全部输入）
+
+| 包 | 结果 | 实测 |
+|---|---|---|
+| FPK | `./deploy/build_fpk.sh` rc=0 | `dist/kb-agent_2.0.1_all.fpk` **87,520,462 字节**；载荷 **3269 文件**（裸克隆不完整输入时为 3237，旧 2.0.0 包为 3264）；manifest `version = 2.0.1`；内置可打印手册 2.6M；内置嵌入模型 91M；SHA-256 `b49f74785227343e8d5b2ccf1ed44dbffe55c4e5e3c6214398515e7edecc8ff2` |
+| DMG | `VERSION=2.0.1 ./mac/installer/build.sh` rc=0 | `dist/知识中枢-2.0.1-macOS.dmg` **57,155,101 字节**；安装器为 arm64 + x86_64 通用二进制，签名自检通过；只读挂载后 Info.plist `CFBundleShortVersionString` / `CFBundleVersion` 都是 `2.0.1`；SHA-256 `ab7fa1959db074449df12e7fdace258662574de3d488009cec2bc1931238376e` |
+
+- 对照：04:10 裸克隆缺文件时 FPK 80,667,679 字节/3237 文件、DMG 49,166,546 字节；本轮同步全输入后分别 87,520,462 / 57,155,101 字节，说明之前“克隆不完整导致包偏小”的判断成立，也证明当前打包链在完整输入下可出包。
+- 与主仓现有 2.0.0 包相比（87,392,412 / 58,691,842 字节）：2.0.1 的 FPK 多 5 个载荷文件（v2.0.0 后新增 3 个源码/脚本文件，另有 2 个原先被忽略的文档资产随全输入带入），两包大小均变化，不能复用旧包。
+- 演练中的版本号、README 文案、CHANGELOG 只在临时副本；真实发布时需按最终发布内容补正文并重新构建。
+
+## 4) 边界与清理
+
+- 未改主仓代码、版本号、README、CHANGELOG、`dist/`、配置、服务、数据或 NAS；未提交版本改动、未打版本 tag、未推送、未上传发行版、未启停服务。
+- 临时副本、临时 HOME、构建中间物、演练产物与日志全部删除；主仓只新增本证据文本并同步待决页/交接单/ISSUES。
+- 待决三件不变：是否发布 2.0.1；是否做 S-566 B 历史重写；W-54 清洗口径与保留期。新登记 S-569（低，发布检查脚本的副本定位问题）仅登记，未修。
