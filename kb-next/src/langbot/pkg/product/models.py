@@ -124,6 +124,94 @@ class ProductModelService:
             raise ProductModelNotFound('provider 不存在')
         await self.ap.provider_service.delete_provider(context, provider_uuid, cascade=False)
 
+    async def scan_provider_models(self, provider_uuid: str) -> list[dict[str, Any]]:
+        """向服务商读取可用 LLM 列表（只回设置页需要的白名单字段）。
+
+        实际请求由 LangBot provider 自带的 ``scan_provider_models`` 完成；
+        这里不返回 ``debug``、密钥或上游原始响应，避免把无关信息带进页面。
+        """
+
+        context = await self._context()
+        current = await self.ap.provider_service.get_provider(context, provider_uuid, include_secret=False)
+        if current is None:
+            raise ProductModelNotFound('provider 不存在')
+        result = await self.ap.provider_service.scan_provider_models(context, provider_uuid, 'llm')
+        rows = result.get('models', []) if isinstance(result, dict) else []
+        out: list[dict[str, Any]] = []
+        for row in rows:
+            if not isinstance(row, dict):
+                continue
+            name = str(row.get('name') or row.get('id') or '').strip()
+            if not name:
+                continue
+            out.append(
+                {
+                    'name': name,
+                    'abilities': [str(value) for value in (row.get('abilities') or [])],
+                    'context_length': row.get('context_length'),
+                    'already_added': bool(row.get('already_added')),
+                    'display_name': str(row.get('display_name') or ''),
+                }
+            )
+        return out
+
+    async def import_provider_models(self, provider_uuid: str, names: Any) -> dict[str, Any]:
+        """把用户勾选、且服务商本次仍返回的模型写入 LLM 模型列表。
+
+        - 只创建「扫描返回 + 尚未添加 + 本次勾选」的模型，不认识的名称跳过；
+        - 若当前没有默认模型，把第一个新建的设为默认（已有默认值不覆盖）；
+        - 不调用模型测试、不改其它 provider / 角色 / 对话助手配置。
+        """
+
+        wanted: list[str] = []
+        for value in names if isinstance(names, (list, tuple)) else []:
+            name = str(value or '').strip()
+            if name and name not in wanted:
+                wanted.append(name)
+        if not wanted:
+            raise ProductModelError('请选择要添加的模型')
+
+        context = await self._context()
+        current = await self.ap.provider_service.get_provider(context, provider_uuid, include_secret=False)
+        if current is None:
+            raise ProductModelNotFound('provider 不存在')
+        scanned = await self.scan_provider_models(provider_uuid)
+        by_name = {row['name']: row for row in scanned if not row['already_added']}
+        candidates = [by_name[name] for name in wanted if name in by_name]
+        if not candidates:
+            raise ProductModelError('所选模型均已添加或不在服务商返回的列表中')
+
+        created: list[dict[str, Any]] = []
+        for row in candidates:
+            payload: dict[str, Any] = {
+                'provider_uuid': provider_uuid,
+                'name': row['name'],
+                'abilities': row['abilities'],
+                'reasoning_config': {'level': 'provider_default'},
+            }
+            if row.get('context_length') is not None:
+                payload['context_length'] = row['context_length']
+            model_uuid = await self.ap.llm_model_service.create_llm_model(
+                context,
+                self._model_data(payload, provider_uuid=provider_uuid, name=row['name']),
+                auto_set_to_default_pipeline=False,
+            )
+            created.append({'uuid': str(model_uuid), 'name': row['name']})
+
+        created_names = {row['name'] for row in created}
+        default_uuid = str(await self.ap.llm_model_service.get_default_model(context) or '')
+        set_default = False
+        if not default_uuid:
+            await self.ap.llm_model_service.set_default_model(context, created[0]['uuid'])
+            default_uuid = created[0]['uuid']
+            set_default = True
+        return {
+            'created': created,
+            'skipped': [name for name in wanted if name not in created_names],
+            'default_model_uuid': default_uuid,
+            'set_default': set_default,
+        }
+
     # ------------------------------------------------------------------ llm models
     async def list_models(self) -> tuple[list[dict[str, Any]], str]:
         context = await self._context()

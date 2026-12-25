@@ -1,0 +1,5 @@
+390x844 settings-agent_flow: PASS
+1024x768 settings-agent_flow: PASS
+audit.json written: /private/tmp/kb-s579-20261226/ui-audit-flow-retry/audit.json
+== FAIL: 0 ==
+RC=0
