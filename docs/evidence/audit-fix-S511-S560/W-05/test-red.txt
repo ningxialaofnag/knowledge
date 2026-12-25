@@ -1,0 +1,548 @@
+$ UV_NO_SYNC=1 .venv/bin/python -m pytest tests/product/test_conversation_meta_damage.py -q
+FFFFFFFFFFFFFFFFFF                                                       [100%]
+=================================== FAILURES ===================================
+_ test_damaged_meta_read_warns_and_keeps_raw_recoverable[{not valid json-invalid_json] _
+
+tmp_path = PosixPath('/private/var/folders/qf/qzxyhpbj3qz00pl25dhhhmxh0000gn/T/pytest-of-kevin/pytest-68/test_damaged_meta_read_warns_a0')
+caplog = <_pytest.logging.LogCaptureFixture object at 0x1103ebdd0>
+raw = '{not valid json', status = 'invalid_json'
+
+    @pytest.mark.parametrize(('raw', 'status'), DAMAGED_META)
+    async def test_damaged_meta_read_warns_and_keeps_raw_recoverable(tmp_path, caplog, raw, status):
+        """损坏/非对象 meta_json：读取显式告警、稳定状态标识、原文可取回且不被改写。"""
+    
+        store, engine = await _store(tmp_path)
+        try:
+            await store.ensure('ws-1', 'conv-damaged', kind='writing', title='损坏会话')
+            await _set_meta_raw(store, 'conv-damaged', raw)
+            caplog.clear()
+    
+            with caplog.at_level(logging.WARNING, logger=LOGGER_NAME):
+                first = await store.get('ws-1', 'conv-damaged')
+                second = await store.get('ws-1', 'conv-damaged')
+                listed = await store.list('ws-1')
+                ensured = await store.ensure('ws-1', 'conv-damaged')
+    
+            assert first['meta'] is None
+>           assert first['meta_status'] == status
+                   ^^^^^^^^^^^^^^^^^^^^
+E           KeyError: 'meta_status'
+
+tests/product/test_conversation_meta_damage.py:139: KeyError
+_ test_damaged_meta_read_warns_and_keeps_raw_recoverable[["keep-list"]-not_object] _
+
+tmp_path = PosixPath('/private/var/folders/qf/qzxyhpbj3qz00pl25dhhhmxh0000gn/T/pytest-of-kevin/pytest-68/test_damaged_meta_read_warns_a1')
+caplog = <_pytest.logging.LogCaptureFixture object at 0x110699550>
+raw = '["keep-list"]', status = 'not_object'
+
+    @pytest.mark.parametrize(('raw', 'status'), DAMAGED_META)
+    async def test_damaged_meta_read_warns_and_keeps_raw_recoverable(tmp_path, caplog, raw, status):
+        """损坏/非对象 meta_json：读取显式告警、稳定状态标识、原文可取回且不被改写。"""
+    
+        store, engine = await _store(tmp_path)
+        try:
+            await store.ensure('ws-1', 'conv-damaged', kind='writing', title='损坏会话')
+            await _set_meta_raw(store, 'conv-damaged', raw)
+            caplog.clear()
+    
+            with caplog.at_level(logging.WARNING, logger=LOGGER_NAME):
+                first = await store.get('ws-1', 'conv-damaged')
+                second = await store.get('ws-1', 'conv-damaged')
+                listed = await store.list('ws-1')
+                ensured = await store.ensure('ws-1', 'conv-damaged')
+    
+>           assert first['meta'] is None
+E           AssertionError: assert ['keep-list'] is None
+
+tests/product/test_conversation_meta_damage.py:138: AssertionError
+_ test_damaged_meta_read_warns_and_keeps_raw_recoverable["keep-string"-not_object] _
+
+tmp_path = PosixPath('/private/var/folders/qf/qzxyhpbj3qz00pl25dhhhmxh0000gn/T/pytest-of-kevin/pytest-68/test_damaged_meta_read_warns_a2')
+caplog = <_pytest.logging.LogCaptureFixture object at 0x110739430>
+raw = '"keep-string"', status = 'not_object'
+
+    @pytest.mark.parametrize(('raw', 'status'), DAMAGED_META)
+    async def test_damaged_meta_read_warns_and_keeps_raw_recoverable(tmp_path, caplog, raw, status):
+        """损坏/非对象 meta_json：读取显式告警、稳定状态标识、原文可取回且不被改写。"""
+    
+        store, engine = await _store(tmp_path)
+        try:
+            await store.ensure('ws-1', 'conv-damaged', kind='writing', title='损坏会话')
+            await _set_meta_raw(store, 'conv-damaged', raw)
+            caplog.clear()
+    
+            with caplog.at_level(logging.WARNING, logger=LOGGER_NAME):
+                first = await store.get('ws-1', 'conv-damaged')
+                second = await store.get('ws-1', 'conv-damaged')
+                listed = await store.list('ws-1')
+                ensured = await store.ensure('ws-1', 'conv-damaged')
+    
+>           assert first['meta'] is None
+E           AssertionError: assert 'keep-string' is None
+
+tests/product/test_conversation_meta_damage.py:138: AssertionError
+____ test_damaged_meta_read_warns_and_keeps_raw_recoverable[123-not_object] ____
+
+tmp_path = PosixPath('/private/var/folders/qf/qzxyhpbj3qz00pl25dhhhmxh0000gn/T/pytest-of-kevin/pytest-68/test_damaged_meta_read_warns_a3')
+caplog = <_pytest.logging.LogCaptureFixture object at 0x110730c50>, raw = '123'
+status = 'not_object'
+
+    @pytest.mark.parametrize(('raw', 'status'), DAMAGED_META)
+    async def test_damaged_meta_read_warns_and_keeps_raw_recoverable(tmp_path, caplog, raw, status):
+        """损坏/非对象 meta_json：读取显式告警、稳定状态标识、原文可取回且不被改写。"""
+    
+        store, engine = await _store(tmp_path)
+        try:
+            await store.ensure('ws-1', 'conv-damaged', kind='writing', title='损坏会话')
+            await _set_meta_raw(store, 'conv-damaged', raw)
+            caplog.clear()
+    
+            with caplog.at_level(logging.WARNING, logger=LOGGER_NAME):
+                first = await store.get('ws-1', 'conv-damaged')
+                second = await store.get('ws-1', 'conv-damaged')
+                listed = await store.list('ws-1')
+                ensured = await store.ensure('ws-1', 'conv-damaged')
+    
+>           assert first['meta'] is None
+E           assert 123 is None
+
+tests/product/test_conversation_meta_damage.py:138: AssertionError
+___ test_damaged_meta_read_warns_and_keeps_raw_recoverable[true-not_object] ____
+
+tmp_path = PosixPath('/private/var/folders/qf/qzxyhpbj3qz00pl25dhhhmxh0000gn/T/pytest-of-kevin/pytest-68/test_damaged_meta_read_warns_a4')
+caplog = <_pytest.logging.LogCaptureFixture object at 0x110738da0>, raw = 'true'
+status = 'not_object'
+
+    @pytest.mark.parametrize(('raw', 'status'), DAMAGED_META)
+    async def test_damaged_meta_read_warns_and_keeps_raw_recoverable(tmp_path, caplog, raw, status):
+        """损坏/非对象 meta_json：读取显式告警、稳定状态标识、原文可取回且不被改写。"""
+    
+        store, engine = await _store(tmp_path)
+        try:
+            await store.ensure('ws-1', 'conv-damaged', kind='writing', title='损坏会话')
+            await _set_meta_raw(store, 'conv-damaged', raw)
+            caplog.clear()
+    
+            with caplog.at_level(logging.WARNING, logger=LOGGER_NAME):
+                first = await store.get('ws-1', 'conv-damaged')
+                second = await store.get('ws-1', 'conv-damaged')
+                listed = await store.list('ws-1')
+                ensured = await store.ensure('ws-1', 'conv-damaged')
+    
+>           assert first['meta'] is None
+E           assert True is None
+
+tests/product/test_conversation_meta_damage.py:138: AssertionError
+___ test_damaged_meta_read_warns_and_keeps_raw_recoverable[null-not_object] ____
+
+tmp_path = PosixPath('/private/var/folders/qf/qzxyhpbj3qz00pl25dhhhmxh0000gn/T/pytest-of-kevin/pytest-68/test_damaged_meta_read_warns_a5')
+caplog = <_pytest.logging.LogCaptureFixture object at 0x110733fe0>, raw = 'null'
+status = 'not_object'
+
+    @pytest.mark.parametrize(('raw', 'status'), DAMAGED_META)
+    async def test_damaged_meta_read_warns_and_keeps_raw_recoverable(tmp_path, caplog, raw, status):
+        """损坏/非对象 meta_json：读取显式告警、稳定状态标识、原文可取回且不被改写。"""
+    
+        store, engine = await _store(tmp_path)
+        try:
+            await store.ensure('ws-1', 'conv-damaged', kind='writing', title='损坏会话')
+            await _set_meta_raw(store, 'conv-damaged', raw)
+            caplog.clear()
+    
+            with caplog.at_level(logging.WARNING, logger=LOGGER_NAME):
+                first = await store.get('ws-1', 'conv-damaged')
+                second = await store.get('ws-1', 'conv-damaged')
+                listed = await store.list('ws-1')
+                ensured = await store.ensure('ws-1', 'conv-damaged')
+    
+            assert first['meta'] is None
+>           assert first['meta_status'] == status
+                   ^^^^^^^^^^^^^^^^^^^^
+E           KeyError: 'meta_status'
+
+tests/product/test_conversation_meta_damage.py:139: KeyError
+_______________ test_damaged_meta_warns_again_after_raw_changes ________________
+
+tmp_path = PosixPath('/private/var/folders/qf/qzxyhpbj3qz00pl25dhhhmxh0000gn/T/pytest-of-kevin/pytest-68/test_damaged_meta_warns_again_0')
+caplog = <_pytest.logging.LogCaptureFixture object at 0x110778a70>
+
+    async def test_damaged_meta_warns_again_after_raw_changes(tmp_path, caplog):
+        store, engine = await _store(tmp_path)
+        try:
+            await store.ensure('ws-1', 'conv-changed', kind='writing')
+            await _set_meta_raw(store, 'conv-changed', '{broken-one')
+            caplog.clear()
+            with caplog.at_level(logging.WARNING, logger=LOGGER_NAME):
+                await store.get('ws-1', 'conv-changed')
+                await store.get('ws-1', 'conv-changed')
+                await _set_meta_raw(store, 'conv-changed', '["broken-two"]')
+                await store.get('ws-1', 'conv-changed')
+>           assert len(_warnings(caplog)) == 2
+E           assert 0 == 2
+E            +  where 0 = len([])
+E            +    where [] = _warnings(<_pytest.logging.LogCaptureFixture object at 0x110778a70>)
+
+tests/product/test_conversation_meta_damage.py:171: AssertionError
+_ test_damaged_meta_write_paths_refuse_and_preserve_raw[{not valid json-invalid_json] _
+
+tmp_path = PosixPath('/private/var/folders/qf/qzxyhpbj3qz00pl25dhhhmxh0000gn/T/pytest-of-kevin/pytest-68/test_damaged_meta_write_paths_0')
+raw = '{not valid json', status = 'invalid_json'
+
+    @pytest.mark.parametrize(('raw', 'status'), DAMAGED_META)
+    async def test_damaged_meta_write_paths_refuse_and_preserve_raw(tmp_path, raw, status):
+        """损坏原值在统一 store 写边界被拒绝；只改标题/模型/时间戳仍可工作。"""
+    
+        store, engine = await _store(tmp_path)
+        try:
+            await store.ensure('ws-1', 'conv-write', kind='writing')
+            await _set_meta_raw(store, 'conv-write', raw)
+            updater_called: list[dict] = []
+    
+            def updater(meta):
+                updater_called.append(dict(meta))
+                meta['should_not_be_written'] = True
+                return meta
+    
+>           with pytest.raises(ProductConversationMetaDamagedError) as exc:
+                 ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+E           Failed: DID NOT RAISE ProductConversationMetaDamagedError
+
+tests/product/test_conversation_meta_damage.py:191: Failed
+_ test_damaged_meta_write_paths_refuse_and_preserve_raw[["keep-list"]-not_object] _
+
+tmp_path = PosixPath('/private/var/folders/qf/qzxyhpbj3qz00pl25dhhhmxh0000gn/T/pytest-of-kevin/pytest-68/test_damaged_meta_write_paths_1')
+raw = '["keep-list"]', status = 'not_object'
+
+    @pytest.mark.parametrize(('raw', 'status'), DAMAGED_META)
+    async def test_damaged_meta_write_paths_refuse_and_preserve_raw(tmp_path, raw, status):
+        """损坏原值在统一 store 写边界被拒绝；只改标题/模型/时间戳仍可工作。"""
+    
+        store, engine = await _store(tmp_path)
+        try:
+            await store.ensure('ws-1', 'conv-write', kind='writing')
+            await _set_meta_raw(store, 'conv-write', raw)
+            updater_called: list[dict] = []
+    
+            def updater(meta):
+                updater_called.append(dict(meta))
+                meta['should_not_be_written'] = True
+                return meta
+    
+>           with pytest.raises(ProductConversationMetaDamagedError) as exc:
+                 ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+E           Failed: DID NOT RAISE ProductConversationMetaDamagedError
+
+tests/product/test_conversation_meta_damage.py:191: Failed
+_ test_damaged_meta_write_paths_refuse_and_preserve_raw["keep-string"-not_object] _
+
+tmp_path = PosixPath('/private/var/folders/qf/qzxyhpbj3qz00pl25dhhhmxh0000gn/T/pytest-of-kevin/pytest-68/test_damaged_meta_write_paths_2')
+raw = '"keep-string"', status = 'not_object'
+
+    @pytest.mark.parametrize(('raw', 'status'), DAMAGED_META)
+    async def test_damaged_meta_write_paths_refuse_and_preserve_raw(tmp_path, raw, status):
+        """损坏原值在统一 store 写边界被拒绝；只改标题/模型/时间戳仍可工作。"""
+    
+        store, engine = await _store(tmp_path)
+        try:
+            await store.ensure('ws-1', 'conv-write', kind='writing')
+            await _set_meta_raw(store, 'conv-write', raw)
+            updater_called: list[dict] = []
+    
+            def updater(meta):
+                updater_called.append(dict(meta))
+                meta['should_not_be_written'] = True
+                return meta
+    
+>           with pytest.raises(ProductConversationMetaDamagedError) as exc:
+                 ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+E           Failed: DID NOT RAISE ProductConversationMetaDamagedError
+
+tests/product/test_conversation_meta_damage.py:191: Failed
+____ test_damaged_meta_write_paths_refuse_and_preserve_raw[123-not_object] _____
+
+tmp_path = PosixPath('/private/var/folders/qf/qzxyhpbj3qz00pl25dhhhmxh0000gn/T/pytest-of-kevin/pytest-68/test_damaged_meta_write_paths_3')
+raw = '123', status = 'not_object'
+
+    @pytest.mark.parametrize(('raw', 'status'), DAMAGED_META)
+    async def test_damaged_meta_write_paths_refuse_and_preserve_raw(tmp_path, raw, status):
+        """损坏原值在统一 store 写边界被拒绝；只改标题/模型/时间戳仍可工作。"""
+    
+        store, engine = await _store(tmp_path)
+        try:
+            await store.ensure('ws-1', 'conv-write', kind='writing')
+            await _set_meta_raw(store, 'conv-write', raw)
+            updater_called: list[dict] = []
+    
+            def updater(meta):
+                updater_called.append(dict(meta))
+                meta['should_not_be_written'] = True
+                return meta
+    
+>           with pytest.raises(ProductConversationMetaDamagedError) as exc:
+                 ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+E           Failed: DID NOT RAISE ProductConversationMetaDamagedError
+
+tests/product/test_conversation_meta_damage.py:191: Failed
+____ test_damaged_meta_write_paths_refuse_and_preserve_raw[true-not_object] ____
+
+tmp_path = PosixPath('/private/var/folders/qf/qzxyhpbj3qz00pl25dhhhmxh0000gn/T/pytest-of-kevin/pytest-68/test_damaged_meta_write_paths_4')
+raw = 'true', status = 'not_object'
+
+    @pytest.mark.parametrize(('raw', 'status'), DAMAGED_META)
+    async def test_damaged_meta_write_paths_refuse_and_preserve_raw(tmp_path, raw, status):
+        """损坏原值在统一 store 写边界被拒绝；只改标题/模型/时间戳仍可工作。"""
+    
+        store, engine = await _store(tmp_path)
+        try:
+            await store.ensure('ws-1', 'conv-write', kind='writing')
+            await _set_meta_raw(store, 'conv-write', raw)
+            updater_called: list[dict] = []
+    
+            def updater(meta):
+                updater_called.append(dict(meta))
+                meta['should_not_be_written'] = True
+                return meta
+    
+>           with pytest.raises(ProductConversationMetaDamagedError) as exc:
+                 ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+E           Failed: DID NOT RAISE ProductConversationMetaDamagedError
+
+tests/product/test_conversation_meta_damage.py:191: Failed
+____ test_damaged_meta_write_paths_refuse_and_preserve_raw[null-not_object] ____
+
+tmp_path = PosixPath('/private/var/folders/qf/qzxyhpbj3qz00pl25dhhhmxh0000gn/T/pytest-of-kevin/pytest-68/test_damaged_meta_write_paths_5')
+raw = 'null', status = 'not_object'
+
+    @pytest.mark.parametrize(('raw', 'status'), DAMAGED_META)
+    async def test_damaged_meta_write_paths_refuse_and_preserve_raw(tmp_path, raw, status):
+        """损坏原值在统一 store 写边界被拒绝；只改标题/模型/时间戳仍可工作。"""
+    
+        store, engine = await _store(tmp_path)
+        try:
+            await store.ensure('ws-1', 'conv-write', kind='writing')
+            await _set_meta_raw(store, 'conv-write', raw)
+            updater_called: list[dict] = []
+    
+            def updater(meta):
+                updater_called.append(dict(meta))
+                meta['should_not_be_written'] = True
+                return meta
+    
+>           with pytest.raises(ProductConversationMetaDamagedError) as exc:
+                 ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+E           Failed: DID NOT RAISE ProductConversationMetaDamagedError
+
+tests/product/test_conversation_meta_damage.py:191: Failed
+_______ test_production_state_writers_refuse_damaged_meta[prep_persist] ________
+
+tmp_path = PosixPath('/private/var/folders/qf/qzxyhpbj3qz00pl25dhhhmxh0000gn/T/pytest-of-kevin/pytest-68/test_production_state_writers_0')
+writer_kind = 'prep_persist'
+
+    @pytest.mark.parametrize('writer_kind', ['prep_persist', 'persist_pipeline', 'update_pipeline'])
+    async def test_production_state_writers_refuse_damaged_meta(tmp_path, writer_kind):
+        """prep / pipeline 的实际写入路径遇到损坏 meta 时拒绝写回，原文仍在。"""
+    
+        store, engine = await _store(tmp_path)
+        try:
+            service = _service(store)
+            prep = ProductWritingPrepService(SimpleNamespace(), service)
+            await store.ensure('ws-1', 'conv-state', kind='writing')
+            raw = '["route-plan","versions"]'
+            await _set_meta_raw(store, 'conv-state', raw)
+    
+            if writer_kind == 'prep_persist':
+                async def write():
+                    await prep._persist('conv-state', _prep_state())
+            elif writer_kind == 'persist_pipeline':
+                async def write():
+                    await service._persist_pipeline(
+                        'conv-state', begin_writing(new_pipeline(), run_id='run-w05')
+                    )
+            else:
+                async def write():
+                    await service._update_pipeline(
+                        'conv-state',
+                        lambda cur: apply_writing_event(
+                            cur,
+                            {'role': 'draft', 'state': 'started', 'round': 1, 'run_id': 'run-legacy'},
+                        )[0],
+                    )
+    
+>           with pytest.raises(ProductConversationMetaDamagedError):
+                 ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+E           Failed: DID NOT RAISE ProductConversationMetaDamagedError
+
+tests/product/test_conversation_meta_damage.py:249: Failed
+_____ test_production_state_writers_refuse_damaged_meta[persist_pipeline] ______
+
+tmp_path = PosixPath('/private/var/folders/qf/qzxyhpbj3qz00pl25dhhhmxh0000gn/T/pytest-of-kevin/pytest-68/test_production_state_writers_1')
+writer_kind = 'persist_pipeline'
+
+    @pytest.mark.parametrize('writer_kind', ['prep_persist', 'persist_pipeline', 'update_pipeline'])
+    async def test_production_state_writers_refuse_damaged_meta(tmp_path, writer_kind):
+        """prep / pipeline 的实际写入路径遇到损坏 meta 时拒绝写回，原文仍在。"""
+    
+        store, engine = await _store(tmp_path)
+        try:
+            service = _service(store)
+            prep = ProductWritingPrepService(SimpleNamespace(), service)
+            await store.ensure('ws-1', 'conv-state', kind='writing')
+            raw = '["route-plan","versions"]'
+            await _set_meta_raw(store, 'conv-state', raw)
+    
+            if writer_kind == 'prep_persist':
+                async def write():
+                    await prep._persist('conv-state', _prep_state())
+            elif writer_kind == 'persist_pipeline':
+                async def write():
+                    await service._persist_pipeline(
+                        'conv-state', begin_writing(new_pipeline(), run_id='run-w05')
+                    )
+            else:
+                async def write():
+                    await service._update_pipeline(
+                        'conv-state',
+                        lambda cur: apply_writing_event(
+                            cur,
+                            {'role': 'draft', 'state': 'started', 'round': 1, 'run_id': 'run-legacy'},
+                        )[0],
+                    )
+    
+>           with pytest.raises(ProductConversationMetaDamagedError):
+                 ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+E           Failed: DID NOT RAISE ProductConversationMetaDamagedError
+
+tests/product/test_conversation_meta_damage.py:249: Failed
+______ test_production_state_writers_refuse_damaged_meta[update_pipeline] ______
+
+tmp_path = PosixPath('/private/var/folders/qf/qzxyhpbj3qz00pl25dhhhmxh0000gn/T/pytest-of-kevin/pytest-68/test_production_state_writers_2')
+writer_kind = 'update_pipeline'
+
+    @pytest.mark.parametrize('writer_kind', ['prep_persist', 'persist_pipeline', 'update_pipeline'])
+    async def test_production_state_writers_refuse_damaged_meta(tmp_path, writer_kind):
+        """prep / pipeline 的实际写入路径遇到损坏 meta 时拒绝写回，原文仍在。"""
+    
+        store, engine = await _store(tmp_path)
+        try:
+            service = _service(store)
+            prep = ProductWritingPrepService(SimpleNamespace(), service)
+            await store.ensure('ws-1', 'conv-state', kind='writing')
+            raw = '["route-plan","versions"]'
+            await _set_meta_raw(store, 'conv-state', raw)
+    
+            if writer_kind == 'prep_persist':
+                async def write():
+                    await prep._persist('conv-state', _prep_state())
+            elif writer_kind == 'persist_pipeline':
+                async def write():
+                    await service._persist_pipeline(
+                        'conv-state', begin_writing(new_pipeline(), run_id='run-w05')
+                    )
+            else:
+                async def write():
+                    await service._update_pipeline(
+                        'conv-state',
+                        lambda cur: apply_writing_event(
+                            cur,
+                            {'role': 'draft', 'state': 'started', 'round': 1, 'run_id': 'run-legacy'},
+                        )[0],
+                    )
+    
+>           with pytest.raises(ProductConversationMetaDamagedError):
+                 ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+E           Failed: DID NOT RAISE ProductConversationMetaDamagedError
+
+tests/product/test_conversation_meta_damage.py:249: Failed
+______________ test_valid_meta_empty_and_legacy_dict_keep_working ______________
+
+tmp_path = PosixPath('/private/var/folders/qf/qzxyhpbj3qz00pl25dhhhmxh0000gn/T/pytest-of-kevin/pytest-68/test_valid_meta_empty_and_lega0')
+caplog = <_pytest.logging.LogCaptureFixture object at 0x1108421e0>
+
+    async def test_valid_meta_empty_and_legacy_dict_keep_working(tmp_path, caplog):
+        """合法 dict 旧数据、NULL 与空串继续正常读写和前进，不误报。"""
+    
+        store, engine = await _store(tmp_path)
+        try:
+            # 新会话：meta_json 为 NULL。
+            created = await store.ensure('ws-1', 'conv-null', kind='chat', title='NULL 会话')
+            assert created['meta'] is None
+>           assert created['meta_status'] == 'empty'
+                   ^^^^^^^^^^^^^^^^^^^^^^
+E           KeyError: 'meta_status'
+
+tests/product/test_conversation_meta_damage.py:265: KeyError
+______________ test_ensure_rejects_non_object_meta_when_creating _______________
+
+tmp_path = PosixPath('/private/var/folders/qf/qzxyhpbj3qz00pl25dhhhmxh0000gn/T/pytest-of-kevin/pytest-68/test_ensure_rejects_non_object0')
+
+    async def test_ensure_rejects_non_object_meta_when_creating(tmp_path):
+        store, engine = await _store(tmp_path)
+        try:
+>           with pytest.raises(ProductConversationError):
+                 ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+E           Failed: DID NOT RAISE ProductConversationError
+
+tests/product/test_conversation_meta_damage.py:325: Failed
+=============================== warnings summary ===============================
+sdk/src/langbot_plugin/api/entities/builtin/provider/session.py:25
+  /Users/kevin/知识中枢/kb-next/sdk/src/langbot_plugin/api/entities/builtin/provider/session.py:25: PydanticDeprecatedSince20: Support for class-based `config` is deprecated, use ConfigDict instead. Deprecated in Pydantic V2.0 to be removed in V3.0. See Pydantic V2 Migration Guide at https://errors.pydantic.dev/2.14/migration/
+    class Conversation(pydantic.BaseModel):
+
+sdk/src/langbot_plugin/api/entities/builtin/provider/session.py:71
+  /Users/kevin/知识中枢/kb-next/sdk/src/langbot_plugin/api/entities/builtin/provider/session.py:71: PydanticDeprecatedSince20: Support for class-based `config` is deprecated, use ConfigDict instead. Deprecated in Pydantic V2.0 to be removed in V3.0. See Pydantic V2 Migration Guide at https://errors.pydantic.dev/2.14/migration/
+    class Session(WorkspaceExecutionScope):
+
+sdk/src/langbot_plugin/api/entities/builtin/resource/tool.py:8
+  /Users/kevin/知识中枢/kb-next/sdk/src/langbot_plugin/api/entities/builtin/resource/tool.py:8: PydanticDeprecatedSince20: Support for class-based `config` is deprecated, use ConfigDict instead. Deprecated in Pydantic V2.0 to be removed in V3.0. See Pydantic V2 Migration Guide at https://errors.pydantic.dev/2.14/migration/
+    class LLMTool(pydantic.BaseModel):
+
+sdk/src/langbot_plugin/api/definition/abstract/platform/adapter.py:21
+  /Users/kevin/知识中枢/kb-next/sdk/src/langbot_plugin/api/definition/abstract/platform/adapter.py:21: PydanticDeprecatedSince20: Support for class-based `config` is deprecated, use ConfigDict instead. Deprecated in Pydantic V2.0 to be removed in V3.0. See Pydantic V2 Migration Guide at https://errors.pydantic.dev/2.14/migration/
+    class AbstractMessagePlatformAdapter(pydantic.BaseModel, metaclass=abc.ABCMeta):
+
+sdk/src/langbot_plugin/api/entities/builtin/pipeline/query.py:17
+  /Users/kevin/知识中枢/kb-next/sdk/src/langbot_plugin/api/entities/builtin/pipeline/query.py:17: PydanticDeprecatedSince20: Support for class-based `config` is deprecated, use ConfigDict instead. Deprecated in Pydantic V2.0 to be removed in V3.0. See Pydantic V2 Migration Guide at https://errors.pydantic.dev/2.14/migration/
+    class Query(WorkspaceExecutionScope):
+
+sdk/src/langbot_plugin/api/entities/events.py:16
+  /Users/kevin/知识中枢/kb-next/sdk/src/langbot_plugin/api/entities/events.py:16: PydanticDeprecatedSince20: Support for class-based `config` is deprecated, use ConfigDict instead. Deprecated in Pydantic V2.0 to be removed in V3.0. See Pydantic V2 Migration Guide at https://errors.pydantic.dev/2.14/migration/
+    class BaseEventModel(WorkspaceExecutionScope):
+
+src/langbot/pkg/platform/adapters/aiocqhttp/adapter.py:28
+  /Users/kevin/知识中枢/kb-next/src/langbot/pkg/platform/adapters/aiocqhttp/adapter.py:28: PydanticDeprecatedSince20: Support for class-based `config` is deprecated, use ConfigDict instead. Deprecated in Pydantic V2.0 to be removed in V3.0. See Pydantic V2 Migration Guide at https://errors.pydantic.dev/2.14/migration/
+    class AiocqhttpAdapter(AiocqhttpAPIMixin, abstract_platform_adapter.AbstractPlatformAdapter):
+
+sdk/src/langbot_plugin/api/entities/builtin/command/context.py:13
+  /Users/kevin/知识中枢/kb-next/sdk/src/langbot_plugin/api/entities/builtin/command/context.py:13: PydanticDeprecatedSince20: Support for class-based `config` is deprecated, use ConfigDict instead. Deprecated in Pydantic V2.0 to be removed in V3.0. See Pydantic V2 Migration Guide at https://errors.pydantic.dev/2.14/migration/
+    class CommandReturn(pydantic.BaseModel):
+
+sdk/src/langbot_plugin/runtime/plugin/container.py:29
+  /Users/kevin/知识中枢/kb-next/sdk/src/langbot_plugin/runtime/plugin/container.py:29: PydanticDeprecatedSince20: Support for class-based `config` is deprecated, use ConfigDict instead. Deprecated in Pydantic V2.0 to be removed in V3.0. See Pydantic V2 Migration Guide at https://errors.pydantic.dev/2.14/migration/
+    class PluginContainer(pydantic.BaseModel):
+
+sdk/src/langbot_plugin/runtime/plugin/container.py:110
+  /Users/kevin/知识中枢/kb-next/sdk/src/langbot_plugin/runtime/plugin/container.py:110: PydanticDeprecatedSince20: Support for class-based `config` is deprecated, use ConfigDict instead. Deprecated in Pydantic V2.0 to be removed in V3.0. See Pydantic V2 Migration Guide at https://errors.pydantic.dev/2.14/migration/
+    class ComponentContainer(pydantic.BaseModel):
+
+-- Docs: https://docs.pytest.org/en/stable/how-to/capture-warnings.html
+=========================== short test summary info ============================
+FAILED tests/product/test_conversation_meta_damage.py::test_damaged_meta_read_warns_and_keeps_raw_recoverable[{not valid json-invalid_json]
+FAILED tests/product/test_conversation_meta_damage.py::test_damaged_meta_read_warns_and_keeps_raw_recoverable[["keep-list"]-not_object]
+FAILED tests/product/test_conversation_meta_damage.py::test_damaged_meta_read_warns_and_keeps_raw_recoverable["keep-string"-not_object]
+FAILED tests/product/test_conversation_meta_damage.py::test_damaged_meta_read_warns_and_keeps_raw_recoverable[123-not_object]
+FAILED tests/product/test_conversation_meta_damage.py::test_damaged_meta_read_warns_and_keeps_raw_recoverable[true-not_object]
+FAILED tests/product/test_conversation_meta_damage.py::test_damaged_meta_read_warns_and_keeps_raw_recoverable[null-not_object]
+FAILED tests/product/test_conversation_meta_damage.py::test_damaged_meta_warns_again_after_raw_changes
+FAILED tests/product/test_conversation_meta_damage.py::test_damaged_meta_write_paths_refuse_and_preserve_raw[{not valid json-invalid_json]
+FAILED tests/product/test_conversation_meta_damage.py::test_damaged_meta_write_paths_refuse_and_preserve_raw[["keep-list"]-not_object]
+FAILED tests/product/test_conversation_meta_damage.py::test_damaged_meta_write_paths_refuse_and_preserve_raw["keep-string"-not_object]
+FAILED tests/product/test_conversation_meta_damage.py::test_damaged_meta_write_paths_refuse_and_preserve_raw[123-not_object]
+FAILED tests/product/test_conversation_meta_damage.py::test_damaged_meta_write_paths_refuse_and_preserve_raw[true-not_object]
+FAILED tests/product/test_conversation_meta_damage.py::test_damaged_meta_write_paths_refuse_and_preserve_raw[null-not_object]
+FAILED tests/product/test_conversation_meta_damage.py::test_production_state_writers_refuse_damaged_meta[prep_persist]
+FAILED tests/product/test_conversation_meta_damage.py::test_production_state_writers_refuse_damaged_meta[persist_pipeline]
+FAILED tests/product/test_conversation_meta_damage.py::test_production_state_writers_refuse_damaged_meta[update_pipeline]
+FAILED tests/product/test_conversation_meta_damage.py::test_valid_meta_empty_and_legacy_dict_keep_working
+FAILED tests/product/test_conversation_meta_damage.py::test_ensure_rejects_non_object_meta_when_creating
+18 failed, 10 warnings in 3.50s
+[exit code: 1]
