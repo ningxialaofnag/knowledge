@@ -7162,7 +7162,7 @@ function applyConfig(c){
   APP_CFG=c;
   const set=(id,v)=>{const e=$(id);if(e)e.value=v;};
   const setSw=(id,v)=>{const e=$(id);if(e)e.classList.toggle('on',!!v);};
-  set('cfgModel',c.ai?.model||'deepseek-v4-flash');
+  set('cfgModel',c.ai?.model||'deepseek-flash');
   set('cfgTemp',c.ai?.temperature??0.2);setText('tempVal',c.ai?.temperature??0.2);
   set('cfgTokens',c.ai?.max_tokens||4000);set('cfgPoints',c.ai?.points_per_page||6);
   set('cfgDocBatch',c.schedule?.doc_batch??50);set('cfgKpageBatch',c.schedule?.kpage_batch||100);
@@ -7176,8 +7176,8 @@ function applyConfig(c){
   const inbox=c.upload?.inbox_dir||'-',doc=c.upload?.doc_dir||'-';
   setText('inboxPath',inbox);setText('docPath',doc);
   const ip=$('inboxPath'),dp=$('docPath');if(ip)ip.title=inbox;if(dp)dp.title=doc;
-  setText('agentModel',c.ai?.model||'deepseek-v4-flash');
-  populateModelSelect(c.ai?.model||'deepseek-v4-flash',MODEL_SERVICES);
+  setText('agentModel',c.ai?.model||'deepseek-flash');
+  populateModelSelect(c.ai?.model||'deepseek-flash',MODEL_SERVICES);
   applyGraphConfig(c);syncGraphPoll();
 }
 function setLastSaved(v){
@@ -7241,11 +7241,11 @@ function populateModelSelect(cur,data){
   let models=[];
   const active=data&&data.providers?data.providers.find(p=>p.id===data.active):null;
   if(active&&active.enabled)models=(active.models||[]).slice();
-  // 保留旧版下拉中的 DeepSeek 模型选项, 避免升级后丢失原有选择
-  const legacy={deepseek:['deepseek-v4-flash','deepseek-chat','deepseek-reasoner']};
+  // DeepSeek 当前可用模型（S-580：旧清单会带出不可用模型名）；原选择由下一行 cur 保留
+  const legacy={deepseek:['deepseek-flash','deepseek-v4-pro']};
   if(active&&legacy[active.type])legacy[active.type].forEach(m=>{if(!models.includes(m))models.push(m);});
   if(cur&&!models.includes(cur))models.unshift(cur);
-  if(!models.length)models=[cur||'deepseek-v4-flash'];
+  if(!models.length)models=[cur||'deepseek-flash'];
   sel.innerHTML=models.map(m=>`<option value="${esc(m)}">${esc(m)}</option>`).join('');
   sel.value=cur&&models.includes(cur)?cur:models[0];
 }
@@ -7348,7 +7348,7 @@ function openProviderEditor(pid){
       <span class="hint">保存后只回显 ${'••••••••'}；本地 key 使用 nonce+SHA256 密钥流加密，models.json 权限 0600。优先从 OpenClaw 的 apiKeyRef 读取。</span>
     </label>
     <label class="form-row full">或 密钥引用 apiKeyRef<input id="msRef" value="${esc(p.apiKeyRef||'')}" placeholder="file:../openclaw/openclaw.json#models.providers.deepseek.apiKey 或 env:DEEPSEEK_API_KEY"><span class="hint">已保存的 Key 来源：${esc(p.apiKeySourceLabel||'未配置')}。填写 apiKeyRef 会清除本地 key；填写本地 key 会清除 ref。</span></label>
-    <label class="form-row full">模型列表<input id="msModels" value="${esc((p.models||[]).join(', '))}" placeholder="deepseek-v4-flash, deepseek-chat"><span class="hint">逗号分隔，最多 50 个；第一个作为默认测试模型。</span></label>
+    <label class="form-row full">模型列表<input id="msModels" value="${esc((p.models||[]).join(', '))}" placeholder="deepseek-flash, deepseek-v4-pro"><span class="hint">逗号分隔，最多 50 个；第一个作为默认测试模型。</span></label>
     <label class="form-row full">启用 <div class="switch ${p.enabled!==false?'on':''}" id="msEnabled" onclick="this.classList.toggle('on')"></div><span class="hint">禁用后不会参与当前模型选择与自动任务。</span></label>
   </div>
   <div class="ms-test" id="msFormTest"></div>`;
@@ -8607,7 +8607,7 @@ setInterval(()=>{if(!document.hidden&&CURRENT_PAGE==='wiki'&&!WLIB.key)loadLibra
    首页还 3 秒轮询 stats —— 直接把 /api/stats 打成热点（2026-12-15 审计 UI-23）。 */
 loadStats();
 try{renderSearchHist();renderSearchScopes();renderSearchResults();}catch(e){}
-async function loadConfigForAgent(){try{const c=await api('/api/config');APP_CFG=c;applyGraphConfig(c);if(CURRENT_PAGE==='graph')syncGraphPoll();setText('agentModel',c.ai?.model||'deepseek-v4-flash');}catch(e){}}
+async function loadConfigForAgent(){try{const c=await api('/api/config');APP_CFG=c;applyGraphConfig(c);if(CURRENT_PAGE==='graph')syncGraphPoll();setText('agentModel',c.ai?.model||'deepseek-flash');}catch(e){}}
 setInterval(()=>{if(!document.hidden&&CURRENT_PAGE==='dash')loadStats();},10000);
 setInterval(()=>{if(!document.hidden&&CURRENT_PAGE==='dash')loadIngestProgress();},10000);
 // 体检结论由 cron 每 30 分钟刷新一次，页面 60 秒看一次就够（别把只读接口也打成热点）

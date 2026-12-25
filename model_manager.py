@@ -35,7 +35,7 @@ PRESETS = {
     'deepseek': {
         'name': 'DeepSeek', 'type': 'deepseek',
         'baseUrl': 'https://api.deepseek.com',
-        'models': ['deepseek-v4-flash', 'deepseek-chat', 'deepseek-reasoner'],
+        'models': ['deepseek-flash', 'deepseek-v4-pro'],
         'apiKeyHint': 'sk-...',
         'help': 'OpenAI 兼容接口, 支持 /models 与 /chat/completions',
     },
@@ -193,7 +193,7 @@ def _mask_error(err, key):
 # 默认配置 / 读写
 # --------------------------------------------------------------------------
 def _seed_deepseek():
-    ref, models = '', ['deepseek-v4-flash']
+    ref, models = '', ['deepseek-flash']
     try:
         d = ru.read_json(config.LLM_CONFIG, None) or {}
         p = d['models']['providers']['deepseek']
@@ -325,9 +325,9 @@ def active_provider(model=None):
     """按 ai.model 命中启用的服务商; 否则取第一个启用的。"""
     try:
         import config_manager as cm
-        target = model or cm.get('ai.model', 'deepseek-v4-flash')
+        target = model or cm.get('ai.model', 'deepseek-flash')
     except Exception:
-        target = model or 'deepseek-v4-flash'
+        target = model or 'deepseek-flash'
     d = load()
     enabled = [(pid, p) for pid, p in d.get('providers', {}).items()
                if isinstance(p, dict) and p.get('enabled', True)]
@@ -610,7 +610,7 @@ def test_provider(payload):
     model = str(payload.get('model') or '').strip()
     if not model:
         model = models[0] if models else (
-            'deepseek-v4-flash' if typ == 'deepseek'
+            'deepseek-flash' if typ == 'deepseek'
             else 'gpt-4o-mini' if typ == 'openai'
             else 'gemini-2.0-flash' if typ == 'google' else '')
 
