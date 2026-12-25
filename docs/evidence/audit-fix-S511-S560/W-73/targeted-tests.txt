@@ -1,0 +1,9 @@
+test_deepseek_preset_lists_current_models (__main__.OldStationModelPresetsTest.test_deepseek_preset_lists_current_models) ... ok
+test_old_shell_template_has_no_retired_deepseek_model_names (__main__.OldStationModelPresetsTest.test_old_shell_template_has_no_retired_deepseek_model_names) ... ok
+test_test_provider_default_model_uses_current_deepseek_model (__main__.OldStationModelPresetsTest.test_test_provider_default_model_uses_current_deepseek_model) ... ok
+
+----------------------------------------------------------------------
+Ran 3 tests in 0.003s
+
+OK
+EXIT=0

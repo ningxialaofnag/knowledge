@@ -1,0 +1,48 @@
+test_deepseek_preset_lists_current_models (__main__.OldStationModelPresetsTest.test_deepseek_preset_lists_current_models) ... FAIL
+test_old_shell_template_has_no_retired_deepseek_model_names (__main__.OldStationModelPresetsTest.test_old_shell_template_has_no_retired_deepseek_model_names) ... FAIL
+test_test_provider_default_model_uses_current_deepseek_model (__main__.OldStationModelPresetsTest.test_test_provider_default_model_uses_current_deepseek_model) ... FAIL
+
+======================================================================
+FAIL: test_deepseek_preset_lists_current_models (__main__.OldStationModelPresetsTest.test_deepseek_preset_lists_current_models)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/Users/kevin/知识中枢/tests/test_old_station_model_presets.py", line 25, in test_deepseek_preset_lists_current_models
+    self.assertEqual(mm.PRESETS['deepseek']['models'], CURRENT)
+AssertionError: Lists differ: ['deepseek-v4-flash', 'deepseek-chat', 'deepseek-reasoner'] != ['deepseek-flash', 'deepseek-v4-pro']
+
+First differing element 0:
+'deepseek-v4-flash'
+'deepseek-flash'
+
+First list contains 1 additional elements.
+First extra element 2:
+'deepseek-reasoner'
+
+- ['deepseek-v4-flash', 'deepseek-chat', 'deepseek-reasoner']
++ ['deepseek-flash', 'deepseek-v4-pro']
+
+======================================================================
+FAIL: test_old_shell_template_has_no_retired_deepseek_model_names (__main__.OldStationModelPresetsTest.test_old_shell_template_has_no_retired_deepseek_model_names)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/Users/kevin/知识中枢/tests/test_old_station_model_presets.py", line 33, in test_old_shell_template_has_no_retired_deepseek_model_names
+    self.assertFalse(name in html, '旧模型名仍出现在旧壳模板: ' + name)
+AssertionError: True is not false : 旧模型名仍出现在旧壳模板: deepseek-v4-flash
+
+======================================================================
+FAIL: test_test_provider_default_model_uses_current_deepseek_model (__main__.OldStationModelPresetsTest.test_test_provider_default_model_uses_current_deepseek_model)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/Users/kevin/知识中枢/tests/test_old_station_model_presets.py", line 56, in test_test_provider_default_model_uses_current_deepseek_model
+    self.assertEqual(out['model'], 'deepseek-flash')
+AssertionError: 'deepseek-v4-flash' != 'deepseek-flash'
+- deepseek-v4-flash
+?          ---
++ deepseek-flash
+
+
+----------------------------------------------------------------------
+Ran 3 tests in 0.002s
+
+FAILED (failures=3)
+EXIT=1

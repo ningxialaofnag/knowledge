@@ -4,7 +4,15 @@
 >
 > **当前批准范围（2026-12-25 21:05 用户最新指令）**：本项目从现在起由本机 DSH 正式接管全部开发，**唯一开发主线与权威源码是 Mac 仓库 `/Users/kevin/知识中枢` 的 `sync-055`**；NAS 及其 DSH 不再开发、不再改代码或配置，只作为生产部署环境（未经用户另行明确指令不改动）。后续需求只在本机主线开发、验证、提交并按流程发布；若发现 NAS 上有未入库的历史源码，只读取回主线审阅，不交回 NAS 开发。
 
-更新时间：**2026-12-26 07:44**（W-72 / S-583 已修（本地待发布，当前发布仍为 2.0.5）；上次 **2.0.5 已发布并升级本机生产；用户 07:16 点名的两件事已交付并实测**：模型配置大号选择式（全部 40 个内置 LLM 适配器，Anthropic/Ollama/LM Studio 等，选完只填 Key/地址；S-584 / W-70）+ 写作输入框右侧 34px 齿轮「模型设置」按钮（窄屏可见、点击走 KB_ROOT 进设置模型页、读取失败不再禁用下拉；S-585 / W-71）；2.0.5 提交 `6f4e371f` / tag `v2.0.5`（tag 对象 `80b054f3`），FPK 87,569,862 B、DMG 57,110,351 B；Gitee+GitHub main/tag 已推、两站发行版 v2.0.5 两附件 ✓、旧 v2.0.4 已清、下载页 2.0.5；本机 2.0.4→2.0.5 官方自升级**一次通过**（op `20261226-073046-752f0f`；W-67 跳过悬空链接、W-69 新 pycheck、W-68 peeled 提交全部生效）→ `/api/about` & `/api/version` = **2.0.5 / 6f4e371f**、health 200、DeepSeek 配置保留、check **up_to_date**；生产 2.0.5 界面实测：服务商下拉 41 option（常用12+更多28+自定义）、输入框 50px、`#modelManage` 98×34 命中并跳 `?page=settings#agent_model`（on=agent_model）、控制台 0 错误；升级前备份 `...-backup-pre-2.0.5-20261226/`（534M）；仍待用户：S-566 B、S-573、S-561；S-580、S-583 未修）
+更新时间：**2026-12-26 07:52**（W-72/S-583、W-73/S-580 已修（本地待发布，当前发布仍为 2.0.5）；上次 **2.0.5 已发布并升级本机生产；用户 07:16 点名的两件事已交付并实测**：模型配置大号选择式（全部 40 个内置 LLM 适配器，Anthropic/Ollama/LM Studio 等，选完只填 Key/地址；S-584 / W-70）+ 写作输入框右侧 34px 齿轮「模型设置」按钮（窄屏可见、点击走 KB_ROOT 进设置模型页、读取失败不再禁用下拉；S-585 / W-71）；2.0.5 提交 `6f4e371f` / tag `v2.0.5`（tag 对象 `80b054f3`），FPK 87,569,862 B、DMG 57,110,351 B；Gitee+GitHub main/tag 已推、两站发行版 v2.0.5 两附件 ✓、旧 v2.0.4 已清、下载页 2.0.5；本机 2.0.4→2.0.5 官方自升级**一次通过**（op `20261226-073046-752f0f`；W-67 跳过悬空链接、W-69 新 pycheck、W-68 peeled 提交全部生效）→ `/api/about` & `/api/version` = **2.0.5 / 6f4e371f**、health 200、DeepSeek 配置保留、check **up_to_date**；生产 2.0.5 界面实测：服务商下拉 41 option（常用12+更多28+自定义）、输入框 50px、`#modelManage` 98×34 命中并跳 `?page=settings#agent_model`（on=agent_model）、控制台 0 错误；升级前备份 `...-backup-pre-2.0.5-20261226/`（534M）；仍待用户：S-566 B、S-573、S-561；S-580、S-583 未修）
+
+## 2026-12-26 07:52 W-73 / S-580：旧站 DeepSeek 预设有旧模型名 → 改当前可用模型
+
+- 依据：ISSUES **S-580**（低，W-66 时登记）；开工卡 [W-73/OPENING-CARD.md](evidence/audit-fix-S511-S560/W-73/OPENING-CARD.md)。基线 `a5c06a27`（W-72 后）。
+- 根因：`model_manager.PRESETS['deepseek']['models']` 仍列 `deepseek-v4-flash/deepseek-chat/deepseek-reasoner`；`templates/main.html` 默认值/旧兼容表/占位符旧名；`test_provider()` 兜底 model 旧名。
+- 修法：`PRESETS['deepseek']['models']` → `['deepseek-flash','deepseek-v4-pro']`；`test_provider()` 无模型时 deepseek 兜底 → `deepseek-flash`；`_seed_deepseek()`/`active_provider()` 旧默认名一并改；`templates/main.html` 7 处默认改 `deepseek-flash`、`legacy` 兼容表改当前模型（原选择仍由 cur 保留）、占位符更新。新登记 **S-586（低，未修）**：旧站其它模块（config_manager/llm_client/conv_graph/fast_compile/night_worker/insights/knot）默认模型仍写 `deepseek-v4-flash`，那不在「预设/模型配置入口」范围，只登记。
+- 证据（[W-73/README.md](evidence/audit-fix-S511-S560/W-73/README.md)）：新增 `tests/test_old_station_model_presets.py` 先红 **3 failed** → 修后 **3 passed**（`test_provider` 打桩不联网）；相关 archive 10/self_update 3/update_engine 10 passed；`check.sh` **1461+173 passed EXIT=0**；secret_scan 工作区/--rev HEAD 干净；diff --check rc=0。
+- 边界：未升版本/未打包/未发布/未改生产（仍 2.0.5）。未改产品设置页与 kb-next 历史迁移夹具。下一项：**发布下一版（含 W-72 + W-73）并升级本机**；待用户 S-566 B / S-573 / S-561 不变。
 
 ## 2026-12-26 07:44 W-72 / S-583：归档自升级成功后清理旧操作备份（保留最近 2 个）
 

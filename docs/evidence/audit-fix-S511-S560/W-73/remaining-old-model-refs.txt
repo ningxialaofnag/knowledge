@@ -1,0 +1,10 @@
+./tools/classify/p1_probe.py:77:    踩过的坑：deepseek-v4-flash 是推理模型，max_tokens 给小了会全花在 reasoning_content 上，
+./config_manager.py:32:        'model': 'deepseek-v4-flash',
+./conv_graph.py:147:        model=cm.get('ai.model', 'deepseek-v4-flash'),
+./fast_compile.py:78:        model='deepseek-v4-flash', temperature=0.2, max_tokens=3000)
+./night_worker.py:335:        model=cm.get('ai.model', 'deepseek-v4-flash'),
+./night_worker.py:350:                model=cm.get('ai.model', 'deepseek-v4-flash'),
+./llm_client.py:63:            'model': model or 'deepseek-v4-flash', 'models': []}
+./insights.py:740:    model = cm.get('ai.model', 'deepseek-v4-flash')
+./insights.py:765:        # 2026-12-12 实测 deepseek-v4-flash：5 tokens 必空，256 tokens 1.1 秒回「OK」。
+./knot.py:88:        model=cm.get('ai.model', 'deepseek-v4-flash'),
