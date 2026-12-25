@@ -104,6 +104,60 @@ def _metric_hit(sentence, cand):
     return ''
 
 
+_CLAUSE_SPLIT = re.compile(r'[，,；;。！？!?\n]')
+
+
+def _metric_clusters(clause: str) -> list[dict]:
+    """把同一分句里紧邻的指标词（如「经费预算」）合成一个指标簇。"""
+    occurrences = []
+    for metric in METRIC_WORDS:
+        pos = 0
+        while True:
+            start = clause.find(metric, pos)
+            if start < 0:
+                break
+            occurrences.append((start, start + len(metric), metric))
+            pos = start + len(metric)
+    occurrences.sort(key=lambda item: (item[0], -item[1]))
+    clusters: list[dict] = []
+    for start, end, metric in occurrences:
+        if clusters and start <= clusters[-1]['end']:
+            clusters[-1]['end'] = max(clusters[-1]['end'], end)
+            clusters[-1]['words'].append(metric)
+        else:
+            clusters.append({'start': start, 'end': end, 'words': [metric]})
+    return clusters
+
+
+def _metric_number_parts(text: str) -> tuple[dict[str, set[str]], list[str]]:
+    """按分句把数字归到最近的指标词；同一指标可跨多个素材句汇总。"""
+    by_metric: dict[str, set[str]] = {}
+    unassigned: list[str] = []
+    for clause in _CLAUSE_SPLIT.split(text or ''):
+        numbers = list(D.NUM_RE.finditer(clause))
+        if not numbers:
+            continue
+        clusters = _metric_clusters(clause)
+        if not clusters:
+            unassigned.extend(_norm_num(number.group(0)) for number in numbers)
+            continue
+        for number in numbers:
+            def distance(cluster):
+                if number.end() <= cluster['start']:
+                    return cluster['start'] - number.end()
+                if cluster['end'] <= number.start():
+                    return number.start() - cluster['end']
+                return 0
+            distances = [distance(cluster) for cluster in clusters]
+            nearest = min(distances)
+            for cluster, dist in zip(clusters, distances):
+                if dist != nearest:
+                    continue
+                for metric in cluster['words']:
+                    by_metric.setdefault(metric, set()).add(_norm_num(number.group(0)))
+    return by_metric, unassigned
+
+
 STD_YEAR_RE = re.compile(r'(\d{4})\s*$')
 
 
@@ -200,15 +254,18 @@ def _stale(year: str) -> bool:
 
 
 def _check_numbers(text, materials):
-    """同指标数值对不上：素材里有「指标名+数字」，草稿写了另一个数字。
+    """同指标数值对不上：按指标汇总全部相关素材句，再核草稿的数字。
 
-    2026-12-08：核对前先把引用编号/文件名/路径/日期里的数字摘掉。
-    否则草稿写「依据 2026-12-06#4ba3d996-p019.md」，这里的 996、019 会被
-    当成和素材对不上的指标值，整句误报「数值不一致」→ 终审打回。
+    旧实现只拿最相似的单条素材句当全集，合并两个正确事实会误报。
+    现在按分句把数字归到最近的指标（如经费/工期），再到全部含该指标的素材句
+    里对数：同指标任一素材句出现过即可，真正的换值/张冠李戴仍报高风险。
+    核对前仍先摘掉引用编号/文件名/路径/日期/IP 里的数字。
     """
     rows = []
     mat = D._strip_refs(D._material_text(materials))
-    cands = [(c, D._strip_refs(c)) for c in D.SENT_SPLIT.split(mat) if len(c) >= 8]
+    mat_by_metric, _ = _metric_number_parts(mat)
+    mat_nums = {_norm_num(n) for n in D.NUM_RE.findall(mat)}
+    cands = [D._strip_refs(c) for c in D.SENT_SPLIT.split(mat) if len(c) >= 8]
     for para in (text or '').split('\n'):
         for s in D.SENT_SPLIT.split(para):
             s = s.strip()
@@ -218,25 +275,42 @@ def _check_numbers(text, materials):
             nums = [n for n in D.NUM_RE.findall(s_chk) if len(n) >= 2]
             if not nums:
                 continue
-            # 找一个同时在素材里出现、且带数字的近似句
-            best, best_chk = '', ''
-            best_ratio = 0
-            for cand, cand_chk in cands:
-                r = D.support_ratio(s_chk, cand_chk)
-                if r > best_ratio:
-                    best_ratio, best, best_chk = r, cand, cand_chk
-            metric = _metric_hit(s_chk, best_chk) if best else ''
-            if (best_ratio >= 0.6 or (metric and best_ratio >= 0.2)) and best:
-                mat_nums = {_norm_num(x) for x in D.NUM_RE.findall(best_chk)}
-                bad = [n for n in nums if _norm_num(n) not in mat_nums]
-                if bad:
-                    rows.append(_row(s[:120], best.strip()[:200],
-                                     '草稿数值（%s）与规范/素材原文（%s）不一致，'
-                                     '同一指标「%s」口径需核对'
-                                     % ('、'.join(bad), '、'.join(sorted(mat_nums)[:3]),
-                                        metric or '—'),
-                                     '按素材原文核对后改写；无法核对则标注待确认',
-                                     R.LIB_INTERNAL, '高' if metric else '中'))
+            by_metric, unassigned = _metric_number_parts(s_chk)
+            bad_metric = []
+            for metric, values in by_metric.items():
+                allowed = mat_by_metric.get(metric) or set()
+                for value in sorted(values):
+                    if value not in allowed:
+                        bad_metric.append((metric, value, allowed))
+            bad_other = [
+                n for n in unassigned if _norm_num(n) not in mat_nums
+            ]
+            if not bad_metric and not bad_other:
+                continue
+            metric_names = [item[0] for item in bad_metric]
+            related = [cand for cand in cands
+                       if any(metric in cand for metric in metric_names)]
+            if not related:
+                related = cands[:1]
+            spec_text = ('；'.join(related) or mat)[:200]
+            bad_values = list(dict.fromkeys(
+                [value for _, value, _ in bad_metric]
+                + [_norm_num(n) for n in bad_other]
+            ))
+            detail = []
+            for metric, value, allowed in bad_metric:
+                detail.append(
+                    '同一指标「%s」素材中为 %s，草稿写 %s'
+                    % (metric, '、'.join(sorted(allowed)) or '未出现', value)
+                )
+            if bad_other:
+                detail.append('素材中查无的数字：%s' % '、'.join(bad_other))
+            rows.append(_row(
+                s[:120], spec_text,
+                '草稿数值（%s）与规范/素材原文不一致，同一指标口径需核对（%s）'
+                % ('、'.join(bad_values), '；'.join(detail)),
+                '按素材原文核对后改写；无法核对则标注待确认',
+                R.LIB_INTERNAL, '高' if bad_metric else '中'))
     return rows
 
 
