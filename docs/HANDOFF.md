@@ -4,7 +4,15 @@
 >
 > **当前批准范围（2026-12-25 21:05 用户最新指令）**：本项目从现在起由本机 DSH 正式接管全部开发，**唯一开发主线与权威源码是 Mac 仓库 `/Users/kevin/知识中枢` 的 `sync-055`**；NAS 及其 DSH 不再开发、不再改代码或配置，只作为生产部署环境（未经用户另行明确指令不改动）。后续需求只在本机主线开发、验证、提交并按流程发布；若发现 NAS 上有未入库的历史源码，只读取回主线审阅，不交回 NAS 开发。
 
-更新时间：**2026-12-26 07:15**（**2.0.4 已发布并升级本机生产；系统更新链路实测闭环，`/api/update/check` = up_to_date；模型设置/悬空链接/注释标签/pycheck runtime 四项修复全部交付**：2.0.4 提交 `cbcd177f` / tag `v2.0.4`（tag 对象 `9ab24326`）；FPK 87,564,003 B、DMG 55,205,725 B；Gitee+GitHub main/tag 已推、两站发行版 v2.0.4 两附件 ✓、旧 v2.0.3 已清、下载页 2.0.4；本机 2.0.2→2.0.4 官方自升级两趟：第一趟 op `20261226-070835-218108`（W-67 跳过悬空链接、W-69 新 pycheck 均生效）done，第二趟 op `20261226-070940-78702f`（2.0.4 自身剥 tag 到 peeled 提交）done；最终 `/api/about` & `/api/version` = **2.0.4 / cbcd177f**、health 200、DeepSeek 配置保留、真实 scan-models 两模型已添加、check up_to_date（remote=local=cbcd177f）；升级前备份 `...-backup-pre-2.0.4-20261226/`；新观察 S-583（update backups 不清理，data 534M）；仍待用户：S-566 B 历史重写并豁免禁强推、S-573 换密码/清旧值、S-561 其它部署清洗（NAS 不可达）；S-580 旧站 PRESETS 未修；S-583 未修）
+更新时间：**2026-12-26 07:30**（**S-584 / 模型配置已改成大号选择式（W-70，本地待发布）；下一步 W-71 修写作输入框右侧模型设置入口，再发 2.0.5 并升级本机**：W-70 新增 `provider-catalog` 列出 LangBot 全部 40 个内置 LLM 适配器（Anthropic、Ollama、LM Studio、OpenAI、DeepSeek 等，排除需登录的 openai-codex）；设置页改为大号单列「选服务商 → API Key → 接口地址/端口 → 保存并读取模型 → 勾选 → 默认」，输入框 50px/16px，旧 worker 投影不再显示；`check.sh` **1460+173 passed**，隔离实例实跑/UI 审计 FAIL:0；生产仍 **2.0.4 / cbcd177f**，`/api/update/check` up_to_date；仍待用户：S-566 B、S-573、S-561；S-580、S-583 未修；下一步 W-71 / S-585）
+
+## 2026-12-26 07:30 W-70 / S-584：模型配置改大号选择式（全部内置适配器，只填 Key/地址）
+
+- 依据：用户 07:16 点名模型配置页「太啰嗦/看不清/入口小/要选择式/支持 OpenAI、Anthropic、本地 Ollama 等 99% 通用模型/就选一个然后填 API Key 和端口」。开工卡 [W-70/OPENING-CARD.md](evidence/audit-fix-S511-S560/W-70/OPENING-CARD.md)。
+- 改了什么：`models.py` 新增 `provider_catalog()`（`model_mgr.get_available_requesters_info('llm')` → 40 个内置 LLM 适配器，字段 name/label/base_url/description/local/popular/order，排除 `openai-codex`，常用 12 排前）；`models_api.py` 新增 `GET /api/product/settings/models/provider-catalog`（失败 503）。`templates_user/main.html` + `settings-agent.js`：删 5 家硬编码，改大号单列「选择模型服务（服务商下拉 40+自定义 → API Key → 接口地址/端口 → 保存并读取可用模型）→ 已添加的服务商 → 选择模型（大号勾选行+添加所选模型）→ 我的模型（默认模型大号下拉+测试/删除/思考档位）」；显示名称/接口类型与手工添加折叠；不显示旧 worker 投影；保存后留在刚保存服务商，自动扫描。旧壳 `templates/main.html` 只同步一行标题说明。
+- 证据（[W-70/README.md](evidence/audit-fix-S511-S560/W-70/README.md)）：`check.sh` **1460+173 passed**（+2 目录测试）；定向 27 passed、ruff clean、node --check OK；隔离实例 18865–18871 + 假服务 19879 浏览器实跑：下拉 41 option（常用 12 + 更多 28 + 自定义）、Anthropic 自动 `https://api.anthropic.com`、Ollama 自动 `http://127.0.0.1:11434` 免 Key、Stub 保存→扫描 2 模型→添加→自动默认，控制台 0 错误（[ui-flow.txt](evidence/audit-fix-S511-S560/W-70/ui-flow.txt)）；输入框 50px 高/16px 字；`kb-next/tools/ui/audit.py` 3 档 `FAIL: 0`。隔离实例已停/清理（监听 0，临时根删）。
+- 边界：未升版/未打包/未发布/未改生产（仍 2.0.4 / cbcd177f，update check up_to_date）；未动 W-71（S-585，写作输入框右侧模型设置）；S-584 状态改「已修（本地待发布）」。下一步 **W-71 / S-585** 然后发 **2.0.5**。
+
 
 ## 2026-12-26 07:15 发布 2.0.4；本机 2.0.2→2.0.4 官方自升级两趟全通，系统更新闭环
 

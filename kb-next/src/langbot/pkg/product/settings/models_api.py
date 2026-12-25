@@ -61,6 +61,16 @@ def register_routes(app, ap) -> None:
             return jsonify({'ok': False, 'error': 'models_unavailable', 'message': '模型服务暂不可用'}), 503
         return jsonify({'ok': True, 'providers': rows})
 
+    @app.get('/api/product/settings/models/provider-catalog')
+    async def product_model_provider_catalog():
+        try:
+            rows = await _service(ap).provider_catalog()
+        except Exception:  # noqa: BLE001
+            if getattr(ap, 'logger', None) is not None:
+                ap.logger.exception('读取服务商目录失败')
+            return jsonify({'ok': False, 'error': 'model_catalog_failed', 'message': '读取服务商列表失败'}), 503
+        return jsonify({'ok': True, 'providers': rows})
+
     @app.post('/api/product/settings/models/providers')
     async def product_model_providers_post():
         body = await _body()
