@@ -4,17 +4,18 @@
 >
 > **当前批准范围（2026-12-25 21:05 用户最新指令）**：本项目从现在起由本机 DSH 正式接管全部开发，**唯一开发主线与权威源码是 Mac 仓库 `/Users/kevin/知识中枢` 的 `sync-055`**；NAS 及其 DSH 不再开发、不再改代码或配置，只作为生产部署环境（未经用户另行明确指令不改动）。后续需求只在本机主线开发、验证、提交并按流程发布；若发现 NAS 上有未入库的历史源码，只读取回主线审阅，不交回 NAS 开发。
 
-更新时间：**2026-12-26 05:40**（**W-59 / S-572 已应用修复**：`kb_gh_push.sh` 的 `gitc()` 递归改为调用 git；新增 1 条回归；全量 `check.sh` **1444+173 passed** rc=0；主仓仍 2.0.0、未发布、未推送）｜ **S-573（密码已进公开历史）仍未关闭**，换密码/重写历史/发布/数据清洗待你回复
+更新时间：**2026-12-26 05:31**（**W-59 / S-572 已应用修复**：`kb_gh_push.sh` 的 `gitc()` 递归改为调用 git；新增 1 条回归；全量 `check.sh` **1444+173 passed** rc=0；主仓仍 2.0.0、未发布、未推送）｜ **S-573（密码已进公开历史）仍未关闭**，换密码/重写历史/发布/数据清洗待你回复
 
 
-## 2026-12-26 05:40 W-59 / S-572：kb_gh_push.sh 的 gitc 递归崩溃修复
+## 2026-12-26 05:31 W-59 / S-572：kb_gh_push.sh 的 gitc 递归崩溃修复
 
 - `scripts/kb_gh_push.sh` 的 `gitc()`：`then gitc "$@"` → `then git "${GIT_CFG[@]}" "$@"`（保留空数组分支，避开 macOS bash 3.2 + `set -u` 的 unbound variable）。
 - 新增 `kb-next/tests/product/test_gh_push_gitc.py` 1 条回归（从脚本提取 `gitc()` 定义，用函数覆盖 git，验证空/非空 GIT_CFG 都正确调用 git 且参数完整）。先红：临时还原旧 `gitc()` 后 **1 failed**（旧探针 rc=139）；修复后 **1 passed**、`ruff` ✓、`bash -n` OK；全量 `check.sh` **1444+173 passed, rc=0**；`secret_scan` **阻断 0 / 提示 2**。证据 [W-59/README.md](evidence/audit-fix-S511-S560/W-59/README.md)。
 - 边界：未加 `--force`（S-571/S-566 B 仍待用户）、未推送、未访问远端、未升版本、未发布、未重写历史、未动数据/服务/NAS。
 - 顺带补记 [W-57/OPENING-CARD.md](evidence/audit-fix-S511-S560/W-57/OPENING-CARD.md)、[W-58/OPENING-CARD.md](evidence/audit-fix-S511-S560/W-58/OPENING-CARD.md)（提交后补卡，写明实际执行依据）。
+- 05:31 时间戳校正：本条目与 W-58 记录/待决页里预写的 05:40、05:32 按实际提交时间改为 05:31、05:29（W-57 时间范围 05:22–05:25 改为 05:22–05:24）。内容不变。
 
-## 2026-12-26 05:32 W-58 / S-574：正文式凭据规则 + value 级占位豁免（补丁应用主仓）
+## 2026-12-26 05:29 W-58 / S-574：正文式凭据规则 + value 级占位豁免（补丁应用主仓）
 
 - 把已演练补丁 [s574-prose-credential-fix.patch](evidence/audit-fix-S511-S560/PENDING-DECISIONS-20261226/s574-prose-credential-fix.patch) 应用到主仓：`scripts/secret_scan.sh` 新增「正文凭据（账号/值）」BLOCK 规则（`密码|口令` + 反引号 `账号/值` 短串）与 value 级占位豁免（只看命中片段本身）；个人微信号规则改用 value 级；`docs/交付-同事机-20261212-0.0.46.md` 第 94 行两处微信号改 `your_wechat`；新增 8 条回归 `kb-next/tests/product/test_secret_scan_prose_credential.py`。
 - 应用后发现新规则会阻断补丁证据文件自身的删除行（含公开微信号+`your_wechat`），已把该行 2 处微信号改回 `your_wechat`（该文件此后仅作证据，不再保证可直接 `git apply`）。
