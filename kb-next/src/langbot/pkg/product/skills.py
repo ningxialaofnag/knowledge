@@ -696,6 +696,10 @@ class ProductSkillService:
         self._signature = ()
         self._catalog = {}
         await self._refresh_manager(context)
+        try:
+            await self.catalog(force=True)
+        except Exception as exc:  # noqa: BLE001 - 下一次 /api/skills 会重载或显式报错
+            logger.warning('保存技能后重建目录快照失败：%s', exc)
         return updated
 
     async def write_skill_file(self, name: str, path: str, content: str) -> dict[str, Any]:
@@ -714,6 +718,10 @@ class ProductSkillService:
         self._signature = ()
         self._catalog = {}
         await self._refresh_manager(context)
+        try:
+            await self.catalog(force=True)
+        except Exception as exc:  # noqa: BLE001
+            logger.warning('保存技能文件后重建目录快照失败：%s', exc)
         return updated
 
     async def reload(self) -> None:

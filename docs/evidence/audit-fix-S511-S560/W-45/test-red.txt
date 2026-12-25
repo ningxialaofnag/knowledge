@@ -1,0 +1,57 @@
+FF.                                                                      [100%]
+=================================== FAILURES ===================================
+___________ test_api_skills_reloads_empty_cache_instead_of_seed_only ___________
+
+tmp_path = PosixPath('/private/var/folders/qf/qzxyhpbj3qz00pl25dhhhmxh0000gn/T/pytest-of-kevin/pytest-374/test_api_skills_reloads_empty_0')
+
+    async def test_api_skills_reloads_empty_cache_instead_of_seed_only(tmp_path):
+        class FakeSkills:
+            def __init__(self):
+                self.cached = {}
+                self.calls = 0
+    
+            def cached_catalog(self):
+                return dict(self.cached)
+    
+            async def catalog(self, *, force=False):
+                self.calls += 1
+                self.cached = {'ext-skill': {
+                    'id': 'ext-skill', 'name': '外部技能', 'kind': 'writing',
+                    'summary': '来自真实目录', 'source': 'external',
+                }}
+                return dict(self.cached)
+    
+        fake = FakeSkills()
+        http = _client(fake, tmp_path)
+        response = await http.get('/api/skills')
+        payload = await response.get_json()
+        assert response.status_code == 200 and payload['ok'] is True
+>       assert fake.calls == 1
+E       assert 0 == 1
+E        +  where 0 = <test_skill_catalog_refresh.test_api_skills_reloads_empty_cache_instead_of_seed_only.<locals>.FakeSkills object at 0x10af08d40>.calls
+
+tests/product/test_skill_catalog_refresh.py:51: AssertionError
+_______ test_api_skills_returns_explicit_error_when_catalog_unavailable ________
+
+tmp_path = PosixPath('/private/var/folders/qf/qzxyhpbj3qz00pl25dhhhmxh0000gn/T/pytest-of-kevin/pytest-374/test_api_skills_returns_explic0')
+
+    async def test_api_skills_returns_explicit_error_when_catalog_unavailable(tmp_path):
+        class BrokenSkills:
+            def cached_catalog(self):
+                return {}
+    
+            async def catalog(self, *, force=False):
+                raise RuntimeError('repo unavailable')
+    
+        http = _client(BrokenSkills(), tmp_path)
+        response = await http.get('/api/skills')
+        payload = await response.get_json()
+>       assert response.status_code == 503
+E       assert 200 == 503
+E        +  where 200 = <Response [200 OK]>.status_code
+
+tests/product/test_skill_catalog_refresh.py:66: AssertionError
+=========================== short test summary info ============================
+FAILED tests/product/test_skill_catalog_refresh.py::test_api_skills_reloads_empty_cache_instead_of_seed_only
+FAILED tests/product/test_skill_catalog_refresh.py::test_api_skills_returns_explicit_error_when_catalog_unavailable
+2 failed, 1 passed in 0.19s
