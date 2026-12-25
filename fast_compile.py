@@ -75,7 +75,7 @@ def extract(path):
     resp = llm_client.chat(
         [{'role': 'system', 'content': nw.EXTRACT_PROMPT},
          {'role': 'user', 'content': f'文档名：{name}\n\n内容：\n{content[:4000]}'}],
-        model='deepseek-v4-flash', temperature=0.2, max_tokens=3000)
+        model='deepseek-flash', temperature=0.2, max_tokens=3000)
     data = nw.parse_json(resp)
     if not data:
         raise ValueError('JSON解析失败')

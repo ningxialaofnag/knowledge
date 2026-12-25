@@ -332,7 +332,7 @@ def compile_one(path, graph):
     resp = _llm_chat(
         [{'role': 'system', 'content': EXTRACT_PROMPT},
          {'role': 'user', 'content': f'文档名：{name}\n\n内容：\n{text}'}],
-        model=cm.get('ai.model', 'deepseek-v4-flash'),
+        model=cm.get('ai.model', 'deepseek-flash'),
         temperature=cm.get('ai.temperature', 0.2),
         max_tokens=cm.get('ai.max_tokens', 6000))
     data = parse_json(resp)
@@ -347,7 +347,7 @@ def compile_one(path, graph):
                   'content': EXTRACT_PROMPT + '\n\n只输出一个 JSON 对象，第一个字符必须是 {，'
                                              '最后一个字符必须是 }。不要解释、不要 Markdown 围栏。'},
                  {'role': 'user', 'content': f'文档名：{name}\n\n内容：\n{content[:2200]}'}],
-                model=cm.get('ai.model', 'deepseek-v4-flash'),
+                model=cm.get('ai.model', 'deepseek-flash'),
                 temperature=0,
                 max_tokens=cm.get('ai.max_tokens', 6000))
             data = parse_json(resp2)

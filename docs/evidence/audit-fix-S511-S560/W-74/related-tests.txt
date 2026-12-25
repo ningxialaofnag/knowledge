@@ -1,0 +1,27 @@
+=== test_old_station_model_presets ===
+----------------------------------------------------------------------
+Ran 3 tests in 0.002s
+
+OK
+rc=0
+=== test_old_station_model_defaults ===
+----------------------------------------------------------------------
+Ran 3 tests in 0.010s
+
+OK
+rc=0
+=== test_config_env_1212 ===
+  ok   init() 写入临时数据目录
+  ok   init() 写出临时 system.json
+  ok   仓库 data/config/system.json 未被改写
+ALL PASS
+rc=0
+=== test_conv_graph ===
+  ✓ [5d] 类型元组与图谱约定一致（dec:/idea: 前缀）
+
+23 passed, 0 failed
+ALL PASS
+rc=0
+=== test_insights_archives ===
+OK  total=2 completed=2 processing=0 归档附件=completed
+rc=0

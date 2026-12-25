@@ -1,0 +1,8 @@
+test_config_manager_default_ai_model_is_current (__main__.OldStationModelDefaultsTest.test_config_manager_default_ai_model_is_current) ... ok
+test_no_retired_model_literal_in_old_station_code (__main__.OldStationModelDefaultsTest.test_no_retired_model_literal_in_old_station_code) ... ok
+test_openclaw_fallback_without_model_uses_current (__main__.OldStationModelDefaultsTest.test_openclaw_fallback_without_model_uses_current) ... ok
+
+----------------------------------------------------------------------
+Ran 3 tests in 0.015s
+
+OK

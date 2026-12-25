@@ -60,7 +60,7 @@ def _openclaw_provider(model=None):
         raise RuntimeError('未配置 DeepSeek apiKey')
     return {'id': 'deepseek', 'name': 'DeepSeek', 'type': 'deepseek',
             'baseUrl': base.rstrip('/'), 'apiKey': key,
-            'model': model or 'deepseek-v4-flash', 'models': []}
+            'model': model or 'deepseek-flash', 'models': []}
 
 
 def _provider(model=None):

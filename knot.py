@@ -85,7 +85,7 @@ def gen_page(path):
     resp = llm_client.chat(
         [{'role': 'system', 'content': PROMPT},
          {'role': 'user', 'content': f'文档：{name}\n\n{text}'}],
-        model=cm.get('ai.model', 'deepseek-v4-flash'),
+        model=cm.get('ai.model', 'deepseek-flash'),
         temperature=cm.get('ai.temperature', 0.2),
         max_tokens=cm.get('ai.max_tokens', 4000))
     # 括号配对解析
