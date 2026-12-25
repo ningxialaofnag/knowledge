@@ -517,19 +517,32 @@ def _ls_remote_tags_any(remote_url=None):
     """最高版本标签 + commit。优先 git ls-remote；没有 git 时走 Gitee API。"""
     url = remote_url or GITEE_URL
     try:
+        # 不能加 --refs：注释标签的 ref 指向 tag 对象，真正的提交在
+        # refs/tags/vX.Y.Z^{}（peeled）行里。S-581：拿 tag 对象和安装版
+        # `.kb-release.json` 的提交 SHA 比较，同版本会被误判成“补发更新”。
         p = subprocess.run(
-            ['git', 'ls-remote', '--tags', '--refs', url, 'refs/tags/v*'],
+            ['git', 'ls-remote', '--tags', url, 'refs/tags/v*'],
             capture_output=True, text=True, timeout=45, env=_git_env())
         if p.returncode == 0:
-            rows = []
+            direct = {}
+            peeled = {}
             for line in p.stdout.splitlines():
                 parts = line.split('\t')
                 if len(parts) != 2:
                     continue
-                tag = parts[1].rsplit('/', 1)[-1]
-                m = TAG_RE.match(tag)
-                if m:
-                    rows.append((tuple(int(x) for x in m.groups()), tag, parts[0]))
+                ref = parts[1]
+                if not ref.startswith('refs/tags/v'):
+                    continue
+                tag = ref[len('refs/tags/'):]
+                if tag.endswith('^{}'):
+                    peeled[tag[:-3]] = parts[0]
+                else:
+                    m = TAG_RE.match(tag)
+                    if m:
+                        direct[tag] = (tuple(int(x) for x in m.groups()), parts[0])
+            rows = []
+            for tag, (version, sha) in sorted(direct.items()):
+                rows.append((version, tag, peeled.get(tag, sha)))
             if rows:
                 return rows
     except (OSError, subprocess.TimeoutExpired):

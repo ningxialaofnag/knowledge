@@ -1,0 +1,18 @@
+test_annotated_tag_reports_commit_not_tag_object (__main__.UpdateEngineTest.test_annotated_tag_reports_commit_not_tag_object) ... FAIL
+
+======================================================================
+FAIL: test_annotated_tag_reports_commit_not_tag_object (__main__.UpdateEngineTest.test_annotated_tag_reports_commit_not_tag_object)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/Users/kevin/知识中枢/tests/test_update_engine.py", line 157, in test_annotated_tag_reports_commit_not_tag_object
+    self.assertEqual(by_tag['v0.0.83'], commit_sha)
+AssertionError: '5d0eddf194cf2e2d7e5facc985ea3f8f71a918c8' != 'e96462d3772290866d919b3c09d7c8a0dd7fbee3'
+- 5d0eddf194cf2e2d7e5facc985ea3f8f71a918c8
++ e96462d3772290866d919b3c09d7c8a0dd7fbee3
+
+
+----------------------------------------------------------------------
+Ran 1 test in 0.557s
+
+FAILED (failures=1)
+RC=1
