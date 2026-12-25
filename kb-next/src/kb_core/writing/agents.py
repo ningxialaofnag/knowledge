@@ -208,13 +208,20 @@ def _det_items(text: str, preset: dict, audit: dict) -> list[dict]:
     """确定性终审项（不依赖模型，任何情况都跑）。"""
     from kb_core.writing import workflows as W
     items = []
-    gate = W.draft_gate(text, preset, 0)
+    rows = (audit or {}).get('rows') or []
+    ungrounded = (audit or {}).get('ungrounded')
+    if ungrounded is None:
+        ungrounded = sum(1 for row in rows if row.get('无依据'))
+    try:
+        ungrounded = max(0, int(ungrounded or 0))
+    except (TypeError, ValueError):
+        ungrounded = 0
+    gate = W.draft_gate(text, preset, ungrounded)
     for c in gate['checks']:
         # 与起草门禁同一口径：只有 blocking 项判 fail，其余（篇幅略短、无依据比例）判 warn
         items.append({'id': 'det-' + c['id'], 'name': c['name'],
                       'verdict': 'pass' if c['ok'] else ('fail' if c.get('blocking') else 'warn'),
                       'note': c.get('note') or ''})
-    rows = (audit or {}).get('rows') or []
     hi = [r for r in rows if str(r.get('严重程度') or '') == '高']
     # 「素材里找不到依据、已按规矩打标」不是硬伤——那正是规矩要求的行为；
     # 真正算硬伤的是「条款被简化 / 标准过期 / 要素缺失 / 数据不一致」这类。
