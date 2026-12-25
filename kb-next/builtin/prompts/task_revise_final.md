@@ -15,4 +15,6 @@
 本次不是 write 任务的成稿验收。
 
 只输出 JSON，不要 Markdown，不要解释：
-{"items":[{"name":"检查项","verdict":"pass|fail|warn","note":"依据"}],"verdict":"pass|needs_revision"}
+{"items":[{"name":"检查项","verdict":"pass|fail|warn","note":"依据"}],"verdict":"pass|needs_revision","false_positives":[{"issue_id":"A5/A6问题编号","reason":"为何误报","evidence":"可核对证据/确认方式"}]}
+
+A5/A6 清单中的 blocker/high 问题必须逐条核对是否已经闭环；确属误报的，只能在 false_positives 中按问题编号逐条列出原因与证据，没有列入或缺少原因、证据的一律按未闭环阻断，不能只在总 verdict 写 pass 绕过。无误报时省略该字段或输出空数组。

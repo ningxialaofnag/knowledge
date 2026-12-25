@@ -116,8 +116,8 @@ def test_writing_graph_structure_and_two_bounded_rounds() -> None:
     assert ('gate_draft_after1', 'review_final') in targets_by_edge
     assert 'gate_initial' not in nodes['review_detailed']['config']['input']
     assert 'gate_initial2' not in nodes['review_detailed2']['config']['input']
-    assert nodes['gate_final']['config']['params'].get('ignore_reviews') is True
-    assert nodes['gate_final2']['config']['params'].get('ignore_reviews') is True
+    assert 'ignore_reviews' not in nodes['gate_final']['config']['params']
+    assert 'ignore_reviews' not in nodes['gate_final2']['config']['params']
     # 只有一套 revise，两轮之后没有回环。
     revise_sources = [edge['from'] for edge in graph['edges'] if edge['to'] == 'revise']
     assert revise_sources == ['round1_pass']
@@ -184,7 +184,7 @@ def test_fast_writing_graph_keeps_draft_and_independent_final_with_one_repair_ro
     assert '{{ selfcheck.result.text }}' in final_input
     assert 'gate_initial' not in final_input
     assert nodes['gate_final']['config']['params']['draft'] == '{{ selfcheck.result.text }}'
-    assert nodes['gate_final']['config']['params']['ignore_reviews'] is True
+    assert 'ignore_reviews' not in nodes['gate_final']['config']['params']
     assert any(
         edge['from'] == 'round1_pass' and edge.get('branch') == 'revise' and edge['to'] == 'revise'
         for edge in fast['edges']
@@ -200,7 +200,7 @@ def test_fast_writing_graph_keeps_draft_and_independent_final_with_one_repair_ro
     assert '{{ gate_final.result.summary }}' in nodes['revise']['config']['input']
     assert '{{ selfcheck.result.text }}' in nodes['revise']['config']['input']
     assert '{{ selfcheck2.result.text }}' in nodes['review_final2']['config']['input']
-    assert nodes['gate_final2']['config']['params']['ignore_reviews'] is True
+    assert 'ignore_reviews' not in nodes['gate_final2']['config']['params']
     assert nodes['gate_final2']['config']['params']['round'] == 2
     validate_writing_fast_skeleton(fast)
     with pytest.raises(ProductWritingError):
@@ -214,13 +214,13 @@ def test_fast_writing_graph_keeps_draft_and_independent_final_with_one_repair_ro
     tampered = json.loads(json.dumps(fast))
     next(node for node in tampered['nodes'] if node['id'] == 'gate_final')['config']['params'][
         'ignore_reviews'
-    ] = False
+    ] = True
     with pytest.raises(ProductWritingError):
         validate_writing_fast_skeleton(tampered)
     tampered = json.loads(json.dumps(fast))
     next(node for node in tampered['nodes'] if node['id'] == 'gate_final2')['config']['params'][
         'ignore_reviews'
-    ] = False
+    ] = True
     with pytest.raises(ProductWritingError):
         validate_writing_fast_skeleton(tampered)
     tampered = json.loads(json.dumps(fast))
@@ -1052,7 +1052,9 @@ def test_v1_graph_migrates_roles_tools_and_models_without_losing_old_archive(tmp
     assert config['agent']['allowed_tools'] == ['kb_search', 'doc_read']
 
 
-def test_final_gate_can_sign_the_revised_draft_after_old_review_flags(tmp_path, monkeypatch) -> None:
+def test_final_gate_blocks_old_review_flags_without_closure_and_signs_after_closure(
+    tmp_path, monkeypatch
+) -> None:
     monkeypatch.setenv('LANGBOT_DATA_ROOT', str(tmp_path / 'langbot-data'))
     service = ProductWritingService(SimpleNamespace(), SimpleNamespace(), cases=WritingCaseStore(tmp_path / 'cases'))
     prepared = asyncio.run(
@@ -1067,8 +1069,25 @@ def test_final_gate_can_sign_the_revised_draft_after_old_review_flags(tmp_path, 
     )
     case_id = prepared['case_id']
     case = service.cases.get(case_id)
+    issue_loc = '一、培训时间地点：2026年12月22日上午9:00'
+    fixed = PASS_TEXT.replace('上午9:00', '上午9:30')
+    case['draft'] = {'text': PASS_TEXT}
     case['reviews'] = {
-        'initial': {'1': {'pass': False, 'issues': [{'severity': 'high'}]}},
+        'initial': {
+            '1': {
+                'pass': False,
+                'issues': [
+                    {
+                        'id': 'initial-1-1',
+                        'loc': issue_loc,
+                        'problem': '培训时间与素材不一致',
+                        'severity': 'high',
+                        'fix': '按素材修正培训时间',
+                        'status': 'open',
+                    }
+                ],
+            }
+        },
         'detailed': {'1': {'pass': True, 'issues': []}},
     }
     service.cases.save(case)
@@ -1077,14 +1096,54 @@ def test_final_gate_can_sign_the_revised_draft_after_old_review_flags(tmp_path, 
         {'items': [{'name': '检查', 'verdict': 'pass', 'note': ''}], 'verdict': 'pass'},
         ensure_ascii=False,
     )
-    # 默认旧口径仍要求三审都过，兼容旧调用。
-    old = asyncio.run(service.gate_final_case({'case_id': case_id, 'round': 1, 'items': items, 'draft': PASS_TEXT}))
-    assert old['all_pass'] is False
-    # 新工作流在 A7 修订后由 A8 签最终稿；旧的盲审结论只作提示，不否决最终稿。
+    # S-518 旧 bug 样例：A5 fail + A6 pass + A8 pass + ignore_reviews=True
+    # 曾被放行；现在没有逐条闭环证据就必须阻断交付。
+    blocked = asyncio.run(
+        service.gate_final_case(
+            {
+                'case_id': case_id,
+                'round': 1,
+                'items': items,
+                'draft': PASS_TEXT,
+                'ignore_reviews': True,
+            }
+        )
+    )
+    assert blocked['all_pass'] is False
+    assert blocked['pass'] is False
+    assert blocked['review_closures'][0]['status'] == 'open'
+    with pytest.raises(ProductWritingError):
+        asyncio.run(service.pack_case({'case_id': case_id}, success=True))
+
+    # A7 真实改稿并留下可核对记录后，A8 才能在逐条闭环后签最终稿。
+    case = service.cases.get(case_id)
+    case['draft'] = {'text': fixed}
+    case['revisions'] = {
+        '1': {
+            'text': fixed,
+            'applied': True,
+            'base_text': PASS_TEXT,
+            'changes': [
+                {
+                    'before': issue_loc,
+                    'after': issue_loc.replace('上午9:00', '上午9:30'),
+                    'why': 'initial-1-1 按素材修正培训时间',
+                }
+            ],
+        }
+    }
+    service.cases.save(case)
     new = asyncio.run(
         service.gate_final_case(
-            {'case_id': case_id, 'round': 1, 'items': items, 'draft': PASS_TEXT, 'ignore_reviews': True}
+            {
+                'case_id': case_id,
+                'round': 1,
+                'items': items,
+                'draft': fixed,
+                'ignore_reviews': True,
+            }
         )
     )
     assert new['all_pass'] is True
     assert new['pass'] is True
+    assert new['review_closures'][0]['status'] == 'closed'

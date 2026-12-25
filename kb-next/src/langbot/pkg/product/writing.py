@@ -15,6 +15,7 @@ from __future__ import annotations
 import asyncio
 import copy
 import difflib
+import hashlib
 import json
 import logging
 import os
@@ -47,7 +48,7 @@ from .writing_tools import (
 logger = logging.getLogger(__name__)
 
 WRITING_WORKFLOW_NAME = '知识中枢写作（默认）'
-WRITING_WORKFLOW_VERSION = 3
+WRITING_WORKFLOW_VERSION = 4
 WRITING_WORKFLOW_MARKER = f'writing=v{WRITING_WORKFLOW_VERSION}'
 WRITING_WORKFLOW_DESCRIPTION = (
     '知识中枢内置：写前 Grill Me 需求访谈→方案/证据并行；'
@@ -158,6 +159,12 @@ ROLE_PROMPT_FILES = {
     'task_polish_final': 'task_polish_final.md',
     'task_revise_final': 'task_revise_final.md',
     'revise': 'revise.md',
+}
+# W-13/S-518：仅用于识别“仍是升级前默认提示词”的 A7/A8 角色，
+# 升级时换成带逐条闭环/误报留证契约的新默认；用户改过的提示词不覆盖。
+REVIEW_CLOSURE_LEGACY_PROMPT_SHA256 = {
+    'revise': {'ff448c368ddfcf41aaaa52962bd4c23c4eb99bbe7761fe878bc8f2f686c09e8b'},
+    'final': {'467615af6528021d14d6a0a4e59a070c3cb8ed4f11ca0f57509659bf20f7aa3c'},
 }
 # 只允许角色使用只读/资料类 Host 工具；角色不能直接写文件或改知识库。
 ROLE_ALLOWED_TOOLS = {
@@ -1006,6 +1013,366 @@ def _final_rows(text: str) -> tuple[list[dict[str, Any]], str, str | None]:
     return issues, ('pass' if verdict == 'pass' else 'needs_revision'), None
 
 
+def _final_false_positives(text: str) -> dict[str, dict[str, str]]:
+    """A8 对具体 A5/A6 高风险问题给出显式误报确认（缺原因/证据不生效）。"""
+
+    data = _parse_json_object(text)
+    if not isinstance(data, dict):
+        return {}
+    raw_rows = data.get('false_positives')
+    if not isinstance(raw_rows, list):
+        return {}
+    rows: dict[str, dict[str, str]] = {}
+    for item in raw_rows:
+        if not isinstance(item, dict):
+            continue
+        issue_id = str(item.get('issue_id') or item.get('id') or '').strip()
+        reason = str(item.get('reason') or '').strip()
+        evidence = str(item.get('evidence') or '').strip()
+        confirmed_by = str(item.get('confirmed_by') or 'final').strip() or 'final'
+        if not issue_id or not reason or not evidence:
+            continue
+        # 审稿/改稿角色不能替自己确认误报；默认由独立 A8 确认。
+        if confirmed_by.lower() in ('initial', 'detailed', 'revise', 'a5', 'a6', 'a7'):
+            continue
+        rows[issue_id] = {
+            'issue_id': issue_id,
+            'reason': reason[:300],
+            'evidence': evidence[:300],
+            'confirmed_by': confirmed_by[:40],
+        }
+    return rows
+
+
+def _closure_norm(value: Any) -> str:
+    return re.sub(r'\s+', '', str(value or ''))
+
+
+def _closure_overlap(left: str, right: str, *, min_chars: int = 4) -> bool:
+    if not left or not right:
+        return False
+    if len(left) >= min_chars and left in right:
+        return True
+    if len(right) >= min_chars and right in left:
+        return True
+    if len(left) < min_chars:
+        return False
+    return any(
+        left[index:index + min_chars] in right
+        for index in range(0, len(left) - min_chars + 1)
+    )
+
+
+def _closure_change_matches_issue(
+    change: dict[str, Any], issue: dict[str, Any], issue_id: str
+) -> bool:
+    if issue_id:
+        why_raw = str(change.get('why') or '')
+        if re.search(
+            rf'(?<![A-Za-z0-9_-]){re.escape(issue_id)}(?![A-Za-z0-9_-])',
+            why_raw,
+        ):
+            return True
+    issue_text = _closure_norm(
+        ' '.join(str(issue.get(key) or '') for key in ('loc', 'problem', 'fix'))
+    )
+    change_text = _closure_norm(
+        ' '.join(str(change.get(key) or '') for key in ('before', 'after', 'why'))
+    )
+    if _closure_overlap(issue_text, change_text):
+        return True
+    # 数字、标准号等可核对标识：问题中出现的值必须在本次改动的改前/改后中出现。
+    tokens = set(re.findall(r'\d[\d.\-/A-Za-z]*', issue_text)) | set(
+        re.findall(r'[A-Za-z]{2,}/[A-Za-z0-9.\-]+', issue_text)
+    )
+    change_core = _closure_norm(
+        f"{change.get('before') or ''} {change.get('after') or ''}"
+    )
+    return any(len(token) >= 4 and token in change_core for token in tokens)
+
+
+def _closure_change_verified(
+    change: dict[str, Any], base_norm: str, new_norm: str
+) -> bool:
+    before = _closure_norm(change.get('before'))
+    after = _closure_norm(change.get('after'))
+    if not before and not after:
+        return False
+    if after:
+        if after == before or after not in new_norm:
+            return False
+        # 修订稿确实出现改后内容，且不是原稿里本来就有的未变内容。
+        if base_norm and after in base_norm and (not before or before in new_norm):
+            return False
+        return True
+    return bool(before and base_norm and before in base_norm and before not in new_norm)
+
+
+def _closure_issue_anchors(issue: dict[str, Any]) -> list[str]:
+    text = _closure_norm(
+        ' '.join(str(issue.get(key) or '') for key in ('loc', 'problem', 'fix'))
+    )
+    patterns = (
+        r'\d{4}年\d{1,2}月\d{1,2}日',
+        r'(?:\d{4}年)?\d{1,2}月\d{1,2}日',
+        r'\d{4}[-/]\d{1,2}[-/]\d{1,2}',
+        r'(?:GB(?:/T)?|ISO(?:/IEC)?|IEC|IEEE|JGJ|HJ|NY|AQ|SH|DB\d*)'
+        r'\d+(?:[.\-—]\d+)*(?:—\d{4})?',
+        r'\d+(?:\.\d+)?(?:%|％|万元|亿元|万|亿|元|公里|千米|米|天|小时|分钟|人|项|台|套|个)',
+    )
+    anchors: set[str] = set()
+    for pattern in patterns:
+        anchors.update(re.findall(pattern, text))
+    return sorted(token for token in anchors if len(token) >= 3)
+
+
+def _closure_token_fix_evidence(
+    issue: dict[str, Any], base_norm: str, new_norm: str
+) -> str:
+    """数值/日期/标准号等硬标识：旧值消除或问题要求的新值写入修订稿。"""
+
+    anchors = _closure_issue_anchors(issue)
+    if not anchors:
+        return ''
+    removed = [
+        token for token in anchors if base_norm and token in base_norm and token not in new_norm
+    ]
+    if removed:
+        return '原问题数值/日期/标准号已从修订稿消除：' + '、'.join(removed[:2])
+    fix_text = _closure_norm(issue.get('fix') or '')
+    added = [
+        token
+        for token in anchors
+        if token in fix_text
+        and token in new_norm
+        and (not base_norm or token not in base_norm)
+    ]
+    if added:
+        return '问题要求的数值/日期/标准号已写入修订稿：' + '、'.join(added[:2])
+    return ''
+
+
+def _review_closure_items(
+    case: dict[str, Any],
+    draft: str,
+    round_no: int,
+    task: str,
+    final_text: str,
+    *,
+    fast: bool = False,
+    require_reviews: bool = True,
+) -> tuple[list[dict[str, Any]], list[dict[str, Any]], dict[str, int]]:
+    """A5/A6 blocker/high 问题的逐条闭环账本。
+
+    只有本轮 A5/A6 之后的 A7 真实改动（原问题片段已消除，或
+    changes 的改前/改后经修订稿核对成立）或 A8 对具体 issue_id 的显式
+    误报记录（原因+证据）才能关闭；其余保持 open 并阻断 all_pass/交付。
+    """
+
+    empty_meta = {'total': 0, 'closed': 0, 'false_positive': 0, 'open': 0}
+    if task not in ('write', 'revise') or fast:
+        return [], [], empty_meta
+    reviews = case.get('reviews') if isinstance(case.get('reviews'), dict) else {}
+    new_norm = _closure_norm(draft)
+    revision: dict[str, Any] = {}
+    # 第 1 轮 A5/A6 之后的 A7 改稿记录在第 1 轮；第 2 轮 A5/A6 审的是
+    # 第 2 轮改稿本身，其后没有 A7，不能拿产生该稿的旧改动来“证明闭环”。
+    if round_no == 1:
+        revision = (case.get('revisions') or {}).get('1') or {}
+        if not isinstance(revision, dict):
+            revision = {}
+    revision_applied = bool(revision.get('applied'))
+    base_norm = _closure_norm(revision.get('base_text') or '')
+    raw_changes = revision.get('raw_changes')
+    changes_source = raw_changes if isinstance(raw_changes, list) else revision.get('changes')
+    changes = [
+        item
+        for item in (changes_source or [])
+        if isinstance(item, dict)
+    ] if revision_applied else []
+    false_positives = _final_false_positives(final_text)
+    ledger: list[dict[str, Any]] = []
+    for stage in ('initial', 'detailed'):
+        record = (reviews.get(stage) or {}).get(str(round_no)) if reviews else None
+        if not isinstance(record, dict):
+            if require_reviews:
+                ledger.append(
+                    {
+                        'issue_id': f'{stage}-{round_no}-missing',
+                        'stage': stage,
+                        'severity': 'blocker',
+                        'loc': '',
+                        'problem': '缺少 A5/A6 审校记录，无法确认高强度问题已闭环',
+                        'fix': '',
+                        'status': 'open',
+                        'method': '',
+                        'evidence': '',
+                    }
+                )
+            continue
+        if record.get('parse_error'):
+            ledger.append(
+                {
+                    'issue_id': f'{stage}-{round_no}-parse',
+                    'stage': stage,
+                    'severity': 'blocker',
+                    'loc': '',
+                    'problem': '审校结果无法解析：' + str(record.get('parse_error') or ''),
+                    'fix': '',
+                    'status': 'open',
+                    'method': '',
+                    'evidence': '',
+                }
+            )
+        for index, issue in enumerate(record.get('issues') or [], 1):
+            if not isinstance(issue, dict):
+                continue
+            severity = str(issue.get('severity') or '')
+            if severity not in ('blocker', 'high'):
+                continue
+            issue_id = str(issue.get('id') or f'{stage}-{round_no}-{index}')
+            entry: dict[str, Any] = {
+                'issue_id': issue_id,
+                'stage': stage,
+                'severity': severity,
+                'loc': str(issue.get('loc') or ''),
+                'problem': str(issue.get('problem') or ''),
+                'fix': str(issue.get('fix') or ''),
+                'status': 'open',
+                'method': '',
+                'evidence': '',
+            }
+            confirmed = false_positives.get(issue_id)
+            if confirmed:
+                entry.update(
+                    {
+                        'status': 'false_positive',
+                        'method': 'a8-confirmed-false-positive',
+                        'reason': confirmed['reason'],
+                        'evidence': confirmed['evidence'],
+                        'confirmed_by': confirmed['confirmed_by'],
+                    }
+                )
+                ledger.append(entry)
+                continue
+            loc_norm = _closure_norm(entry['loc'])
+            if revision_applied and round_no == 1:
+                loc_removed = (
+                    len(loc_norm) >= 2
+                    and loc_norm not in ('全文', '无定位')
+                    and loc_norm not in new_norm
+                )
+                if loc_removed:
+                    entry.update(
+                        {
+                            'status': 'closed',
+                            'method': 'loc-removed',
+                            'evidence': 'A7 修订稿已消除原问题片段：' + entry['loc'][:80],
+                        }
+                    )
+                    ledger.append(entry)
+                    continue
+                token_evidence = _closure_token_fix_evidence(
+                    issue, base_norm, new_norm
+                )
+                if token_evidence:
+                    entry.update(
+                        {
+                            'status': 'closed',
+                            'method': 'token-fixed',
+                            'evidence': token_evidence,
+                        }
+                    )
+                    ledger.append(entry)
+                    continue
+                for change in changes:
+                    if not _closure_change_matches_issue(change, issue, issue_id):
+                        continue
+                    if not _closure_change_verified(change, base_norm, new_norm):
+                        continue
+                    entry.update(
+                        {
+                            'status': 'closed',
+                            'method': 'change-verified',
+                            'evidence': (
+                                f'改前「{str(change.get("before") or "")[:60]}」→ '
+                                f'改后「{str(change.get("after") or "")[:60]}」；'
+                                f'说明：{str(change.get("why") or "")[:80]}'
+                            ),
+                            'change': {
+                                'before': str(change.get('before') or '')[:160],
+                                'after': str(change.get('after') or '')[:160],
+                                'why': str(change.get('why') or '')[:120],
+                            },
+                        }
+                    )
+                    break
+                if entry['status'] == 'closed':
+                    ledger.append(entry)
+                    continue
+            ledger.append(entry)
+    open_rows = [item for item in ledger if item['status'] == 'open']
+    closed_count = sum(1 for item in ledger if item['status'] == 'closed')
+    fp_count = sum(1 for item in ledger if item['status'] == 'false_positive')
+    meta = {
+        'total': len(ledger),
+        'closed': closed_count,
+        'false_positive': fp_count,
+        'open': len(open_rows),
+    }
+    if open_rows:
+        note = '未闭环：' + '；'.join(
+            f'{item["issue_id"]}（{item["severity"]}）'
+            f'{item["loc"] or item["problem"][:36]}'
+            for item in open_rows[:4]
+        )
+    elif ledger:
+        note = f'已闭环 {closed_count} 条，误报放行 {fp_count} 条，均有可核对记录'
+    else:
+        note = '无 blocker/high 问题'
+    items = [
+        {
+            'id': 'det-review-closures',
+            'name': (
+                f'A5/A6 高强度问题逐条闭环（待闭环 {len(open_rows)} 条，'
+                f'已闭环 {closed_count} 条，误报 {fp_count} 条）'
+            ),
+            'verdict': 'fail' if open_rows else 'pass',
+            'note': note,
+        }
+    ]
+    return items, ledger, meta
+
+
+def _final_closure_verified(
+    case: dict[str, Any],
+    final: dict[str, Any],
+    round_no: int,
+    task: str,
+    profile_id: str,
+) -> bool:
+    """打包前复核闭环；旧版只存了 all_pass、没有账本的 case 重新确定性判定。"""
+
+    ledger = final.get('review_closures') if isinstance(final, dict) else None
+    if isinstance(ledger, list):
+        return not any(
+            isinstance(item, dict) and str(item.get('status')) == 'open'
+            for item in ledger
+        )
+    fast = task == 'write' and is_fast_profile(profile_id)
+    draft = str((case.get('draft') or {}).get('text') or '')
+    _items, recomputed, _meta = _review_closure_items(
+        case,
+        draft,
+        round_no,
+        task,
+        '',
+        fast=fast,
+        require_reviews=False,
+    )
+    return not any(str(item.get('status')) == 'open' for item in recomputed)
+
+
 def _summary_from_checks(checks: list[dict[str, Any]], reason: str = '') -> str:
     lines = []
     for check in checks or []:
@@ -1644,7 +2011,6 @@ def build_writing_graph(prompts: dict[str, str] | None = None) -> dict[str, Any]
                     'round': 1,
                     'items': '{{ review_final.text }}',
                     'draft': '{{ selfcheck_after1.result.text }}',
-                    'ignore_reviews': True,
                 },
             },
         },
@@ -1819,7 +2185,6 @@ def build_writing_graph(prompts: dict[str, str] | None = None) -> dict[str, Any]
                     'round': 2,
                     'items': '{{ review_final2.text }}',
                     'draft': draft2,
-                    'ignore_reviews': True,
                 },
             },
         },
@@ -1986,7 +2351,7 @@ def build_fast_writing_graph(
     params['draft'] = '{{ selfcheck.result.text }}'
     params['items'] = '{{ review_final.text }}'
     params['round'] = 1
-    params['ignore_reviews'] = True
+    params.pop('ignore_reviews', None)
 
     fast_revise_input = (
         '【任务、文种配置与素材】\n{{ prepare.result.brief }}\n\n'
@@ -2015,7 +2380,7 @@ def build_fast_writing_graph(
     params2['draft'] = '{{ selfcheck2.result.text }}'
     params2['items'] = '{{ review_final2.text }}'
     params2['round'] = 2
-    params2['ignore_reviews'] = True
+    params2.pop('ignore_reviews', None)
 
     # 快速通道仍不跑 A5 结构审 / A6 事实审；A7 只作为终审失败后的
     # 一轮修订，不是常规链路的一部分。
@@ -2095,8 +2460,8 @@ def validate_writing_fast_skeleton(graph: dict[str, Any]) -> None:
     if '{{ selfcheck.result.text }}' not in gate_input or '{{ prepare.result.brief }}' not in gate_input:
         raise ProductWritingError('短稿快速通道终审输入被改动')
     gate_params = (nodes['gate_final'].get('config') or {}).get('params') or {}
-    if gate_params.get('ignore_reviews') is not True:
-        raise ProductWritingError('短稿快速通道终审门禁必须独立判定')
+    if gate_params.get('ignore_reviews') is True:
+        raise ProductWritingError('短稿快速通道终审门禁不得忽略 A5/A6 审校结论')
     if gate_params.get('draft') != '{{ selfcheck.result.text }}':
         raise ProductWritingError('短稿快速通道终审门禁未使用快速稿')
     revise_input = str((nodes['revise'].get('config') or {}).get('input') or '')
@@ -2113,7 +2478,7 @@ def validate_writing_fast_skeleton(graph: dict[str, Any]) -> None:
         raise ProductWritingError('短稿快速通道第二轮终审输入被改动')
     gate2_params = (nodes['gate_final2'].get('config') or {}).get('params') or {}
     if (
-        gate2_params.get('ignore_reviews') is not True
+        gate2_params.get('ignore_reviews') is True
         or gate2_params.get('draft') != '{{ selfcheck2.result.text }}'
         or gate2_params.get('round') != 2
     ):
@@ -2448,11 +2813,11 @@ def build_task_writing_graph(
                 if task == 'review'
                 else '{{ task_collect.result.text }}'
             ),
-            'ignore_reviews': True,
             'task': task,
             'allow_revise': False,
         }
     )
+    gate_params.pop('ignore_reviews', None)
     # 任务路径失败后不回环、不再自动改稿。
     cases = nodes['round1_pass'].setdefault('config', {}).setdefault('cases', [])
     for case in cases:
@@ -2682,7 +3047,7 @@ def validate_task_writing_skeleton(graph: dict[str, Any], task: str) -> None:
         raise ProductWritingError('任务路径的未通过交付节点被替换')
     gate = nodes['gate_final'].get('config') or {}
     params = gate.get('params') or {}
-    if params.get('task') != task or params.get('ignore_reviews') is not True:
+    if params.get('task') != task or params.get('ignore_reviews') is True:
         raise ProductWritingError('任务路径的 A8 门禁参数被改动')
     if params.get('allow_revise') is not False:
         raise ProductWritingError('任务路径不得回环自动改稿')
@@ -2817,6 +3182,48 @@ def _ensure_review_checklist_inputs(graph: dict[str, Any]) -> bool:
             if key in expected_params and params.get(key) != expected_params[key]:
                 params[key] = expected_params[key]
                 changed = True
+    return changed
+
+
+def _ensure_review_closure_prompts(graph: dict[str, Any]) -> bool:
+    """把仍是旧默认的 A7/A8 提示词升到逐条闭环契约，保留用户改过的版本。"""
+
+    prompts = load_prompts()
+    changed = False
+    for node in (graph or {}).get('nodes') or []:
+        if not isinstance(node, dict) or node.get('type') != 'agent':
+            continue
+        config = node.get('config') if isinstance(node.get('config'), dict) else {}
+        role = str(config.get('role') or '')
+        legacy = REVIEW_CLOSURE_LEGACY_PROMPT_SHA256.get(role)
+        if not legacy:
+            continue
+        new_prompt = str(prompts.get(role) or '').strip()
+        if not new_prompt:
+            continue
+        agent = config.get('agent') if isinstance(config.get('agent'), dict) else {}
+        runner_id = str((agent.get('runner') or {}).get('id') or '')
+        values = (
+            (agent.get('runner_config') or {}).get(runner_id)
+            if runner_id and isinstance(agent.get('runner_config'), dict)
+            else None
+        )
+        runner_prompt = values.get('prompt') if isinstance(values, dict) else None
+        runner_text = ''
+        if isinstance(runner_prompt, list) and runner_prompt:
+            first = runner_prompt[0] if isinstance(runner_prompt[0], dict) else {}
+            runner_text = str(first.get('content') or '').strip()
+        instructions = str(config.get('instructions') or '').strip()
+        check_text = instructions or runner_text
+        digest = hashlib.sha256(check_text.encode('utf-8')).hexdigest()
+        if digest not in legacy:
+            continue
+        if instructions != new_prompt:
+            config['instructions'] = new_prompt
+            changed = True
+        if isinstance(values, dict) and runner_text != new_prompt:
+            values['prompt'] = [{'role': 'system', 'content': new_prompt}]
+            changed = True
     return changed
 
 
@@ -3164,6 +3571,30 @@ class ProductWritingService:
         graph['edges'] = copy.deepcopy(default_graph.get('edges') or [])
         return graph
 
+    @staticmethod
+    def _strip_legacy_ignore_reviews(graph: dict[str, Any]) -> bool:
+        """旧图的 ignore_reviews=True 只保留作历史，不再允许跳过 A5/A6 闭环。"""
+
+        changed = False
+        for node in graph.get('nodes') or []:
+            if not isinstance(node, dict) or node.get('id') not in ('gate_final', 'gate_final2'):
+                continue
+            config = node.get('config')
+            params = config.get('params') if isinstance(config, dict) else None
+            if isinstance(params, dict) and 'ignore_reviews' in params:
+                params.pop('ignore_reviews', None)
+                changed = True
+        return changed
+
+    def _migrate_v3_review_closure_graph(
+        self, old_graph: dict[str, Any]
+    ) -> dict[str, Any]:
+        """v3→v4：移除旧终审门禁的 ignore_reviews 绕过，保留角色配置。"""
+
+        graph = copy.deepcopy(old_graph or {})
+        self._strip_legacy_ignore_reviews(graph)
+        return graph
+
     async def ensure_workflow(self) -> str:
         if self._workflow_uuid:
             return self._workflow_uuid
@@ -3189,15 +3620,25 @@ class ProductWritingService:
                             uuid_value, stored, 'writing-workflow-v2-backup.json'
                         )
                         graph = self._migrate_v2_review_parallel_graph(graph)
+                    elif 'writing=v3' in description:
+                        self._backup_workflow(
+                            uuid_value, stored, 'writing-workflow-v3-backup.json'
+                        )
+                        graph = self._migrate_v3_review_closure_graph(graph)
                     else:
                         raise ProductWritingError(
                             f'默认写作 Workflow 版本不一致（缺少 {WRITING_WORKFLOW_MARKER}），请由产品升级流程重建'
                         )
+                    # v2 迁移沿用旧 gate 节点时也会带 ignore_reviews；统一清掉。
+                    self._strip_legacy_ignore_reviews(graph)
+                    _ensure_review_closure_prompts(graph)
                     description = WRITING_WORKFLOW_DESCRIPTION
                     migrated = True
                 else:
                     migrated = _ensure_prepare_skill_param(graph)
                     if _ensure_review_checklist_inputs(graph):
+                        migrated = True
+                    if _ensure_review_closure_prompts(graph):
                         migrated = True
                 validate_writing_skeleton(graph)
                 issues = await self.ap.workflow_service.validate_graph(context, graph)
@@ -3897,6 +4338,8 @@ class ProductWritingService:
         raw = str(payload.get('text') or '')
         text = _clean_draft(str(payload.get('draft') or ''))
         issues, parse_error = _issue_rows_checked(raw)
+        for index, issue in enumerate(issues, 1):
+            issue['id'] = f'{stage}-{round_no}-{index}'
         gate = legacy_workflows.review_gate(issues, [], text)
         checks = list(gate.get('checks') or [])
         missing: list[str] = []
@@ -3960,7 +4403,8 @@ class ProductWritingService:
         ]
         for index, issue in enumerate(issues, 1):
             lines.append(
-                f'{index}. [{issue["severity"]}] {issue["loc"] or "全文"}：{issue["problem"]}（建议：{issue["fix"]}）'
+                f'{index}. ({issue["id"]}) [{issue["severity"]}] '
+                f'{issue["loc"] or "全文"}：{issue["problem"]}（建议：{issue["fix"]}）'
             )
         if parse_error:
             lines.append(f'解析错误：{parse_error}')
@@ -4256,11 +4700,22 @@ class ProductWritingService:
                     fallback = '润色稿改动了章节结构，已回退到原稿'
         if not applied:
             revised = current
+        # A7 本次真实列出的改动（改稿前→改稿后）；任务对照可能被原稿净差异
+        # 覆盖，但逐条闭环必须核对 A7 针对本轮问题的实际改动。
+        raw_changes = [dict(item) for item in changes]
         if task != 'write' and applied:
             changes = _net_revision_changes(
                 str(case.get('original_draft') or ''), revised, changes
             )
-        record = {'text': revised, 'changes': changes, 'applied': applied, 'error': error or fallback}
+        record = {
+            'text': revised,
+            'changes': changes,
+            'raw_changes': raw_changes,
+            'applied': applied,
+            'error': error or fallback,
+            # W-13/S-518：保留改稿前全文，供 A8 门禁核对 A7 的改动确已发生。
+            'base_text': current,
+        }
         case.setdefault('revisions', {})[prior_round] = record
         case['round'] = revision_round
         case['status'] = 'revised' if applied else 'revision_failed'
@@ -4558,6 +5013,8 @@ class ProductWritingService:
             final = ((case.get('finals') or {}).get('1') or {})
             if not final.get('all_pass'):
                 raise ProductWritingError('终审未通过，不能生成任务交付物')
+            if not _final_closure_verified(case, final, 1, task, ''):
+                raise ProductWritingError('A5/A6 高风险问题未闭环，不能生成任务交付物')
             if task == 'review':
                 return await self._pack_task_review(case)
             return await self._pack_task_changed(case, task)
@@ -4570,7 +5027,7 @@ class ProductWritingService:
         case = self.cases.get(str(payload.get('case_id') or ''))
         round_no = 1 if _as_int(payload.get('round'), 1) <= 1 else 2
         task = canonical_task(payload.get('task') or case.get('task_type')) or 'write'
-        ignore_reviews = bool(payload.get('ignore_reviews'))
+        legacy_ignore_reviews = bool(payload.get('ignore_reviews'))
         text = _clean_draft(str(payload.get('draft') or ''))
         model_items, model_verdict, parse_error = _final_rows(str(payload.get('items') or ''))
         deterministic = (
@@ -4581,7 +5038,8 @@ class ProductWritingService:
         profile_id = str(
             case.get('profile_id') or (case.get('profile') or {}).get('id') or ''
         )
-        if task == 'write' and is_fast_profile(profile_id):
+        fast = task == 'write' and is_fast_profile(profile_id)
+        if fast:
             leaked = [
                 term for term in ('LangBot', '朗布特')
                 if term.lower() in text.lower()
@@ -4604,7 +5062,15 @@ class ProductWritingService:
                     'note': f'实际 {non_space} 字',
                 }
             )
-        items = [*deterministic, *model_items]
+        closure_items, closure_ledger, closure_meta = _review_closure_items(
+            case,
+            text,
+            round_no,
+            task,
+            str(payload.get('items') or ''),
+            fast=fast,
+        )
+        items = [*deterministic, *closure_items, *model_items]
         if parse_error:
             items.append(
                 {'id': 'final-parse', 'name': '终审结果可解析', 'verdict': 'fail', 'note': parse_error}
@@ -4613,12 +5079,12 @@ class ProductWritingService:
         reviews = case.get('reviews') or {}
         initial = ((reviews.get('initial') or {}).get(str(round_no)) or {})
         detailed = ((reviews.get('detailed') or {}).get(str(round_no)) or {})
-        # 新版流程里 A5/A6 是盲审输入，A7 修订后由 A8 对最终稿签字；
-        # 旧结论可以提示，但不能越过 A8 对修订后的最终稿下结论。旧调用默认
-        # 仍沿用“三审都过”的兼容口径。
-        all_pass = bool(gate.get('pass')) if ignore_reviews else (
-            bool(gate.get('pass')) and bool(initial.get('pass')) and bool(detailed.get('pass'))
+        # W-13/S-518：A5/A6 的 blocker/high 问题必须逐条闭环；旧字段
+        # ignore_reviews=True 不再能跳过该判定（兼容读取旧 payload，但不生效）。
+        closure_pass = not any(
+            str(item.get('status')) == 'open' for item in closure_ledger
         )
+        all_pass = bool(gate.get('pass')) and closure_pass
         max_rounds = min(MAX_ROUNDS, max(1, int((case.get('profile') or {}).get('max_rounds') or MAX_ROUNDS)))
         can_revise = task == 'write' and round_no == 1 and max_rounds >= 2
         result = {
@@ -4632,10 +5098,15 @@ class ProductWritingService:
             'fails': gate.get('fails') or [],
             'warns': gate.get('warns') or [],
             'parse_error': parse_error,
+            'review_closures': closure_ledger,
+            'review_closure_summary': closure_meta,
+            'legacy_ignore_reviews_ignored': legacy_ignore_reviews,
             'summary': '',
         }
         cases = case.setdefault('finals', {})
         cases[str(round_no)] = result
+        if closure_ledger or task in ('write', 'revise'):
+            case.setdefault('review_closures', {})[str(round_no)] = closure_ledger
         case['round'] = round_no
         case['status'] = 'final_passed' if all_pass else 'final_failed'
         self.cases.save(case)
@@ -4645,6 +5116,29 @@ class ProductWritingService:
                 f'初审门禁：{"通过" if initial.get("pass") else "未通过"}；'
                 f'详审门禁：{"通过" if detailed.get("pass") else "未通过"}'
             )
+        if closure_items:
+            lines.append(
+                f'A5/A6 高强度问题闭环：{"通过" if closure_pass else "未通过"}'
+                f'（待闭环 {closure_meta.get("open", 0)} 条，'
+                f'已闭环 {closure_meta.get("closed", 0)} 条，'
+                f'误报放行 {closure_meta.get("false_positive", 0)} 条）'
+            )
+            for entry in closure_ledger:
+                status = str(entry.get('status') or '')
+                if status == 'open':
+                    lines.append(
+                        f'- 未闭环 {entry.get("issue_id")} [{entry.get("severity")}] '
+                        f'{entry.get("loc") or "全文"}：{entry.get("problem")}'
+                    )
+                elif status == 'false_positive':
+                    lines.append(
+                        f'- 误报放行 {entry.get("issue_id")}：{entry.get("reason")}'
+                        f'（证据：{entry.get("evidence")}；确认：{entry.get("confirmed_by")}）'
+                    )
+                else:
+                    lines.append(
+                        f'- 已闭环 {entry.get("issue_id")}：{entry.get("evidence")}'
+                    )
         for index, item in enumerate(items, 1):
             lines.append(f'{index}. {item.get("name")}：{item.get("verdict")}（{item.get("note") or "无说明"}）')
         if parse_error:
@@ -4659,9 +5153,15 @@ class ProductWritingService:
             success = bool(payload.get('success'))
         case = self.cases.get(str(payload.get('case_id') or ''))
         if success:
-            latest = ((case.get('finals') or {}).get(str(case.get('round') or 1)) or {})
+            round_no = _as_int(case.get('round'), 1) or 1
+            latest = ((case.get('finals') or {}).get(str(round_no)) or {})
             if not latest.get('all_pass'):
                 raise ProductWritingError('终审未通过，不能打包为定稿')
+            profile_id = str(
+                case.get('profile_id') or (case.get('profile') or {}).get('id') or ''
+            )
+            if not _final_closure_verified(case, latest, round_no, 'write', profile_id):
+                raise ProductWritingError('A5/A6 高风险问题未闭环，不能打包为定稿')
             return await self._pack_pass(case, legacy_pack)
         return await self._pack_fail(case, legacy_pack)
 
@@ -4729,6 +5229,26 @@ class ProductWritingService:
             else:
                 history_lines.append('- 本轮没有可列出的逐条改动。')
             history_lines.append('')
+        final = ((case.get('finals') or {}).get(str(case.get('round') or 1)) or {})
+        closure_rows = final.get('review_closures') or []
+        if closure_rows:
+            history_lines.extend(['## A5/A6 高强度问题闭环记录', ''])
+            for entry in closure_rows:
+                status = str(entry.get('status') or '')
+                prefix = f'- [{status}] {entry.get("issue_id")} [{entry.get("severity")}] '
+                if status == 'false_positive':
+                    history_lines.append(
+                        prefix
+                        + f'误报放行：{entry.get("reason")}（证据：{entry.get("evidence")}；'
+                        f'确认：{entry.get("confirmed_by")}）'
+                    )
+                elif status == 'closed':
+                    history_lines.append(prefix + f'已闭环：{entry.get("evidence")}')
+                else:
+                    history_lines.append(
+                        prefix + f'{entry.get("loc") or "全文"}：{entry.get("problem")}'
+                    )
+            history_lines.append('')
         history_md.write_text('\n'.join(history_lines).rstrip() + '\n', encoding='utf-8')
         record.setdefault('outputs', {})['history_md'] = str(history_md)
         run_json = str(record.get('run_json') or '')
@@ -4785,7 +5305,11 @@ class ProductWritingService:
         elif not final.get('pass') and not final.get('all_pass'):
             failure_stage = 'final'
             stage_label = '终审'
-        elif not initial.get('pass') or not detailed.get('pass'):
+        elif (
+            any(str(item.get('status')) == 'open' for item in final.get('review_closures') or [])
+            or not initial.get('pass')
+            or not detailed.get('pass')
+        ):
             failure_stage = 'review'
             stage_label = '初审/详审门禁'
         else:
@@ -4816,6 +5340,25 @@ class ProductWritingService:
             notice_lines.append('- 流程门禁未通过。')
         if review_issues:
             notice_lines.extend(['', '## 初审/详审问题', '', *review_issues])
+        closure_rows = final.get('review_closures') or []
+        if closure_rows:
+            notice_lines.extend(['', '## A5/A6 高强度问题闭环记录', ''])
+            for entry in closure_rows:
+                status = str(entry.get('status') or '')
+                prefix = f'- [{status}] {entry.get("issue_id")} [{entry.get("severity")}] '
+                if status == 'false_positive':
+                    notice_lines.append(
+                        prefix
+                        + f'误报放行：{entry.get("reason")}（证据：{entry.get("evidence")}；'
+                        f'确认：{entry.get("confirmed_by")}）'
+                    )
+                elif status == 'closed':
+                    notice_lines.append(prefix + f'已闭环：{entry.get("evidence")}')
+                else:
+                    notice_lines.append(
+                        prefix
+                        + f'{entry.get("loc") or "全文"}：{entry.get("problem")}'
+                    )
         if too_short:
             notice_lines.extend(['', '## 正文不足', '', '- 正文少于 200 字，按硬门槛不形成可审阅稿。'])
         notice = out_dir / '未通过说明.md'

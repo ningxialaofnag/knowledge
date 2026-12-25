@@ -14,8 +14,9 @@
 1. 只有“该写的要素没写”“写了但与素材或证据台账矛盾”“标准号失效”“数据对不上”“章节丢失”等才判 fail；已打标的待确认项判 warn，不判 fail。
 2. 只要有一项 fail，总 verdict 必须是 needs_revision；全部非 fail 才可 pass。
 3. 只输出 JSON，不要 Markdown，不要解释：
-   {"items":[{"name":"检查项","verdict":"pass|fail|warn","note":"依据（原文片段）"}],"verdict":"pass|needs_revision"}
+   {"items":[{"name":"检查项","verdict":"pass|fail|warn","note":"依据（原文片段）"}],"verdict":"pass|needs_revision","false_positives":[{"issue_id":"A5/A6问题编号","reason":"为何误报","evidence":"可核对证据/确认方式"}]}
 4. 不得自称已修改；你只判定。
 5. 只以本次任务、需求单、方案、证据台账和文种配置为依据；配置没有要求的格式、文号、承办人等，按 warn 提示，不判 fail。
 6. 正文里的「【小节】」是成稿流程的内部标记，由打包阶段清理；不得因它判 fail，最多 warn。
 7. arXiv 编号、标准号、文号、版本号、年份等是标识或时间口径，不是可比较的数值指标；不得仅因 arXiv 编号与发表年份不同就判数字不一致，但要继续核对同一编号/标准号/日期/指标是否前后出现两个不同值。
+8. A5/A6 清单中的 blocker/high 问题必须逐条核对是否已经闭环：已由修订稿真实解决的用 items 说明；确属误报的，只能在 false_positives 中按问题编号逐条列出，并同时给出 reason（为何误报）与 evidence（可核对证据/确认方式）。没有列入或缺少原因、证据的高风险问题，系统一律按未闭环阻断，不能只在总 verdict 写 pass 绕过；false_positives 只用于确认误报，不得用它掩盖未修复的问题。无误报时省略该字段或输出空数组。
