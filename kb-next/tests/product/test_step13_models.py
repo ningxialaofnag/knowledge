@@ -268,6 +268,17 @@ async def test_session_model_selection_only_writes_conversation() -> None:
             self.rows[conversation_uuid].update(kwargs)
             return self.rows[conversation_uuid]
 
+        async def update_meta(self, workspace_uuid, conversation_uuid, updater):
+            row = self.rows.get(conversation_uuid)
+            if row is None:
+                return None
+            meta = dict(row.get('meta')) if isinstance(row.get('meta'), dict) else {}
+            updated = updater(meta)
+            if updated is None:
+                return meta
+            row['meta'] = updated
+            return updated
+
     conversations = _Conversations()
     llm = _LLMService(
         [
@@ -465,6 +476,17 @@ def test_writing_request_does_not_apply_chat_session_model() -> None:
             if row is not None and 'meta' in kwargs:
                 row['meta'] = kwargs['meta']
             return row
+
+        async def update_meta(self, workspace_uuid, conversation_uuid, updater):
+            row = self.rows.get(conversation_uuid)
+            if row is None:
+                return None
+            meta = dict(row.get('meta')) if isinstance(row.get('meta'), dict) else {}
+            updated = updater(meta)
+            if updated is None:
+                return meta
+            row['meta'] = updated
+            return updated
 
     route = {
         'kind': 'writing',

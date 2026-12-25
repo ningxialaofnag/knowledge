@@ -320,7 +320,6 @@ class ProductWebChatService:
         self._agent_lock = asyncio.Lock()
         self._owner_lock = asyncio.Lock()
         self._route_lock = asyncio.Lock()
-        self._pipeline_lock = asyncio.Lock()
         self._routes_registered = False
         # Tests/step-8 can replace these callables with doubles or the real
         # workflow-backed implementation.
@@ -382,40 +381,56 @@ class ProductWebChatService:
     async def _persist_pipeline(
         self, conversation_uuid: str, pipeline: dict[str, Any]
     ) -> None:
-        async with self._pipeline_lock:
-            execution = await self._execution_context()
-            conversation = await self.conversations.get(execution.workspace_uuid, conversation_uuid)
-            if conversation is None:
-                return
-            meta = conversation.get('meta') if isinstance(conversation.get('meta'), dict) else {}
-            meta = dict(meta or {})
+        execution = await self._execution_context()
+
+        def _write_pipeline(meta: dict[str, Any]) -> dict[str, Any]:
             meta[PIPELINE_META_KEY] = pipeline
-            await self.conversations.update(
-                execution.workspace_uuid, conversation_uuid, meta=meta
-            )
+            return meta
 
-    async def _update_pipeline(self, conversation_uuid: str, updater):
-        """A-46：锁内读当前存储的 pipeline → 应用本次增量 → 写回。
+        await self.conversations.update_meta(
+            execution.workspace_uuid, conversation_uuid, _write_pipeline
+        )
 
-        SSE 各自持有的事件流不再把旧 pipeline 快照整份覆盖回去；两个并发流
-        的进度（不同角色/轮次）都以存储为基准依次合并。
+    async def _update_pipeline(
+        self,
+        conversation_uuid: str,
+        updater,
+        *,
+        run_id: str = '',
+    ):
+        """在 store 统一的 per-conversation meta 读改写入口内更新 pipeline。
+
+        A-46：同一 run 的多个事件以存储为基准依次合并，不再整份覆盖。
+        S-533：传入 ``run_id`` 时，只有当前 pipeline 属于该 run 才允许更新；
+        旧 run（或缺少 run_id 的旧格式事件）明确忽略，不会把当前 run 的状态、
+        轮次或交付物改回去。
         """
-        async with self._pipeline_lock:
-            execution = await self._execution_context()
-            conversation = await self.conversations.get(execution.workspace_uuid, conversation_uuid)
-            if conversation is None:
+
+        execution = await self._execution_context()
+        outcome: dict[str, Any] = {}
+
+        def _mutate(meta: dict[str, Any]) -> dict[str, Any] | None:
+            raw = meta.get(PIPELINE_META_KEY)
+            current = normalize_pipeline(raw) if isinstance(raw, dict) else None
+            if run_id and str((current or {}).get('run_id') or '') != run_id:
+                outcome['ignored'] = True
                 return None
-            current = self._pipeline_for(conversation)
             updated = updater(current)
             if not isinstance(updated, dict):
                 updated = normalize_pipeline(current)
-            meta = conversation.get('meta') if isinstance(conversation.get('meta'), dict) else {}
-            meta = dict(meta or {})
             meta[PIPELINE_META_KEY] = updated
-            await self.conversations.update(
-                execution.workspace_uuid, conversation_uuid, meta=meta
-            )
-            return updated
+            outcome['pipeline'] = updated
+            return meta
+
+        stored = await self.conversations.update_meta(
+            execution.workspace_uuid, conversation_uuid, _mutate
+        )
+        if 'pipeline' in outcome:
+            return outcome['pipeline']
+        if stored is None:
+            return None
+        raw = stored.get(PIPELINE_META_KEY)
+        return normalize_pipeline(raw) if isinstance(raw, dict) else None
 
     def _legacy_outputs(self, conversation_uuid: str) -> list[dict[str, Any]]:
         """Active output files for older conversations without pipeline outputs."""
@@ -1457,10 +1472,13 @@ class ProductWebChatService:
             )
             conversation = await self.conversations.get(execution.workspace_uuid, conversation['uuid']) or conversation
         pipeline = self._pipeline_for(conversation)
+        pipeline_run_id = ''
         if prep_mode == 'prep':
+            pipeline_run_id = uuid.uuid4().hex
             fresh_prep = not bool(prep_state and self.prep.is_active(prep_state))
             pipeline = await self._update_pipeline(
-                conversation['uuid'], lambda cur: begin_prep(cur, fresh=fresh_prep)
+                conversation['uuid'],
+                lambda cur: begin_prep(cur, fresh=fresh_prep, run_id=pipeline_run_id),
             )
         yield _event(
             'session',
@@ -1499,6 +1517,7 @@ class ProductWebChatService:
                             'role': role,
                             'label': str(item.get('label') or ''),
                             'state': role_state,
+                            'run_id': pipeline_run_id,
                         }
                         if item.get('round') is not None:
                             payload['round'] = item.get('round')
@@ -1519,7 +1538,9 @@ class ProductWebChatService:
                             p['status'] = 'prepping'
                             return p
                         pipeline = await self._update_pipeline(
-                            conversation['uuid'], _apply_prep_role
+                            conversation['uuid'],
+                            _apply_prep_role,
+                            run_id=pipeline_run_id,
                         )
                         yield _event('role_progress', **payload)
                         yield _event('pipeline', pipeline=pipeline)
@@ -1533,6 +1554,7 @@ class ProductWebChatService:
                         pipeline = await self._update_pipeline(
                             conversation['uuid'],
                             lambda cur, _prep=item.get('prep'): apply_prep_result(cur, _prep),
+                            run_id=pipeline_run_id,
                         )
                         yield _event('pipeline', pipeline=pipeline)
                         yield _event(
@@ -1545,7 +1567,9 @@ class ProductWebChatService:
                         )
             except ProductWritingPrepError as exc:
                 pipeline = await self._update_pipeline(
-                    conversation['uuid'], lambda cur: apply_run_end(cur, 'failed')
+                    conversation['uuid'],
+                    lambda cur: apply_run_end(cur, 'failed', run_id=pipeline_run_id or None),
+                    run_id=pipeline_run_id,
                 )
                 error_event = {'message': str(exc)[:500], 'code': 'writing_prep'}
                 readiness = getattr(exc, 'readiness', None)
@@ -1564,7 +1588,9 @@ class ProductWebChatService:
             except Exception as exc:  # noqa: BLE001 - 访谈失败不拖垮 Web 流
                 logger.exception('写作访谈失败')
                 pipeline = await self._update_pipeline(
-                    conversation['uuid'], lambda cur: apply_run_end(cur, 'failed')
+                    conversation['uuid'],
+                    lambda cur: apply_run_end(cur, 'failed', run_id=pipeline_run_id or None),
+                    run_id=pipeline_run_id,
                 )
                 yield _event('error', message=str(exc)[:500], code='exception')
                 yield _event('pipeline', pipeline=pipeline)
@@ -1627,6 +1653,7 @@ class ProductWebChatService:
             final_prep: dict[str, Any] | None = None
             tail_events: list[dict[str, Any]] = []
             readiness_failed = False
+            confirm_run_id = ''
             try:
                 async for event in self._stream_writing(
                     execution,
@@ -1648,7 +1675,14 @@ class ProductWebChatService:
                     elif event.get('type') == 'text':
                         final_text = str(event.get('text') or '')
                     elif event.get('type') == 'pipeline' and isinstance(event.get('pipeline'), dict):
-                        latest_pipeline = event.get('pipeline')
+                        event_pipeline = event.get('pipeline')
+                        if not confirm_run_id:
+                            # S-533：本次流第一条 pipeline 事件一定由本次
+                            # begin_writing 生成，保存它自己的 run_id。旧 run
+                            # 被拒绝后 _update_pipeline 会返回当前新 run 的
+                            # pipeline，不能把后续事件的 run_id 当成自己的。
+                            confirm_run_id = str(event_pipeline.get('run_id') or '')
+                        latest_pipeline = event_pipeline
                     elif event.get('type') == 'error' and event.get('readiness'):
                         # T3-6：缺工具/缺包在调用模型前停住，退回确认卡，不记成已写正文。
                         readiness_failed = True
@@ -1687,11 +1721,12 @@ class ProductWebChatService:
                     logger.exception('写作准备状态回填失败')
             if final_prep is not None:
                 yield _event('writing_prep', prep=self.prep.view(final_prep))
-                if readiness_failed:
+                if readiness_failed and confirm_run_id:
                     view = self.prep.view(final_prep)
                     pipeline = await self._update_pipeline(
                         conversation['uuid'],
                         lambda cur, _view=view: apply_prep_result(cur, _view),
+                        run_id=confirm_run_id,
                     )
                     yield _event('pipeline', pipeline=pipeline)
             for event in tail_events:
@@ -2140,8 +2175,15 @@ class ProductWebChatService:
             is_fast_profile(profile)
             or is_fast_profile(str((prep or {}).get('profile_id') or ''))
         )
+        # S-533：每次写作运行有自己的 run_id；begin/事件/完成回写都带它。
+        # pipeline 状态里保存当前 run_id，旧流（甚至缺 run_id 的旧格式事件）
+        # 在统一 meta 写入边界处被忽略，不能改当前 run 的进度、轮次或交付物。
+        pipeline_run_id = uuid.uuid4().hex
         pipeline = await self._update_pipeline(
-            conversation['uuid'], lambda current: begin_writing(current, fast=fast, task=task)
+            conversation['uuid'],
+            lambda current: begin_writing(
+                current, fast=fast, task=task, run_id=pipeline_run_id
+            ),
         )
         yield _event('pipeline', pipeline=pipeline)
 
@@ -2224,6 +2266,7 @@ class ProductWebChatService:
                         final_text = str(payload.get('text') or '')
                         text_emitted = True
                     elif payload.get('type') == 'role_progress':
+                        payload = {**payload, 'run_id': pipeline_run_id}
                         changed_box = {'value': False}
 
                         def _apply_writing(cur, _payload=payload, _box=changed_box):
@@ -2232,7 +2275,9 @@ class ProductWebChatService:
                             return result
 
                         pipeline = await self._update_pipeline(
-                            conversation['uuid'], _apply_writing
+                            conversation['uuid'],
+                            _apply_writing,
+                            run_id=pipeline_run_id,
                         )
                         if changed_box['value']:
                             yield _event('pipeline', pipeline=pipeline)
@@ -2296,11 +2341,18 @@ class ProductWebChatService:
                         _case=str(result.get('case_id') or ''),
                         _outcome=outcome,
                     ):
-                        p = set_outputs(cur, _rows, case_id=_case)
-                        return apply_run_end(p, _outcome)
+                        p = set_outputs(
+                            cur,
+                            _rows,
+                            case_id=_case,
+                            run_id=pipeline_run_id,
+                        )
+                        return apply_run_end(p, _outcome, run_id=pipeline_run_id)
 
                     pipeline = await self._update_pipeline(
-                        conversation['uuid'], _finish_writing
+                        conversation['uuid'],
+                        _finish_writing,
+                        run_id=pipeline_run_id,
                     )
                     yield _event('pipeline', pipeline=pipeline)
                     if final_text:
@@ -2322,7 +2374,9 @@ class ProductWebChatService:
                     )
                 elif kind == 'exception':
                     pipeline = await self._update_pipeline(
-                        conversation['uuid'], lambda cur: apply_run_end(cur, 'failed')
+                        conversation['uuid'],
+                        lambda cur: apply_run_end(cur, 'failed', run_id=pipeline_run_id),
+                        run_id=pipeline_run_id,
                     )
                     yield _event('pipeline', pipeline=pipeline)
                     error_event = {'message': str(payload)[:500], 'code': 'exception'}

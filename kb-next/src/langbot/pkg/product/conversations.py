@@ -8,10 +8,11 @@ not an Agent run.
 
 from __future__ import annotations
 
+import asyncio
 import datetime
 import json
 import uuid
-from typing import Any, Iterable
+from typing import Any, Callable, Iterable
 
 import sqlalchemy
 
@@ -58,6 +59,29 @@ class ProductConversationStore:
 
     def __init__(self, ap) -> None:
         self.ap = ap
+        # S-533：同一会话的 meta_json 读改写必须走同一把锁。锁按会话UUID
+        # 分开，避免一个会话的慢写入阻塞其他会话；不跨进程。
+        self._meta_locks: dict[tuple[str, str], asyncio.Lock] = {}
+
+    def _meta_lock(self, workspace_uuid: str, conversation_uuid: str) -> asyncio.Lock:
+        key = (str(workspace_uuid or ''), str(conversation_uuid or ''))
+        lock = self._meta_locks.get(key)
+        if lock is None:
+            lock = asyncio.Lock()
+            self._meta_locks[key] = lock
+        return lock
+
+    @staticmethod
+    def _meta_dict(row) -> dict[str, Any]:
+        """Parse the row's meta object for read-modify-write (legacy behavior)."""
+
+        if isinstance(getattr(row, 'meta_json', None), str) and row.meta_json:
+            try:
+                meta = json.loads(row.meta_json)
+            except json.JSONDecodeError:
+                return {}
+            return meta if isinstance(meta, dict) else {}
+        return {}
 
     @staticmethod
     def new_uuid() -> str:
@@ -223,35 +247,82 @@ class ProductConversationStore:
         archived: bool | None = None,
         meta: dict[str, Any] | None = None,
     ) -> dict[str, Any]:
-        row = await self._row(workspace_uuid, conversation_uuid)
-        if row is None:
-            raise ProductConversationError('会话不存在')
-        if row.read_only:
-            raise ProductConversationError('会话为只读，不能修改')
-        values: dict[str, Any] = {'updated_at': _utcnow()}
-        if title is not None:
-            values['title'] = _title(title) or DEFAULT_TITLE
-        if kind is not None:
-            if kind not in KINDS:
-                raise ProductConversationError(f'不支持会话类型：{kind}')
-            values['kind'] = kind
-        if agent_uuid is not None:
-            values['agent_uuid'] = agent_uuid
-        if model_uuid is not None:
-            values['model_uuid'] = model_uuid
-        if archived is not None:
-            values['archived'] = bool(archived)
-        if meta is not None:
-            values['meta_json'] = json.dumps(meta, ensure_ascii=False)
-        await self.ap.persistence_mgr.execute_async(
-            sqlalchemy.update(ProductConversation)
-            .where(
-                ProductConversation.uuid == conversation_uuid,
-                ProductConversation.workspace_uuid == workspace_uuid,
+        async with self._meta_lock(workspace_uuid, conversation_uuid):
+            row = await self._row(workspace_uuid, conversation_uuid)
+            if row is None:
+                raise ProductConversationError('会话不存在')
+            if row.read_only:
+                raise ProductConversationError('会话为只读，不能修改')
+            values: dict[str, Any] = {'updated_at': _utcnow()}
+            if title is not None:
+                values['title'] = _title(title) or DEFAULT_TITLE
+            if kind is not None:
+                if kind not in KINDS:
+                    raise ProductConversationError(f'不支持会话类型：{kind}')
+                values['kind'] = kind
+            if agent_uuid is not None:
+                values['agent_uuid'] = agent_uuid
+            if model_uuid is not None:
+                values['model_uuid'] = model_uuid
+            if archived is not None:
+                values['archived'] = bool(archived)
+            if meta is not None:
+                values['meta_json'] = json.dumps(meta, ensure_ascii=False)
+            await self.ap.persistence_mgr.execute_async(
+                sqlalchemy.update(ProductConversation)
+                .where(
+                    ProductConversation.uuid == conversation_uuid,
+                    ProductConversation.workspace_uuid == workspace_uuid,
+                )
+                .values(**values)
             )
-            .values(**values)
-        )
-        return self._serialize(await self._row(workspace_uuid, conversation_uuid))
+            return self._serialize(await self._row(workspace_uuid, conversation_uuid))
+
+    async def update_meta(
+        self,
+        workspace_uuid: str,
+        conversation_uuid: str,
+        updater: Callable[[dict[str, Any]], dict[str, Any] | None],
+    ) -> dict[str, Any] | None:
+        """Single-writer read-modify-write of ``meta_json`` for one conversation.
+
+        The whole read → updater → write sequence runs under the same
+        per-conversation ``asyncio.Lock`` used by :meth:`update`.  Callers
+        (writing prep, writing pipeline) therefore cannot overwrite each
+        other's keys with stale full-meta snapshots.
+
+        ``updater`` receives a dict copy of the current meta and returns the
+        new dict, or ``None`` to leave the stored value untouched.  Returns
+        the stored meta after the operation, or ``None`` when the conversation
+        does not exist.
+        """
+
+        workspace_uuid = str(workspace_uuid or '').strip()
+        conversation_uuid = str(conversation_uuid or '').strip()
+        async with self._meta_lock(workspace_uuid, conversation_uuid):
+            row = await self._row(workspace_uuid, conversation_uuid)
+            if row is None:
+                return None
+            if row.read_only:
+                raise ProductConversationError('会话为只读，不能修改')
+            current = self._meta_dict(row)
+            updated = updater(dict(current))
+            if updated is None:
+                return current
+            if not isinstance(updated, dict):
+                raise ProductConversationError('会话 meta 必须是 JSON 对象')
+            await self.ap.persistence_mgr.execute_async(
+                sqlalchemy.update(ProductConversation)
+                .where(
+                    ProductConversation.uuid == conversation_uuid,
+                    ProductConversation.workspace_uuid == workspace_uuid,
+                )
+                .values(
+                    meta_json=json.dumps(updated, ensure_ascii=False),
+                    updated_at=_utcnow(),
+                )
+            )
+            return updated
 
     async def touch(self, workspace_uuid: str, conversation_uuid: str, *, title: str | None = None) -> None:
         row = await self._row(workspace_uuid, conversation_uuid)

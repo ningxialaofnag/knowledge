@@ -1,0 +1,139 @@
+.F                                                                       [100%]
+=================================== FAILURES ===================================
+________ test_readiness_backfill_cannot_overwrite_pipeline_of_newer_run ________
+
+tmp_path = PosixPath('/private/var/folders/qf/qzxyhpbj3qz00pl25dhhhmxh0000gn/T/pytest-of-kevin/pytest-58/test_readiness_backfill_cannot0')
+
+    async def test_readiness_backfill_cannot_overwrite_pipeline_of_newer_run(tmp_path):
+        """旧 run 在 readiness 回填窗口内不能把新 run B 的 pipeline 改回 awaiting_confirm。"""
+    
+        store, engine = await _store(tmp_path)
+        try:
+            service = _service(store)
+            await store.ensure(
+                'ws-1',
+                'conv-readiness-race',
+                kind='writing',
+                meta={'writing_prep': _readiness_writing_state()},
+            )
+    
+            async def runner_a(request, emit):
+                raise ProductWritingReadinessError('缺写作工具', _READINESS)
+    
+            service.writing_runner = runner_a
+            a_reopened = asyncio.Event()
+            release_a = asyncio.Event()
+            original_reopen = service.prep.reopen_after_readiness
+    
+            async def delayed_reopen(conversation_uuid, *, error=''):
+                # 先让 A 的 readiness 回填把 prep 退回 awaiting_confirm，再停住，
+                # 留出新 run B 可以确认并 begin_writing 的真实窗口。
+                state = await original_reopen(conversation_uuid, error=error)
+                a_reopened.set()
+                await release_a.wait()
+                return state
+    
+            service.prep.reopen_after_readiness = delayed_reopen
+            a_events: list[dict] = []
+    
+            async def consume_a():
+                async for event in service.stream_events(
+                    '确认并开始写作',
+                    session_id='conv-readiness-race',
+                    prep_action='confirm',
+                ):
+                    a_events.append(event)
+    
+            b_started = asyncio.Event()
+            release_b = asyncio.Event()
+    
+            async def runner_b(request, emit):
+                b_started.set()
+                await release_b.wait()
+                await emit({'type': 'text', 'text': 'B 成稿'})
+                return {'final_text': 'B 成稿', 'run_id': 'b-result', 'outcome': 'completed'}
+    
+            a_task = asyncio.create_task(consume_a())
+            b_events: list[dict] = []
+            b_task = None
+            try:
+                await asyncio.wait_for(a_reopened.wait(), timeout=5)
+                service.writing_runner = runner_b
+    
+                async def consume_b():
+                    async for event in service.stream_events(
+                        '确认并开始写作',
+                        session_id='conv-readiness-race',
+                        prep_action='confirm',
+                    ):
+                        b_events.append(event)
+    
+                b_task = asyncio.create_task(consume_b())
+                await asyncio.wait_for(b_started.wait(), timeout=5)
+                before_a_update = _pipeline_of(
+                    (await store.get('ws-1', 'conv-readiness-race'))['meta']
+                )
+                b_run_id = before_a_update['run_id']
+                assert b_run_id
+                assert before_a_update['status'] == 'writing'
+                assert b_run_id != _first_pipeline_run_id(a_events)
+    
+                # 放行 A 的 readiness 回填收尾；它不能覆盖 B 的 pipeline。
+                release_a.set()
+                await asyncio.wait_for(a_task, timeout=5)
+                after_a_update = _pipeline_of(
+                    (await store.get('ws-1', 'conv-readiness-race'))['meta']
+                )
+                assert after_a_update['run_id'] == b_run_id
+>               assert after_a_update['status'] == 'writing'
+E               AssertionError: assert 'awaiting_confirm' == 'writing'
+E                 
+E                 - writing
+E                 + awaiting_confirm
+
+tests/product/test_writing_meta_coordination.py:519: AssertionError
+=============================== warnings summary ===============================
+sdk/src/langbot_plugin/api/entities/builtin/provider/session.py:25
+  /Users/kevin/知识中枢/kb-next/sdk/src/langbot_plugin/api/entities/builtin/provider/session.py:25: PydanticDeprecatedSince20: Support for class-based `config` is deprecated, use ConfigDict instead. Deprecated in Pydantic V2.0 to be removed in V3.0. See Pydantic V2 Migration Guide at https://errors.pydantic.dev/2.14/migration/
+    class Conversation(pydantic.BaseModel):
+
+sdk/src/langbot_plugin/api/entities/builtin/provider/session.py:71
+  /Users/kevin/知识中枢/kb-next/sdk/src/langbot_plugin/api/entities/builtin/provider/session.py:71: PydanticDeprecatedSince20: Support for class-based `config` is deprecated, use ConfigDict instead. Deprecated in Pydantic V2.0 to be removed in V3.0. See Pydantic V2 Migration Guide at https://errors.pydantic.dev/2.14/migration/
+    class Session(WorkspaceExecutionScope):
+
+sdk/src/langbot_plugin/api/entities/builtin/resource/tool.py:8
+  /Users/kevin/知识中枢/kb-next/sdk/src/langbot_plugin/api/entities/builtin/resource/tool.py:8: PydanticDeprecatedSince20: Support for class-based `config` is deprecated, use ConfigDict instead. Deprecated in Pydantic V2.0 to be removed in V3.0. See Pydantic V2 Migration Guide at https://errors.pydantic.dev/2.14/migration/
+    class LLMTool(pydantic.BaseModel):
+
+sdk/src/langbot_plugin/api/definition/abstract/platform/adapter.py:21
+  /Users/kevin/知识中枢/kb-next/sdk/src/langbot_plugin/api/definition/abstract/platform/adapter.py:21: PydanticDeprecatedSince20: Support for class-based `config` is deprecated, use ConfigDict instead. Deprecated in Pydantic V2.0 to be removed in V3.0. See Pydantic V2 Migration Guide at https://errors.pydantic.dev/2.14/migration/
+    class AbstractMessagePlatformAdapter(pydantic.BaseModel, metaclass=abc.ABCMeta):
+
+sdk/src/langbot_plugin/api/entities/builtin/pipeline/query.py:17
+  /Users/kevin/知识中枢/kb-next/sdk/src/langbot_plugin/api/entities/builtin/pipeline/query.py:17: PydanticDeprecatedSince20: Support for class-based `config` is deprecated, use ConfigDict instead. Deprecated in Pydantic V2.0 to be removed in V3.0. See Pydantic V2 Migration Guide at https://errors.pydantic.dev/2.14/migration/
+    class Query(WorkspaceExecutionScope):
+
+sdk/src/langbot_plugin/api/entities/events.py:16
+  /Users/kevin/知识中枢/kb-next/sdk/src/langbot_plugin/api/entities/events.py:16: PydanticDeprecatedSince20: Support for class-based `config` is deprecated, use ConfigDict instead. Deprecated in Pydantic V2.0 to be removed in V3.0. See Pydantic V2 Migration Guide at https://errors.pydantic.dev/2.14/migration/
+    class BaseEventModel(WorkspaceExecutionScope):
+
+src/langbot/pkg/platform/adapters/aiocqhttp/adapter.py:28
+  /Users/kevin/知识中枢/kb-next/src/langbot/pkg/platform/adapters/aiocqhttp/adapter.py:28: PydanticDeprecatedSince20: Support for class-based `config` is deprecated, use ConfigDict instead. Deprecated in Pydantic V2.0 to be removed in V3.0. See Pydantic V2 Migration Guide at https://errors.pydantic.dev/2.14/migration/
+    class AiocqhttpAdapter(AiocqhttpAPIMixin, abstract_platform_adapter.AbstractPlatformAdapter):
+
+sdk/src/langbot_plugin/api/entities/builtin/command/context.py:13
+  /Users/kevin/知识中枢/kb-next/sdk/src/langbot_plugin/api/entities/builtin/command/context.py:13: PydanticDeprecatedSince20: Support for class-based `config` is deprecated, use ConfigDict instead. Deprecated in Pydantic V2.0 to be removed in V3.0. See Pydantic V2 Migration Guide at https://errors.pydantic.dev/2.14/migration/
+    class CommandReturn(pydantic.BaseModel):
+
+sdk/src/langbot_plugin/runtime/plugin/container.py:29
+  /Users/kevin/知识中枢/kb-next/sdk/src/langbot_plugin/runtime/plugin/container.py:29: PydanticDeprecatedSince20: Support for class-based `config` is deprecated, use ConfigDict instead. Deprecated in Pydantic V2.0 to be removed in V3.0. See Pydantic V2 Migration Guide at https://errors.pydantic.dev/2.14/migration/
+    class PluginContainer(pydantic.BaseModel):
+
+sdk/src/langbot_plugin/runtime/plugin/container.py:110
+  /Users/kevin/知识中枢/kb-next/sdk/src/langbot_plugin/runtime/plugin/container.py:110: PydanticDeprecatedSince20: Support for class-based `config` is deprecated, use ConfigDict instead. Deprecated in Pydantic V2.0 to be removed in V3.0. See Pydantic V2 Migration Guide at https://errors.pydantic.dev/2.14/migration/
+    class ComponentContainer(pydantic.BaseModel):
+
+-- Docs: https://docs.pytest.org/en/stable/how-to/capture-warnings.html
+=========================== short test summary info ============================
+FAILED tests/product/test_writing_meta_coordination.py::test_readiness_backfill_cannot_overwrite_pipeline_of_newer_run
+1 failed, 1 passed, 7 deselected, 10 warnings in 1.13s
