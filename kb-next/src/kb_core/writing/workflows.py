@@ -341,6 +341,19 @@ def count_marked(text: str, mark: str) -> int:
     return (text or '').count(mark)
 
 
+_SENT_SPLIT = re.compile(r'(?<=[。！？])')
+
+
+def _sentence_count(text: str) -> int:
+    """与无依据打标同一把尺：按句末标点切句、按行分段，得到句数分母。"""
+    count = 0
+    for line in (text or '').split('\n'):
+        if not line.strip():
+            continue
+        count += sum(1 for piece in _SENT_SPLIT.split(line) if piece.strip())
+    return max(count, 1)
+
+
 def draft_gate(text: str, preset: dict, unsupported: int = 0) -> dict:
     """起草门禁：确定性判定，模型说什么都不作数。"""
     checks = []
@@ -363,7 +376,11 @@ def draft_gate(text: str, preset: dict, unsupported: int = 0) -> dict:
         miss = _must_hits(text, preset['must'])
         checks.append({'id': 'must', 'name': '必含要素', 'ok': not miss, 'blocking': True,
                        'note': ('缺：' + _T.join(miss)) if miss else ''})
-    ratio = (unsupported / max(len(re.sub(r'\s', '', text or '')), 1))
+    try:
+        unsupported_count = max(0, int(unsupported or 0))
+    except (TypeError, ValueError):
+        unsupported_count = 0
+    ratio = min(1.0, unsupported_count / _sentence_count(text))
     cap = float(preset.get('max_marked_ratio') or 0.35)
     checks.append({'id': 'grounded',
                    'name': '无依据句占比 ≤%.0f%%（实际 %.0f%%）' % (cap * 100, ratio * 100),

@@ -1,0 +1,24 @@
+FF                                                                       [100%]
+=================================== FAILURES ===================================
+_____________ test_draft_gate_ratio_uses_sentences_not_characters ______________
+
+    def test_draft_gate_ratio_uses_sentences_not_characters():
+        gate = W.draft_gate(TEXT, {'sections': []}, unsupported=2)
+        check = _grounded_check(gate)
+    
+>       assert check['ok'] is False
+E       assert True is False
+
+tests/kb_core/test_grounded_ratio.py:17: AssertionError
+__________ test_final_det_items_passes_real_ungrounded_count_to_ratio __________
+
+    def test_final_det_items_passes_real_ungrounded_count_to_ratio():
+        gate = W.draft_gate(TEXT, {'sections': []}, unsupported=2)
+>       assert gate['warns']
+E       assert []
+
+tests/kb_core/test_grounded_ratio.py:31: AssertionError
+=========================== short test summary info ============================
+FAILED tests/kb_core/test_grounded_ratio.py::test_draft_gate_ratio_uses_sentences_not_characters
+FAILED tests/kb_core/test_grounded_ratio.py::test_final_det_items_passes_real_ungrounded_count_to_ratio
+2 failed in 0.04s
