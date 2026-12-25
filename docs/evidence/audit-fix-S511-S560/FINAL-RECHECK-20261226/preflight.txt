@@ -1,0 +1,42 @@
+$ ./scripts/kb_ver.sh --check
+  ✓ config.py: 2.0.0
+  ✓ kb-next/pyproject.toml: 2.0.0
+  ✓ kb-next/src/langbot/pkg/product/version.py: 2.0.0
+  ✓ kb-next/src/langbot/__init__.py: 2.0.0
+  ✓ kb-next/src/kb_core/__init__.py: 2.0.0
+  ✓ kb-next/uv.lock: 2.0.0
+  ✓ kb-next/src/knowledgehub.egg-info/PKG-INFO: 2.0.0
+  ✓ CHANGELOG 顶部: 2.0.0
+✓ 版本一致：2.0.0
+
+$ deploy/check_release_integrity.sh "$PWD" source
+[integrity] 版本一致：2.0.0
+[integrity] OK：旧站、新智能体、混合网关与启动配置齐全
+
+$ ./scripts/secret_scan.sh --rev HEAD
+[secret] 扫描范围：--rev HEAD
+· [提示] NAS 数据卷路径 /vol1 /vol2（公开源码可接受；确认不是私有部署信息）
+    HEAD:.dsh/rules.yaml
+    HEAD:.gitignore
+    HEAD:AGENTS.md
+    HEAD:CHANGELOG.md
+    HEAD:CHANGELOG.md
+    HEAD:CHANGELOG.md
+    HEAD:bulk_ingest.py
+    HEAD:config.py
+    HEAD:conv_sync.py
+    HEAD:conv_sync.py
+· [提示] 个人应用标识 trim.*（公开源码可接受；确认不是私有部署信息）
+    HEAD:.dsh/rules.yaml
+    HEAD:AGENTS.md
+    HEAD:bulk_ingest.py
+    HEAD:docs/HANDOFF.md
+    HEAD:docs/ISSUES.md
+    HEAD:docs/ISSUES.md
+    HEAD:docs/evidence/audit-fix-20261222/A-07-check.txt
+    HEAD:docs/evidence/audit-fix-20261222/A-07-check.txt
+    HEAD:docs/evidence/audit-fix-20261222/A-07-check.txt
+    HEAD:docs/evidence/audit-fix-20261222/A-07-check.txt
+[secret] 阻断项=0 提示项=2
+[secret] ✓ 干净
+secret_scan rc=0

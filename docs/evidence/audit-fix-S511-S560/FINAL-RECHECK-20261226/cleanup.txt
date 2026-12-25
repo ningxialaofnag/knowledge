@@ -1,0 +1,4 @@
+cleanup 2026-12-26 03:20:37
+removed: /private/tmp/kb-final-gate-20261226 (isolated empty-DB temp root; read-only skill cache files chmod -R u+w first, same as D-gate)
+exists now: no
+listeners 18765/18766/18770/18771: 0

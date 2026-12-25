@@ -1,0 +1,11 @@
+W-51..W-54 commits: 9
+3890bd58 W-54 收尾：归档 HEAD 密钥扫描与发布完整性复核 single_parent=True four_elements=True bad_paths=0 files=2
+94ed98a7 文档：W-54 时间更正为 03:13 并回填提交号 single_parent=True four_elements=True bad_paths=0 files=3
+10c62aad W-54/S-561：历史技能来源 URL 显式前进清洗入口（干跑/备份/审计/回滚） single_parent=True four_elements=True bad_paths=0 files=17
+3a68c24c W-53/S-562（第3条）：会话写入层同一 meta 锁内校验当前 run 后追加 single_parent=True four_elements=True bad_paths=0 files=16
+793a2093 汇总：W-51～W-53 与 S-566 A 结果及 4 项待决（仅文档） single_parent=True four_elements=True bad_paths=0 files=3
+8e85b6b8 文档更正：W-51～W-53 台账状态写到了修法列 single_parent=True four_elements=True bad_paths=0 files=2
+debc1cf2 W-53/S-562：旧 run 收尾与迟到助手消息绑定当前 run（1+2） single_parent=True four_elements=True bad_paths=0 files=11
+1c078219 W-52/S-564：换包重算复用本轮临时 materials 限额快照 single_parent=True four_elements=True bad_paths=0 files=12
+4a98974b W-51/S-565：首轮显式技能与文本关键词冲突时档案自动对齐 single_parent=True four_elements=True bad_paths=0 files=11
+ALL OK

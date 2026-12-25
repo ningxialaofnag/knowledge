@@ -4,7 +4,19 @@
 >
 > **当前批准范围（2026-12-25 21:05 用户最新指令）**：本项目从现在起由本机 DSH 正式接管全部开发，**唯一开发主线与权威源码是 Mac 仓库 `/Users/kevin/知识中枢` 的 `sync-055`**；NAS 及其 DSH 不再开发、不再改代码或配置，只作为生产部署环境（未经用户另行明确指令不改动）。后续需求只在本机主线开发、验证、提交并按流程发布；若发现 NAS 上有未入库的历史源码，只读取回主线审阅，不交回 NAS 开发。
 
-更新时间：**2026-12-26 03:13**（W-54 / S-561 显式前进清洗入口已实现并验证；本机只读干跑候选 0；公开历史/是否发布/其它部署清洗仍待用户决定）　｜　写单原因：W-54 / S-561
+更新时间：**2026-12-26 03:20**（最终门复跑通过：W-51～W-54 后隔离实例 UI 5 档×20 页 = 100 项 FAIL: 0、写作输入条 10/10；发布、其它部署清洗、S-566 B 历史重写仍待用户决定）　｜　写单原因：最终门复跑
+
+
+## 2026-12-26 03:20 最终门复跑（W-51～W-54 后）：隔离实例实网通过
+
+- 背景：W-51～W-54 改动了写作准备（档案对齐、materials 快照）、会话 run 校验、技能来源 URL 清洗入口；W-54 后只跑过全量单测（1426+173），自 W-50 D 门（e9446014）后未再跑真实浏览器 UI 门。
+- 做法：HEAD `3890bd58`（`sync-055`，工作区干净）用仓库自带 `mac/kbctl start` 起隔离空库实例（临时根 `/private/tmp/kb-final-gate-20261226`，端口 gateway 18765 / api 18766 / legacy 18770 / kb-next 产品 18771；`KB_AGENT_PY=kb-next/.venv/bin/python`；数据/来源/日志全指临时根）。`/api/about` 核对 version **2.0.0** / commit **3890bd58**（18771 与 18765 一致），18765 `/api/skills` = 24 条。
+- 结果：`kb-next/tools/ui/audit.py --url http://127.0.0.1:18771/` → `pass=true, profile_count=5, pages_checked=100, failures=0`，末行 **`== FAIL: 0 ==`**；`check_writing_composer.py --url http://127.0.0.1:18765` → **RESULT PASS (10/10)**；`kb_ver.sh --check` ✓ 2.0.0、`check_release_integrity.sh "$PWD" source` OK、`secret_scan.sh --rev HEAD` **阻断项 0 / 提示项 2，rc=0**；W-51～W-54 相关 9 条提交全单亲、现象/根因/修法/证据齐全、无 data 等路径；被检代码与 W-54 全量门相同（`git diff --stat 10c62aad..HEAD -- kb-next scripts deploy mac src static templates` 为空，之后仅有 docs 提交）。
+- 收尾：`mac/kbctl stop` → 18765/18766/18770/18771 监听全无（生产 8765–8768 全程未启停、亦无监听）；临时根（20M，含只读技能缓存）已 `chmod -R u+w` 后删除。
+- 证据：[FINAL-RECHECK-20261226](evidence/audit-fix-S511-S560/FINAL-RECHECK-20261226/README.md)（instance/ui-audit/composer/preflight/chain/after-stop/cleanup + 3 张代表截图）。
+- 边界：空库实例，验证页面渲染与写作输入条交互，非真实模型成稿验收；未改任何产品代码/测试/配置/数据/版本；未推送、未打包、未升级生产、未读 NAS 数据。
+- 其它部署只读盘点尝试（S-561）：`~/bin/nas`（NAS 主机别名 KFNAS）连 22 端口 **Operation timed out**（未读到任何 NAS 数据）；本机旧备份 `~/Documents/nas-backup/20261206-turn0-small.tgz` 仅 16 个配置/脚本条目、不含 `langbot.db`。NAS 清洗候选数仍未测。
+- 待决不变：**是否发布**（推送公开镜像 / 打包 / 升级生产）；W-54 / S-561 其它部署清洗口径与审计原值备份保留期；**S-566 B** 公开历史重写。
 
 
 ## 2026-12-26 03:13 W-54 / S-561 已做：历史技能来源 URL 的显式前进清洗入口
