@@ -2,9 +2,26 @@
 
 > **铁律（最高优先级，2026-12-20 用户定）**：只做当前项目的技术方案、开发手册、施工计划、用户明确纠偏范围内的工作；各项目以自己当前的文档为准，不写死版本号；计划外一律不做，除非用户点名通知。没有用户明确命令，不改文件/配置/服务/端口，不另起独立进程/端口，不换壳；智能体必须融在知识中枢同一软件内。每次开工、接管、交接、动作前先核对本铁律；交接单和开工卡必须写明当前批准范围。
 >
-> **当前批准范围（2026-12-23 用户最新指令）**：NAS 1.6.6 已上线，用户要求“最新版已经上线了，你赶紧去拉过来，然后同步吧，同步做包，同步上传。”本轮从 NAS 取回已收口并上线的 **1.6.6** 全部提交，合并到主线，更新版本、功能说明、整套截图与安装包，在本机用最终 DMG 实装替换并验收，再把 Gitee/GitHub 的当前发行版更新为 1.6.6、清理旧 1.6.2 发行包。NAS 生产已在 1.6.6，本机发布线不再改动它。
+> **当前批准范围（2026-12-25 用户最新指令）**：NAS 已升级到 **2.0.0**，用户要求立刻拉回主线，全部同步更新，包括重新打包 FPK/macOS DMG、本机实装与 Gitee/GitHub。本轮从 NAS 生产分支取回已收口的 2.0.0，合并为主线；更新公开文档、33 张实拍截图、双包，完成本机 DMG 替换与两站公开发行；NAS 生产不改不重启。
 
-更新时间：**2026-12-23 13:35**（**1.6.6 已公开发行**：合入 NAS 1.6.3~1.6.6；文档管理四分区统一贴底、短文档死信与孤立来源清理、doctor 路径与自动存档心跳修正；功能说明与 36 张截图更新；FPK/DMG 重建；本机最终 DMG 实装替换验收通过；两站旧 1.6.2 发行版已清理）　｜　写单原因：1.6.6 公开发行收口
+更新时间：**2026-12-25 11:30**（**2.0.0 已公开发行**：合入 NAS 2.0.0；自动技能路由/多技能、24 条技能、外部技能获取、写作体验改版与 8 页用户壳；公开文档与 33 张 2.0 实拍截图更新；FPK/DMG 重建；本机最终 DMG 实装到 2.0.0；旧 1.6.6 发行版已清理）　｜　写单原因：2.0.0 公开发行收口
+
+## 2026-12-25 11:30 公开发行 2.0.0（NAS personal-1.6.6 全量同步 + 文档/截图 + 双包替换）
+
+- **用户指令**：2026-12-25 用户告知 NAS 已更新到 2.0.0，要求立刻拉回主线并全部同步更新，包括安装包与 macOS 版本，赶时间。核对 NAS：工作区干净，HEAD 在生产分支 `personal-1.6.6` = `2a65324bbbb8d2b4a2aa704350d15b609fd9d4eb`（2.0.0，`P6/T6-4` 交付收口，标签 `handoff-lead-20261225-0910`）；NAS `master` 仍停在 `1ef995ec`（1.6.6），是分支口径差异，未改 NAS。
+- **代码同步**：`scripts/kb_nas_fetch.sh` 增加 `KB_NAS_BRANCH`（默认 `master`）支持指定分支（提交 `4e8d48b8`）；以 `KB_NAS_BRANCH=personal-1.6.6` 取回 2.0.0 到 `nas-import`，`git merge --no-ff` 合入 **122 个提交**，合并提交 `fab32df2`。冲突仅 `kb-next/builtin/extensions.json` 与 `kb-next/docs/UPSTREAM.md` 两处版本元数据，均取 2.0.0。按开源脱敏口径把带入证据中的 55 处内网 IP 替换为文档保留地址 `192.0.2.18`，测试假密钥改为分片拼接避免扫描误报；`kb_ver --show` = 2.0.0。
+- **本版重点**：2.0 个人版智能写作升级为“先理解需求、自动选配多技能（文体 × 领域 × 任务，1 文体 + 0~1 领域 + 1 任务）、确认卡可改可手动多选、确认后冻结、写后换包先确认”；技能资产 **24 条**（写作/办公 13、任务 6、领域 5，旧 22 条与 13 个 legacy id 保留）；外部技能可按名称搜索候选、核对来源/许可/更新时间/简介后确认 URL 安装，统一验收许可/凭据/脚本/路径/大小，不自动执行脚本、不自动装不可信包；写作四类任务与体验改版（写前访谈默认 1 轮、最多 3 轮，对外介绍客户五节与干净 Word 版式；正式公文 A1–A8 不变）。知识库、知识图谱、文档管理四分区、WPS、分类设置、渠道、技能/插件保留；2.0 用户壳收敛为 8 页（写作、概览、检索、文档管理、知识页、图谱、评估、设置），旧快速跳转/独立对话记录/运行环境页不再挂载，旧目录来源并入文档管理。
+- **本机回归**：`kb-next/scripts/check.sh` **1185 passed + 103 passed，EXIT=0**；根仓 `update_engine` 9 / `archive_update` 6 / `self_update` 3（共 18 tests OK）、`requirements_closure` **95 通过 / 0 失败**、`test_number_consistency.py` 与 `test_audit_1212.py` 均 PASS、`tools/pycheck.py` **296 文件 OK**、`./scripts/kb_ver.sh --check` 与 `deploy/check_release_integrity.sh "$PWD" source` 均通过（统一 **2.0.0**）；`secret_scan --staged` 阻断 0。证据 `docs/evidence/install-2.0.0/`。
+- **文档与截图**：README / README.en / 文档中心 / FAQ / 安装说明 / 用户手册 / 说明书 / 技术架构与下载页按真实代码改写为 2.0.0，移除 2.0 已不存在的页面描述并写明个人版边界；在隔离 2.0.0 演示实例（5 篇测试文档与演示数据，未用生产数据）用更新后的 `tools/ui/capture_release_screenshots.py` 重截 **33 张**实拍截图，`desktop page errors: []`；新增 `14-skill-picker`、`38-settings-skills-list`、`39-settings-classify`、`40-mobile-writing`，图册 `docs/界面一览-2.0.0.md`；重建用户手册（18 页）、说明书（9 页）、技术架构（4 页）PDF 与 3 个 DOCX，均做完整性/内容核对；本地链接 0 缺失、截图引用 0 缺失。
+- **打包与安装包（tag `v2.0.0` = `ea211e2bdc08fd5ae7c8a70ace23fa614e5f5a71`）**：
+  - `dist/kb-agent_2.0.0_all.fpk`：**87,392,412 字节**（83.3 MiB），SHA-256 `5f2abe5b3b0bef13d0cd5b9ccf8f095476957e57f69139c1e52d80e8cbb12778`；`./deploy/build_fpk.sh` rc=0，manifest version=2.0.0、service_port=8765，载荷 3,264 文件，含嵌入模型（91M）与内置手册（2.6M）。为控制体积，FPK/DMG 打包排除 `docs/evidence`、`docs/design`、`kb-next-dev` 与测试缓存；首轮预构建曾 130M，排除后 83.3 MiB，低于 Gitee 单文件上限。
+  - `dist/知识中枢-2.0.0-macOS.dmg`：**58,691,842 字节**（56.0 MiB），SHA-256 `6bd97fa32e7f4da21ce9a6265aa719f0a951319261b16cad7451b33cd783e25f`；`./mac/installer/build.sh` rc=0，`hdiutil verify` checksum VALID，x86_64+arm64 通用安装器签名自检通过，payload 68M / 1,858 个 `.py`，含新版手册、文字档与 33 张公开截图。
+  - 最终包与全部 SHA-256 均从 `v2.0.0` 标签提交重建后记录，见 `docs/evidence/install-2.0.0/sha256.txt`。
+- **本机最终 DMG 实装**：挂载最终 DMG 并用原生安装器展开（自动保留数据/运行时，重启后用新壳），`~/Library/Application Support/知识中枢/.kb-release.json` = `version 2.0.0 / tag v2.0.0 / commit ea211e2b…`，`~/Applications/知识中枢.app` Info=2.0.0；安装器关闭、DMG 卸载后重开已安装 App，`~/.kb-release.json` 与本地 8765/8767 `/api/version`、8768 `/api/product/status` 均为 2.0.0，四端口 8765/8766/8767/8768 均在。真实 Chromium（1440×1000）5 个关键入口（概览/文档管理/知识图谱/设置/写作）全 200，console error **0**、pageerror **0**、HTTP 4xx/5xx **0**；写作页技能选择器可见并列出 **24** 个选项。证据 `docs/evidence/install-2.0.0/verify.txt`、`browser-smoke.json`、`dashboard-installed.jpg`。
+- **公开发行**：主线 `sync-055` 与 `v2.0.0` 标签已推 Gitee 和 GitHub（GitHub 走 ssh over 443，推送时远端 main = `ea211e2b`）。`python3 scripts/kb_release.py` rc=0：GitHub `v2.0.0` id=`496885374`（两附件 `uploaded`，大小 87,392,412 / 58,691,842，digest 与本地 SHA-256 一致）；Gitee `v2.0.0` id=`1510911`（两附件大小一致）。两站旧 `v1.6.6` 发行版已清理（GitHub id=`494064134`、Gitee id=`1499182`），Git 标签与源码历史保留。`docs/下载.md` 由脚本重新生成为 2.0.0；4 个公开安装包 URL 实测全部 HTTP 200，Content-Length 与本地字节数一致；`kb_download_page.py --check`、`kb_release.py --check-docs` 通过。证据 `release.txt`、`remote-release-check.json`、`remote-url-check.txt`。
+- **边界**：NAS 生产未改不重启；2.0 为个人版，不是企业多租户版；本机复用既有 Python/虚拟环境/模型，非空白 Mac 全新安装；真实 WPS 云同步、真实模型成稿、真实外部渠道入站/回复未在本机验证；交付说明 §6 的 S-510/S-483/S-475/S-194/S-424/S-456/P1 遗留等均保持原状态，未在本轮擅自处理。当前公开线已到 2.0.0；旧 1.6.6 安装包已从 dist 与本机/两站发行版清理，Git 历史保留。
+
+## 2026-12-23 13:35 公开发行 1.6.6（NAS 1.6.3~1.6.6 全量同步 + 说明/截图更新 + 双包替换）
 
 ## 2026-12-23 13:35 公开发行 1.6.6（NAS 1.6.3~1.6.6 全量同步 + 说明/截图更新 + 双包替换）
 

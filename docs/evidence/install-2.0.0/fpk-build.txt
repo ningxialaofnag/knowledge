@@ -1,0 +1,34 @@
+[build] 版本 2.0.0  root=/Users/kevin/知识中枢
+[integrity] 版本一致：2.0.0
+[integrity] OK：旧站、新智能体、混合网关与启动配置齐全
+[build] 复制程序文件
+[build] 已带可打印手册 2.6M
+[integrity] 版本一致：2.0.0
+[integrity] OK：旧站、新智能体、混合网关与启动配置齐全
+[build] 已内置嵌入模型  91M
+[build] 打包 app.tgz（载荷在 kb/ 下）
+[build] 载荷自检：MCP 挂载块 + mcp_http.py 都在
+[build] 生成 /Users/kevin/知识中枢/dist/kb-agent_2.0.0_all.fpk
+[build] 完成：/Users/kevin/知识中枢/dist/kb-agent_2.0.0_all.fpk（ 96M）
+./
+./ui/
+./cmd/
+./ICON.PNG
+./app.tgz
+./config/
+./ICON_256.PNG
+./manifest
+./wizard/
+./wizard/README.txt
+./config/privilege
+./config/resource
+./cmd/install_init
+./cmd/config
+./cmd/uninstall_callback
+./cmd/common
+./cmd/upgrade_init
+./cmd/config_init
+./cmd/config_callback
+./cmd/uninstall_init
+[build] 载荷文件数：    3264
+FPK_EXIT=0
