@@ -1,0 +1,8 @@
+INITIAL {"options": 41, "groups": [["常用服务商", 12], ["更多服务商（全部内置适配器）", 28], ["自己填", 1]], "preset": "deepseek-chat-completions", "sizes": {"preset": {"h": 50, "fs": "16px", "w": 1134}, "key": {"h": 50, "fs": "16px", "w": 1134}, "base": {"h": 50, "fs": "16px", "w": 1134}}, "summary": "选一家服务商，填好 API Key（本地模型填地址和端口）就能用。", "hasOldProjection": false, "hint": "DeepSeek · 保存后会自动读取可用模型"}
+ANTHROPIC {'base': 'https://api.anthropic.com', 'requester': 'anthropic-messages', 'name': 'Anthropic', 'hint': 'Anthropic · 保存后会自动读取可用模型'}
+OLLAMA {'base': 'http://127.0.0.1:11434', 'requester': 'ollama-chat', 'name': 'Ollama', 'keyPH': '本地模型不需要 Key，可留空', 'hint': 'Ollama · 本地服务，不需要 API Key'}
+CUSTOM_BEFORE {'base': '', 'requester': 'openai-chat-completions', 'name': '自定义服务商', 'adv': True}
+AFTER_SAVE {'state': '读取到 2 个模型（Stub 模型服务）', 'checks': [['stub-chat-a', True, False], ['stub-chat-b', True, False]], 'provState': '已保存「Stub 模型服务」，读取到 2 个模型', 'summary': '已配置 Stub 模型服务 · 0 个模型'}
+AFTER_IMPORT {'scanState': '已添加 2 个模型，并设为默认', 'defaultVal': '0687c986-3bb5-4443-b55c-d6d2ac51f364', 'defaultText': 'stub-chat-a（当前默认）', 'summary': '已配置 Stub 模型服务 · 2 个模型 · 默认 stub-chat-a', 'models': 'stub-chat-a\nStub 模型服务\n默认\n思考 未启用\n测试\n设为默认\n删除\nstub-chat-b\nStub 模型服务\n思考 未启用\n测试\n设为默认\n删除', 'picks': [['stub-chat-a', False, True], ['stub-chat-b', False, True]]}
+CONSOLE_ERRORS []
+DONE

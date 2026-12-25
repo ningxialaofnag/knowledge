@@ -17,6 +17,24 @@ from ..agent.runner.config_schema import (
 
 logger = logging.getLogger(__name__)
 
+# 设置页「常用服务商」的展示顺序；其余内置适配器自动排在后面。
+_POPULAR_PROVIDERS = (
+    'deepseek-chat-completions',
+    'openai-chat-completions',
+    'anthropic-messages',
+    'gemini-chat-completions',
+    'bailian-chat-completions',
+    'moonshot-cn-chat-completions',
+    'zhipuai-chat-completions',
+    'doubao-chat-completions',
+    'siliconflow-chat-completions',
+    'openrouter-chat-completions',
+    'ollama-chat',
+    'lmstudio-chat-completions',
+)
+# 需要网页登录、不能只靠 API Key 使用的适配器，不放进「选服务商」下拉。
+_CATALOG_EXCLUDED = {'openai-codex'}
+
 
 class ProductModelError(ValueError):
     code = 'model_error'
@@ -123,6 +141,58 @@ class ProductModelService:
         if current is None:
             raise ProductModelNotFound('provider 不存在')
         await self.ap.provider_service.delete_provider(context, provider_uuid, cascade=False)
+
+    async def provider_catalog(self) -> list[dict[str, Any]]:
+        """设置页「服务商」下拉：LangBot 自带全部 LLM 适配器的中文名与默认地址。
+
+        只暴露展示所需字段（不含任何凭据/配置细节）；常用服务商排前，其余按名称排。
+        """
+
+        manager = getattr(self.ap, 'model_mgr', None)
+        getter = getattr(manager, 'get_available_requesters_info', None)
+        rows = getter('llm') if callable(getter) else []
+        out: list[dict[str, Any]] = []
+        for item in rows or []:
+            if not isinstance(item, dict):
+                continue
+            name = str(item.get('name') or '').strip()
+            if not name or name in _CATALOG_EXCLUDED:
+                continue
+            label = item.get('label')
+            if isinstance(label, dict):
+                title = str(label.get('zh_Hans') or label.get('en_US') or label.get('zh_CN') or name)
+            else:
+                title = str(label or name)
+            spec = item.get('spec') if isinstance(item.get('spec'), dict) else {}
+            base_url = ''
+            for entry in spec.get('config') or []:
+                if isinstance(entry, dict) and entry.get('name') == 'base_url':
+                    base_url = str(entry.get('default') or '')
+                    break
+            description = item.get('description')
+            if isinstance(description, dict):
+                description = description.get('zh_Hans') or description.get('en_US') or ''
+            lowered = base_url.lower()
+            local_hosts = ('://127.0.0.1', '://localhost', '://0.0.0.0', '://[::1]')
+            local = any(host in lowered for host in local_hosts) or name in (
+                'ollama-chat',
+                'lmstudio-chat-completions',
+                'rapid-mlx-chat-completions',
+            )
+            popular = name in _POPULAR_PROVIDERS
+            out.append(
+                {
+                    'name': name,
+                    'label': title,
+                    'base_url': base_url,
+                    'description': str(description or '')[:240],
+                    'local': local,
+                    'popular': popular,
+                    'order': _POPULAR_PROVIDERS.index(name) if popular else 10_000,
+                }
+            )
+        out.sort(key=lambda row: (0 if row['popular'] else 1, row['order'], row['label'].lower()))
+        return out
 
     async def scan_provider_models(self, provider_uuid: str) -> list[dict[str, Any]]:
         """向服务商读取可用 LLM 列表（只回设置页需要的白名单字段）。

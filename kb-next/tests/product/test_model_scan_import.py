@@ -96,17 +96,82 @@ class _FakeLLMService:
         return self.models.get(model_uuid)
 
 
-def _client(provider_service=None, llm_service=None):
+def _client(provider_service=None, llm_service=None, model_mgr=None):
     ap = SimpleNamespace(
         product_web_chat=_FakeWebChat(),
         provider_service=provider_service or _FakeProviderService(),
         llm_model_service=llm_service or _FakeLLMService(),
         product_models=None,
+        model_mgr=model_mgr,
         logger=None,
     )
     app = Quart(__name__)
     models_api.register_routes(app, ap)
     return app.test_client(), ap
+
+
+async def test_provider_catalog_lists_all_builtin_llm_requesters() -> None:
+    class _Mgr:
+        def __init__(self):
+            self.calls: list[str] = []
+
+        def get_available_requesters_info(self, model_type):
+            self.calls.append(model_type)
+            return [
+                {'name': 'openai-codex', 'label': {'zh_Hans': 'OpenAI Codex'}, 'spec': {'config': []}},
+                {
+                    'name': 'ollama-chat',
+                    'label': {'zh_Hans': 'Ollama'},
+                    'spec': {'config': [{'name': 'base_url', 'default': 'http://127.0.0.1:11434'}]},
+                },
+                {
+                    'name': 'anthropic-messages',
+                    'label': {'zh_Hans': 'Anthropic'},
+                    'spec': {'config': [{'name': 'base_url', 'default': 'https://api.anthropic.com'}]},
+                    'description': {'zh_Hans': 'Claude 系列'},
+                },
+                {
+                    'name': 'openai-chat-completions',
+                    'label': {'en_US': 'OpenAI'},
+                    'spec': {'config': [{'name': 'base_url', 'default': 'https://api.openai.com/v1'}]},
+                },
+                {
+                    'name': 'some-local',
+                    'label': {'zh_Hans': '本地模型'},
+                    'spec': {'config': [{'name': 'base_url', 'default': 'http://localhost:1234/v1'}]},
+                },
+            ]
+
+    mgr = _Mgr()
+    client, _ap = _client(model_mgr=mgr)
+    response = await client.get('/api/product/settings/models/provider-catalog')
+    assert response.status_code == 200
+    payload = await response.get_json()
+    assert payload['ok'] is True
+    rows = payload['providers']
+    names = [row['name'] for row in rows]
+    assert 'openai-codex' not in names
+    assert names[:3] == ['openai-chat-completions', 'anthropic-messages', 'ollama-chat']
+    by_name = {row['name']: row for row in rows}
+    assert by_name['anthropic-messages']['label'] == 'Anthropic'
+    assert by_name['anthropic-messages']['base_url'] == 'https://api.anthropic.com'
+    assert by_name['anthropic-messages']['description'] == 'Claude 系列'
+    assert by_name['anthropic-messages']['local'] is False
+    assert by_name['anthropic-messages']['popular'] is True
+    assert by_name['openai-chat-completions']['label'] == 'OpenAI'
+    assert by_name['ollama-chat']['local'] is True
+    assert by_name['some-local']['local'] is True
+    assert by_name['some-local']['popular'] is False
+    assert set(rows[0]) == {'name', 'label', 'base_url', 'description', 'local', 'popular', 'order'}
+    assert mgr.calls == ['llm']
+
+
+async def test_provider_catalog_is_empty_without_model_manager() -> None:
+    client, _ap = _client()
+    response = await client.get('/api/product/settings/models/provider-catalog')
+    assert response.status_code == 200
+    payload = await response.get_json()
+    assert payload == {'ok': True, 'providers': []}
 
 
 async def test_scan_lists_models_with_whitelisted_fields_only() -> None:
@@ -247,14 +312,24 @@ def test_settings_ui_has_service_presets_and_scan_flow() -> None:
 
     assert 'id="agentProvPreset"' in template
     assert 'id="agentProvKey"' in template
+    assert 'id="agentProvBase"' in template
     assert 'id="agentScanResult"' in template
+    assert 'id="agentModelSummary"' in template
+    assert 'id="agentModelManual"' in template
+    assert 'id="agentProjection"' not in template
+    assert '旧 worker 投影' not in template
+    assert '#agentModelPanel .am-input{display:block;width:100%;height:50px' in template
     assert "agentApplyPreset" in template
 
     assert "deepseek-chat-completions" in script
     assert "https://api.deepseek.com" in script
+    assert "anthropic-messages" in script
+    assert "ollama-chat" in script
+    assert "provider-catalog" in script
     assert "/scan-models" in script
     assert "/import-models" in script
     assert "agentApplyPreset" in script
     assert "agentScanModels" in script
     assert "agentImportScanned" in script
     assert "agentProvPreset" in script
+    assert "renderProviderPresets" in script
