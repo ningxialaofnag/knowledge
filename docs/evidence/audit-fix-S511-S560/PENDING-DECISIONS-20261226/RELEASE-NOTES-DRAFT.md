@@ -51,10 +51,16 @@
 - 历史技能来源 URL 提供显式前进清洗入口（默认干跑，`--apply` 才写，带备份与审计，可按次回滚）；升级本身不自动改写历史数据（W-54）。
 - 测试与门禁（W-55 之后复跑）：`check.sh` **1430 + 173 passed**；隔离实例真浏览器 UI 巡检 **100 页 / FAIL 0**；写作输入条 **10/10**；敏感扫描工作区与 `--rev HEAD` 均 **阻断 0 / 提示 2**；版本与发版完整性检查通过。
 
-## 发布动作（用户批准后，按 AGENTS.md §8）
+## 发布动作（用户批准后，按 AGENTS.md §8；已按隔离克隆演练校正，证据见 [release-dryrun-20261226.txt](release-dryrun-20261226.txt)）
 
-1. `./scripts/kb_ver.sh` 升到 2.0.1 并把上面正文写入 `CHANGELOG.md`。
-2. 复跑 `kb-next/scripts/check.sh`、`./scripts/kb_ver.sh --check`、`./scripts/check_release_integrity.sh`。
-3. `./deploy/build_fpk.sh` 与 `./mac/installer/build.sh` 重建两个安装包（现有 `dist/` 两包为 `v2.0.0` 构建，不可复用）。
-4. 提交 + `v2.0.1` tag → `git push gitee sync-055:main` → `./scripts/kb_gh_push.sh` → `python3 scripts/kb_release.py` 上传并清理旧发行版 → 更新 `docs/下载.md` 并核验公开链接。
-5. 是否同时升级本机 / NAS 生产，按用户一并说明；NAS 当前不可达。
+1. `./scripts/kb_ver.sh` 升到 2.0.1，把上面正文写入 `CHANGELOG.md`（演练结果：`kb_ver.sh --check` ✓ 2.0.1）。
+2. 补 `kb_ver.sh` 不会自动改的两处版本记录（演练实测：不改则 `test_version_records.py` **2 failed / 2 passed**，改后 **4 passed**）：
+   - `kb-next/builtin/extensions.json`：5 个内置扩展的 `"version": "2.0.0"` → `"2.0.1"`；
+   - `kb-next/docs/UPSTREAM.md`：`产品版本` 行改为 `2.0.1`（2.0.0 归入历史号），回退文案改为 `2.0.1`。
+3. 更新 `README.md` 的「当前版本 / 项目状态」行（`README.en.md` 同步）；否则 `python3 scripts/kb_release.py --check-docs` 报 `README.md: v2.0.0（项目状态）`。`docs/下载.md` 的 AUTO 区留到上传后由 `scripts/kb_download_page.py` 从发行版重生成，升版前不手改。
+4. 刷新依赖元数据并复跑门禁：`cd kb-next && uv sync --frozen --offline`（kb_ver.sh 提示）；`kb-next/scripts/check.sh`、`./scripts/kb_ver.sh --check`、`./deploy/check_release_integrity.sh "$PWD" source`（演练此三项均过：integrity OK）。
+5. `./deploy/build_fpk.sh` 与 `./mac/installer/build.sh` 重建两个安装包（现有 `dist/` 两包为 `v2.0.0` 构建，不可复用）。
+6. 提交 + `v2.0.1` tag → `git push gitee sync-055:main` → `./scripts/kb_gh_push.sh` → `python3 scripts/kb_release.py` 上传并清理旧发行版 → `python3 scripts/kb_download_page.py` 重生成下载页并核验公开链接。
+7. 是否同时升级本机 / NAS 生产，按用户一并说明；NAS 当前不可达。
+
+> 演练边界：只在 `/private/tmp` 的临时克隆里做，跑完已删除；主仓未升版本（仍 2.0.0）、未打包、未推送、未上传。未演练（留待批准后）：打包、uv sync、全量 check.sh、真浏览器 UI 巡检、推送与上传。

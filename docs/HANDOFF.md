@@ -4,8 +4,18 @@
 >
 > **当前批准范围（2026-12-25 21:05 用户最新指令）**：本项目从现在起由本机 DSH 正式接管全部开发，**唯一开发主线与权威源码是 Mac 仓库 `/Users/kevin/知识中枢` 的 `sync-055`**；NAS 及其 DSH 不再开发、不再改代码或配置，只作为生产部署环境（未经用户另行明确指令不改动）。后续需求只在本机主线开发、验证、提交并按流程发布；若发现 NAS 上有未入库的历史源码，只读取回主线审阅，不交回 NAS 开发。
 
-更新时间：**2026-12-26 03:42**（发布说明草稿：候选 2.0.1 只写进待决证据目录、未应用；HEAD `605ebba5`、仍 2.0.0、工作区提交后干净；待决三件不变：是否发布 / S-566 B / W-54 清洗口径。NAS 03:42 复探仍不可达）　｜　写单原因：发布待批前把变更说明先备好（只写文档）
+更新时间：**2026-12-26 03:43**（发布演练：在 /private/tmp 隔离克隆里把 2.0.0→2.0.1 走了一遍——`kb_ver.sh` 之外还必须改 `builtin/extensions.json` 5 处与 `docs/UPSTREAM.md` 2 处，否则 `test_version_records` 2 failed / 2 passed（补后 4 passed）；升版后 `--check-docs` 会报 README 现状行。主仓仍 2.0.0 / HEAD `80f6acce` / 工作区提交后干净；临时克隆已删。待决三件不变）　｜　写单原因：发布前把升版步骤演练清楚（只写文档）
 
+
+
+## 2026-12-26 03:43 发布演练：隔离克隆里 2.0.0→2.0.1 走一遍，补两处 kb_ver.sh 漏改的版本记录
+
+- 做法：`git clone --branch sync-055 --single-branch` 到 `/private/tmp/kb-release-dryrun-3WLYnA`（313M），克隆内 `./scripts/kb_ver.sh`、贴入 RELEASE-NOTES-DRAFT 正文、按报错补版本记录；主仓未改动，跑完删除临时克隆。
+- 演练发现（重要）：只跑 `kb_ver.sh` 后它显示 ✓ 2.0.1，但 `tests/product/test_version_records.py` **2 failed / 2 passed**：① `kb-next/builtin/extensions.json` 5 个内置扩展仍写 2.0.0；② `kb-next/docs/UPSTREAM.md` 产品版本行与回退文案仍写 2.0.0。补这两处（版本行改 2.0.1、2.0.0 归历史号）后 **4 passed**，`kb_ver.sh --check` ✓、`deploy/check_release_integrity.sh source` OK。
+- 再看文档：把克隆里 `kb_release.py` 的仓库路径临时指向克隆后 `--check-docs` → 报 `README.md: v2.0.0（项目状态）`；发布时需同步改 README/README.en 的当前版本说明，`docs/下载.md` AUTO 区待上传后由 `kb_download_page.py` 重生成。
+- 结果：版本相关改动共 9 个文件（6 版本源 + CHANGELOG + extensions.json + UPSTREAM.md）；RELEASE-NOTES-DRAFT 的「发布动作」已按演练改为 7 步。证据 [release-dryrun-20261226.txt](evidence/audit-fix-S511-S560/PENDING-DECISIONS-20261226/release-dryrun-20261226.txt)。
+- 边界与说明：只在克隆内演练，未在主仓升版本/打包/推送/上传/启停服务；临时克隆（含 313M）已删。补记：期间误执行了一次 `scripts/kb_release.py --help`，该脚本硬编码 `~/知识中枢` 并对两站做了只读查询——结果只输出「已有，跳过」「清理旧发行版 0 个」「下载页已是最新，无需改动」，主仓 `git status` 干净、未上传未删除未改动任何文件或发行版。
+- 待决不变：① 是否发布（批准后按 7 步执行，且须先生成 2.0.1 两包）；② S-566 B 公开历史重写；③ W-54/S-561 其它部署清洗与备份保留期。
 
 ## 2026-12-26 03:42 发布说明草稿（2.0.1 候选，未应用）：W-01～W-55 修复按用户可见口径分节备好
 
