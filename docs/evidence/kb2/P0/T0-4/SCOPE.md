@@ -80,7 +80,7 @@ UI 巡检覆盖的八个主菜单（`tools/ui/audit.py` PAGES）：
 - `/api/stats`：docs=6548、workdocs=6548、chunks=152805。
 - `kbx_skill_meta/install/version/alias` 各 22，`kbx_skill_settings=0`，`kbx_audit_log=52`，`kbx_writing_state=5`。
 - 迁移头：`0081_restore_workflow_is_enabled`。
-- 本任务前后不做数据写入；T0-1 回退点仍为 `/vol2/@appdata/trim.knowledgehub/kb-backups/kb2-p0-20261224-142424`。
+- 本任务前后不做数据写入；T0-1 回退点仍为 `<NAS部署根>/kb-backups/kb2-p0-20261224-142424`。
 
 ## 8. 结论
 

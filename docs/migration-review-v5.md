@@ -48,7 +48,7 @@ docker-tt-music:x:980:docker-tt-music
 - 三套系统全部运行在 **uid 990 trim.openclaw** 之下，**不在 sudo 组**。
 - v4 要求的 `useradd` / `chown -R` / `systemctl restart` / 写 `/etc/systemd` / 写 `/etc/nginx` / `crontab -u` 用这个身份**全部做不了**。
 - v4 里 `useradd --system -u 980` 会**直接失败**：980 已被 `docker-tt-music` 占用。
-- `/vol2` 的 mode 是 `d---------`（root 拥有、0 权限），但实测**能进入** `/vol2/@appdata` —— 说明 fnOS 走的是 ACL（挂载参数含 `trimacl`），**不是传统 mode**。这意味着"新账号能否穿越 /vol2"**必须实测，不能靠 chmod 推断**。
+- `/vol2` 的 mode 是 `d---------`（root 拥有、0 权限），但实测**能进入** `<NAS数据根>` —— 说明 fnOS 走的是 ACL（挂载参数含 `trimacl`），**不是传统 mode**。这意味着"新账号能否穿越 /vol2"**必须实测，不能靠 chmod 推断**。
 - 990 在 `docker` 组，所以 docker 命令可用（docker inspect 可做）。
 
 ### 1.2 三套系统没有任何一个是被 systemd 正式管理的服务
@@ -161,7 +161,7 @@ $ ps -ef | grep 1panel → /vol2/@appcenter/1Panel/bin/1panel
 
 **【修正】**v4 第 5.4 节 S1 假设有 `/etc/nginx` 站点。实际入口在
 **`$OC/nginx/kb.conf` + fnOS 自带 `/usr/trim/nginx`**，且这台机器装了 **1Panel**
-（`/vol2/@appdata/1Panel` 需 root 才能读，反向代理可能在其中配置）。
+（`<NAS数据根>/1Panel` 需 root 才能读，反向代理可能在其中配置）。
 
 ### 1.6 容器清单里有大量无关容器
 
@@ -188,9 +188,9 @@ chromium       trim-chromium:latest            Up 5h
 $ ps -ef | grep workbuddy
 workbuddy ... /vol2/@appcenter/workbuddy/adapter/server.mjs
 workbuddy ... /vol2/@appcenter/workbuddy/adapter/daemon-entry.cjs
-workbuddy ... runtime/sandbox/5.11.8/sandbox-center --app_home /vol2/@appdata/workbuddy/.workbuddy
-workbuddy ... betterleaks serve --config /vol2/@appdata/workbuddy/.workbuddy/security/…
-workbuddy ... editor_sdk --port 39099 --log_dir /vol2/@appdata/workbuddy/.workbuddy/logs
+workbuddy ... runtime/sandbox/5.11.8/sandbox-center --app_home <NAS数据根>/workbuddy/.workbuddy
+workbuddy ... betterleaks serve --config <NAS数据根>/workbuddy/.workbuddy/security/…
+workbuddy ... editor_sdk --port 39099 --log_dir <NAS数据根>/workbuddy/.workbuddy/logs
 
 trim.openclaw ... node wbbus.cjs    ← 桥，属于我们，跑在 990 下
 ```
@@ -261,7 +261,7 @@ v4 全文没有"谁来做、用什么身份"这一节，而它的命令清单**�
 |---|---|---|
 | `useradd` / `usermod` | root | ✗ |
 | `chown -R` 31G | root | ✗ |
-| `mkdir /vol2/@appdata/kb` | root（@appdata 是 root:root 755） | ✗ |
+| `mkdir <NAS数据根>/kb` | root（@appdata 是 root:root 755） | ✗ |
 | 写 `/etc/systemd/system/*.service` | root | ✗ |
 | `systemctl restart` | root（或 polkit） | ✗ |
 | `crontab -u <其他用户>` | root | ✗ |
@@ -305,7 +305,7 @@ v4 全文没有"谁来做、用什么身份"这一节，而它的命令清单**�
 
 ### 2.3【修正】目标根不要放在 @appdata，且不建议新建用户
 
-v4 目标 `/vol2/@appdata/{dsh,kb,wb}` 有三个问题：
+v4 目标 `<NAS数据根>/{dsh,kb,wb}` 有三个问题：
 
 1. **`@appdata` 是 fnOS 平台保留区**（内容是 `trim.knowledgehub`、`workbuddy`、`1Panel`、`nodejs_v22/v24`、`Jellyfin` 这类按 appid 命名的应用目录）。放三个裸名 `dsh`/`kb`/`wb` 进去：仍是平台目录；建目录要 root；将来 appid 撞名有风险；并没有真正脱离想脱离的子树。
 2. **`/vol2` 本身 mode 是 0，`@appdata` 是 root:root 755** —— 新账号能否穿越必须实测；`mkdir` 必须 root。
@@ -442,7 +442,7 @@ NAS 是 **btrfs + trimacl**，Mac 是 APFS，ACL 与硬链接语义也不同，�
 - "ai 能穿越 /vol2" → **改为 trim.openclaw 能否穿越 + 是否保持现状**（不新建用户就不要这项）
 - 增加：**root 能得到吗？通过什么通道（SSH / fnOS 面板 / 本地终端）？** 这是执行前提
 - 增加：**sudo 是否存在、`/etc/sudoers.d` 是否可写**（若选方案 B）
-- 增加：btrfs 的 `trimacl` ACL 现状（`getfacl /vol2/@appdata`）
+- 增加：btrfs 的 `trimacl` ACL 现状（`getfacl <NAS数据根>`）
 - 保留：docker 组、`/var/apps` socket 权限、内存余量、soffice 缺失
 
 ### 3.8 §11 从零重建验证【保留】
@@ -549,7 +549,7 @@ NAS 是 **btrfs + trimacl**，Mac 是 APFS，ACL 与硬链接语义也不同，�
 
 1. **执行身份**：root 一次性执行（推荐）还是给 990 sudo？
    → 这决定 2.1 的方案 A/B，也决定 P0 里哪些勘察由谁做。
-2. **目标根**：`/vol2/ai-hub`（推荐）还是坚持 `/vol2/@appdata/{dsh,kb,wb}`？
+2. **目标根**：`/vol2/ai-hub`（推荐）还是坚持 `<NAS数据根>/{dsh,kb,wb}`？
 3. **是否先做 P-1 拆服务**（推荐）还是只搬目录？
    → 若不做，用户"不独立"的体感不会改变，且 P2 重启 DSH 仍会杀 KB。
 4. **垫片软链用不用**（推荐用）？若不用，v4 原方案的风险（cron 静默空转、shebang 失效）需由对方给出同等强度的对策。
@@ -595,7 +595,7 @@ v4 是"把东西搬走"的方案，缺的是"先让三套系统真的成为三�
 
 ```bash
 id; getent passwd ai; getent passwd 980
-ls -la /vol2; stat -c '%U:%G %a %n' /vol2 /vol2/@appdata /vol2/@appdata/trim.openclaw
+ls -la /vol2; stat -c '%U:%G %a %n' /vol2 <NAS数据根> <NAS数据根>/trim.openclaw
 findmnt -T /vol2 -o TARGET,SOURCE,FSTYPE,OPTIONS
 df -h /vol2 /vol1; du -sh $OC/rag-stack $OC/rag-stack/sources $OC/kb-backups
 systemctl cat dsh-web.service dsh-web-entry.service

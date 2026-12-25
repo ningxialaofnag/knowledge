@@ -24,27 +24,27 @@
 | 平均确认→成稿 | **87.23s** | 5 例 `confirm_elapsed_s` 平均；不含写前访谈 |
 | 格式 | **5/5** | 交付 docx 均能被 python-docx 打开并读出正文段落 |
 
-指标与逐例证据：[quality.json](</vol2/@appdata/trim.knowledgehub/rag-stack/docs/evidence/kb2/P4/T4-4/quality.json>)、[quality.md](</vol2/@appdata/trim.knowledgehub/rag-stack/docs/evidence/kb2/P4/T4-4/quality.md>)、[quality-audit.txt](</vol2/@appdata/trim.knowledgehub/rag-stack/docs/evidence/kb2/P4/T4-4/quality-audit.txt>)。核对脚本 [quality_audit.py](</vol2/@appdata/trim.knowledgehub/rag-stack/docs/evidence/kb2/P4/T4-4/quality_audit.py>) 的 12 项检查全部为 true。
+指标与逐例证据：[quality.json](<quality.json>)、[quality.md](<quality.md>)、[quality-audit.txt](<quality-audit.txt>)。核对脚本 [quality_audit.py](<quality_audit.py>) 的 12 项检查全部为 true。
 
 ## 缺陷闭环
 
 ### S-494 交付物头部体裁
 
-- 修复：[writing.py](</vol2/@appdata/trim.knowledgehub/rag-stack/kb-next/src/langbot/pkg/product/writing.py>) 的 `prepare_case` 在 `spec.genre` 缺省或为“其他”时，用已确认的 `need_brief.genre.name` 回填。
+- 修复：[writing.py](<../../../../../kb-next/src/langbot/pkg/product/writing.py>) 的 `prepare_case` 在 `spec.genre` 缺省或为“其他”时，用已确认的 `need_brief.genre.name` 回填。
 - 复验：T4-4 新论文交付物 `待人工确认疑点清单` 头部为 **`体裁：学术论文`**；对 T4-1 规范书 prep 用当前代码离线重放，头部由 **`体裁：其他`** 变为 **`体裁：技术规范书`**；两次新规范重跑的 `case.spec.genre` 也都为“技术规范书”。
 - 证据：`runs/computer_paper/artifact-待人工确认疑点清单.md`、`quality.json` 的 `s494_header`、`test_writing_quality.py` 的头部回填用例。
 
 ### S-495 arXiv 编号被当数字冲突
 
-- 修复：A6/A8 提示词增加“arXiv 编号、标准号、文号、版本号、年份是标识或时间口径，不能直接与数值指标比较”；[draft.py](</vol2/@appdata/trim.knowledgehub/rag-stack/kb-next/src/kb_core/writing/draft.py>) 的 `REF_RE` 同时摘掉 `arXiv:2005.11401v4`，避免数字审核再次误报。
+- 修复：A6/A8 提示词增加“arXiv 编号、标准号、文号、版本号、年份是标识或时间口径，不能直接与数值指标比较”；[draft.py](<../../../../../kb-next/src/kb_core/writing/draft.py>) 的 `REF_RE` 同时摘掉 `arXiv:2005.11401v4`，避免数字审核再次误报。
 - 复验：T4-4 新论文的数字审核 0 行、A6 不再提 arXiv、A8 通过；T4-1 旧稿的 1 条冲突行留档对照。`test_writing_core.py` 正例不报 arXiv、反例仍能报真实年份不一致。
-- 证据：`quality.json` 的 `s495_identifier_numbers`、[tests-focused.txt](</vol2/@appdata/trim.knowledgehub/rag-stack/docs/evidence/kb2/P4/T4-4/tests-focused.txt>)。
+- 证据：`quality.json` 的 `s495_identifier_numbers`、[tests-focused.txt](<tests-focused.txt>)。
 
 ### S-503 直接贴稿修改的干净原稿与未变化对照
 
 - 修复：贴稿路径按“原稿如下/原文如下”等标记提取干净原稿；任务修改/润色的对照按**原稿→成稿**真实逐行差异生成，保留对得上的 A7 理由，自动排除未变化项与 A4 引入又被 A7 清掉的中间标记；对照“任务”行只留要求段。
 - 复验：T4-4 直接贴稿修改的原稿 **693 字**、不含“请修改…/原稿如下”；对照仅列 **2 条真实改动**（培训内容补急救演练、工作要求新增请假报备）；对照任务行仍保留两条修改要求，但不含原稿全文；A8 通过。
-- 证据：`runs/revise/summary.json`、`runs/revise/artifact-原稿.md`、`runs/revise/artifact-修改对照.md`、[tests-focused.txt](</vol2/@appdata/trim.knowledgehub/rag-stack/docs/evidence/kb2/P4/T4-4/tests-focused.txt>)。
+- 证据：`runs/revise/summary.json`、`runs/revise/artifact-原稿.md`、`runs/revise/artifact-修改对照.md`、[tests-focused.txt](<tests-focused.txt>)。
 
 ## 事实、原意与格式核对
 

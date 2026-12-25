@@ -8,10 +8,10 @@
 
 | 任务 | 结论 | 验收证据 |
 |---|---|---|
-| T5-1 按名字找候选全流程 | PASS：对话/设置按名称检索，候选展示来源/许可/更新时间/简介；确认后安装；无结果/断网给 URL/zip；入口不误判写作；S-506 已修。 | [T5-1/ACCEPTANCE.md](</vol2/@appdata/trim.knowledgehub/rag-stack/docs/evidence/kb2/P5/T5-1/ACCEPTANCE.md>) |
-| T5-2 外部包验收流程 | PASS：统一校验/目录体检/样例/许可/脚本/凭据/路径/大小；标准、缺 description、缺许可、脚本转插件、拒绝分支正确；S-505 已修。 | [T5-2/ACCEPTANCE.md](</vol2/@appdata/trim.knowledgehub/rag-stack/docs/evidence/kb2/P5/T5-2/ACCEPTANCE.md>) |
-| T5-3 补充核心文种与领域包 | PASS：新增小说/诗歌/电力能源/工程管理 4 包，8 个写作文种组补样例；目录 23 包 0 错误；S-508 已修；核心包清单 24 条。 | [T5-3/ACCEPTANCE.md](</vol2/@appdata/trim.knowledgehub/rag-stack/docs/evidence/kb2/P5/T5-3/ACCEPTANCE.md>) |
-| T5-4 新包无代码接入与阶段闭环 | PASS：新装外部包同进程进入目录/候选/自动路由/手动选择/确认卡/注入/写作准备；真实 dev 安装 `find-skills` 未重启；产品代码 0 改动；生产未动。 | [T5-4/ACCEPTANCE.md](</vol2/@appdata/trim.knowledgehub/rag-stack/docs/evidence/kb2/P5/T5-4/ACCEPTANCE.md>) |
+| T5-1 按名字找候选全流程 | PASS：对话/设置按名称检索，候选展示来源/许可/更新时间/简介；确认后安装；无结果/断网给 URL/zip；入口不误判写作；S-506 已修。 | [T5-1/ACCEPTANCE.md](<T5-1/ACCEPTANCE.md>) |
+| T5-2 外部包验收流程 | PASS：统一校验/目录体检/样例/许可/脚本/凭据/路径/大小；标准、缺 description、缺许可、脚本转插件、拒绝分支正确；S-505 已修。 | [T5-2/ACCEPTANCE.md](<T5-2/ACCEPTANCE.md>) |
+| T5-3 补充核心文种与领域包 | PASS：新增小说/诗歌/电力能源/工程管理 4 包，8 个写作文种组补样例；目录 23 包 0 错误；S-508 已修；核心包清单 24 条。 | [T5-3/ACCEPTANCE.md](<T5-3/ACCEPTANCE.md>) |
+| T5-4 新包无代码接入与阶段闭环 | PASS：新装外部包同进程进入目录/候选/自动路由/手动选择/确认卡/注入/写作准备；真实 dev 安装 `find-skills` 未重启；产品代码 0 改动；生产未动。 | [T5-4/ACCEPTANCE.md](<T5-4/ACCEPTANCE.md>) |
 
 ## 过闸条件逐项
 

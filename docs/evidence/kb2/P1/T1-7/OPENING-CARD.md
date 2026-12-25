@@ -3,7 +3,7 @@
 - 任务：P1 / T1-7 自动安装、脚本/插件分支与改造器
 - 看板：`f1377ff7-e38b-4cb0-92f4-ff37f2279ef8`
 - 开工时间：2026-12-24 18:43 CST
-- 前置：T1-6 已验收（[ACCEPTANCE.md](</vol2/@appdata/trim.knowledgehub/rag-stack/docs/evidence/kb2/P1/T1-6/ACCEPTANCE.md>)）。
+- 前置：T1-6 已验收（[ACCEPTANCE.md](<../T1-6/ACCEPTANCE.md>)）。
 
 ## 硬闸门
 

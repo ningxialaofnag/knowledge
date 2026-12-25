@@ -3,7 +3,7 @@
 - 任务：P1 / T1-6 URL 安装通道、入口分流与安全校验
 - 看板：`f424d57e-e446-4dae-9c12-ee1e95eb83a6`
 - 开工时间：2026-12-24 18:25 CST
-- 前置：T1-5 已验收（[ACCEPTANCE.md](</vol2/@appdata/trim.knowledgehub/rag-stack/docs/evidence/kb2/P1/T1-5/ACCEPTANCE.md>)）。
+- 前置：T1-5 已验收（[ACCEPTANCE.md](<../T1-5/ACCEPTANCE.md>)）。
 
 ## 硬闸门
 

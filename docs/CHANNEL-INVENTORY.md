@@ -24,7 +24,7 @@
 
 ## 2. 运行事实
 
-- 进程：`/usr/bin/node /vol2/@appdata/trim.knowledgehub/rag-stack/channels/node/src/index.mjs --adapter wechat --home .../data/agent/channel --base http://127.0.0.1:8765`。
+- 进程：`/usr/bin/node <NAS部署根>/rag-stack/channels/node/src/index.mjs --adapter wechat --home .../data/agent/channel --base http://127.0.0.1:8765`。
 - 健康口：`http://127.0.0.1:8767/health`；只监听 `127.0.0.1`（不是 LAN）。
 - `channels/node` 是旧 Node 通道；它调用旧主站 `/api/im/*`（inbound/events/ack/pending/runs/health）回传消息与收结果。旧路由在 `agent/web.py` 蓝图中，共 6 条。
 - 旧主站的通道管理 API 在 `mobile_pair.py` 蓝图（`/api/mobile/*`，7 条）；旧“手机与配对”设置页负责微信登录/飞书/企微配置；本步基线与 7 条全量路由见 ROUTE-MAP。

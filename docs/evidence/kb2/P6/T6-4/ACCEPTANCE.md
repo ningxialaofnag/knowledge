@@ -19,13 +19,13 @@
 
 | 交付物 | 位置 |
 |---|---|
-| 2.0 用户交付说明 | [交付-知识中枢2.0-个人版.md](</vol2/@appdata/trim.knowledgehub/rag-stack/docs/交付-知识中枢2.0-个人版.md>) |
-| 交接单 | [HANDOFF.md](</vol2/@appdata/trim.knowledgehub/rag-stack/docs/HANDOFF.md>) |
-| 变更记录 | [CHANGELOG.md](</vol2/@appdata/trim.knowledgehub/rag-stack/CHANGELOG.md>) |
-| 问题台账 | [ISSUES.md](</vol2/@appdata/trim.knowledgehub/rag-stack/docs/ISSUES.md>) |
-| T6-1 全量验收 | [T6-1/ACCEPTANCE.md](</vol2/@appdata/trim.knowledgehub/rag-stack/docs/evidence/kb2/P6/T6-1/ACCEPTANCE.md>) |
-| T6-2 版本/文档收口 | [T6-2/ACCEPTANCE.md](</vol2/@appdata/trim.knowledgehub/rag-stack/docs/evidence/kb2/P6/T6-2/ACCEPTANCE.md>) |
-| T6-3 生产切换 | [T6-3/ACCEPTANCE.md](</vol2/@appdata/trim.knowledgehub/rag-stack/docs/evidence/kb2/P6/T6-3/ACCEPTANCE.md>) |
+| 2.0 用户交付说明 | [交付-知识中枢2.0-个人版.md](<../../../../交付-知识中枢2.0-个人版.md>) |
+| 交接单 | [HANDOFF.md](<../../../../HANDOFF.md>) |
+| 变更记录 | [CHANGELOG.md](<../../../../../CHANGELOG.md>) |
+| 问题台账 | [ISSUES.md](<../../../../ISSUES.md>) |
+| T6-1 全量验收 | [T6-1/ACCEPTANCE.md](<../T6-1/ACCEPTANCE.md>) |
+| T6-2 版本/文档收口 | [T6-2/ACCEPTANCE.md](<../T6-2/ACCEPTANCE.md>) |
+| T6-3 生产切换 | [T6-3/ACCEPTANCE.md](<../T6-3/ACCEPTANCE.md>) |
 
 ## 验收闭环
 

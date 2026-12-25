@@ -1343,12 +1343,15 @@ function renderPrepRoute(st){
   let html = '<div class="pr-head"><b>将用技能</b><span>确认后冻结，不再自动改动</span></div>';
   if (skills.length){
     html += '<div class="pr-skills">';
+    const sourceLabels = {user: '手动', rule: '规则', model: '模型', fallback: '兜底'};
     skills.forEach(s => {
       if (!s || typeof s !== 'object') return;
       const confidence = Math.round((Number(s.confidence) || 0) * 100);
+      const source = sourceLabels[String(s.source || '')] || String(s.source || '规则');
       html += '<div class="pr-skill">'
         + `<span class="pr-role">${esc(routeRoleName(s.role))}</span>`
         + `<span class="pr-name">${esc(s.name || s.id || '')}</span>`
+        + `<span class="pr-source">来源：${esc(source)}</span>`
         + `<span class="pr-conf">${confidence}%</span>`
         + `<span class="pr-reason">${esc(s.reason || '自动匹配')}</span>`
         + '</div>';
@@ -1902,26 +1905,6 @@ function handleEvent(ev, epoch){
       window._tools.querySelector('.body').insertAdjacentHTML('beforeend',
         `<div class="tool-row run">→ ${esc(ev.name_label || ev.name)}(${esc(JSON.stringify(ev.args)).slice(0,180)})</div>`);
       break;
-    case 'skill': {
-      if (!curBubble) curBubble = addMsg('ai', '');
-      const wrap = window._lastMsg;
-      if (wrap) {
-        const role = wrap.querySelector('.role');
-        if (role) role.insertAdjacentHTML('beforeend',
-          `<span class="sk-loaded" title="${ev.reason === 'explicit' ? '你指定的' : '按这句话自动匹配'}">技能：${esc((SKILLS.find(x => x.id === ev.id) || {}).name || ev.name || ev.id)}</span>`);
-      }
-      break;
-    }
-    case 'materials': {
-      if (!curBubble) curBubble = addMsg('ai', '');
-      const wrap = window._lastMsg;
-      if (wrap) {
-        const role = wrap.querySelector('.role');
-        if (role) role.insertAdjacentHTML('beforeend',
-          `<span class="sk-loaded" title="${esc((ev.names || []).join('、'))}">素材 ${ev.count} 份</span>`);
-      }
-      break;
-    }
     case 'progress': {
       if (!window._tools) window._tools = addToolsBlock();
       const body = window._tools.querySelector('.body');
@@ -1955,9 +1938,6 @@ function handleEvent(ev, epoch){
     }
     case 'usage':
       $('#topSub').textContent = `本次 ${ev.prompt_tokens}+${ev.completion_tokens} tokens`;
-      break;
-    case 'writing_readiness':
-      showReadiness(ev.readiness);
       break;
     case 'error':
       streamErrored = true;
@@ -2243,7 +2223,7 @@ function openSheet(name){
     if (m) m.classList.toggle('on', on);
   });
   document.body.classList.add('sheet-open');
-  if (name === 'sk'){ beginSkillDraft(); renderSkillList(); positionSkillPanel(); }
+  if (name === 'sk'){ loadSkillOptions(); beginSkillDraft(); renderSkillList(); positionSkillPanel(); }
   if (name === 'mat'){ matLoad(); positionMatPanel(); }
   setTimeout(() => {
     const x = document.querySelector(SHEETS[name][0] + ' .sk-x');
@@ -3065,16 +3045,6 @@ matLoad();
 loadSkills();
 loadSkillOptions();
 loadReadiness();
-// 检索页「发给智能写作」：把来源与片段带过来，停在输入框里等用户确认后再发送。
-(function(){
-  try{
-    const p = sessionStorage.getItem('kb_agent_prompt');
-    if (!p) return;
-    sessionStorage.removeItem('kb_agent_prompt');
-    const ta = $('#input');
-    if (ta){ ta.value = p; ta.dispatchEvent(new Event('input')); ta.focus(); }
-  }catch(e){}
-})();
 </script>
 </body>
 </html>

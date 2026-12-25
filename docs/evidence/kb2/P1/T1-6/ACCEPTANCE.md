@@ -29,11 +29,11 @@
 
 ## 实现摘要
 
-- [skill_install.py](</vol2/@appdata/trim.knowledgehub/rag-stack/kb-next/src/langbot/pkg/product/skill_install.py>)：公网 HTTPS 下载与逐跳校验、大小/条目/压缩比限制、路径与符号链接防护、归档/正文解析、必需字段与许可校验、凭据扫描；安装复用 `ProductSkillService`/`SkillRepository`，写 `kbx_skill_*` 与 `kbx_audit_log`，成功后刷新目录与运行时，失败回滚。
-- [extensions_api.py](</vol2/@appdata/trim.knowledgehub/rag-stack/kb-next/src/langbot/pkg/product/settings/extensions_api.py>)：新增 `POST /api/product/settings/extensions/skills/install-url`，统一 JSON 错误体。
-- [router.py](</vol2/@appdata/trim.knowledgehub/rag-stack/kb-next/src/langbot/pkg/product/router.py>)：新增 `install` 路由类型，避免把带安装链接的请求当普通写作。
-- [skill_tools.py](</vol2/@appdata/trim.knowledgehub/rag-stack/kb-next/src/langbot/pkg/product/skill_tools.py>)：新增 `skill_install_url` 工具；默认助手加入工具清单。
-- [test_skill_install.py](</vol2/@appdata/trim.knowledgehub/rag-stack/kb-next/tests/product/test_skill_install.py>)：覆盖标准包、内网/重定向/超限/越界/符号链接/凭据/缺许可/脚本/非法包、入口分流、旧上传、工具与无重启生效。
+- [skill_install.py](<../../../../../kb-next/src/langbot/pkg/product/skill_install.py>)：公网 HTTPS 下载与逐跳校验、大小/条目/压缩比限制、路径与符号链接防护、归档/正文解析、必需字段与许可校验、凭据扫描；安装复用 `ProductSkillService`/`SkillRepository`，写 `kbx_skill_*` 与 `kbx_audit_log`，成功后刷新目录与运行时，失败回滚。
+- [extensions_api.py](<../../../../../kb-next/src/langbot/pkg/product/settings/extensions_api.py>)：新增 `POST /api/product/settings/extensions/skills/install-url`，统一 JSON 错误体。
+- [router.py](<../../../../../kb-next/src/langbot/pkg/product/router.py>)：新增 `install` 路由类型，避免把带安装链接的请求当普通写作。
+- [skill_tools.py](<../../../../../kb-next/src/langbot/pkg/product/skill_tools.py>)：新增 `skill_install_url` 工具；默认助手加入工具清单。
+- [test_skill_install.py](<../../../../../kb-next/tests/product/test_skill_install.py>)：覆盖标准包、内网/重定向/超限/越界/符号链接/凭据/缺许可/脚本/非法包、入口分流、旧上传、工具与无重启生效。
 
 ## 残余 / 后续
 
@@ -44,7 +44,7 @@
 
 ## 证据
 
-- 开工卡：[OPENING-CARD.md](</vol2/@appdata/trim.knowledgehub/rag-stack/docs/evidence/kb2/P1/T1-6/OPENING-CARD.md>)
-- 真实公网包验证：[verify_t1_6.py](</vol2/@appdata/trim.knowledgehub/rag-stack/docs/evidence/kb2/P1/T1-6/verify_t1_6.py>)、[verify.json](</vol2/@appdata/trim.knowledgehub/rag-stack/docs/evidence/kb2/P1/T1-6/verify.json>)
-- 生产端点/只读核对：[rejects.txt](</vol2/@appdata/trim.knowledgehub/rag-stack/docs/evidence/kb2/P1/T1-6/api/rejects.txt>)、[production-after-tests.json](</vol2/@appdata/trim.knowledgehub/rag-stack/docs/evidence/kb2/P1/T1-6/production-after-tests.json>)、[production-skills.txt](</vol2/@appdata/trim.knowledgehub/rag-stack/docs/evidence/kb2/P1/T1-6/production-skills.txt>)
-- 测试/静态/运行态：[test-skill-install.txt](</vol2/@appdata/trim.knowledgehub/rag-stack/docs/evidence/kb2/P1/T1-6/test-skill-install.txt>)、[test-related.txt](</vol2/@appdata/trim.knowledgehub/rag-stack/docs/evidence/kb2/P1/T1-6/test-related.txt>)、[check-full.txt](</vol2/@appdata/trim.knowledgehub/rag-stack/docs/evidence/kb2/P1/T1-6/check-full.txt>)、[test-kbcore-legacy.txt](</vol2/@appdata/trim.knowledgehub/rag-stack/docs/evidence/kb2/P1/T1-6/test-kbcore-legacy.txt>)、[static-checks.txt](</vol2/@appdata/trim.knowledgehub/rag-stack/docs/evidence/kb2/P1/T1-6/static-checks.txt>)、[runtime-check.txt](</vol2/@appdata/trim.knowledgehub/rag-stack/docs/evidence/kb2/P1/T1-6/runtime-check.txt>)
+- 开工卡：[OPENING-CARD.md](<OPENING-CARD.md>)
+- 真实公网包验证：[verify_t1_6.py](<verify_t1_6.py>)、[verify.json](<verify.json>)
+- 生产端点/只读核对：[rejects.txt](<api/rejects.txt>)、[production-after-tests.json](<production-after-tests.json>)、[production-skills.txt](<production-skills.txt>)
+- 测试/静态/运行态：[test-skill-install.txt](<test-skill-install.txt>)、[test-related.txt](<test-related.txt>)、[check-full.txt](<check-full.txt>)、[test-kbcore-legacy.txt](<test-kbcore-legacy.txt>)、[static-checks.txt](<static-checks.txt>)、[runtime-check.txt](<runtime-check.txt>)

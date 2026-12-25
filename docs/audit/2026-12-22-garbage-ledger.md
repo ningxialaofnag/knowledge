@@ -43,7 +43,7 @@
 - 审计记录提交：`aa93645`（只读审计记录）。
 - 正式清理前打回退标记：建议 tag `audit-pre-slim-20261222`，并另建回退 tar（包含被删除的未跟踪项）。执行时再补；当前尚未打 tag、尚未打包、尚未删除任何文件。
 - 已跟踪文件（G-08、G-09 等）回退：`git revert <清理提交>` 或 `git checkout <tag> -- <path>`。
-- 未跟踪项（G-04、G-06、G-07、D-01~D-03 等）回退：清理前打包到 `/vol2/@appdata/trim.knowledgehub/kb-backups/` 下；没有 tar 的未跟踪项删除后不可恢复。
+- 未跟踪项（G-04、G-06、G-07、D-01~D-03 等）回退：清理前打包到 `<NAS部署根>/kb-backups/` 下；没有 tar 的未跟踪项删除后不可恢复。
 - 隔离验证：在独立 worktree 或临时副本中移除候选后跑 `pycheck`、JS 语法检查、引用检查；不直接在生产工作目录删除后再找补。
 
 ## 4. 执行顺序（建议）
@@ -56,7 +56,7 @@
 ## 5. 2026-12-22 首次清理执行记录
 
 - 回退 tag：`audit-pre-slim-20261222`，指向 `bd35b58`（含审计与台账，清理前状态）。
-- 未跟踪候选备份：`/vol2/@appdata/trim.knowledgehub/kb-backups/audit-slim-20261222/removed-untracked.tar.gz`（684KB；含 G-04 的 `md2docx.py.bak` 与 G-07 的 4 个旧包/二维码文件）。
+- 未跟踪候选备份：`<NAS部署根>/kb-backups/audit-slim-20261222/removed-untracked.tar.gz`（684KB；含 G-04 的 `md2docx.py.bak` 与 G-07 的 4 个旧包/二维码文件）。
 - 隔离验证：在 `/tmp/kb-slim-verify`（同 tag 的 git worktree）移除 G-08 的 4 个 JS 与 G-09 的 11 个旧报告；`pycheck` **202 文件 OK**；剩余 19 个 JS 全部 `node --check` 通过。检查发现：
   - `THIRD-PARTY-NOTICES.md` 仍引用 sigma/graphology/cosmos（G-08 需同步改许可清单）；
   - `PHASE3_REPORT.md:128` 含真实 API key（交接记录 `docs/交接-审计智能体-2026-12-08晚.md:44` 指出；未读取/未打印），故 G-09 全部暂缓并新增 A-52。
@@ -75,7 +75,7 @@
 
 ## 7. 2026-12-22 20:39 第二批清理（用户「我都同意，通过」）
 
-- 回退 tar：`/vol2/@appdata/trim.knowledgehub/kb-backups/cleanup-20261222/cleanup-9.tar.gz`（97MB；含 G-06/G-09/G-10/G-12/D-01/D-02/D-03 被删内容及 docs/README.md 旧版）。
+- 回退 tar：`<NAS部署根>/kb-backups/cleanup-20261222/cleanup-9.tar.gz`（97MB；含 G-06/G-09/G-10/G-12/D-01/D-02/D-03 被删内容及 docs/README.md 旧版）。
 - 已执行：G-06（kb-next/docs/shots 61 文件 9.1MB）、G-09（根目录 11 个旧报告 git rm；含 PHASE3_REPORT.md 的 key 不再在仓库，A-52 按用户口径保持关闭）、G-10（.agent-teams 三份旧团队归档 git rm）、G-11（README 两处 PDF 链接改为 `../dist/用户手册.pdf`，dist PDF 为 12-22 18:17 版本，保留）、G-12（保留 `docs/migration-review-v5.md`，git rm 中文重名文件，README 两处引用统一）、D-01（5 个 1.1 时代 backups 目录，约 157MB）、D-02（shots/ 保留文档实际引用的 2 个文件 `ui-audit/1440x900_agent.png`、`1440x900_dash.png`，其余 302 文件删除，51MB→520KB）、D-03（logs 119 个 12-20 前旧日志 + logs/dsh + opt_test_* + night.log.1/2，约 36MB）。
 - 未执行：D-04（旧插件日志目录受保护路径，未能读取/确认归属，保留）；G-13、D-05 仍按原台账保留/等 A-12。
 - 验证：`tools/pycheck.py` **223 文件 OK**；19 个 JS `node --check` 全过；全仓引用扫描除历史交接/排除清单外无被删文件引用；`git status` 仅清理相关改动。证据 `docs/evidence/cleanup-20261222/finish-9items-20261222.txt`。

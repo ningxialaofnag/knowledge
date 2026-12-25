@@ -1,0 +1,32 @@
+FF                                                                       [100%]
+=================================== FAILURES ===================================
+_________ test_writing_ui_matches_docs_real_entry_and_no_dead_branches _________
+
+    def test_writing_ui_matches_docs_real_entry_and_no_dead_branches():
+        template = (
+            KB_ROOT / 'src' / 'langbot' / 'templates_user' / 'writing.html'
+        ).read_text(encoding='utf-8')
+>       assert 'class="pr-source"' in template and 'sourceLabels' in template
+E       assert ('class="pr-source"' in '<!DOCTYPE html>\n<html lang="zh-CN">\n<head>\n<meta charset="utf-8">\n<meta name="viewport" content="width=device-wid....value = p; ta.dispatchEvent(new Event(\'input\')); ta.focus(); }\n  }catch(e){}\n})();\n</script>\n</body>\n</html>\n')
+
+tests/product/test_writing_ui_alignment.py:11: AssertionError
+_____________________ test_docs_no_absolute_nas_vol2_links _____________________
+
+    def test_docs_no_absolute_nas_vol2_links():
+        docs = REPO_ROOT / 'docs'
+        offenders = [
+            str(path.relative_to(REPO_ROOT))
+            for path in docs.rglob('*.md')
+            if '/vol2/@appdata' in path.read_text(encoding='utf-8')
+        ]
+>       assert offenders == []
+E       AssertionError: assert ['docs/开发手册-知...-个人版.md', ...] == []
+E         
+E         Left contains 82 more items, first extra item: 'docs/开发手册-知识中枢重大改版.md'
+E         Use -v to get more diff
+
+tests/product/test_writing_ui_alignment.py:30: AssertionError
+=========================== short test summary info ============================
+FAILED tests/product/test_writing_ui_alignment.py::test_writing_ui_matches_docs_real_entry_and_no_dead_branches
+FAILED tests/product/test_writing_ui_alignment.py::test_docs_no_absolute_nas_vol2_links
+2 failed in 0.06s

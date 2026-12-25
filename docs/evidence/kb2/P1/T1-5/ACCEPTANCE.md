@@ -27,14 +27,14 @@
 
 ## 实现摘要
 
-- 新增 [skill_meta.py](</vol2/@appdata/trim.knowledgehub/rag-stack/kb-next/src/langbot/pkg/product/skill_meta.py>)：
+- 新增 [skill_meta.py](<../../../../../kb-next/src/langbot/pkg/product/skill_meta.py>)：
   - `SkillScope` + `SkillMetaStore`；SQLite 写事务用 `BEGIN IMMEDIATE`，读改写在同一写锁内比较 revision/digest。
   - `ensure_schema` 幂等创建六张表，绝不创建/修改 `kbx_writing_state`。
   - `sync_skill` 写入当前 meta/install、历史 version、显示名 alias、审计；复用 `build_skill_meta_row`，meta 仍保持 revision=digest 的存量口径，install/version 记录包 digest 与 package_sha256。
   - `rebuild` 从技能仓库快照批量重建，只增改、不删除快照外旧行；缺失 license 的新库/副本可补写并留审计。
   - `set_enabled`、`set_alias`、`write_settings` 提供后续生命周期用的作用域写入口。
   - 错误码 `revision_conflict` 与规范 §13 对齐；`kbx_skill_version` 只插入、不改写、不删除。
-- 新增 [test_skill_meta.py](</vol2/@appdata/trim.knowledgehub/rag-stack/kb-next/tests/product/test_skill_meta.py>)：12 个用例覆盖建表幂等、全新库、读写、两读者冲突、旧版本回写、作用域隔离、启停、别名、settings、重建与许可补写。
+- 新增 [test_skill_meta.py](<../../../../../kb-next/tests/product/test_skill_meta.py>)：12 个用例覆盖建表幂等、全新库、读写、两读者冲突、旧版本回写、作用域隔离、启停、别名、settings、重建与许可补写。
 
 ## 验收事实
 
@@ -57,8 +57,8 @@
 
 ## 证据
 
-- 开工卡：[OPENING-CARD.md](</vol2/@appdata/trim.knowledgehub/rag-stack/docs/evidence/kb2/P1/T1-5/OPENING-CARD.md>)
-- 生产副本/全新库/冲突验证：[verify_t1_5.py](</vol2/@appdata/trim.knowledgehub/rag-stack/docs/evidence/kb2/P1/T1-5/verify_t1_5.py>)、[verify.json](</vol2/@appdata/trim.knowledgehub/rag-stack/docs/evidence/kb2/P1/T1-5/verify.json>)
-- 只读生产快照：[production-readonly.txt](</vol2/@appdata/trim.knowledgehub/rag-stack/docs/evidence/kb2/P1/T1-5/production-readonly.txt>)
-- 定向/相关/全量回归：[test-skill.txt](</vol2/@appdata/trim.knowledgehub/rag-stack/docs/evidence/kb2/P1/T1-5/test-skill.txt>)、[test-kbcore-legacy.txt](</vol2/@appdata/trim.knowledgehub/rag-stack/docs/evidence/kb2/P1/T1-5/test-kbcore-legacy.txt>)、[check-full.txt](</vol2/@appdata/trim.knowledgehub/rag-stack/docs/evidence/kb2/P1/T1-5/check-full.txt>)
-- 静态/运行态：[static-checks.txt](</vol2/@appdata/trim.knowledgehub/rag-stack/docs/evidence/kb2/P1/T1-5/static-checks.txt>)、[runtime-check.txt](</vol2/@appdata/trim.knowledgehub/rag-stack/docs/evidence/kb2/P1/T1-5/runtime-check.txt>)
+- 开工卡：[OPENING-CARD.md](<OPENING-CARD.md>)
+- 生产副本/全新库/冲突验证：[verify_t1_5.py](<verify_t1_5.py>)、[verify.json](<verify.json>)
+- 只读生产快照：[production-readonly.txt](<production-readonly.txt>)
+- 定向/相关/全量回归：[test-skill.txt](<test-skill.txt>)、[test-kbcore-legacy.txt](<test-kbcore-legacy.txt>)、[check-full.txt](<check-full.txt>)
+- 静态/运行态：[static-checks.txt](<static-checks.txt>)、[runtime-check.txt](<runtime-check.txt>)

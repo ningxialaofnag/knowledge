@@ -8,10 +8,10 @@
 
 | 任务 | 结论 | 验收证据 |
 |---|---|---|
-| T6-1 整座中枢 2.0 全量验收 | PASS：检索/入库/统计、图谱、文档管理四分区、WPS、分类、设置、用户壳/嵌入页、渠道、写作四类任务、技能/插件全量回归；`check.sh` **1185+103 passed**；2.0 巡检 **100 项 FAIL:0**、历史巡检 **136 项**、matrix **119 项 0 问题**；数据完整。 | [T6-1/ACCEPTANCE.md](</vol2/@appdata/trim.knowledgehub/rag-stack/docs/evidence/kb2/P6/T6-1/ACCEPTANCE.md>)、[check-full](</vol2/@appdata/trim.knowledgehub/rag-stack/docs/evidence/kb2/P6/T6-1/check-full.txt>) |
-| T6-2 2.0 版本与文档收口 | PASS：`kb_ver.sh 2.0.0` 全部版本源、CHANGELOG、HANDOFF、ISSUES、方案/手册/执行计划、kb-next README/旧交接统一；版本记录 **10 passed**；全量 `check.sh` **1185+103 passed**。 | [T6-2/ACCEPTANCE.md](</vol2/@appdata/trim.knowledgehub/rag-stack/docs/evidence/kb2/P6/T6-2/ACCEPTANCE.md>) |
-| T6-3 生产切到 2.0.0 | PASS：用户 07:31 确认；生产核心/LAN/旧站/飞牛设备入口均 **2.0.0 / cf57bed**；四服务 active；数据完整（docs 6548、chunks 153217、nodes 31627、edges 163153、kpages 6952、skills 24）；备份与恢复演练通过；S-510 已登记。 | [T6-3/ACCEPTANCE.md](</vol2/@appdata/trim.knowledgehub/rag-stack/docs/evidence/kb2/P6/T6-3/ACCEPTANCE.md>)、[入口版本](</vol2/@appdata/trim.knowledgehub/rag-stack/docs/evidence/kb2/P6/T6-3/entry-versions.txt>) |
-| T6-4 用户交付与最终验收 | 交付包已完成：`docs/交付-知识中枢2.0-个人版.md` + 证据索引/数据报告/已知问题/使用变化/下一步；85 个本地链接 0 缺失。**用户最终验收确认在 07:37 被会话重启中断；09:00 用户指示继续；按 2.0 自主交付口径完成工程收口，保留交付后复核/返工渠道。** | [T6-4/ACCEPTANCE.md](</vol2/@appdata/trim.knowledgehub/rag-stack/docs/evidence/kb2/P6/T6-4/ACCEPTANCE.md>)、[用户交付说明](</vol2/@appdata/trim.knowledgehub/rag-stack/docs/交付-知识中枢2.0-个人版.md>) |
+| T6-1 整座中枢 2.0 全量验收 | PASS：检索/入库/统计、图谱、文档管理四分区、WPS、分类、设置、用户壳/嵌入页、渠道、写作四类任务、技能/插件全量回归；`check.sh` **1185+103 passed**；2.0 巡检 **100 项 FAIL:0**、历史巡检 **136 项**、matrix **119 项 0 问题**；数据完整。 | [T6-1/ACCEPTANCE.md](<T6-1/ACCEPTANCE.md>)、[check-full](<T6-1/check-full.txt>) |
+| T6-2 2.0 版本与文档收口 | PASS：`kb_ver.sh 2.0.0` 全部版本源、CHANGELOG、HANDOFF、ISSUES、方案/手册/执行计划、kb-next README/旧交接统一；版本记录 **10 passed**；全量 `check.sh` **1185+103 passed**。 | [T6-2/ACCEPTANCE.md](<T6-2/ACCEPTANCE.md>) |
+| T6-3 生产切到 2.0.0 | PASS：用户 07:31 确认；生产核心/LAN/旧站/飞牛设备入口均 **2.0.0 / cf57bed**；四服务 active；数据完整（docs 6548、chunks 153217、nodes 31627、edges 163153、kpages 6952、skills 24）；备份与恢复演练通过；S-510 已登记。 | [T6-3/ACCEPTANCE.md](<T6-3/ACCEPTANCE.md>)、[入口版本](<T6-3/entry-versions.txt>) |
+| T6-4 用户交付与最终验收 | 交付包已完成：`docs/交付-知识中枢2.0-个人版.md` + 证据索引/数据报告/已知问题/使用变化/下一步；85 个本地链接 0 缺失。**用户最终验收确认在 07:37 被会话重启中断；09:00 用户指示继续；按 2.0 自主交付口径完成工程收口，保留交付后复核/返工渠道。** | [T6-4/ACCEPTANCE.md](<T6-4/ACCEPTANCE.md>)、[用户交付说明](<../../../交付-知识中枢2.0-个人版.md>) |
 
 ## 过闸条件逐项
 

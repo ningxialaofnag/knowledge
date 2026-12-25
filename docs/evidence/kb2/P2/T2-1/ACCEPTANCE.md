@@ -29,10 +29,10 @@
 
 ## 实现摘要
 
-- [writing_prep.py](</vol2/@appdata/trim.knowledgehub/rag-stack/kb-next/src/langbot/pkg/product/writing_prep.py>)：新增 `TASK_TYPE_LABELS`、`_normalize_brief` 配套的 `_normalize_need_brief`/`_normalize_genre`/`_normalize_domains` 等；新会话由 spec+档案播种，旧会话按旧 brief+档案补齐；A1 输出覆盖；`view` 返回 `need_brief/task_type`。
-- [writing_interview.md](</vol2/@appdata/trim.knowledgehub/rag-stack/kb-next/builtin/prompts/writing_interview.md>)：状态块固定 `task_type` 与 `need_brief`；说明已知文体包/领域包、约束边界和不确定不编造。提示词指纹更新，旧指纹保留迁移。
-- [webchat.py](</vol2/@appdata/trim.knowledgehub/rag-stack/kb-next/src/langbot/pkg/product/webchat.py>)：确认交接的 `prep_payload` 增传 `need_brief`/`task_type`；旧 `brief/plan/evidence/profile_id/skill` 不变。
-- 测试：[test_need_brief.py](</vol2/@appdata/trim.knowledgehub/rag-stack/kb-next/tests/product/test_need_brief.py>)、[test_webchat.py](</vol2/@appdata/trim.knowledgehub/rag-stack/kb-next/tests/product/test_webchat.py>)、[test_writing_prompt_contract.py](</vol2/@appdata/trim.knowledgehub/rag-stack/kb-next/tests/product/test_writing_prompt_contract.py>)。
+- [writing_prep.py](<../../../../../kb-next/src/langbot/pkg/product/writing_prep.py>)：新增 `TASK_TYPE_LABELS`、`_normalize_brief` 配套的 `_normalize_need_brief`/`_normalize_genre`/`_normalize_domains` 等；新会话由 spec+档案播种，旧会话按旧 brief+档案补齐；A1 输出覆盖；`view` 返回 `need_brief/task_type`。
+- [writing_interview.md](<../../../../../kb-next/builtin/prompts/writing_interview.md>)：状态块固定 `task_type` 与 `need_brief`；说明已知文体包/领域包、约束边界和不确定不编造。提示词指纹更新，旧指纹保留迁移。
+- [webchat.py](<../../../../../kb-next/src/langbot/pkg/product/webchat.py>)：确认交接的 `prep_payload` 增传 `need_brief`/`task_type`；旧 `brief/plan/evidence/profile_id/skill` 不变。
+- 测试：[test_need_brief.py](<../../../../../kb-next/tests/product/test_need_brief.py>)、[test_webchat.py](<../../../../../kb-next/tests/product/test_webchat.py>)、[test_writing_prompt_contract.py](<../../../../../kb-next/tests/product/test_writing_prompt_contract.py>)。
 
 ## 残余 / 后续
 
@@ -43,8 +43,8 @@
 
 ## 证据
 
-- 开工卡：[OPENING-CARD.md](</vol2/@appdata/trim.knowledgehub/rag-stack/docs/evidence/kb2/P2/T2-1/OPENING-CARD.md>)、[commands.txt](</vol2/@appdata/trim.knowledgehub/rag-stack/docs/evidence/kb2/P2/T2-1/commands.txt>)
-- 测试/静态：[test-need-brief.txt](</vol2/@appdata/trim.knowledgehub/rag-stack/docs/evidence/kb2/P2/T2-1/test-need-brief.txt>)、[test-related.txt](</vol2/@appdata/trim.knowledgehub/rag-stack/docs/evidence/kb2/P2/T2-1/test-related.txt>)、[check-full.txt](</vol2/@appdata/trim.knowledgehub/rag-stack/docs/evidence/kb2/P2/T2-1/check-full.txt>)、[test-kbcore-legacy.txt](</vol2/@appdata/trim.knowledgehub/rag-stack/docs/evidence/kb2/P2/T2-1/test-kbcore-legacy.txt>)、[static-checks.txt](</vol2/@appdata/trim.knowledgehub/rag-stack/docs/evidence/kb2/P2/T2-1/static-checks.txt>)
-- 真实访谈：[real-a1.json](</vol2/@appdata/trim.knowledgehub/rag-stack/docs/evidence/kb2/P2/T2-1/real/real-a1.json>)、[turn1.sse](</vol2/@appdata/trim.knowledgehub/rag-stack/docs/evidence/kb2/P2/T2-1/real/interview-turn1.sse>)、[turn2.sse](</vol2/@appdata/trim.knowledgehub/rag-stack/docs/evidence/kb2/P2/T2-1/real/interview-turn2.sse>)
-- 生产只读：[production-after.json](</vol2/@appdata/trim.knowledgehub/rag-stack/docs/evidence/kb2/P2/T2-1/production/production-after.json>)、[production-after-real.json](</vol2/@appdata/trim.knowledgehub/rag-stack/docs/evidence/kb2/P2/T2-1/production/production-after-real.json>)、[production-compare.txt](</vol2/@appdata/trim.knowledgehub/rag-stack/docs/evidence/kb2/P2/T2-1/production/production-compare.txt>)、[prompt-migration.txt](</vol2/@appdata/trim.knowledgehub/rag-stack/docs/evidence/kb2/P2/T2-1/production/prompt-migration.txt>)
-- 运行态/接口：[runtime-check.txt](</vol2/@appdata/trim.knowledgehub/rag-stack/docs/evidence/kb2/P2/T2-1/runtime-check.txt>)、[workflow-prep-after.json](</vol2/@appdata/trim.knowledgehub/rag-stack/docs/evidence/kb2/P2/T2-1/api/workflow-prep-after.json>)
+- 开工卡：[OPENING-CARD.md](<OPENING-CARD.md>)、[commands.txt](<commands.txt>)
+- 测试/静态：[test-need-brief.txt](<test-need-brief.txt>)、[test-related.txt](<test-related.txt>)、[check-full.txt](<check-full.txt>)、[test-kbcore-legacy.txt](<test-kbcore-legacy.txt>)、[static-checks.txt](<static-checks.txt>)
+- 真实访谈：[real-a1.json](<real/real-a1.json>)、[turn1.sse](<real/interview-turn1.sse>)、[turn2.sse](<real/interview-turn2.sse>)
+- 生产只读：[production-after.json](<production/production-after.json>)、[production-after-real.json](<production/production-after-real.json>)、[production-compare.txt](<production/production-compare.txt>)、[prompt-migration.txt](<production/prompt-migration.txt>)
+- 运行态/接口：[runtime-check.txt](<runtime-check.txt>)、[workflow-prep-after.json](<api/workflow-prep-after.json>)

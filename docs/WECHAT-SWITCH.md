@@ -30,7 +30,7 @@
 好处是随时能退回，坏处是手机上多一个机器人联系人。
 
 ```bash
-cd /vol2/@appdata/trim.openclaw/rag-stack
+cd <NAS数据根>/trim.openclaw/rag-stack
 
 # 1) 起通道（没有登录态会自己弹二维码）
 ./channels/channel.sh start wechat
@@ -49,7 +49,7 @@ cd /vol2/@appdata/trim.openclaw/rag-stack
 沿用 DSH 那个 bot，把 token 搬过来。**必须先停 DSH 插件**，否则抢消息。
 
 ```bash
-cd /vol2/@appdata/trim.openclaw/rag-stack
+cd <NAS数据根>/trim.openclaw/rag-stack
 
 # 1) 停 DSH 的微信插件（在 DSH 里关掉，或停掉 DSH 服务）
 #    确认它不再拉消息：这个文件的修改时间应该停住
@@ -113,7 +113,7 @@ chmod 600 data/agent/channel/wechat/auth/token.json
 ## 五、回滚
 
 ```bash
-cd /vol2/@appdata/trim.openclaw/rag-stack
+cd <NAS数据根>/trim.openclaw/rag-stack
 ./channels/channel.sh stop                 # 停通道
 # 重新启用 DSH 微信插件（或重启 DSH 服务）
 ```

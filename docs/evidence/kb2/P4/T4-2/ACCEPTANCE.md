@@ -4,15 +4,15 @@
 
 ## 实现闭环
 
-- **任务组包输入补齐（S-496）**：[writing_operations.py](</vol2/@appdata/trim.knowledgehub/rag-stack/kb-next/src/langbot/pkg/api/application/writing_operations.py>) 为 `product.writing.task.pack` / `task.pack.fail` 新增 `WritingTaskPackInput`，接受 `task`；此前真实任务在打包节点报 `Invalid fields: task`，审校/修改/润色都无法交付。
-- **任务专用 A7/A8 提示词（S-497/S-498/S-499）**：[writing.py](</vol2/@appdata/trim.knowledgehub/rag-stack/kb-next/src/langbot/pkg/product/writing.py>) 按任务挂专用提示词，不改变 `write` 的 A1–A8 主图、角色、门禁、两轮上限与打包骨架：
-  - [task_review_final.md](</vol2/@appdata/trim.knowledgehub/rag-stack/kb-next/builtin/prompts/task_review_final.md>)：审校 A8 只签《审校意见》完整性，不再把原稿当定稿验收；原稿的问题正是审校产出。
-  - [task_revise_final.md](</vol2/@appdata/trim.knowledgehub/rag-stack/kb-next/builtin/prompts/task_revise_final.md>)：修改 A8 只复签修改是否应用、应改项是否落实、原意/事实/结构是否保留，不要求重写原稿既有问题。
-  - [task_polish.md](</vol2/@appdata/trim.knowledgehub/rag-stack/kb-next/builtin/prompts/task_polish.md>) / [task_polish_final.md](</vol2/@appdata/trim.knowledgehub/rag-stack/kb-next/builtin/prompts/task_polish_final.md>)：润色 A7 只改语言，不增删标题/编号/段落，不补引用/术语/定义，不改事实、数字、结论与规范性用语（应/必须/不得/宜/可）；润色 A8 只复签润色是否越界。
+- **任务组包输入补齐（S-496）**：[writing_operations.py](<../../../../../kb-next/src/langbot/pkg/api/application/writing_operations.py>) 为 `product.writing.task.pack` / `task.pack.fail` 新增 `WritingTaskPackInput`，接受 `task`；此前真实任务在打包节点报 `Invalid fields: task`，审校/修改/润色都无法交付。
+- **任务专用 A7/A8 提示词（S-497/S-498/S-499）**：[writing.py](<../../../../../kb-next/src/langbot/pkg/product/writing.py>) 按任务挂专用提示词，不改变 `write` 的 A1–A8 主图、角色、门禁、两轮上限与打包骨架：
+  - [task_review_final.md](<../../../../../kb-next/builtin/prompts/task_review_final.md>)：审校 A8 只签《审校意见》完整性，不再把原稿当定稿验收；原稿的问题正是审校产出。
+  - [task_revise_final.md](<../../../../../kb-next/builtin/prompts/task_revise_final.md>)：修改 A8 只复签修改是否应用、应改项是否落实、原意/事实/结构是否保留，不要求重写原稿既有问题。
+  - [task_polish.md](<../../../../../kb-next/builtin/prompts/task_polish.md>) / [task_polish_final.md](<../../../../../kb-next/builtin/prompts/task_polish_final.md>)：润色 A7 只改语言，不增删标题/编号/段落，不补引用/术语/定义，不改事实、数字、结论与规范性用语（应/必须/不得/宜/可）；润色 A8 只复签润色是否越界。
   - `_set_agent_system_prompt` 只替换系统提示词，保留节点原模型、工具、超时；`prepare` 结果增加 `skill_block` 供润色任务只用技能与任务包规则，不把原写作需求的 `must_include` 当润色清单。
-- **A8 复签拿到逐条改动（S-500）**：[writing.py](</vol2/@appdata/trim.knowledgehub/rag-stack/kb-next/src/langbot/pkg/product/writing.py>) 的 `collect_revision` 返回 `changes_text`，修改/润色 A8 输入同时带 `task_collect.result.summary` 与 `changes_text`，不再只看到“改动 N 处”。
-- **失败任务保留上一版正文（S-501）**：[writing_prep.py](</vol2/@appdata/trim.knowledgehub/rag-stack/kb-next/src/langbot/pkg/product/writing_prep.py>) 的 `finish` 在非 write 任务未拿到 case_id 时不再用交付摘要覆盖 `last_body`，避免后续“审校后修订/润色”把摘要当原稿。
-- **润色结构门禁口径（S-502）**：[writing.py](</vol2/@appdata/trim.knowledgehub/rag-stack/kb-next/src/langbot/pkg/product/writing.py>) 的 `_structure_headings` 只比较编号与短标题（如 `3.1 实时数据库`、`一、培训时间地点`），不把“3.1 实时数据库 指……”或“一、培训时间地点。……”里的正文当结构；实际结构增删、标题改名仍能被拦截。
+- **A8 复签拿到逐条改动（S-500）**：[writing.py](<../../../../../kb-next/src/langbot/pkg/product/writing.py>) 的 `collect_revision` 返回 `changes_text`，修改/润色 A8 输入同时带 `task_collect.result.summary` 与 `changes_text`，不再只看到“改动 N 处”。
+- **失败任务保留上一版正文（S-501）**：[writing_prep.py](<../../../../../kb-next/src/langbot/pkg/product/writing_prep.py>) 的 `finish` 在非 write 任务未拿到 case_id 时不再用交付摘要覆盖 `last_body`，避免后续“审校后修订/润色”把摘要当原稿。
+- **润色结构门禁口径（S-502）**：[writing.py](<../../../../../kb-next/src/langbot/pkg/product/writing.py>) 的 `_structure_headings` 只比较编号与短标题（如 `3.1 实时数据库`、`一、培训时间地点`），不把“3.1 实时数据库 指……”或“一、培训时间地点。……”里的正文当结构；实际结构增删、标题改名仍能被拦截。
 - **回归保护**：`test_writing_tasks.py` 新增任务组包字段、审校/修改/润色 A8 提示词、结构标题口径用例；`test_writing_switch.py` 新增失败任务保留旧正文用例。全量 `check.sh` 通过。
 
 ## 真实实测矩阵
@@ -24,7 +24,7 @@
 | 审校 → 修订/复签 | 同上会话；审校完成后再次显式切换 `revise-task` 并 `keep` | `lunwen + computer-expert + revise-task`；25 条审校意见进入 `review_context`；A4/A5/A6/A7/A8 | 原稿 4,848 字 → 修改稿 5,730 字 | `revised_docx`、`diff_md`、`original_md`、`task_history_md` | 185.44s | 9 项，0 fail，2 warn；`all_pass=true` |
 | 润色（不改事实/结构） | 同上会话；修订稿 5,730 字 | `lunwen + computer-expert + polish-task`，写后显式切换并 `keep`；A7 专用润色 → A8 复签 | 原稿 5,730 字 → 润色稿 5,740 字；11 处语言层改动 | `polished_docx`、`diff_md`、`original_md`、`task_history_md` | 32.97s | 8 项，0 fail，1 warn；`all_pass=true` |
 
-链路核对：审校原稿 4,848 = 审校→修订原稿 4,848；修订结果 5,730 = 润色原稿 5,730。逐例证据在 `runs/revise/`、`runs/review/`、`runs/review_revise/`、`runs/polish/`；失败尝试在 `runs/attempt-*/`；补充成功尝试在 `runs/supplement-*`。汇总 [matrix.json](</vol2/@appdata/trim.knowledgehub/rag-stack/docs/evidence/kb2/P4/T4-2/matrix.json>)，核对脚本 [verify_matrix.py](</vol2/@appdata/trim.knowledgehub/rag-stack/docs/evidence/kb2/P4/T4-2/verify_matrix.py>)。
+链路核对：审校原稿 4,848 = 审校→修订原稿 4,848；修订结果 5,730 = 润色原稿 5,730。逐例证据在 `runs/revise/`、`runs/review/`、`runs/review_revise/`、`runs/polish/`；失败尝试在 `runs/attempt-*/`；补充成功尝试在 `runs/supplement-*`。汇总 [matrix.json](<matrix.json>)，核对脚本 [verify_matrix.py](<verify_matrix.py>)。
 
 ## 验收项
 
@@ -36,10 +36,10 @@
 | 审校确认后才修订/复签 | PASS：review 完成后通过 `prep/switch`（keep）进入 `revise-task`，`review_context` 25 条保留；修订后 A8 复签通过 | `runs/review_revise/summary.json`、`runs/review_revise/switch-request.json`、`runs/review_revise/prep-before-confirm.json` |
 | 润色不改事实/结构，保留对照 | PASS：数字集合逐项一致；结构标题逐项一致；规范性用语与强度项 pass；11 处改动逐条对照；原稿保留 | `runs/polish/summary.json`、`runs/polish/artifact-润色对照.md`、`runs/polish/artifact-原稿.md` |
 | A8 门禁正确 | PASS：四例 A8 全部 `all_pass=true`、0 fail；review 只签意见完整性；revise/polish 只复签改动与保留项 | 四例 `summary.json` 的 `final`、`checks` |
-| 定向测试 | PASS：`test_writing_tasks.py`、`test_writing_switch.py`、`test_writing_review.py`、`test_writing_prompt_contract.py`、`test_packaging_resources.py` 共 **36 passed** | [tests-focused.txt](</vol2/@appdata/trim.knowledgehub/rag-stack/docs/evidence/kb2/P4/T4-2/tests-focused.txt>) |
-| 写作全量回归 | PASS：`tests/product/test_writing*.py` **171 passed** | [writing-tests.txt](</vol2/@appdata/trim.knowledgehub/rag-stack/docs/evidence/kb2/P4/T4-2/writing-tests.txt>) |
-| 全量检查 | PASS：`check.sh` **EXIT=0**；product/native **1154 passed**；kb_core/legacy **102 passed**；compileall、ruff、no_flask、no_cloud 全过 | [check-full.txt](</vol2/@appdata/trim.knowledgehub/rag-stack/docs/evidence/kb2/P4/T4-2/check-full.txt>) |
-| 汇总核对 | PASS：`verify_matrix.py` 六项检查全 true，退出 0 | [matrix.json](</vol2/@appdata/trim.knowledgehub/rag-stack/docs/evidence/kb2/P4/T4-2/matrix.json>) |
+| 定向测试 | PASS：`test_writing_tasks.py`、`test_writing_switch.py`、`test_writing_review.py`、`test_writing_prompt_contract.py`、`test_packaging_resources.py` 共 **36 passed** | [tests-focused.txt](<tests-focused.txt>) |
+| 写作全量回归 | PASS：`tests/product/test_writing*.py` **171 passed** | [writing-tests.txt](<writing-tests.txt>) |
+| 全量检查 | PASS：`check.sh` **EXIT=0**；product/native **1154 passed**；kb_core/legacy **102 passed**；compileall、ruff、no_flask、no_cloud 全过 | [check-full.txt](<check-full.txt>) |
+| 汇总核对 | PASS：`verify_matrix.py` 六项检查全 true，退出 0 | [matrix.json](<matrix.json>) |
 
 ## 失败点与处理
 

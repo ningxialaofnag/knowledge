@@ -8,12 +8,12 @@
 
 | 任务 | 结论 | 验收证据 |
 |---|---|---|
-| T3-1 多技能注入与运行快照 | PASS：按 `route_plan` 一次注入文体/领域/任务；目录与 revision/digest 运行前冻结；旧单技能与空 route_plan 不回退 | [T3-1/ACCEPTANCE.md](</vol2/@appdata/trim.knowledgehub/rag-stack/docs/evidence/kb2/P3/T3-1/ACCEPTANCE.md>) |
-| T3-2 注入预算与安全边界 | PASS：任务→文体→领域摘要/清单顺序；XML 数据边界；预算截断与告知；字符/保守 token 写入快照 | [T3-2/ACCEPTANCE.md](</vol2/@appdata/trim.knowledgehub/rag-stack/docs/evidence/kb2/P3/T3-2/ACCEPTANCE.md>) |
-| T3-3 任务包角色子集与门禁分支 | PASS：write 保持 A1–A8；revise/review/polish 走独立路径；审校只出意见、修改/润色保留原稿与对照 | [T3-3/ACCEPTANCE.md](</vol2/@appdata/trim.knowledgehub/rag-stack/docs/evidence/kb2/P3/T3-3/ACCEPTANCE.md>) |
-| T3-4 插件工具挂写作角色 | PASS：对话挂接与写作授权分开；A1/A2/A8 阻断，A3–A7 按声明/安装/启用/授权/权限确认收敛；调用与拒绝审计 | [T3-4/ACCEPTANCE.md](</vol2/@appdata/trim.knowledgehub/rag-stack/docs/evidence/kb2/P3/T3-4/ACCEPTANCE.md>) |
-| T3-5 审校清单与领域包接入 | PASS：文体基线 + 领域专业项，A5/A6 不重叠；A3 按 `kb_scope/preferred_sources` 检索；缺包回退；缺依据标待核实 | [T3-5/ACCEPTANCE.md](</vol2/@appdata/trim.knowledgehub/rag-stack/docs/evidence/kb2/P3/T3-5/ACCEPTANCE.md>) |
-| T3-6 缺工具/缺插件提示与闭环 | PASS：缺包/缺工具/权限未确认/未授权/运行时不可达在调用模型前停下；给“插件与技能 / 流程与角色”入口；确认失败退回确认卡；正向链路与失败链路均验 | [T3-6/ACCEPTANCE.md](</vol2/@appdata/trim.knowledgehub/rag-stack/docs/evidence/kb2/P3/T3-6/ACCEPTANCE.md>)、[readiness-demo.json](</vol2/@appdata/trim.knowledgehub/rag-stack/docs/evidence/kb2/P3/T3-6/readiness-demo.json>)、[ui-probe.json](</vol2/@appdata/trim.knowledgehub/rag-stack/docs/evidence/kb2/P3/T3-6/ui-probe.json>) |
+| T3-1 多技能注入与运行快照 | PASS：按 `route_plan` 一次注入文体/领域/任务；目录与 revision/digest 运行前冻结；旧单技能与空 route_plan 不回退 | [T3-1/ACCEPTANCE.md](<T3-1/ACCEPTANCE.md>) |
+| T3-2 注入预算与安全边界 | PASS：任务→文体→领域摘要/清单顺序；XML 数据边界；预算截断与告知；字符/保守 token 写入快照 | [T3-2/ACCEPTANCE.md](<T3-2/ACCEPTANCE.md>) |
+| T3-3 任务包角色子集与门禁分支 | PASS：write 保持 A1–A8；revise/review/polish 走独立路径；审校只出意见、修改/润色保留原稿与对照 | [T3-3/ACCEPTANCE.md](<T3-3/ACCEPTANCE.md>) |
+| T3-4 插件工具挂写作角色 | PASS：对话挂接与写作授权分开；A1/A2/A8 阻断，A3–A7 按声明/安装/启用/授权/权限确认收敛；调用与拒绝审计 | [T3-4/ACCEPTANCE.md](<T3-4/ACCEPTANCE.md>) |
+| T3-5 审校清单与领域包接入 | PASS：文体基线 + 领域专业项，A5/A6 不重叠；A3 按 `kb_scope/preferred_sources` 检索；缺包回退；缺依据标待核实 | [T3-5/ACCEPTANCE.md](<T3-5/ACCEPTANCE.md>) |
+| T3-6 缺工具/缺插件提示与闭环 | PASS：缺包/缺工具/权限未确认/未授权/运行时不可达在调用模型前停下；给“插件与技能 / 流程与角色”入口；确认失败退回确认卡；正向链路与失败链路均验 | [T3-6/ACCEPTANCE.md](<T3-6/ACCEPTANCE.md>)、[readiness-demo.json](<T3-6/readiness-demo.json>)、[ui-probe.json](<T3-6/ui-probe.json>) |
 
 ## 过闸条件逐项
 

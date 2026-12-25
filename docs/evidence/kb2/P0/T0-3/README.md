@@ -12,8 +12,8 @@
 
 ## 切换后证据
 
-- `DropInPaths=` 为空；`WorkingDirectory=/vol2/@appdata/trim.knowledgehub/rag-stack/kb-next`；进程 cwd 为 `rag-stack/kb-next`。
-- 进程：`/vol2/@appdata/trim.knowledgehub/kb-next/.venv/bin/python /vol2/@appdata/trim.knowledgehub/rag-stack/kb-next/main.py --host 127.0.0.1 --port 8765 --profile prod`。
+- `DropInPaths=` 为空；`WorkingDirectory=<NAS部署根>/rag-stack/kb-next`；进程 cwd 为 `rag-stack/kb-next`。
+- 进程：`<NAS部署根>/kb-next/.venv/bin/python <NAS部署根>/rag-stack/kb-next/main.py --host 127.0.0.1 --port 8765 --profile prod`。
 - 直接入口 `/api/version`：`version=1.6.6`、`commit=d383e4b`；`/api/about` 上游为 `v4.12.3`。
 - `/api/product/status`：`version=1.6.6`、`stage=step-16-user-shell`；无 `engine=writing-2.0`。
 - 四服务 active：`kb-api`、`kb-app-legacy`、`kb-next`、`kb-next-gw`。

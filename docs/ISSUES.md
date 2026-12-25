@@ -744,8 +744,8 @@
 
 | 编号 | 现象 | 根因 | 修法 | 状态 |
 |---|---|---|---|---|
-| Q-96 | dsh-web 启动日志报 3 条 `failed to import: Cannot find package 'zod'`，superagent 插件的 3 个条目没激活 | `trim.openclaw → trim.dsh` 迁移只搬了目录，`~/.dsh/local/dsh-superagent/node_modules` 里 6 个软链仍指向 `/vol2/@appdata/trim.openclaw/...`，全部断链 | 6 个软链改指新位置（`zod`、`proper-lockfile` → 新 profiles/web/node_modules；`cordis`、`dsh-llm`、`dsh-scope`、`schemastery` → `trim.dsh/app/node_modules`）；`node -e "import(...)"` 实测通过，下次 dsh-web 启动即加载 | 已修 |
-| Q-97 | 18791 入口每 60 秒报一次 `grep: /vol2/@appdata/trim.openclaw/dsh/web.log: No such file or directory`，且日志轮转覆盖不到 | `app/entry.js` 第 5 行取 token 的默认日志路径写死旧路径 | 默认值改为 `/vol2/@appdata/trim.dsh/app/web.log`，重启 `dsh-web-entry`，`/healthz` 从 503 变 200、token 可正常读到 | 已修 |
+| Q-96 | dsh-web 启动日志报 3 条 `failed to import: Cannot find package 'zod'`，superagent 插件的 3 个条目没激活 | `trim.openclaw → trim.dsh` 迁移只搬了目录，`~/.dsh/local/dsh-superagent/node_modules` 里 6 个软链仍指向 `<NAS数据根>/trim.openclaw/...`，全部断链 | 6 个软链改指新位置（`zod`、`proper-lockfile` → 新 profiles/web/node_modules；`cordis`、`dsh-llm`、`dsh-scope`、`schemastery` → `trim.dsh/app/node_modules`）；`node -e "import(...)"` 实测通过，下次 dsh-web 启动即加载 | 已修 |
+| Q-97 | 18791 入口每 60 秒报一次 `grep: <NAS数据根>/trim.openclaw/dsh/web.log: No such file or directory`，且日志轮转覆盖不到 | `app/entry.js` 第 5 行取 token 的默认日志路径写死旧路径 | 默认值改为 `<NAS数据根>/trim.dsh/app/web.log`，重启 `dsh-web-entry`，`/healthz` 从 503 变 200、token 可正常读到 | 已修 |
 | Q-98 | 迁移后侧边栏里 rag-stack 的历史对话全消失，用户以为工作断了；会话文件其实都在（磁盘 12 个，账本只登记 1 个） | 迁移重建了 `~/.dsh/storages/workspace.json`，工作区记录只剩重启后新建的会话；工作区注册表把整份表放内存，运行中改文件会被覆盖 | 新增 `deploy/reindex_workspace.py`：按 `header.cwd` 精确匹配、排除 archived 会话、按最后活动时间排序重新登记；`--apply` 用 `systemd-run` 脱离会话执行（备份 → 停 dsh-web → 写回 → 起 → 等 18790 监听），失败自动回滚；另把主对话全文与原始日志导出到 `docs/会话存档/` | 已修 |
 
 **验证**：
@@ -762,9 +762,9 @@
 |---|---|---|---|---|
 | Q-99 | 知识中枢桌面入口打开后页面数据空白，后端 `/health` 时好时坏 | `health_guard.sh` 的 RSS>7.8G 分支无条件调 `restart_app.sh`，绕过 systemd 又 fork 了一个 `app.py` 占住 8765；systemd 的 `kb-app` 随后无限重启（restart counter 13），请求打到正在启动/退出的进程上 | 守护脚本改为：`NO_RESTART=1`（systemd 托管）时走 `systemctl restart kb-app`，只有旧模式才调 `restart_app.sh`；清掉游离进程后由 systemd 干净重启 | 已修 |
 | Q-100 | 所有知识中枢定时任务（入库/守护/对话同步/备份）全部停摆 | `deploy/reanchor.py` 生成的 `/etc/cron.d/trim-kb` 每行只有 4 个时间字段（少一个 `*`），cron 报 `bad day-of-week` 后**整份文件被忽略**；同时本机 cron 主进程异常（40 分钟吃 1 小时 CPU、占 900MB） | cron 文件补第 5 个字段并加 `\%` 转义；`reanchor.py` 模板同步修正；重启 cron 服务（CPU/内存恢复正常） | 已修 |
-| Q-101 | 桌面/上传目录仍指向旧地址 | `data/config/system.json` 的 `upload.inbox_dir` / `doc_dir` 还是 `/vol2/@appdata/trim.openclaw/rag-stack/...` | 改为现根目录 | 已修 |
-| Q-102 | DSH 文档渲染/Office 能力指向已删除路径 | `~/.dsh/office/config.json` 的 `python` 指向 `/vol2/@appdata/trim.openclaw/home/.dsh/office/runtime/venv/bin/python` | 改指 `/vol2/@appdata/trim.dsh/home/.dsh/office/runtime/venv/bin/python`，实测 3.11.2 可执行 | 已修 |
-| Q-103 | WorkBuddy 的 DSH 总线 MCP 工具不可用 | `/vol2/@appdata/workbuddy/.workbuddy/mcp.json` 的 `dsh-bus` 仍指向 `/vol2/@appdata/trim.openclaw/wb-upgrade/bridge/mcp-wb-bus.cjs` | 改为 `/vol2/@appdata/trim.wb/app/bridge/mcp-wb-bus.cjs`；`knowledge-hub` 的 `KB_BASE` 生效 | 已修 |
+| Q-101 | 桌面/上传目录仍指向旧地址 | `data/config/system.json` 的 `upload.inbox_dir` / `doc_dir` 还是 `<NAS数据根>/trim.openclaw/rag-stack/...` | 改为现根目录 | 已修 |
+| Q-102 | DSH 文档渲染/Office 能力指向已删除路径 | `~/.dsh/office/config.json` 的 `python` 指向 `<NAS数据根>/trim.openclaw/home/.dsh/office/runtime/venv/bin/python` | 改指 `<NAS数据根>/trim.dsh/home/.dsh/office/runtime/venv/bin/python`，实测 3.11.2 可执行 | 已修 |
+| Q-103 | WorkBuddy 的 DSH 总线 MCP 工具不可用 | `<NAS数据根>/workbuddy/.workbuddy/mcp.json` 的 `dsh-bus` 仍指向 `<NAS数据根>/trim.openclaw/wb-upgrade/bridge/mcp-wb-bus.cjs` | 改为 `<NAS数据根>/trim.wb/app/bridge/mcp-wb-bus.cjs`；`knowledge-hub` 的 `KB_BASE` 生效 | 已修 |
 | Q-104 | superagent 插件 3 个条目加载失败 | `profiles/web/cordis.patch.yml` 的 `stateDir` 与 `package.json` 的 link 路径仍写死 `trim.openclaw` | 两处改 `trim.dsh`；`node import` 实测通过，待 dsh-web 重启生效 | 已修 |
 | Q-105 | 侧边栏主对话 `session-b25154c2` 打不开（`corrupt Zstandard session log: first frame is not exactly one header line`） | 迁移时整份日志被重压成单帧，DSH 要求第 1 帧恰好只有头部一行 | 解压后按「第 1 帧=头部行、其余=独立帧」重建（2 帧），备份原文件；`reindex_workspace.py` 重新登记 | 已修 |
 | Q-106 | 迁移遗留的 OpenClaw 目录/用户/备份仍存在 | 迁移只清了主目录 | 删除 `/vol1/@app*`、`/vol2/1000/docker/openclaw`（3G）、`/var/lib/openclaw`（292M）、`.dsh/backup/openclaw-*`；删除 `trim.openclaw` 用户/组与 linger；旧对话库归档到 `backups/legacy-agent-archive/` 并改配置指向 | 已修 |
@@ -888,7 +888,7 @@ PaddleOCR 实例（实测约 1.1GB）+ 模块缓存全程留在进程里，OCR �
 | iGPU（OpenVINO EP，ORT 1.24） | 14.9ms，rc6 不推进 → **GPU busy≈100%** |
 
 **修法（最终只给"短命进程"开 GPU）**
-- 独立目录装 `onnxruntime-openvino==1.24.1`（`/vol2/@appdata/trim.dsh/opt/ov-rt`），
+- 独立目录装 `onnxruntime-openvino==1.24.1`（`<NAS数据根>/trim.dsh/opt/ov-rt`），
   **不装进 venv**：它捆绑 numpy 2.4.6，会顶掉 venv 的 2.3.5。
 - `embed_onnx.py` 按 `RAG_EMBED_DEVICE` 选 provider，并在 session 建好后
   **核对实际 provider**：请求 GPU 而实际回落 CPU 时打警告（ORT 1.20 会静默跑 CPU）。
@@ -1162,7 +1162,7 @@ python3 dedup_plan.py --restore-manifest attic/dedup-20261207_071958/manifest.js
 去重删掉 7.5G 原文件后，检索还能命中那些已删文件——点开报「文档不存在」；
 知识页有原文打不开；图谱有 154 个来源节点没有对应文件；BM25 缓存里 2694 个
 来源已经不在盘上；夜间台账 2334 条记的是应用搬家前的绝对路径
-（`/vol2/@appdata/trim.openclaw/...`），那条路径现在根本不存在。
+（`<NAS数据根>/trim.openclaw/...`），那条路径现在根本不存在。
 
 **根因**
 删除只发生在盘上。五处引用各存各的清单：向量库 `source` 列、`bm25_cache.pkl`
@@ -1317,7 +1317,7 @@ python3 dedup_plan.py --restore-manifest attic/dedup-20261207_071958/manifest.js
 |---|---|
 | 结论 | 本轮逐项排查后，以下三处**不需要改**，记下来免得下次又当新问题挖一遍： |
 | ① tools.py 与 tools/ 同名 | `import tools` 确实永远命中 `tools/` 包、拿不到 `tools.py` 里的 `wiki_ingest/search/get`，`/api/get` 曾因此 500。但 12-06 已用 `wiki_tools.py`（`importlib.util.spec_from_file_location` 按文件路径加载，别名 `kb_wiki_tools`）绕过，`app.py:994` / `api_server.py:86` / `web_panel.py:107` 全部走 `wiki_tools.*`。实测 `curl /api/get` 现为 HTTP 200。**文件名这颗地雷仍在**（将来谁写 `import tools` 再踩一次），但改了要动三个入口，收益小于风险，暂留并在本文件顶部说明 |
-| ② 状态文件里的旧家目录路径 | `night_state.json` 的 `failed_attempts` 有 251 条、`kpage_batch_state.json` 有 442+31 条、`kb_collect_manifest.json` 有 20 条仍是 `/vol2/@appdata/trim.openclaw/...`。核实后**不影响功能**：`night_state` 的 attempts 按绝对路径做 key，旧 key 匹配不上新路径文件，新文件 attempts=0 会正常重试；`kpage_batch_state.json` 是 12-03 16:35 就停用的旧批量任务遗留（`pid 1301392` 早已不存在）；知识页现用 `kpage_state.json`（done 446 / failed 101，全为新路径、今早 08:18 还在正常更新）。属于脏数据，可在空窗期清理，不阻塞任何功能 |
+| ② 状态文件里的旧家目录路径 | `night_state.json` 的 `failed_attempts` 有 251 条、`kpage_batch_state.json` 有 442+31 条、`kb_collect_manifest.json` 有 20 条仍是 `<NAS数据根>/trim.openclaw/...`。核实后**不影响功能**：`night_state` 的 attempts 按绝对路径做 key，旧 key 匹配不上新路径文件，新文件 attempts=0 会正常重试；`kpage_batch_state.json` 是 12-03 16:35 就停用的旧批量任务遗留（`pid 1301392` 早已不存在）；知识页现用 `kpage_state.json`（done 446 / failed 101，全为新路径、今早 08:18 还在正常更新）。属于脏数据，可在空窗期清理，不阻塞任何功能 |
 | ③ `night_state.json` 里 `done` 恒为 0 | 一度以为知识页进度全丢。核实是**两个子系统共用过一个文件名**：`night_worker.py`/`fast_compile.py` 写的是 `compiled`/`failed`（知识图谱编译），`knot.py` 写的是 `done`/`failed`（知识页）—— 但 `knot.py` 的 `STATE` 实际指向 `data/kpage_state.json`，跟 `night_state.json` 无关。12-03 的两份备份里 `done` 同样是 0，从未被写过，不是被谁清掉。当前 `kpage_state.json` 的 done=446 正常 |
 
 ## 2026-12-07 12:48 「向量库已合并」是假的：合并确实在跑，但旧版本留 2 天，磁盘只涨不降
@@ -1356,7 +1356,7 @@ python3 dedup_plan.py --restore-manifest attic/dedup-20261207_071958/manifest.js
 
 | 项 | 内容 |
 |---|---|
-| 现象 | `night_state.json` 里 `failed_attempts >= 3` 的有 190 篇，一直被当成「永久放弃、救不回来」的包袱。逐条核对路径后：**190 条的路径全在 `/vol2/@appdata/trim.openclaw/rag-stack/sources/workdocs/` 下**（12-06 迁移前的旧根目录），现在盘上一个都不存在。也就是说这个数字**四天来一直是幽灵**——它们既不会被重试，也不算真失败，只是把「已放弃」这个指标撑得吓人，还让人以为有一批文档救不回来 |
+| 现象 | `night_state.json` 里 `failed_attempts >= 3` 的有 190 篇，一直被当成「永久放弃、救不回来」的包袱。逐条核对路径后：**190 条的路径全在 `<NAS数据根>/trim.openclaw/rag-stack/sources/workdocs/` 下**（12-06 迁移前的旧根目录），现在盘上一个都不存在。也就是说这个数字**四天来一直是幽灵**——它们既不会被重试，也不算真失败，只是把「已放弃」这个指标撑得吓人，还让人以为有一批文档救不回来 |
 | 根因 | 状态文件用**绝对路径**做键，12-06 把根目录从 `trim.openclaw` 搬到 `trim.dsh` 后，`compiled` 被重建过（1237 条全部对新根目录），但 `failed_attempts` / `failed` 两份名单没人管，旧键原样留着。而 `night_worker` 统计放弃数时是直接数 `attempts` 的 value，不看这个键指向的文件还在不在 |
 | 修法 | ① 新增 `tools/dead_report.py`：按「原因 + 是否还在盘上」列死信，`--purge-stale` 清旧路径残留，`--revive-all` / `--revive <reason>` 一次性放行重试；② `night_worker` 的放弃数改成**只在当前根目录下的文档里数**（`sum(1 for d in docs if attempts.get(d,0) >= MAX)`），不再把旧键算进去；③ 清理：一次清掉 251 条旧路径记录（`failed_attempts` 251 条 + `failed` 名单），清完真实死信 = 0 |
 | 证据 | ① `tools/dead_report.py` 首次运行：`死信 190 篇，其中路径已不存在 190 篇`，按原因全是 `unknown`（当时还没记原因）；② `--purge-stale` 输出「已清掉 251 条旧路径记录」；③ 再跑一次：`盘上没有真死信`；④ 重启后夜间日志首行从 `已放弃=190` 变成 `已放弃=0 可复活=0`，任务照常推进 |
@@ -1425,7 +1425,7 @@ python3 dedup_plan.py --restore-manifest attic/dedup-20261207_071958/manifest.js
 | 修法 | ① 边界：`.gitignore` 补 `*.bak*`、`docs/会话存档/`、`*.zst`，摘 26 个文件出索引（磁盘保留），打基线 `d426d76` 并 `gc`；② 载体：`AGENTS.md`（87 行，5 条硬规矩）+ `CLAUDE.md`/`.cursorrules` 软链同源 + `docs/GIT-版本管理规范.md`（224 行，含恢复手册）；③ 脚本：`scripts/kbc.sh`（语义提交，四行正文 + Issue 号）、`scripts/kb_snapshot.sh`（自动存档，无变化静默、数据目录/2MB 文件一律拒绝）、`scripts/pre-commit`（三道闸门）；④ 闸门：cron `*/30` 自动快照、`restart_app.sh` 重启前自动快照、`doctor.py` 新增「版本库」检查（脏文件 >5 或最早 >2 小时报 WARN） |
 | 证据 | ① 基线 `d426d76`，`.git` 181M → 2.4M（打包 2.2M），索引 449 个文件、`data/sources/logs/shots/venv` 混入 0、最大文件 676KB；② `kbc.sh` 自身提交两次成功（`c02f155`、`0cc00b5`）；③ 快照脚本在克隆仓库实测：自动提交 + 打 tag `night-20261208` + 写 `logs/git-snapshot.log`；④ `pre-commit` 在临时仓库实测拦下 3MB 文件与语法错 `.py`，正常文件放行；⑤ `doctor.py` 输出「· 版本库 2 个文件改动未提交，最早 0.0 小时前；最近提交 0 分钟前」；⑥ `bash -n restart_app.sh`、`py_compile doctor.py` 均通过 |
 | 状态 | 已建（2026-12-08 10:00）。**机制已装，是否立住要看 D+3**：体检「版本库」连续 3 天为 ✓ 才算生效 |
-| 遗留 | ① ~~`.git` 还没进每晚备份~~ **已于 10:05 补上**：裸仓库 `/vol2/@appdata/trim.knowledgehub/kb.git` + 每晚 03:40 推送，见下一条；② `AGENTS.md` 对「不读文件的客户端」无效，靠 cron/重启/体检三道兜底；③ 首次 D+7 演练（从 tag 检出旧版本并运行）尚未做；④ 裸仓库与主仓库同一块盘，防误删不防坏盘——真要异地需另接外部存储 |
+| 遗留 | ① ~~`.git` 还没进每晚备份~~ **已于 10:05 补上**：裸仓库 `<NAS部署根>/kb.git` + 每晚 03:40 推送，见下一条；② `AGENTS.md` 对「不读文件的客户端」无效，靠 cron/重启/体检三道兜底；③ 首次 D+7 演练（从 tag 检出旧版本并运行）尚未做；④ 裸仓库与主仓库同一块盘，防误删不防坏盘——真要异地需另接外部存储 |
 | commit | `d426d76` 基线 · `c02f155` 机制 · `0cc00b5` 重启+体检接入（参见 `git log --grep 'ISSUES#2026-12-08-git-1'`） |
 
 ## 2026-12-08 10:05 补上「第二份历史」+ 交接 tag：历史不再只有一份、不再是匿名改动
@@ -1434,7 +1434,7 @@ python3 dedup_plan.py --restore-manifest attic/dedup-20261207_071958/manifest.js
 |---|---|
 | 现象 | 上一条留下的洞：`.git` 没有任何副本，且 `kb_backup.sh` 里 `--exclude='.git/'`，每晚备份主动绕开历史；仓库里 0 个 tag，接手者无法一眼看出「上一任从哪交到我手上」 |
 | 根因 | 备份脚本是 12-06 之前写的，那时 `.git` 还不存在（仓库 12-08 才建），排除项没跟着更新；tag 的事写在 `AGENTS.md` 里但没做过第一次，等于没验证过 |
-| 修法 | ① 建裸仓库 `/vol2/@appdata/trim.knowledgehub/kb.git`（`--bare`，与主仓库同盘不同目录，防误删 `.git`）；② 新增 `scripts/kb_push_mirror.sh`：`flock` 防重入、失败只记账不阻断主仓库、日志超 2000 行自动截到 500 行（正常时只写整点心跳，避免刷日志）；③ `/etc/cron.d/trim-kb` 追加 `40 3 * * *` 每晚推送（放在 03:30 备份之后，避免两个任务抢 IO）；④ 打两个 tag 并推上去：`baseline-v0`（基线 `d426d76`）、`handoff-dsh-flash-20261208-1000`（本次交接点） |
+| 修法 | ① 建裸仓库 `<NAS部署根>/kb.git`（`--bare`，与主仓库同盘不同目录，防误删 `.git`）；② 新增 `scripts/kb_push_mirror.sh`：`flock` 防重入、失败只记账不阻断主仓库、日志超 2000 行自动截到 500 行（正常时只写整点心跳，避免刷日志）；③ `/etc/cron.d/trim-kb` 追加 `40 3 * * *` 每晚推送（放在 03:30 备份之后，避免两个任务抢 IO）；④ 打两个 tag 并推上去：`baseline-v0`（基线 `d426d76`）、`handoff-dsh-flash-20261208-1000`（本次交接点） |
 | 证据 | ① `git --git-dir=…/kb.git for-each-ref` 输出 `master bfd6135` + 两个 tag，本地 `HEAD` 与远端 `master` 同为 `bfd6135`；② 用 cron 的干净环境实跑（`env -i SHELL=/bin/bash HOME=/home/kevin PATH=/usr/local/bin:/usr/bin:/bin`）推送脚本与快照脚本退出码均 0 —— 排除「手动能跑、crontab 跑不了」；③ `logs/git_mirror.log` 有 `2026-12-08 10:00:30 OK master=bfd6135 tags=2`；④ 快照脚本本轮真自动提交了一次（`bfba2f3 snapshot: 12-08 10:00 · 1 files`），证明 `*/30` 是活的而不是只写了行；⑤ `journalctl -u cron` 无解析报错，`systemctl is-active cron` = active；⑥ 改 `/etc/cron.d/trim-kb` 前已备份为 `trim-kb.bak-beforepush-20261208-1000` |
 | 状态 | 已建（2026-12-08 10:05） |
 | 遗留 | ① 裸仓库同盘，坏盘则两份一起没——要异地得挂外部存储，未做；② 03:40 首次自动推送要等今夜才发生，属「配置已就位、未到点验证」，明早看 `logs/git_mirror.log` 是否有 03:40 心跳才算闭环；③ D+7 从 tag 检出旧版本并运行的演练仍未做 |
@@ -1565,7 +1565,7 @@ python3 dedup_plan.py --restore-manifest attic/dedup-20261207_071958/manifest.js
 | 项 | 内容 |
 |---|---|
 | 现象 | 用户在手机上问完，界面只剩流程条和输入框：回答看不见，手指上下搓不动，四件交付物也拿不到。截图里流程条占了近半屏，回答只剩顶部一条边 |
-| 根因 | ① `.agent-flow` 是 `flex-wrap:wrap`，14 步在 360/390 宽下折成 12 行，实测占 368px（360 宽机器 375px），把 `flex:1` 的 `.agent-chat` 挤到 137px / 66px——回答仍在 DOM 里，可视高度只剩两行，手指在 66px 区域里搓，体感就是「搓不动」；② 交付物只是回答里的服务器绝对路径（`/vol2/@appdata/…docx`），手机上点不开也下不来，后端原本没有任何下载路由；③ 步骤名按 `/^\d+/` 削序号，留下「/7 需求解析」「a/7 起草补写」；④ 每次渲染把对话区甩到 `scrollHeight`，长回答先看到的是末尾 |
+| 根因 | ① `.agent-flow` 是 `flex-wrap:wrap`，14 步在 360/390 宽下折成 12 行，实测占 368px（360 宽机器 375px），把 `flex:1` 的 `.agent-chat` 挤到 137px / 66px——回答仍在 DOM 里，可视高度只剩两行，手指在 66px 区域里搓，体感就是「搓不动」；② 交付物只是回答里的服务器绝对路径（`<NAS数据根>/…docx`），手机上点不开也下不来，后端原本没有任何下载路由；③ 步骤名按 `/^\d+/` 削序号，留下「/7 需求解析」「a/7 起草补写」；④ 每次渲染把对话区甩到 `scrollHeight`，长回答先看到的是末尾 |
 | 修法 | ① ≤900px 流程条改单行横滑（`flex-wrap:nowrap`+`overflow-x:auto`），高度压到一行；再加 `.agent-chat{min-height:min(46vh,380px)}` 兜底；② 新增 `/api/dl?run=&f=`（只认运行记录 `outputs` 里登记的四个键，run id 走正则、拒绝任意路径）+ `_writing_answer` 返回 `files`，前端在回答最前面渲染四颗下载按钮（带文件大小）；③ 序号整段正则去掉（含 `3a/7`）；④ 渲染后把最后一条消息顶部对齐可视区上沿 |
 | 证据 | ① 注入真实 14 步 trace 实测：360×780 流程条 375px→36px、对话区 66px→405px；390×844 流程条 368px→36px、对话区 137px→469px；1440×900 不变（142px/473px）；② 自动滚动后最后一条消息顶部距上沿 6px；③ 真实出一稿（run `20261208_122817_903158`，通知）返回 `files` 4 项，四个 URL 全部 `HTTP 200`（40350/6272/4033/7321 B），`file` 认出 docx/xlsx；④ 越权探测 `run=../../etc/passwd`、`f=/etc/passwd` 均 `HTTP 400`；⑤ `tools/ui/audit.py` → `== FAIL: 0 ==` |
 | 状态 | 已修（2026-12-08 12:27，提交 996001a / fd9d4ae） |
@@ -1714,7 +1714,7 @@ python3 dedup_plan.py --restore-manifest attic/dedup-20261207_071958/manifest.js
 |---|---|
 | 编号 | ISSUES#2026-12-08-lead-2 |
 | 现象 | 用户追问：「对话信息是同步过来了，但对话产生的文件你同步过来了吗？」核查结果：没有。巴比在对话里做的 PPT/PDF/表格一共 21 个文件（26.1MB，含「知识中枢-产品介绍」v2~v5 的 pdf+pptx、发电侧论文 docx、4 个演示动画 gif），知识中枢一个都没有；页面上能看到它说「v5 做好了」，点不到 v5 |
-| 根因 | WorkBuddy 归档时只把**对话文本**导出成 md 传到 `对话/xiaomi/`，文件本体留在它的项目工作区 `/vol2/@appdata/workbuddy/workbuddy/我的助手`。知识中枢这边从来没有「对话附件」这个概念：`conv_sources` 只读 `data/conversations/*.json` 的消息，`ingest_clean` 只扫 `sources/`，两块都没覆盖到那个工作区 |
+| 根因 | WorkBuddy 归档时只把**对话文本**导出成 md 传到 `对话/xiaomi/`，文件本体留在它的项目工作区 `<NAS数据根>/workbuddy/workbuddy/我的助手`。知识中枢这边从来没有「对话附件」这个概念：`conv_sources` 只读 `data/conversations/*.json` 的消息，`ingest_clean` 只扫 `sources/`，两块都没覆盖到那个工作区 |
 | 修法 | 新增 `wb_files_sync.py`：① 扫工作区，按白名单取成品（doc/docx/xls/xlsx/ppt/pptx/pdf/wps/md/txt/csv/html/png/jpg/gif/svg/mp4/mp3/zip），跳过 `node_modules/__pycache__/.git/venv/ops/secrets/frontend/_work` 这些依赖、密钥、源码和跑批中间态；② 复制进 `sources/workdocs/对话/xiaomi/附件/`（保留子目录，内容没变就跳过）；③ **关联**：读 xiaomi 的会话 md，用「带扩展名的完整文件名」做匹配（不用「产品介绍」这种泛词），命中就记下那天/那个会话，页面按天挂回去；④ 索引落 `data/conv_xiaomi_files.json`。配套：`conv_sources.detail()` 带出 `files`、新增 `/convfile/<path>` 路由（realpath 归一化后必须落在附件根内，防目录穿越）、前端在消息流顶部渲染「本日产出的文件」卡片（扩展名文字标签，不依赖 emoji 字体）、cron 每 10 分钟跑一次（`deploy/reanchor.py` 模板与 `/etc/cron.d/trim-kb` 同步加行） |
 | 证据 | ① 同步结果 `{"ok":true,"added":21,"skipped":0,"total":21,"linked":12}`，复跑 `{"added":0,"skipped":21}`（幂等）；② 关联命中：12 个文件在 12-06/12-08 的会话 md 里被点名（v2/v3/v4/v5 的 pdf+pptx、final.docx、audit/changes/logic/structure_report）；③ 接口 `GET /api/conversations/2026-12-06?source=babi` → 154 条消息 + **14 个文件**；`2026-12-08` → 100 条 + **7 个文件**；④ 下载实测（URL 编码后）：`知识中枢-产品介绍-v5.pptx` 9,125,679 字节 HTTP 200、`final.docx` 46,905、`a_ingest.gif` 2,330,631；穿越测试 `../etc/passwd` → 404；⑤ 入库：`ingest_clean` 吃掉 10 个 docx/pdf/pptx（成功 10，失败 2 是别处的坏 pptx），向量库 8831→8843；检索「知识中枢 产品介绍 演示」前 8 条**全是附件**、能读到 PPT 里的正文（`知识中枢 · 产品介绍 01 / 13 PRIVATE KNOWLEDGE`）；⑥ 界面实测 1440×900 与 390×844：12-06 显示 14 个文件（PPTX/PDF/GIF/HTML 标签）、12-08 显示 7 个，手机端文件名正确省略不越界 |
 | 状态 | 已上线（2026-12-08 22:00） |
@@ -2327,7 +2327,7 @@ EOF` —— heredoc 是空的，tee 直接把文件写成 0 字节。从 21:50 �
 | S-54 | `kb_orphans.py --apply` 收尾永远打「自检检索失败：module 'hybrid_search' has no attribute 'search'」，于是「清完之后还有没有幽灵命中」这件事**从来没验过** | 调用的是 `hybrid_search.search()`——这个函数名从头就没有（真名 `search_hybrid` / `search_hybrid_ex`），异常被 `except` 吞成一行提示 | 改用 `search_hybrid(q, top_k=…)`；顺手把「抽检 %d 个查询」里写死的 6 改成 `len(qs)`。实测：`抽检 6 个查询：命中里指向已删文件的 0 条` | 已修 |
 | S-55 | 任何人跑一遍 `for f in tests/test_*.py` 都会把**线上主站停掉 5 分钟**（`tests/test_t36.py` 是「宕机期间消息不丢」的验收用例，会 SIGTERM 主站进程再拉回来）；本次审计跑到它时卡了十几分钟，主站被真停过一次 | 破坏性用例没有任何闸门，文件名也不提示 | `main()` 开头加闸：没有 `KB_ALLOW_OUTAGE_TEST=1` 就打印「跳过：这组用例要停掉主站 5 分钟」并返回 0。实测默认跑 → 一行跳过、exit 0 | 已修 |
 | S-56 | `tests/test_conv_sources.py` 首轮断言「3 条」，实际读进 `64 个文件 / 11292 条消息` | `conv_import_doubao.SRC_ROOT` 是**导入时**算好的模块常量：0.0.28 加 `KB_DOUBAO_DIR` 可配后，用例把 `imp.BASE` 指到临时目录也不生效，仍然扫正式归档 | 新增 `src_root()` 每次现算，`find_files()` 调它；`SRC_ROOT` 保留成导入时快照（兼容外部只读引用） | 已修 |
-| S-57 | `tests/test_t47_ocr_env.py` 红：「env.sh 里没有写死本机路径」 | `KB_OV_RT_DIR` 默认值写死 `/vol2/@appdata/trim.dsh/opt/ov-rt`，换机器/换家目录就断 | 改成按候选位置现找（`$KB_DSH_ROOT/opt/ov-rt`、`$HOME/.dsh/opt/ov-rt`、相对安装目录两处、`extlib/ov-rt`），找到就用规范化后的绝对路径，找不到留空（设备是 cpu 时本段不生效） | 已修 |
+| S-57 | `tests/test_t47_ocr_env.py` 红：「env.sh 里没有写死本机路径」 | `KB_OV_RT_DIR` 默认值写死 `<NAS数据根>/trim.dsh/opt/ov-rt`，换机器/换家目录就断 | 改成按候选位置现找（`$KB_DSH_ROOT/opt/ov-rt`、`$HOME/.dsh/opt/ov-rt`、相对安装目录两处、`extlib/ov-rt`），找到就用规范化后的绝对路径，找不到留空（设备是 cpu 时本段不生效） | 已修 |
 | S-58 | 三个守护脚本用 `cd "$(dirname "$0")"` 定位自己，被 `source` 或经软链调用时会跑到错误目录 | `$0` 在被 source 时是调用者的路径 | `kb_ingest_daemon.sh` / `kb_kpage_daemon.sh` / `kb_reingest_daemon.sh` 改 `"$(dirname "${BASH_SOURCE[0]}")"`；`bash -n` 三个都过，`tests/test_t41_deploy.py` 88/0 | 已修 |
 | S-59 | 附件配额三处口径不一：代码 `config.py` 默认 **1024MB**、`deploy/install.sh` 写 **100**、`docs/用户手册.md` 写 **100MB**、`tests/test_t44_manual.py` 也按 100 断言 | 12-11 把 `RAG_MAX_FILE_MB` 从 100 提到 1024（用户报「文件夹上传全废」）时只改了 config.py，安装器/手册/用例没跟 | 三处统一到 1024（手册写成「1GB」并注明 12-11 起放宽），用例断言改成 1024/1GB。实测 `/api/chat/quota` → `attach_mb: 1024.0`，`tests/test_t44_manual.py` 98 通过 / 0 失败 | 已修 |
 | S-60 | 4 个用例常年红（不是新坏，是「代码按新设计改了、断言没跟」）：`test_bm25_incremental`（断言 tokens 落盘与逐块增量）、`test_compact_db`（阈值仍是 800/3000）、`test_libraries`（六套库）、`test_web_ext`（主界面 `href="extlib"`） | ①防 OOM 时改成流式构建，`tokens` 缓存**有意取消**（4021 万分词串正是 3.5GB 内存来源）②合并阈值早在 12-07 收敛成 80/1000/120 ③12-11 新增「素材与成稿」库 → 七套 ④12-12 采集库从菜单移进设置页，不再是 `<a href>` | 逐条改成当前设计：tokens 断言反过来（缓存里**不许**带 tokens）+ 用「指纹没变就不重切」表达真正的增量；阈值改成引用 `C.MAX_FILES/MAX_VERSIONS/MAX_NEW_WRITES` 常量；七套库；采集库认 `go('extlib'` | 已修 |
@@ -2355,7 +2355,7 @@ EOF` —— heredoc 是空的，tee 直接把文件写成 0 字节。从 21:50 �
 
 | 编号 | 现象 | 根因 | 修法 | 状态 |
 |---|---|---|---|---|
-| S-64 | 用户要「对话框里有个 /new，清了历史开新对话」，因为上下文越滚越长；知识中枢已经把对话同步过去了，旧的不怕丢 | ①DSH 0.2.3 内置命令只有 `goal/plan/feedback/compact/permission/export` 六个，敲 `/new` 只会被当成普通文字发给模型（实测把 `/new` 原样发给了 agent）；②「切到另一个会话」不可能由宿主命令完成——宿主命令的处理函数只作用于当前 agent | 写一个本机 bundle `@local/kb-new-session`（源码 `/vol2/@appdata/trim.knowledgehub/dsh-plugins/kb-new-session`，独立 git 仓）：客户端命令 `ctx.commandUi.register({name:'new', ui:{kind:'action'}})`，回调调 `ctx.uiWorkspace.startSession()`——与左侧栏「新建会话」、Ctrl+Alt+N 完全同一个入口。零宿主逻辑、零配置 | 已修 |
+| S-64 | 用户要「对话框里有个 /new，清了历史开新对话」，因为上下文越滚越长；知识中枢已经把对话同步过去了，旧的不怕丢 | ①DSH 0.2.3 内置命令只有 `goal/plan/feedback/compact/permission/export` 六个，敲 `/new` 只会被当成普通文字发给模型（实测把 `/new` 原样发给了 agent）；②「切到另一个会话」不可能由宿主命令完成——宿主命令的处理函数只作用于当前 agent | 写一个本机 bundle `@local/kb-new-session`（源码 `<NAS部署根>/dsh-plugins/kb-new-session`，独立 git 仓）：客户端命令 `ctx.commandUi.register({name:'new', ui:{kind:'action'}})`，回调调 `ctx.uiWorkspace.startSession()`——与左侧栏「新建会话」、Ctrl+Alt+N 完全同一个入口。零宿主逻辑、零配置 | 已修 |
 | S-64b | 验证时踩到一个坑：在**空白会话**里敲 `/new` 看不到任何变化，一度以为没生效 | DSH 对「空白会话」是**复用**的（不是每次新建空壳），所以从空白会话再开新会话＝还是那个空白会话，localStorage 里的 sessionId 不变 | 换到有内容的会话验证即可；这一点也写进了插件详情页的「边界」，免得下次又误判 | 说明（非缺陷） |
 
 证据：
@@ -2375,7 +2375,7 @@ EOF` —— heredoc 是空的，tee 直接把文件写成 0 字节。从 21:50 �
 
 | 编号 | 现象 | 根因 | 修法 | 状态 |
 |---|---|---|---|---|
-| S-66 | 备份目录还在**迁移前的旧应用目录** `/vol2/@appdata/trim.openclaw/kb-backups`（9.9G、7 份快照）。旧应用目录只剩这一个文件夹，任何人清理「残留应用」就会把全部备份删掉；而且它和数据在同一块盘上（`md0` 单成员 RAID1，`lsblk` 只有一块 954G 的 sda），盘坏了两样一起没 | ①迁移时只搬了代码/数据，`data/.backup_root` 里那一行没跟着改（`kb_backup.sh` 优先读它）②这台机器已经只有一块盘了，所谓「备份放另一套阵列」不成立 | ①`mv` 到 `/vol2/@appdata/trim.knowledgehub/kb-backups`（同一文件系统，硬链接原样保留），`data/.backup_root` 改写，空的 `trim.openclaw/` 删掉 ②`doctor.py` 新增 **备份** 一行：最近快照多少小时前、超过 36 小时 WARN、与数据同盘时如实写「盘坏了一起没」、路径里含 `trim.openclaw` 直接 WARN ③`env.sh` 的 `kb_backup_root()` 口径不动（备份/恢复/手册共用一处） | 已修（`./kb_backup.sh --where` → 备份目录 `/vol2/@appdata/trim.knowledgehub/kb-backups`；`./kb_restore.sh --list` 能读到 20261212_033001；`du -sh` 仍 9.9G（硬链接没被打散）；doctor 输出「7 份，最近 20261212_033001（13 小时前）；⚠ 与数据同一块盘」） |
+| S-66 | 备份目录还在**迁移前的旧应用目录** `<NAS数据根>/trim.openclaw/kb-backups`（9.9G、7 份快照）。旧应用目录只剩这一个文件夹，任何人清理「残留应用」就会把全部备份删掉；而且它和数据在同一块盘上（`md0` 单成员 RAID1，`lsblk` 只有一块 954G 的 sda），盘坏了两样一起没 | ①迁移时只搬了代码/数据，`data/.backup_root` 里那一行没跟着改（`kb_backup.sh` 优先读它）②这台机器已经只有一块盘了，所谓「备份放另一套阵列」不成立 | ①`mv` 到 `<NAS部署根>/kb-backups`（同一文件系统，硬链接原样保留），`data/.backup_root` 改写，空的 `trim.openclaw/` 删掉 ②`doctor.py` 新增 **备份** 一行：最近快照多少小时前、超过 36 小时 WARN、与数据同盘时如实写「盘坏了一起没」、路径里含 `trim.openclaw` 直接 WARN ③`env.sh` 的 `kb_backup_root()` 口径不动（备份/恢复/手册共用一处） | 已修（`./kb_backup.sh --where` → 备份目录 `<NAS部署根>/kb-backups`；`./kb_restore.sh --list` 能读到 20261212_033001；`du -sh` 仍 9.9G（硬链接没被打散）；doctor 输出「7 份，最近 20261212_033001（13 小时前）；⚠ 与数据同一块盘」） |
 | S-67 | 84 篇文档**永远**没有知识页（图谱里点进去是空的、没有类别标签），日志每天重复「另有 84 篇生成不了知识页，已搁置」 | 搁置是永久的：`page_fail[path]` 累到 2 就进 `shelved`，而 `docs_missing_pages(skip=shelved)` 之后再也不看它们。可当初失败的原因是**临时**的（OCR 引擎/模型当天出故障）。实测把「专家签字页.pdf」「专家评审意见.pdf」重新跑一遍 `knot.gen_page`，**一次就成功**（cat=规范、tags=4） | `night_worker` 加时间退避：`page_fail_at` 记时间，满 2 次先等 `RAG_PAGE_RETRY_DAYS`（默认 7 天），到点降回 1 次重试；本轮试过且没报失败的（=补成功）立刻清掉记录；日志把「已搁置」改成「另搁置 N 篇（7 天后复查）」 | 已修（新增 `tests/test_audit_1212.py` 断言 `PAGE_RETRY_S=604800`、`page_fail_at` 存在、成功会清记录；升级后第一轮会把 84 篇挨个复查一次，之后按一周退避） |
 | S-67b | S-67 上线后第一轮实测又发现：3 篇扫描件（「2月份重点工作.docx」「专家签字页.pdf」「专家评审意见.pdf」）在**白天模式**被判「内容不足」，又累成第 2 次失败、要白等一周 | `ensure_pages` 对所有异常一视同仁地 `on_fail`；而白天 `allow_ocr=False`，扫描件必然「内容不足」—— 那是模式限制，不是文档的错（同一天实测：带 OCR 的夜里一次就成） | `allow_ocr=False` 且错误含「内容不足」时记 INFO「白天跳过」并 `continue`，不累加失败次数、不回调 `on_fail`；已误记的 3 条手动降回待复查 | 已修（`tests/test_audit_1212.py` [5]：假 gen_page 抛 `ValueError(内容不足)`，`ensure_pages(allow_ocr=False)` 返回 `(0,0,False)` 且 on_fail 未被调用；`doctor` 结论「全部正常」） |
 | S-68 | `bulk_ingest.release_paddle()` 名义上是「跑完 OCR 队列放掉内存」，实际把**本进程之后的 OCR 全判死**：弹掉 `sys.modules` 里的 paddle/paddleocr 后，下一次 `get_ocr()` 必炸 `ModuleNotFoundError: No module named 'paddle.base.libpaddle.pir'`。表现为扫描件 OCR 全返回空串 → 知识页「内容不足」→ 被搁置 | paddle 的 C 扩展全局状态不会因为弹模块而消失（ADR-64 自己写过「只有换一个新进程才干净」），`release_paddle()` 却用了 `reset_paddle()`。实测复现：`get_ocr()` → `reset_ocr()` → `get_ocr()` 直接抛上面的错；而只丢实例（`release_ocr()`）再取，正常返回 | `release_paddle()` 改成只调 `ocr_engine.release_ocr()`（丢实例 + gc + malloc_trim），不碰 `sys.modules`；`reset_paddle()` 只留给「引擎真坏了」那条路径（那里本来就有连击上限、到点退出换进程） | 已修（`tests/test_audit_1212.py`：调了 `release_ocr`、paddle 模块仍在、`release_paddle` 函数体里不再出现 `reset_paddle()`） |
@@ -2471,8 +2471,8 @@ EOF` —— heredoc 是空的，tee 直接把文件写成 0 字节。从 21:50 �
 ### 第四处的更正：Q-108「应用中心 trim.openclaw 残留」已经没有了
 
 `appcenter-cli list` 现在 13 个应用，**没有 trim.openclaw**；`/var/apps/trim.openclaw`、
-`/vol2/@appdata/trim.openclaw`、`/vol2/@appconf/trim.openclaw` 三个目录也都不存在。
-唯一还留着旧路径引用的是 `kb-app/kb-nginx-guard.sh`（指向 `/vol2/@appdata/trim.openclaw/kb-app/`，
+`<NAS数据根>/trim.openclaw`、`/vol2/@appconf/trim.openclaw` 三个目录也都不存在。
+唯一还留着旧路径引用的是 `kb-app/kb-nginx-guard.sh`（指向 `<NAS数据根>/trim.openclaw/kb-app/`，
 跑在已卸载应用的容器里）——它已经不工作，正好解释了 `/kb/` 路由为什么没人补。这份脚本连同
 `kb-app/` 整个目录都该按「历史遗留」处理，不要以为它还在看护入口。
 
@@ -2889,7 +2889,7 @@ book-to-skill 的产物是 `SKILL.md + chapters/ + references/`，装进来读�
 | 现象 | 用户：「文件上传这个地方，应该怎么设置可以上传目录？或者是指定目录，或者是可以同时指多个目录上传……这个指定目录主要是指定 NAS 里面的目录，而不是指定电脑里边的目录；电脑里面的叫文件夹上传」。改前设置页只有拖文件/选文件；浏览器「选文件夹」没有；页面里也没有任何「挂 NAS 目录」的概念，`upload.inbox_dir / doc_dir` 只是两个固定路径 |
 | 根因 | 上传只接了 `/api/upload`（平铺文件、无相对路径、无目录概念）；后端没有「外部目录 → 知识库」的同步源模型与增量清单 |
 | 修法 | ①上传改走 `/api/fs/upload`（带相对路径）：拖文件夹走 `webkitGetAsEntry` 递归，另加「选文件夹」`webkitdirectory`，落点保留层级②新增 `dirsync.py`：多条 NAS 目录，每条独立开关/递归/检查频率；清单 `data/dirsync/manifests/<id>.json` 记 相对路径→大小/改时/md5，先比大小+改时、变了才算哈希，内容没变只刷时间戳；新文件复制到 `收件箱/<名字>/<相对路径>`，交给既有 `process_inbox`（去重、下架、配额、内存闸门照旧）；源里删文件只记 `removed`，不删知识库③`/api/dirsync`（状态）、`/browse`（只允许 `/vol2` 根，拒绝知识库自身目录与相互包含）、`/add`、`/update`、`/remove`、`/scan`④设置页新增「目录同步」分节（内容来源第一项）：已挂目录卡片（名字/路径/最近结果/同步·改·删）+ 添加弹窗带 NAS 目录逐级浏览 + 三种来源说明⑤「文件上传」页加「选文件夹」与「去目录同步 →」入口⑥cron 每 10 分钟 `dirsync.py --if-due`（`deploy/reanchor.py` 模板与 `/etc/cron.d/trim-kb` 同步加） |
-| 证据 | `tests/test_dirsync.py` → **通过 29 项 / 失败 0 项**；真机 API：加 `/vol2/tmp_dirsync_ui`（2 个文档）→ 扫一轮 `copied 2` → 文档库出现 `界面测试/通知.md`、`界面测试/sub/说明.txt`；目录浏览逐级 `/vol2 → /vol2/@appdata` 并回填；越界 `/etc` 被拒；cron `dirsync.py --if-due` 退出码 0；设置页「选文件夹」实传 `设置页上传测试/子/说明.md`，文档库层级一致；测试文件与下架名单已清 |
+| 证据 | `tests/test_dirsync.py` → **通过 29 项 / 失败 0 项**；真机 API：加 `/vol2/tmp_dirsync_ui`（2 个文档）→ 扫一轮 `copied 2` → 文档库出现 `界面测试/通知.md`、`界面测试/sub/说明.txt`；目录浏览逐级 `/vol2 → <NAS数据根>` 并回填；越界 `/etc` 被拒；cron `dirsync.py --if-due` 退出码 0；设置页「选文件夹」实传 `设置页上传测试/子/说明.md`，文档库层级一致；测试文件与下架名单已清 |
 | 状态 | 已上线（0.0.55） |
 
 ### S-114 关于页只有一句「自建 NAS」，没有系统介绍
@@ -3519,7 +3519,7 @@ book-to-skill 的产物是 `SKILL.md + chapters/ + references/`，装进来读�
 | 编号 | S-172 |
 | 现象 | 2026-12-17 用旧记录 `fnos` + 旧密码登录飞牛 Web 报「用户名或密码错误」；用户指出 `fnos` 是别人的账号、已经转走；当前用户名是 `kevin`（口述被听成 KVN），密码中 `ANG` 小写部分被听成了 NG。 |
 | 根因 | S-139 把别人的 `fnos` 账号误记成用户账号；用户口述的 `kevin` / `ANG` 又被语音转写成 `KVN` / `NG`，导致继续用错账号和密码。 |
-| 修法 | 不再使用 `fnos`；当前飞牛 Web 登录账号为 `kevin`（全小写），密码与 `kevin` 的 SSH/系统密码一致。凭据只保存在本机 `/vol2/@appdata/trim.knowledgehub/fnos-desktop/credentials.json`（目录不进 git，文件 600）；登录态存 `fnos-desktop/storage.json`。S-139 中的旧 `fnos` 密码已移除。 |
+| 修法 | 不再使用 `fnos`；当前飞牛 Web 登录账号为 `kevin`（全小写），密码与 `kevin` 的 SSH/系统密码一致。凭据只保存在本机 `<NAS部署根>/fnos-desktop/credentials.json`（目录不进 git，文件 600）；登录态存 `fnos-desktop/storage.json`。S-139 中的旧 `fnos` 密码已移除。 |
 | 证据 | `getent passwd fnos` 无此用户；`getent passwd kevin` 为 uid 1000 系统用户；给定密码与 `/etc/shadow` 的 `kevin` 哈希比对一致；headless Chromium 登录 `http://127.0.0.1:5666/` 成功，桌面显示 文件管理 / 系统设置 / 应用中心 / Docker / 知识中枢 / WorkBuddy 等图标；截图 `fnos-desktop/desktop.png`。 |
 | 状态 | 已更正并登录验证；旧 `fnos` 账号不再使用。 |
 
@@ -3697,7 +3697,7 @@ book-to-skill 的产物是 `SKILL.md + chapters/ + references/`，装进来读�
 | S-422 | 真实运行到 A5/A6 并发双审时抛“并发双审缺少 Workflow 运行时”，并发操作失败；单测用假 runtime 时看不出。 | 并发操作经 `call_application_operation` 的 Execution API 执行，但原代码没有把当前 Workflow 的 runtime/message 暴露给 `review_parallel`。 | 新增 `workflow_context.py`（contextvar）；`call_application_operation` 在 `call()` 前后 `set/reset`；`review_parallel` 从当前 Workflow 取 runtime/message 传给 `parallel_review_case`。 | **已修（`33608fa`）**：真实运行 A5/A6 均 `completed`；见 `real-run/failed-review-20261221-1041/timing.json` 与 `notice-sample-20261221-1026/` 的 5 个交付物；单测通过。 |
 | S-423 | 终审两轮未通过、case 为 `not_passed` 时，流水线仍写 `completed`，页面显示“全部完成 · 8/8”，用户会误以为通过。 | `apply_run_end` 先按 8 个角色是否走完判完成；`ProductWritingService.run` 没有把最终打包失败的结果带回，webchat 固定按 `completed` 收尾。 | `run()` 增加 `outcome`（`pack_fail` 时 `failed`）；`apply_run_end` 改为失败优先；webchat 按 outcome 收尾；页面失败摘要改为“未通过 · 已完成 8/8”，失败角色/样式补齐；补单测与界面 `failed` 态。 | **已修（`18794a6`）**：真实失败案 `b4b79f85e920406e999e3c63890afbcf` 留证；`test_writing_pipeline.py`、`test_webchat.py` 通过；`writing-ui` 62 项通过（`failed` 态摘要 3 个未通过文件）。 |
 | S-424 | 每次真实写作启动都出现 `RuntimeWarning: coroutine 'LangBotModelBridge._invoke' was never awaited`；`spec` 的同步模型补全永远跳过。 | `kb_core/writing/spec.py` 在事件循环线程同步调用 `LangBotModelBridge.chat`，bridge 检测到当前 loop 后抛错并留下未 await 的协程，上层吞掉后继续。 | **未修（计划外，只登记）**。补全会多一次模型调用，且不是本轮 22C/22D/22F 验收目标；建议后续用专门同步线程/同步事件循环桥修复。 | **已知未修**：真实运行日志每次出现；主流程可继续，但规格补全/检索词质量有缺口。 |
-| S-425 | `test_step12_data_root` 在清理后失败：冒烟依赖已删除的 `/vol2/@appdata/trim.knowledgehub/kb-next-dev/step-4-kb-root`。 | `smoke_step12_data_root` 复用 `smoke_native_agent.prepare_root`，后者硬编码旧 dev 知识根；该根已按用户要求删除。 | 该冒烟只验证数据根隔离、不查知识；自建临时 KB 根，设置 `smoke_native_agent.TEST_KB_ROOT` 后再调用 `prepare_root`。 | **已修（本轮收口提交）**：`test_step12_data_root.py` 1 passed；`./scripts/check.sh` 779 + 62 passed，EXIT=0。 |
+| S-425 | `test_step12_data_root` 在清理后失败：冒烟依赖已删除的 `<NAS部署根>/kb-next-dev/step-4-kb-root`。 | `smoke_step12_data_root` 复用 `smoke_native_agent.prepare_root`，后者硬编码旧 dev 知识根；该根已按用户要求删除。 | 该冒烟只验证数据根隔离、不查知识；自建临时 KB 根，设置 `smoke_native_agent.TEST_KB_ROOT` 后再调用 `prepare_root`。 | **已修（本轮收口提交）**：`test_step12_data_root.py` 1 passed；`./scripts/check.sh` 779 + 62 passed，EXIT=0。 |
 | S-426 | 22C 真实验收在隔离 dev 实例上，模型请求间歇返回 `Model request failed: Internal server error`（HTTP 500），长流程中途失败；截至 11:06 只完成 1/5（通知）。 | 未定位。相同输入的手动单轮、普通聊天、直连 API 多次成功；生产 12-20/21 日志无同类错误；现象指向隔离测试网络/上游模型偶发 500，不是固定内容报错。dev 临时库加 Host 重试（最多 5 次、退避 8 秒）后失败变慢但未消除。 | 未改代码；用户 11:37 确认切生产，11:40 生产已切到合并源码并重启，22C 5 稿在直连环境补跑。 | **生产已闭环；dev 环境问题保留**：22C 生产 5/5 终审通过（`production-22c/README.md`）；隔离 dev 的模型 500 未定位，作为测试环境已知问题保留。 |
 | S-427 | 11:00 自动快照把 `rag-stack/kb-next-dev/outputs` 的生成物（含失败样张）和失败运行日志提交入库，破坏数据/产物边界。 | 开发 profile 输出根在仓库内且 `kb-next-dev/` 未被 `.gitignore` 覆盖；自动快照执行 `git add -A`。 | 根 `.gitignore` 增加 `kb-next-dev/`；删除本次生成物并从版本库移除；真实证据改存 `docs/evidence/step-22/real-run/`（只保留通知真样张和失败复盘）。 | **已修（本轮收口提交）**：最终 `git ls-files kb-next-dev` 为空；真实样张与失败案见 `real-run/README.md`。 |
 | S-428 | 22C 生产工作方案 `eef01b0b…` 两轮终审均失败：缺少 profile 要求的“技术路线”、缺“范围—重点对应表”和“三阶段进度表”、正文残留内部核对批注；其余通知/请示/报告/会议纪要 4 份已通过。 | 写前访谈/方案提示词允许用任务内容替换文种配置章节、把 Markdown 表格/编写口径/未确认假设写进 `must_include`；`_brief` 又把 `open_questions`/`risks`/`evidence_queries` 原样交给主笔，主笔按“无表格”能力写作只能失败；写前 Agent 默认提示词版本未触发迁移。 | A1/A2 提示词新增硬约束：保留文种配置 `sections` 原样、不得要求 Markdown/表格、`must_include` 只写读者可见事实、未核实/未确认内容只进 `open_questions`/`evidence_queries`；`_brief` 通过 `_writer_prep_view` 剔除开放问题/风险/检索清单；`PREP_AGENT_VERSION` 升到 `20261221-3` 并补旧默认指纹；新增提示词契约与 brief 清洗测试。 | **已修并验证（`6cefdb5`）**：`check.sh` 781+62 EXIT=0；`test_writing_prompt_contract.py` 2 passed；失败案保存在 `production-22c/failed-plan-eef01b0b/`；生产复跑工作方案 `0142737170fb4a3bb39b6e6a57bb777e` 终审通过，22C 5/5。 |
@@ -3961,7 +3961,7 @@ book-to-skill 的产物是 `SKILL.md + chapters/ + references/`，装进来读�
 
 | 编号 | 现象 | 根因 | 修法 | 状态 |
 |---|---|---|---|---|
-| S-473 | 当前 8765 实际由 `kb-next.service.d/zz-writing2.conf` 覆盖运行 `/vol2/@appdata/trim.knowledgehub/kb-writing2`（分支 `feat/writing-2.0-p6`，commit `e9f62df`）；`/api/version` 虽报 version 1.6.6，但 `engine=writing-2.0`、上游 v4.12.4。个人分支 `personal-1.6.6` 初始 HEAD `7610547`、Alembic 头 0075；当前数据库 `alembic_version=0080_merge_product_branch`。 | 旧 2.0 路线的 systemd drop-in 仍留在本机，数据库已被该路线推进到 0080；个人分支只到 0075。直接拿 1.6.6 启动当前库会迁移头不匹配，且两个版本会轮流写同一份数据。补充：预览路线执行过 0074_drop_workflow_is_enabled，当前库没有 `workflows.is_enabled`，个人 1.6.6 的 workflow ORM 仍读取它。 | 用户 14:26 指令立即退回；先备份（`kb2-p0-20261224-142424`），加 0080 兼容空迁移（`0ae297c`），再于启动失败后补 0081 恢复 `workflows.is_enabled`（`d383e4b`）；停旧服务、移走 drop-in 到备份、daemon-reload、启动个人 1.6.6。只撤回运行引用，未改 `kb-writing2` 目录/分支，未删数据。 | **已修（自验，2026-12-24 14:30）**：8765 `/api/version`=1.6.6；`/api/product/status` stage=step-16-user-shell；四服务 active、DropInPaths 空；`/`、`/writing`、`/api/skills` 均 200（22 个技能）；库 alembic=0081，workflows 2 行且 is_enabled=True，kbx 数据保留；14:30 追加重启 `kb-next-gw`，清掉旧 2.0 内存代码的 `/home/writing` 跳转，Playwright 390 实测入口无“欢迎回到/Passkey”，显示个人版写作页与页脚 v1.6.6；证据 `docs/evidence/kb2/P0/T0-1..T0-3/`、`T0-3/gateway-after.txt`、`current-gateway-390.png`。待用户刷新复验。 |
+| S-473 | 当前 8765 实际由 `kb-next.service.d/zz-writing2.conf` 覆盖运行 `<NAS部署根>/kb-writing2`（分支 `feat/writing-2.0-p6`，commit `e9f62df`）；`/api/version` 虽报 version 1.6.6，但 `engine=writing-2.0`、上游 v4.12.4。个人分支 `personal-1.6.6` 初始 HEAD `7610547`、Alembic 头 0075；当前数据库 `alembic_version=0080_merge_product_branch`。 | 旧 2.0 路线的 systemd drop-in 仍留在本机，数据库已被该路线推进到 0080；个人分支只到 0075。直接拿 1.6.6 启动当前库会迁移头不匹配，且两个版本会轮流写同一份数据。补充：预览路线执行过 0074_drop_workflow_is_enabled，当前库没有 `workflows.is_enabled`，个人 1.6.6 的 workflow ORM 仍读取它。 | 用户 14:26 指令立即退回；先备份（`kb2-p0-20261224-142424`），加 0080 兼容空迁移（`0ae297c`），再于启动失败后补 0081 恢复 `workflows.is_enabled`（`d383e4b`）；停旧服务、移走 drop-in 到备份、daemon-reload、启动个人 1.6.6。只撤回运行引用，未改 `kb-writing2` 目录/分支，未删数据。 | **已修（自验，2026-12-24 14:30）**：8765 `/api/version`=1.6.6；`/api/product/status` stage=step-16-user-shell；四服务 active、DropInPaths 空；`/`、`/writing`、`/api/skills` 均 200（22 个技能）；库 alembic=0081，workflows 2 行且 is_enabled=True，kbx 数据保留；14:30 追加重启 `kb-next-gw`，清掉旧 2.0 内存代码的 `/home/writing` 跳转，Playwright 390 实测入口无“欢迎回到/Passkey”，显示个人版写作页与页脚 v1.6.6；证据 `docs/evidence/kb2/P0/T0-1..T0-3/`、`T0-3/gateway-after.txt`、`current-gateway-390.png`。待用户刷新复验。 |
 
 ## 2026-12-24 15:58 全量测试发现：内置扩展与 UPSTREAM 版本停在 1.6.5（S-474）
 
@@ -4226,7 +4226,7 @@ book-to-skill 的产物是 `SKILL.md + chapters/ + references/`，装进来读�
 | S-557 | 低 | confirm 请求仍校验却忽略 skills，按旧 route_plan 冻结。 | confirm 分支未应用 manual_skills，且跳过 switch_guard。 | 确认前 apply 或与冻结路线不一致则 400。 | 已修（W-47；confirm 显式带 skills 时集合比较当前 prep.requested_ids，不一致抛 ProductWritingPrepError 留 awaiting_confirm，一致才按当前 route 确认；未带 skills 旧请求兼容；源码/回归证据 `evidence/audit-fix-S511-S560/W-47/README.md`） |
 | S-558 | 低 | 写后同一技能集合仅顺序不同被误判需切换。 | switch_guard 有序比较，request_switch/前端按集合。 | 统一集合语义（保持角色顺序归一）。 | 已修（W-48；`switch_guard` 改 `set(incoming) != set(current)`，乱序同集合不触发切换，真实增/删/清空仍 switch_required；guard 定向1 passed、ruff clean、全量1399+173 passed；证据 `evidence/audit-fix-S511-S560/W-48/README.md`） |
 | S-559 | 低 | 访谈仅留最近 8 条（4 轮问答），但 max_rounds 可到 8。 | `_append_dialogue` 截 `out[-8:]`，渲染也最后 8 条。 | 按轮次/字符预算保存并保已确认结论。 | 已修（W-49；`_append_dialogue` 保留最近32条（覆盖8轮问答+追问）、`_dialogue_lines` 默认limit=32；短访谈/旧无对话显示不变；长8轮首尾保留回归，旧HEAD隔离先红1 failed/1 passed，定向2 passed、ruff clean、全量1401+173 passed；证据 `evidence/audit-fix-S511-S560/W-49/README.md`） |
-| S-560 | 低 | 文档称检索可“发给智能写作”/确认卡显示来源，页面实际没有；技能目录不刷新；死 SSE 分支；6200+ `/vol2` 链接失效。 | 2.0 改版后文档/旧脚本/旧逻辑未同步清理。 | 分项核对后补功能或收回文档，统一清理死代码/链接。 | 待确认/待清理 |
+| S-560 | 低 | 文档称检索可“发给智能写作”/确认卡显示来源，页面实际没有；技能目录不刷新；死 SSE 分支；6200+ `/vol2` 链接失效。 | 2.0 改版后文档/旧脚本/旧逻辑未同步清理。 | 分项核对后补功能或收回文档，统一清理死代码/链接。 | 已修（W-50；检索“发给智能写作”文档收回承诺+删 writing.html 空预填死逻辑；确认卡渲染 route_plan.source（手动/规则/模型/兜底）；技能面板 openSheet(sk) 每次 loadSkillOptions 刷新；删前端 skill/materials/writing_readiness 三死 SSE 分支；docs 83 个 md 的 `旧 NAS 绝对路径` 路径转相对/可移植占位，剩余 0；新增 test_writing_ui_alignment.py（旧HEAD先红2 failed→定向4 passed），node --check rc0、ruff clean、全量1403+173 passed；W-40 实网浏览器仍待可用部署环境补跑；证据 `evidence/audit-fix-S511-S560/W-50/README.md`） |
 | S-561 | 中 | 修复前已落库的安装 URL（可能含 token query/fragment）仍在历史版本、审计或旧 manifest 中。 | W-03 只阻止新写入与新响应泄漏，未改历史数据；旧 manifest 读取时已脱敏但磁盘原文未删。 | 单独评估是否做前进清洗迁移；不得静默篡改审计证据，需用户确认清理口径。 | 待评估（W-03 残余，计划外只登记） |
 | S-562 | 中 | 旧写作 run 收尾时仍可能写入当前会话的 writing_prep 或追加迟到助手消息；run_id 目前只保护 writing_pipeline。 | confirm 非 readiness 分支把 latest_pipeline（旧流被拒后可能是新 run 的 pipeline）交给 prep.finish；迟到旧流仍 append_message。 | 后续条目评估将 prep 收尾与助手消息也绑定当前 run_id；不在 W-04 擅扩。 | 待评估（W-04 残余，计划外只登记） |
 | S-563 | 中 | W-06 失败回滚仍按本轮输入清空旧 `route_plan/skills/requested_skills/route_version`，用户此前已有路由或手工技能选择在模型失败后不会恢复。 | rollback 沿用了旧代码“新输入即清旧路由”的预置；S-534 只要求轮次/回答回滚，但完整回滚应区分旧值与本轮未提交值（并与 S-535 的 skills=None 语义协调）。 | W-27 处理 skills=None 时一并评估：成功才提交新路由/选择，失败保留失败前路由与手工选择。 | 已修（W-27 一并关闭；run_message 失败 rollback 只改状态/轮次/pending_turn，保留旧 route_plan/skills/requested_skills/route_version/skill；本轮 work 副本才清旧路由并应用新选择，成功才提交；新增失败保留回归，全量1372+162 passed；证据 `evidence/audit-fix-S511-S560/W-27/README.md`） |

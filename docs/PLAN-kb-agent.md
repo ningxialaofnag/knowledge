@@ -925,7 +925,7 @@ T4.2 的「断线 ≤2 次且自动恢复」连凭证都采不出来。
 **ADR-58：随包脚本不许写死本机安装路径。**
 同一轮查出来的更硬的问题：`start.sh`、`health_guard.sh`、`kb_gateway_start.sh`、
 `kb_daemon.sh`、`kb_kpage_daemon.sh`、`night_run.sh`、`night_push_monitor.sh` 开头
-都是 `cd /vol2/@appdata/trim.openclaw/rag-stack || exit 1`。装到 `/opt/kb` 或应用中心
+都是 `cd <NAS数据根>/trim.openclaw/rag-stack || exit 1`。装到 `/opt/kb` 或应用中心
 的 `/var/apps/kb-agent/target`，`start.sh` 当场 `exit 1`；`health_guard.sh` 更糟——
 它退出码 0、日志里什么都不写，cron 每 2 分钟「成功」地做了一件空事，自愈链路看
 起来在跑，其实一次都没跑。这是 T4.1 的真阻塞（比缺 crontab 更隐蔽）。
@@ -975,7 +975,7 @@ T4.2 的交付物是「断线次数**与原因**」，`[DOWN] 主站健康检查
 
 **ADR-60：端口/目录只写一处，冷启动给足宽限，同机两份不互杀。**
 做完 ADR-57/58 之后做了一次 T4.1 同机预演：把整棵树复制到**另一个目录**
-（`/vol2/@appdata/trim.openclaw/kb-rehearsal`）、换**另一组端口**（18765/18766）、
+（`<NAS数据根>/trim.openclaw/kb-rehearsal`）、换**另一组端口**（18765/18766）、
 数据目录清空、`OPENCLAW_DIR` 指向不存在的目录（模拟没有本机遗留的朋友机器）。
 装出来的东西第一轮验收就红了 4 项，全属于同一类：**配置散在脚本里**。
 
@@ -1216,7 +1216,7 @@ env -i PATH=/usr/bin:/bin HOME=/home/trim.openclaw ./venv/bin/python -c "import 
 - `doctor.py --json` 在坏 HOME 下自愈并报 `HOME 可写` OK、`paddle 缓存` OK，
   失败清单不再把环境问题算进「永久失败」。
 
-**补记一处自己踩的坑**：第一版修法把 `/vol2/@appdata/trim.openclaw/home` 写进了
+**补记一处自己踩的坑**：第一版修法把 `<NAS数据根>/trim.openclaw/home` 写进了
 `env.sh`（因为那里已经缓存了 133MB 模型）。`tests/test_t45_backup.py` 立刻红了——
 「env.sh 没写死本机路径」是 21 轮前立的规矩，换台机器这份直接失效。改成：
 HOME 不可写 → `$KB_DATA_DIR/home`；paddlex 模型目录 → `$KB_ROOT/models/paddlex-cache`

@@ -44,7 +44,7 @@
 
 保留：`sources/`（知识库源文件）、`data/`（含知识库与 `data/product`）、`models/`、`venv/`、`inbox/`、`kb-next/` 新智能体、许可与证据报告。
 
-仓库目录外的开发测试根 `/vol2/@appdata/trim.knowledgehub/kb-next-dev`（684M）已于 **2026-12-21 09:32** 由本机 shell 删除：删除前确认无进程占用、无符号链接指向、内容均为 step-0～step-5 测试根与旧 `langbot-data`，并由用户明确指令删除；删除后 `test ! -e` 通过，四组件仍 active。生产 `kb-next`/`kb-next-gw` 实际工作目录是仓库外的 `/vol2/@appdata/trim.knowledgehub/kb-next`（1.6G），不在本次删除范围；`kb-next-step0`（121M）为第 0 步原型，有独立 git 且被计划/证据引用，保留。
+仓库目录外的开发测试根 `<NAS部署根>/kb-next-dev`（684M）已于 **2026-12-21 09:32** 由本机 shell 删除：删除前确认无进程占用、无符号链接指向、内容均为 step-0～step-5 测试根与旧 `langbot-data`，并由用户明确指令删除；删除后 `test ! -e` 通过，四组件仍 active。生产 `kb-next`/`kb-next-gw` 实际工作目录是仓库外的 `<NAS部署根>/kb-next`（1.6G），不在本次删除范围；`kb-next-step0`（121M）为第 0 步原型，有独立 git 且被计划/证据引用，保留。
 
 ## 体积结果
 

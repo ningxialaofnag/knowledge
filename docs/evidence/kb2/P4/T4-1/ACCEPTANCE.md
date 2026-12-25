@@ -22,7 +22,7 @@
 | 计算机论文 | `arXiv:2005.11401v4` 原文摘要、方法要点与表 1 的逐字摘录（真实公开论文，非虚构） | `lunwen`（0.9）/`computer-expert`（0.9）/`writing-task`（0.95），`fast_rule` | `computer-expert` 角色 A2/A5/A6/A7，声明 `kb_search`+`web_search`；A3 检索 4 次，知识库无匹配，证据全部来自用户材料，缺口如实留白 | 41.33s / 165.02s / **210.29s** | `delivered`，5 交付物；正文 4.8k 字，摘要/关键词/引言/相关工作/方法/实验/讨论/结论/参考文献 |
 | 技术规范 | 《实时数据接入、传输、存储及接口项目技术规范书》逐字节选（4.6k 字，完整 28.7k 字 docx 亦归档） | `guifan`（0.9）/`computer-expert`（0.9）/`writing-task`（0.95），`fast_rule` | `computer-expert` 角色 A2/A5/A6/A7，声明 `kb_search`+`web_search`；A3 发现同项目条款补证和 1 条口径冲突，3 处缺口标待核实 | 56.16s / 135.57s / **195.79s** | `delivered`，5 交付物；范围/引用文件/术语/总体要求/接入/传输存储/接口验收齐全 |
 
-汇总：[matrix.json](</vol2/@appdata/trim.knowledgehub/rag-stack/docs/evidence/kb2/P4/T4-1/matrix.json>)，逐例原始证据：`runs/ehs_notice/`、`runs/computer_paper/`、`runs/tech_spec/`。三例三技能均进入 `case.skills` 与 `skill_injection.ids`；A5/A6 审校清单分别来自 `**-SKILL.md` 与领域包 `references/checklist.md`（`review_profile` 分别为 ehs/computer）。
+汇总：[matrix.json](<matrix.json>)，逐例原始证据：`runs/ehs_notice/`、`runs/computer_paper/`、`runs/tech_spec/`。三例三技能均进入 `case.skills` 与 `skill_injection.ids`；A5/A6 审校清单分别来自 `**-SKILL.md` 与领域包 `references/checklist.md`（`review_profile` 分别为 ehs/computer）。
 
 ## 验收项
 

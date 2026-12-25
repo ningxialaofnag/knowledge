@@ -8,13 +8,13 @@
 
 | 任务 | 结论 | 验收证据 |
 |---|---|---|
-| T2-1 need_brief 固化 | PASS：A1 固化/兼容 need_brief、task_type，旧 brief 回退与刷新恢复；真实访谈已验 | [T2-1/ACCEPTANCE.md](</vol2/@appdata/trim.knowledgehub/rag-stack/docs/evidence/kb2/P2/T2-1/ACCEPTANCE.md>) |
-| T2-2 路由服务 | PASS：22 条目录候选、规则快路径、模型内选、超时/坏 JSON/未知 id 重试与回退 | [T2-2/ACCEPTANCE.md](</vol2/@appdata/trim.knowledgehub/rag-stack/docs/evidence/kb2/P2/T2-2/ACCEPTANCE.md>) |
-| T2-3 组合规则 | PASS：1 文体+0~1 领域+1 任务、同源去重、互斥不硬拼、未启用/未安装区分、无候选兜底 | [T2-3/ACCEPTANCE.md](</vol2/@appdata/trim.knowledgehub/rag-stack/docs/evidence/kb2/P2/T2-3/ACCEPTANCE.md>) |
-| T2-4 确认卡与持久化 | PASS：`route_plan` 落库/SSE/刷新；确认前可改，确认后冻结；真实 390/1440 页 | [T2-4/ACCEPTANCE.md](</vol2/@appdata/trim.knowledgehub/rag-stack/docs/evidence/kb2/P2/T2-4/ACCEPTANCE.md>) |
-| T2-5 手动多选与兼容 | PASS：`skills` 优先、旧 `skill` 兼容、停用/不存在明确反馈、刷新恢复 | [T2-5/ACCEPTANCE.md](</vol2/@appdata/trim.knowledgehub/rag-stack/docs/evidence/kb2/P2/T2-5/ACCEPTANCE.md>) |
-| T2-6 切换规则与版本保留 | PASS：写前直改、写后先确认、重写/保留留痕、409 护栏、新会话清理 | [T2-6/ACCEPTANCE.md](</vol2/@appdata/trim.knowledgehub/rag-stack/docs/evidence/kb2/P2/T2-6/ACCEPTANCE.md>) |
-| T2-7 路由回归样例与闭环 | PASS：8 类样例 + 22 条目录基线 + 确认卡截图 + P2 整合用例 | [T2-7/ACCEPTANCE.md](</vol2/@appdata/trim.knowledgehub/rag-stack/docs/evidence/kb2/P2/T2-7/ACCEPTANCE.md>)、[samples.json](</vol2/@appdata/trim.knowledgehub/rag-stack/docs/evidence/kb2/P2/T2-7/samples.json>) |
+| T2-1 need_brief 固化 | PASS：A1 固化/兼容 need_brief、task_type，旧 brief 回退与刷新恢复；真实访谈已验 | [T2-1/ACCEPTANCE.md](<T2-1/ACCEPTANCE.md>) |
+| T2-2 路由服务 | PASS：22 条目录候选、规则快路径、模型内选、超时/坏 JSON/未知 id 重试与回退 | [T2-2/ACCEPTANCE.md](<T2-2/ACCEPTANCE.md>) |
+| T2-3 组合规则 | PASS：1 文体+0~1 领域+1 任务、同源去重、互斥不硬拼、未启用/未安装区分、无候选兜底 | [T2-3/ACCEPTANCE.md](<T2-3/ACCEPTANCE.md>) |
+| T2-4 确认卡与持久化 | PASS：`route_plan` 落库/SSE/刷新；确认前可改，确认后冻结；真实 390/1440 页 | [T2-4/ACCEPTANCE.md](<T2-4/ACCEPTANCE.md>) |
+| T2-5 手动多选与兼容 | PASS：`skills` 优先、旧 `skill` 兼容、停用/不存在明确反馈、刷新恢复 | [T2-5/ACCEPTANCE.md](<T2-5/ACCEPTANCE.md>) |
+| T2-6 切换规则与版本保留 | PASS：写前直改、写后先确认、重写/保留留痕、409 护栏、新会话清理 | [T2-6/ACCEPTANCE.md](<T2-6/ACCEPTANCE.md>) |
+| T2-7 路由回归样例与闭环 | PASS：8 类样例 + 22 条目录基线 + 确认卡截图 + P2 整合用例 | [T2-7/ACCEPTANCE.md](<T2-7/ACCEPTANCE.md>)、[samples.json](<T2-7/samples.json>) |
 
 ## 过闸条件逐项
 

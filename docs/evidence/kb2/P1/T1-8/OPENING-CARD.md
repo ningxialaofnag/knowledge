@@ -3,7 +3,7 @@
 - 任务：P1 / T1-8 中文命名、改名与别名
 - 看板：`a83acec0-6bd4-428d-bebc-283d8295ee35`
 - 开工时间：2026-12-24 18:57 CST
-- 前置：T1-7 已验收（[ACCEPTANCE.md](</vol2/@appdata/trim.knowledgehub/rag-stack/docs/evidence/kb2/P1/T1-7/ACCEPTANCE.md>)）。
+- 前置：T1-7 已验收（[ACCEPTANCE.md](<../T1-7/ACCEPTANCE.md>)）。
 
 ## 硬闸门
 

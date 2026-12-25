@@ -6,21 +6,21 @@
 
 | 项 | 位置 | 说明 |
 |---|---|---|
-| 切换前产品数据 | `/vol2/@appdata/trim.knowledgehub/kb-backups/product/20261225_033001_product.OgXYC7` | 03:30 每日备份，06:00 自动重启前；442 文件、135,994,097 字节；payload sha256 `a08304ae54af28c4c0e23bd9a324c99cd31ce626e149f9b897752441b768fc39`，与 manifest/sha 文件一致 |
-| 旧站重启前数据快照 | `/vol2/@appdata/trim.knowledgehub/kb-backups/product/20261225_073353_t6-3-before.pTC9p8` | 07:34 在 `kb-next` 已为 2.0.0、旧站尚未重启时取；448 文件、132,247,190 字节；payload sha256 `83b1eafe1e337d324be140358cc8becce003451e4c76b0df500617433cc43944`，与 manifest/sha 文件一致 |
-| P0 历史回退点 | `/vol2/@appdata/trim.knowledgehub/kb-backups/kb2-p0-20261224-142424` | 12-24 14:24 的 systemd、旧 drop-in、产品库、data/product 与版本/关于接口；早于本轮，若使用会丢失 12-24 14:24 之后的数据写入 |
+| 切换前产品数据 | `<NAS部署根>/kb-backups/product/20261225_033001_product.OgXYC7` | 03:30 每日备份，06:00 自动重启前；442 文件、135,994,097 字节；payload sha256 `a08304ae54af28c4c0e23bd9a324c99cd31ce626e149f9b897752441b768fc39`，与 manifest/sha 文件一致 |
+| 旧站重启前数据快照 | `<NAS部署根>/kb-backups/product/20261225_073353_t6-3-before.pTC9p8` | 07:34 在 `kb-next` 已为 2.0.0、旧站尚未重启时取；448 文件、132,247,190 字节；payload sha256 `83b1eafe1e337d324be140358cc8becce003451e4c76b0df500617433cc43944`，与 manifest/sha 文件一致 |
+| P0 历史回退点 | `<NAS部署根>/kb-backups/kb2-p0-20261224-142424` | 12-24 14:24 的 systemd、旧 drop-in、产品库、data/product 与版本/关于接口；早于本轮，若使用会丢失 12-24 14:24 之后的数据写入 |
 | 当前代码/版本 | `cf57bed`（标签 `handoff-lead-20261225-0505`） | 2.0.0 版本提交；此前 T6-1 验收状态为 `e11ef96`（标签 `handoff-lead-20261225-0455`，版本 1.6.6，含 2.0 代码） |
 | 生产单元 | `/etc/systemd/system/kb-next.service`、`kb-app-legacy.service`、`kb-next-gw.service`、`kb-api.service` | 本轮未修改；当前过程见 `after-switch.txt`、`restart-source.txt` |
 
 ## 2. 恢复演练（已执行，临时目录）
 
 ```bash
-SNAP=/vol2/@appdata/trim.knowledgehub/kb-backups/product/20261225_073353_t6-3-before.pTC9p8
+SNAP=<NAS部署根>/kb-backups/product/20261225_073353_t6-3-before.pTC9p8
 TARGET=$(mktemp -d /tmp/kb-t6-3-restore.XXXXXX)
 PYTHON=python3 ./kb-next/scripts/restore.sh "$SNAP" "$TARGET"
 ```
 
-结果：`archive sha256 ok`；`restored files ok: 448`；`sqlite integrity ok`；`RESTORE_OK`；退出 0。证据 [restore-check.txt](</vol2/@appdata/trim.knowledgehub/rag-stack/docs/evidence/kb2/P6/T6-3/restore-check.txt>)。临时目录已清理，未改生产数据。
+结果：`archive sha256 ok`；`restored files ok: 448`；`sqlite integrity ok`；`RESTORE_OK`；退出 0。证据 [restore-check.txt](<restore-check.txt>)。临时目录已清理，未改生产数据。
 
 ## 3. 生产数据失败时（未触发，命令供需要时使用）
 
@@ -31,12 +31,12 @@ PYTHON=python3 ./kb-next/scripts/restore.sh "$SNAP" "$TARGET"
 sudo -n systemctl stop kb-next kb-app-legacy kb-next-gw
 
 # 2) 保留当前数据，不直接删除
-cd /vol2/@appdata/trim.knowledgehub/rag-stack
+cd <NAS部署根>/rag-stack
 mv data/product "data/product.2.0.0-failed-$(date +%Y%m%d-%H%M%S)"
 
 # 3) 用切换前快照恢复到 data/product；恢复到空目录，脚本拒绝覆盖
 PYTHON=python3 ./kb-next/scripts/restore.sh \
-  /vol2/@appdata/trim.knowledgehub/kb-backups/product/20261225_033001_product.OgXYC7 \
+  <NAS部署根>/kb-backups/product/20261225_033001_product.OgXYC7 \
   data/product
 
 # 4) 启动服务并复核

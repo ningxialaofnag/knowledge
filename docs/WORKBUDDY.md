@@ -15,7 +15,7 @@
 | API 基址 | http://<NAS_IP>:8765/api |
 | 健康检查 | http://<NAS_IP>:8765/api/health |
 
-- 代码目录（需 root、**WorkBuddy 不要读**）：`/vol2/@appdata/trim.openclaw/rag-stack`
+- 代码目录（需 root、**WorkBuddy 不要读**）：`<NAS数据根>/trim.openclaw/rag-stack`
 - 旧检索端口 8766 仍在服务，但**只用 8765**，检索/取全文/统计都在这个端口。
 - 当前**无鉴权**（局域网内网），后续会加 Basic Auth / token；返回 401 时找管理员要账号。
 
@@ -75,7 +75,7 @@ GET /api/stats
 WorkBuddy 支持标准 `mcpServers`，但它是 `workbuddy` 用户，读不到 700 私有目录，需先让脚本可读：
 
 ```bash
-sudo mkdir -p /opt/kb-mcp && sudo cp /vol2/@appdata/trim.openclaw/rag-stack/mcp_kb_server.py /opt/kb-mcp/ \
+sudo mkdir -p /opt/kb-mcp && sudo cp <NAS数据根>/trim.openclaw/rag-stack/mcp_kb_server.py /opt/kb-mcp/ \
   && sudo chmod -R a+rX /opt/kb-mcp
 ```
 

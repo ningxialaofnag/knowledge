@@ -3,7 +3,7 @@
 - 任务：P2 / T2-4 确认卡与 route_plan 持久化
 - 看板：`33d43d95-d765-43a3-b728-f824d4d50816`
 - 开工时间：2026-12-24 20:18 CST
-- 前置：T2-3 已验收（[T2-3 验收卡](</vol2/@appdata/trim.knowledgehub/rag-stack/docs/evidence/kb2/P2/T2-3/ACCEPTANCE.md>)）。
+- 前置：T2-3 已验收（[T2-3 验收卡](<../T2-3/ACCEPTANCE.md>)）。
 - 当前回退点：`9ac250e`（T2-3 验收证据与交接），标签 `handoff-lead-20261224-2017`。
 
 ## 硬闸门

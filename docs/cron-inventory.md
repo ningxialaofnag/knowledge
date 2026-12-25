@@ -25,7 +25,7 @@
 | 8 | `*/10 * * * *` | `wb_files_sync.py` | WorkBuddy 生成的成品文件归档/关联 | 知识 worker | **保留** |
 | 9 | `*/10 * * * *` | `stability.py --sample` | 稳定性/可用性采样台账 | 旧系统维护 | 保留；但用户 crontab 有重复，第 20 步前统一 |
 | 10 | `*/30 * * * *` | `doctor.py --brief` | 全系统体检，异常写 `logs/cron.log` | 旧系统维护 | 保留；基线有 2 条 WARN（见第 4 节） |
-| 11 | `30 3 * * *` | `kb_backup.sh` | 备份（备份根 `/vol2/@appdata/trim.knowledgehub/kb-backups`） | 知识维护 | **保留** |
+| 11 | `30 3 * * *` | `kb_backup.sh` | 备份（备份根 `<NAS部署根>/kb-backups`） | 知识维护 | **保留** |
 | 12 | `30 5 * * *` | `hybrid_search.warm_sync(force=True)` | BM25 预热/重建 | 知识 worker | **保留** |
 | 13 | `30 8 * * *` | `wiki_engine.py optimize` | 知识库优化 | 知识 worker | **保留** |
 | 14 | `0 6 * * *` | `restart_app.sh daily-cron` | 每天重启旧主站 | 旧主站看护 | **第 20 步前必须停/改**；第 1 步不动 |

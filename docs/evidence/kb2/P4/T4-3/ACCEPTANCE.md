@@ -6,25 +6,25 @@
 
 - 13 个 1.6.6 种子：`biaoshu`、`capital-21c`、`excel`、`fangan`、`gongwen`、`grilling`、`guifan`、`jiancha`、`jishu-wendang`、`lunwen`、`ppt`、`zhaobiao`、`zhidu`。
 - 9 个扩展包：任务 `writing-task`/`revise-task`/`review-task`/`polish-task`，领域 `ehs-expert`/`computer-expert`/`legal-finance-expert`，文体 `xiaoshuo`/`shige`。
-- `/api/skills` 共 **22** 条，全部 `enabled=true`；13 个种子均保留 `legacy_id`（`capital-21c` 保留 `21世纪资本论`）；名称/用途/摘要无空项。证据：[regression.json](/vol2/@appdata/trim.knowledgehub/rag-stack/docs/evidence/kb2/P4/T4-3/regression.json) 的 `skills`。
+- `/api/skills` 共 **22** 条，全部 `enabled=true`；13 个种子均保留 `legacy_id`（`capital-21c` 保留 `21世纪资本论`）；名称/用途/摘要无空项。证据：[regression.json](<NAS部署根>/rag-stack/docs/evidence/kb2/P4/T4-3/regression.json) 的 `skills`。
 
 ## 2. 8 套模板与 Word/公文版式
 
 - 8 套：`baogao`、`biaoshu`、`biaozhun`、`fangan`、`gongwen`、`guifan`、`zhaobiao`、`zhidu`；逐套 `doc_from_template` 生成 docx，**8/8 存在、章节缺失 0**，可被 python-docx 重新打开。
 - `gongwen` 版式实测：标题 `方正小标宋简体` **22pt**、非加粗、居中；正文 `仿宋_GB2312` **16pt**；固定行距 **28pt**、首行缩进 **32pt**；页边距（上/下/左/右）**3.7 / 3.5 / 2.8 / 2.6 cm**。
-- 已有的 `tests/kb_core/test_writing_gongwen_pack.py` 仍通过，覆盖“安全环保通知”整包公文版式与格式审计。生成物在 [artifacts/templates](/vol2/@appdata/trim.knowledgehub/rag-stack/docs/evidence/kb2/P4/T4-3/artifacts/templates)；明细见 [regression.json](/vol2/@appdata/trim.knowledgehub/rag-stack/docs/evidence/kb2/P4/T4-3/regression.json) 的 `templates`。
+- 已有的 `tests/kb_core/test_writing_gongwen_pack.py` 仍通过，覆盖“安全环保通知”整包公文版式与格式审计。生成物在 [artifacts/templates](<NAS部署根>/rag-stack/docs/evidence/kb2/P4/T4-3/artifacts/templates)；明细见 [regression.json](<NAS部署根>/rag-stack/docs/evidence/kb2/P4/T4-3/regression.json) 的 `templates`。
 
 ## 3. 检索、文档与图谱数据
 
 - `/api/search?q=冬季安全生产培训&k=5`：`mode=hybrid`，命中 **5** 条，含真实材料《2026年冬季安全生产培训安排》，结果均有来源与正文。
 - `/api/stats`：docs **6548**、chunks **153123**、nodes **31627**、edges **163153**、kpages **6945**；`/api/docs` 返回 6548 条中的前 10 条，路径/名称/状态齐全。
-- 只读，未写入知识库。证据：[regression.json](/vol2/@appdata/trim.knowledgehub/rag-stack/docs/evidence/kb2/P4/T4-3/regression.json) 的 `search`、`knowledge`。
+- 只读，未写入知识库。证据：[regression.json](<NAS部署根>/rag-stack/docs/evidence/kb2/P4/T4-3/regression.json) 的 `search`、`knowledge`。
 
 ## 4. 写前状态与重启恢复
 
 - 复用两个真实会话：修改 `d3b89b75…`（6 条消息/4 个输出）、审校→修订→润色 `20321c53…`（16 条消息/4 个输出）。
 - dev 进程重启后 `/api/chat/history` 仍恢复：`prep.status=completed`、`body_written=true`、`need_brief`、`route_plan.frozen`、`route_plan.skills`、`task_roles`；`pipeline.outputs` 均存在，且两个会话都在“最近对话”列表中。
-- 证据：[regression.json](/vol2/@appdata/trim.knowledgehub/rag-stack/docs/evidence/kb2/P4/T4-3/regression.json) 的 `prewrite`。
+- 证据：[regression.json](<NAS部署根>/rag-stack/docs/evidence/kb2/P4/T4-3/regression.json) 的 `prewrite`。
 
 ## 5. 多端 UI 与刷新恢复
 
@@ -35,13 +35,13 @@
 | 最近对话/刷新（Playwright） | 1440×900、390×844；打开“继续上次”并刷新同会话 | **两条全过**：同一会话 16 条消息、8 用户/8 智能写作、4 个输出；console error **0**；横向溢出 0 |
 
 - audit 覆盖知识概览、智能写作、语义检索、文档库、知识页、知识图谱、评估优化、系统设置；matrix 额外覆盖各设置页签（general/gen/graph/task/dirsync/wps/classify/agent_model/agent_chat/agent_channels/agent_flow/agent_ext/agent_policy/about）。
-- 证据：[ui-audit.txt](/vol2/@appdata/trim.knowledgehub/rag-stack/docs/evidence/kb2/P4/T4-3/ui-audit.txt)、[ui-matrix.txt](/vol2/@appdata/trim.knowledgehub/rag-stack/docs/evidence/kb2/P4/T4-3/ui-matrix.txt)、[ui-probe.json](/vol2/@appdata/trim.knowledgehub/rag-stack/docs/evidence/kb2/P4/T4-3/ui-probe.json)、[ui-probe.txt](/vol2/@appdata/trim.knowledgehub/rag-stack/docs/evidence/kb2/P4/T4-3/ui-probe.txt)。抽检截图在 [shots](/vol2/@appdata/trim.knowledgehub/rag-stack/docs/evidence/kb2/P4/T4-3/shots)。
+- 证据：[ui-audit.txt](<NAS部署根>/rag-stack/docs/evidence/kb2/P4/T4-3/ui-audit.txt)、[ui-matrix.txt](<NAS部署根>/rag-stack/docs/evidence/kb2/P4/T4-3/ui-matrix.txt)、[ui-probe.json](<NAS部署根>/rag-stack/docs/evidence/kb2/P4/T4-3/ui-probe.json)、[ui-probe.txt](<NAS部署根>/rag-stack/docs/evidence/kb2/P4/T4-3/ui-probe.txt)。抽检截图在 [shots](<NAS部署根>/rag-stack/docs/evidence/kb2/P4/T4-3/shots)。
 
 ## 6. 测试与工具修复
 
-- 定向旧功能回归（技能/模板工具/知识服务/写前/会话/Word/公文/检索）**83 passed**；证据 [tests-focused.txt](/vol2/@appdata/trim.knowledgehub/rag-stack/docs/evidence/kb2/P4/T4-3/tests-focused.txt)。
-- `check.sh` 全量：product/native **1154 passed**、kb_core/legacy **102 passed**，`EXIT=0`；证据 [check-full.txt](/vol2/@appdata/trim.knowledgehub/rag-stack/docs/evidence/kb2/P4/T4-3/check-full.txt)。
-- **S-504 已修**：`tools/ui/matrix.py` 原本三处写死生产 `8765`，2.0 未部署时无法对隔离 dev 做多档回归；按 `audit.py` 的 `KB_WEB_BASE` 口径增加环境入口（默认仍 8765），巡检项不变。修复后 dev 119 项 0 问题。见 [ISSUES](/vol2/@appdata/trim.knowledgehub/rag-stack/docs/ISSUES.md)。
+- 定向旧功能回归（技能/模板工具/知识服务/写前/会话/Word/公文/检索）**83 passed**；证据 [tests-focused.txt](<NAS部署根>/rag-stack/docs/evidence/kb2/P4/T4-3/tests-focused.txt)。
+- `check.sh` 全量：product/native **1154 passed**、kb_core/legacy **102 passed**，`EXIT=0`；证据 [check-full.txt](<NAS部署根>/rag-stack/docs/evidence/kb2/P4/T4-3/check-full.txt)。
+- **S-504 已修**：`tools/ui/matrix.py` 原本三处写死生产 `8765`，2.0 未部署时无法对隔离 dev 做多档回归；按 `audit.py` 的 `KB_WEB_BASE` 口径增加环境入口（默认仍 8765），巡检项不变。修复后 dev 119 项 0 问题。见 [ISSUES](<NAS部署根>/rag-stack/docs/ISSUES.md)。
 
 ## 7. 边界与残余
 

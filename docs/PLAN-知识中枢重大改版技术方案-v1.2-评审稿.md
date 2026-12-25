@@ -159,7 +159,7 @@
 
 ### 3.1 知识中枢（0.0.109）
 
-- 运行版本 0.0.109，仓库 `/vol2/@appdata/trim.knowledgehub/rag-stack`；主 Web 应用 `app.py` 约 3,379 行、125 个路由；`agent/` 约 7,210 行；
+- 运行版本 0.0.109，仓库 `<NAS部署根>/rag-stack`；主 Web 应用 `app.py` 约 3,379 行、125 个路由；`agent/` 约 7,210 行；
 - 主界面模板 `templates/main.html` 约 10,172 行；旧 Agent 页面 `templates/agent.html` 约 1,751 行；
 - 当前有 26 个内置工具（检索、文档读写、长文、PPT/PDF/Excel、模板、检查、标准、Skill 等）；
 - 当前有 11 个写作 Skill、8 套文种模板；
