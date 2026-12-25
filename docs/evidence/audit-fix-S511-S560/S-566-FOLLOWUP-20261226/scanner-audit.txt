@@ -1,0 +1,31 @@
+S-567 同源只读复核：关闭占位豁免后，secret_scan 全规则原始命中分类
+时间：2026-12-26 03:27 CST；分支 sync-055；HEAD c48b782f；工作区干净；只读，未改任何文件/代码/配置。
+方法：按 scripts/secret_scan.sh 的 BLOCK 规则，对被 git 跟踪文件做全树 git grep（不套 PLACEHOLDER_RE、不输出命中原文，只统计行数）；对高噪声规则逐值分类。
+
+原始命中（未套占位豁免）：
+  私钥块                         0
+  OpenAI 风格 Key (sk-…)         7
+  GitHub Token (ghp_)            0
+  AWS Access Key (AKIA)          0
+  Slack Token (xox?)             0
+  密码赋值（明文）               11
+  令牌赋值（明文）               47
+  手机号（中国大陆）             1
+  内网 IP（RFC1918）             9  （192.168.x 5 / 10.x 3 / 172.16-31.x 1）
+
+逐项分类：
+  私钥块/GitHub/AWS/Slack        0 命中
+  OpenAI 风格 7 行                全部测试/示例字面量（sk-proj-1234… 固定串、文档 sk-xxxx 占位、sk-broken-for-fallback-test）→ 无真实 key
+  密码赋值 11 行                  测试占位（*secret-543、workspace-secret-key 类）与文档占位 <DATABASE_PASSWORD>
+  令牌赋值 47 行                  测试占位（test-api-key、restricted-token、claim_token_1、xoxe-refresh 等）、uuid 动态生成的测试 token、wecom api.py 里 'access_token=' + self.access_token 的字符串拼接（代码非字面量）；无真实令牌
+  手机号 1 行                     docs/ISSUES.md:2233 dmsetup 扇区数误报（扫描器原 $ctx 豁免对象）
+  内网 IP 9 行                    4 行真实 LAN 部署地址（S-567，见 followup.txt）+ 5 行通用测试占位（RFC1918 示例段值与回环示例地址，位于既有测试文件里；本次不重抄原文）
+
+其它抽查：
+  "Bearer <20+字符>" 非占位行命中   0
+  受跟踪的 .env/.pem/.key/.p12/.pfx   仅 3 个 .env.example（deploy/.env.example、kb-next/sdk/data/.env.example、kb-next/sdk/.../templates/.env.example.example）
+
+结论：
+  关闭占位豁免后，除已登记的 S-567 4 处真实内网地址外，未发现其它真实凭据/密钥/个人号码/真实部署信息泄漏。
+  → S-567 的最小修法范围确认：4 处换保留/占位地址 + 收紧内网 IP 规则的占位豁免并补回归；无需扩大清洗。
+  注：本次为只读抽查，未改扫描器，扫描器当前输出仍为「阻断项 0 / 提示项 2」。

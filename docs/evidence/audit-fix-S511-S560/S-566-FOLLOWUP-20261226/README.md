@@ -32,3 +32,10 @@
 - 未改 `docs/audit/2026-12-23-bug-ledger.md`、未改 `test_webhook_prefix.py`、未改 `scripts/secret_scan.sh`；只在 `docs/ISSUES.md` 登记 **S-567** 并在 HANDOFF 记一笔。
 - 待用户决定：**是否把 S-567 排入修复**（小改 4 处 + 收紧扫描器回归）；以及是否做 S-566 B 历史重写。
 - 其它待决不变：是否发布（[RELEASE-PREFLIGHT-20261226](../RELEASE-PREFLIGHT-20261226/README.md) 只读预检全绿）；W-54 / S-561 其它部署清洗（NAS 当前不可达）。
+
+## 5. 补充只读复核（2026-12-26 03:27）：关闭占位豁免后的全规则原始命中
+
+- 对 `secret_scan.sh` 全部 BLOCK 规则关闭占位豁免做只读全树复核（只统计行数与逐值分类，**不把命中原文写进仓库**）：除本文件已登记的 **4 处真实内网地址**外，其余原始命中全部是测试占位值/文档示例/代码拼接（`sk-proj-1234…` 固定串、`test-api-key`、`*secret-543`、`<DATABASE_PASSWORD>`），无真实 key/令牌/私钥/个人号码；手机号 1 处是既有的 dmsetup 扇区数误报。
+- 受跟踪文件里没有真实 `.env`/`.pem`/`.key`（只有 3 个 `.env.example`）；`Bearer` 长串非占位命中 0。
+- 结论：**S-567 的最小修法范围就是 4 处换占位 + 收紧内网 IP 规则豁免并补回归**，不需要扩大到其它规则/其它文件。原始统计见 [scanner-audit.txt](scanner-audit.txt)。
+- 仍为只读：未改那 4 处、未改 `secret_scan.sh`，扫描器当前输出仍为「阻断项 0 / 提示项 2」。待用户决定是否修 S-567。
