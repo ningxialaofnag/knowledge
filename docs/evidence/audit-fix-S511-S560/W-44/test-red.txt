@@ -1,0 +1,45 @@
+F                                                                        [100%]
+=================================== FAILURES ===================================
+________ test_audit_log_is_scoped_and_legacy_detail_scope_is_backfilled ________
+
+tmp_path = PosixPath('/private/var/folders/qf/qzxyhpbj3qz00pl25dhhhmxh0000gn/T/pytest-of-kevin/pytest-370/test_audit_log_is_scoped_and_l0')
+
+    def test_audit_log_is_scoped_and_legacy_detail_scope_is_backfilled(tmp_path):
+        db = tmp_path / 'legacy.db'
+        connection = sqlite3.connect(db)
+        connection.execute(
+            """
+            CREATE TABLE kbx_audit_log (
+                id INTEGER PRIMARY KEY AUTOINCREMENT,
+                ts TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
+                actor TEXT NOT NULL DEFAULT '',
+                action TEXT NOT NULL,
+                target TEXT NOT NULL DEFAULT '',
+                detail TEXT NOT NULL DEFAULT '',
+                result TEXT NOT NULL DEFAULT '',
+                run_id TEXT NOT NULL DEFAULT ''
+            )
+            """
+        )
+        connection.execute(
+            'INSERT INTO kbx_audit_log (actor, action, target, detail, result) VALUES (?, ?, ?, ?, ?)',
+            ('legacy', 'skill_sync', 'alpha', json.dumps({
+                'workspace_uuid': 'ws-A', 'instance_uuid': 'inst-1', 'mark': 'old',
+            }), 'ok'),
+        )
+        connection.commit()
+        connection.close()
+    
+        store_a = SkillMetaStore(db, SkillScope('ws-A', 'inst-1'))
+        store_a.ensure_schema()
+        legacy = store_a.list_audit()
+        assert len(legacy) == 1
+        assert legacy[0]['action'] == 'skill_sync'
+>       assert legacy[0]['workspace_uuid'] == 'ws-A'
+               ^^^^^^^^^^^^^^^^^^^^^^^^^^^
+E       KeyError: 'workspace_uuid'
+
+tests/product/test_skill_audit_scope.py:40: KeyError
+=========================== short test summary info ============================
+FAILED tests/product/test_skill_audit_scope.py::test_audit_log_is_scoped_and_legacy_detail_scope_is_backfilled
+1 failed in 0.08s
