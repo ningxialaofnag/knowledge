@@ -1,0 +1,41 @@
+# S-566 B 公开历史重写演练（隔离临时仓库，未改动主仓/远端）
+
+- 时间：2026-12-26 03:50–04:00（Asia/Shanghai）
+- 目的：在不改主仓、不推送的前提下，实测“把公开历史里的旧内网部署地址全部换成 192.0.2.18”的真实影响面与步骤。旧地址字面量不写入本文件（演练时从公开历史读取）。
+- 做法：`/private/tmp` 内 `git init` 临时仓库，只抓 `gitee/main`（`8336186f`，1289 提交）与本机全部 174 个 tag；用 `git filter-branch --tag-name-filter cat --index-filter <对索引中所有含旧地址的路径做替换> -- --all` 重写；跑完删除临时目录，未 push。
+
+## 关键发现（纠正 03:40 版影响面）
+
+- 旧地址**不只在当前 tip 的 3 个文件里**：它在公开历史的 **89 个不同路径**里出现过，从历史最早提交 `d426d762` 就存在。
+- 只清理当前 tip 的 3 个文件（第一次演练，`pub2`）：806 个提交哈希改变，但重写后仍有 **55 个提交**用 `git log -S` 能搜到旧地址 → 不彻底，不能算完成。
+- 说明此前“246 提交 / 28 标签”是只按 tip 3 文件与某区间估算的**低估**，以本次全量演练为准。
+
+## 全量清洗实测（`pub3`）
+
+```
+== full-scrub rehearsal (pub3) ==
+old tip: 8336186f  new tip: e39eea29
+commits: 1289 -> 1289
+changed commits: 1225
+tag effective-target changed: 174
+old literal in rewritten history (pickaxe): 0
+old literal at rewritten tip (files): 0
+distinct paths ever containing literal (old history): 89
+tip diff:
+ 3 files changed, 8 insertions(+), 8 deletions(-)
+elapsed: 579s
+```
+
+- 标签：本机 174 个全部指向改写后的提交（其中 143 个可从旧 tip 到达；其余 31 个不在公开 main 的可达历史里，但也被 filter-branch 一并改写）；annotated tag 对象也要重打。命令必须带 `--tag-name-filter cat`，否则 annotated tag 仍指旧提交（第一次演练的 warning 已证实）。
+- 当前 tip 树变化只与 W-55 已做的占位一致：3 个文件、8 行旧地址→`192.0.2.18`（`docs/audit/2026-12-23-bug-ledger.md` 1 行、`kb-next/tests/product/test_webhook_prefix.py` 3 行、`docs/evidence/docs-embed-all-tabs-1.6.6/measure-gateway.txt` 4 行）。
+- 耗时：本机临时仓库约 **579 秒**（不含备份、重打标签、强推、文档链接更新）。
+
+## 若用户批准 B，建议顺序
+
+1. 先做裸仓库全量备份（含全部 tags）并另存；记录旧 tip 与各 tag 旧哈希。
+2. **按全历史所有提交的所有路径/blob 替换旧地址**，不能只改 tip 的 3 个文件（见 55 个提交残留）。
+3. 用 `git filter-repo` 或 `git filter-branch --tag-name-filter cat` 重写全部 refs；验证：tip diff 只 3 文件 8 行、全历史 pickaxe = 0、提交数 1289 不变、tag 全部重打。
+4. 强推 Gitee 与 GitHub（含 tags）；已有克隆的旧哈希全部失效，需重新克隆（公开仓库若有人按旧哈希引用，需要一并告知/更新文档）。
+5. 复跑 secret_scan 与门禁、核对公开树；更新文档/证据里按旧哈希写的链接。
+
+> 本轮只在临时仓库演练：**未改主仓任何代码/版本，未推送、未强推、未上传、未访问远端写接口**；临时仓库（约 900MB，含三次演练）已删除。
