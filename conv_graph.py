@@ -144,7 +144,7 @@ def llm_extract(day):
     resp = llm_client.chat(
         [{'role': 'system', 'content': PROMPT},
          {'role': 'user', 'content': f'日期：{day["day"]}\n消息数：{len(day["msgs"])}\n\n{context}'}],
-        model=cm.get('ai.model', 'deepseek-v4-flash'),
+        model=cm.get('ai.model', 'deepseek-flash'),
         temperature=0.1, max_tokens=2500)
     d = parse_json(resp)
     if not isinstance(d, dict):

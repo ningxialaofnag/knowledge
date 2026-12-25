@@ -1,0 +1,47 @@
+test_config_manager_default_ai_model_is_current (__main__.OldStationModelDefaultsTest.test_config_manager_default_ai_model_is_current) ... FAIL
+test_no_retired_model_literal_in_old_station_code (__main__.OldStationModelDefaultsTest.test_no_retired_model_literal_in_old_station_code) ... FAIL
+test_openclaw_fallback_without_model_uses_current (__main__.OldStationModelDefaultsTest.test_openclaw_fallback_without_model_uses_current) ... FAIL
+
+======================================================================
+FAIL: test_config_manager_default_ai_model_is_current (__main__.OldStationModelDefaultsTest.test_config_manager_default_ai_model_is_current)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/Users/kevin/知识中枢/tests/test_old_station_model_defaults.py", line 48, in test_config_manager_default_ai_model_is_current
+    self.assertEqual(cm.DEFAULT['ai']['model'], CURRENT)
+AssertionError: 'deepseek-v4-flash' != 'deepseek-flash'
+- deepseek-v4-flash
+?          ---
++ deepseek-flash
+
+
+======================================================================
+FAIL: test_no_retired_model_literal_in_old_station_code (__main__.OldStationModelDefaultsTest.test_no_retired_model_literal_in_old_station_code)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/Users/kevin/知识中枢/tests/test_old_station_model_defaults.py", line 54, in test_no_retired_model_literal_in_old_station_code
+    self.assertEqual(stale, [], f'{name} 仍含旧默认模型字面量: {stale}')
+AssertionError: Lists differ: [(32, "'deepseek-v4-flash'")] != []
+
+First list contains 1 additional elements.
+First extra element 0:
+(32, "'deepseek-v4-flash'")
+
+- [(32, "'deepseek-v4-flash'")]
++ [] : config_manager.py 仍含旧默认模型字面量: [(32, "'deepseek-v4-flash'")]
+
+======================================================================
+FAIL: test_openclaw_fallback_without_model_uses_current (__main__.OldStationModelDefaultsTest.test_openclaw_fallback_without_model_uses_current)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/Users/kevin/知识中枢/tests/test_old_station_model_defaults.py", line 74, in test_openclaw_fallback_without_model_uses_current
+    self.assertEqual(p['model'], CURRENT)
+AssertionError: 'deepseek-v4-flash' != 'deepseek-flash'
+- deepseek-v4-flash
+?          ---
++ deepseek-flash
+
+
+----------------------------------------------------------------------
+Ran 3 tests in 0.002s
+
+FAILED (failures=3)

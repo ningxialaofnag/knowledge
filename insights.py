@@ -737,7 +737,7 @@ def model_status():
         if item and time.time() - item[0] < 300:
             return item[1]
     import config_manager as cm
-    model = cm.get('ai.model', 'deepseek-v4-flash')
+    model = cm.get('ai.model', 'deepseek-flash')
     out = {'configured': False, 'connected': False, 'model': model,
            'provider': 'DeepSeek', 'provider_id': None, 'latency_ms': None,
            'models': [], 'key_source': None}

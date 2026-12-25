@@ -29,7 +29,7 @@ DEFAULT = {
         'refresh_interval': 8000,
     },
     'ai': {
-        'model': 'deepseek-v4-flash',
+        'model': 'deepseek-flash',
         'temperature': 0.2,
         'max_tokens': 4000,
         'points_per_page': 6,
