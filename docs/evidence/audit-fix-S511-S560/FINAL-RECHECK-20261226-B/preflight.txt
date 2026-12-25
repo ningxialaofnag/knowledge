@@ -1,0 +1,28 @@
+HEAD: 5c4f8243dbda8173e4bd7b8e89f40ea8e3d0c82a
+
+branch: sync-055
+
+version (scripts/kb_ver.sh --show):
+2.0.0
+
+== kb_ver.sh --check ==
+  ✓ kb-next/src/knowledgehub.egg-info/PKG-INFO: 2.0.0
+  ✓ CHANGELOG 顶部: 2.0.0
+✓ 版本一致：2.0.0
+
+== check_release_integrity ==
+[integrity] 版本一致：2.0.0
+[integrity] OK：旧站、新智能体、混合网关与启动配置齐全
+
+== secret_scan --rev HEAD ==
+    HEAD:docs/evidence/audit-fix-20261222/A-07-check.txt
+    HEAD:docs/evidence/audit-fix-20261222/A-07-check.txt
+[secret] 阻断项=0 提示项=2
+[secret] ✓ 干净
+rc=0
+
+== secret_scan worktree ==
+    docs/evidence/audit-fix-20261222/A-07-check.txt:26
+    docs/evidence/audit-fix-20261222/A-07-check.txt:30
+[secret] 阻断项=0 提示项=2
+[secret] ✓ 干净

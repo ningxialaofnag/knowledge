@@ -1,0 +1,15 @@
+$ RAG_DATA_DIR=$T/data RAG_SOURCES_DIR=$T/sources RAG_LOG_DIR=$T/logs KB_HTTP_PORT=18765 KB_LEGACY_PORT=18770 RAG_PORT=18770 RAG_API_PORT=18766 KB_AGENT_PORT=18771 KB_AGENT_PY=kb-next/.venv/bin/python bash mac/kbctl stop
+[kbctl] 停止 gateway pid=41982
+[kbctl] 停止 agent pid=41508
+[kbctl] 停止 app pid=41395
+[kbctl] 停止 api pid=41169
+
+== listeners after stop ==
+18765 closed
+18766 closed
+18770 closed
+18771 closed
+8765 closed
+8766 closed
+8767 closed
+8768 closed

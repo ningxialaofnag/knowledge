@@ -1,0 +1,6 @@
+removed: /private/tmp/kb-final-gate-20261226b (isolated empty-DB temp root; read-only skill cache files chmod -R u+w first, same as D-gate)
+absent: /private/tmp/kb-final-gate-20261226b
+leftover kb-final-gate-* dirs:
+(none)
+git status --short:
+?? docs/evidence/audit-fix-S511-S560/FINAL-RECHECK-20261226-B/
