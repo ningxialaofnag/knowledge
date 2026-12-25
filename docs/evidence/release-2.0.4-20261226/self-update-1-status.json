@@ -1,0 +1,29 @@
+{
+  "current_version": "2.0.4",
+  "current_commit": "9ab24326f6ac48ff602163e86d3bf1db609f5f56",
+  "operation": {
+    "id": "20261226-070835-218108",
+    "state": "done",
+    "phase": "升级完成",
+    "message": "已升级到 2.0.4",
+    "error": "",
+    "rollback_ok": null,
+    "rollback_message": null,
+    "target_version": "2.0.4",
+    "target_commit": "9ab24326f6ac48ff602163e86d3bf1db609f5f56",
+    "from_version": "2.0.2",
+    "finished_at_text": "2026-12-26 07:09:23"
+  },
+  "check": {
+    "state": "up_to_date",
+    "current_version": "2.0.4",
+    "latest_version": "2.0.4",
+    "latest_tag": "v2.0.4",
+    "remote_commit": "9ab24326f6ac48ff602163e86d3bf1db609f5f56",
+    "local_commit": "9ab24326f6ac48ff602163e86d3bf1db609f5f56",
+    "update_available": false,
+    "can_apply": false,
+    "version_relation": "same",
+    "error": ""
+  }
+}
