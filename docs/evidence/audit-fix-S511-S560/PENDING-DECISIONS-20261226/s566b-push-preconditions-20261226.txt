@@ -1,0 +1,31 @@
+# S-566 B 前置只读复核：公开镜像强推与既有推送脚本（2026-12-26 04:50）
+
+- 目的：B 演练文本（rewrite-rehearsal-full-20261226.txt 第 6 条）留了一句「GitHub 走 kb_gh_push.sh 需确认支持强推」。本轮只读核对两个公开镜像的现有推送入口，确认批准 B 后能否直接执行。
+- 边界：只读文件 + 一个隔离 bash 复现；未访问任何远端、未推送/强推、未改脚本/配置、未重写历史、未打包/升版。
+
+## 1. 硬冲突：2026-12-13 用户明确「禁止强制覆盖推送」（Gitee）
+
+- `scripts/gitee.sh` 第 15-16 行：「规矩（用户 2026-12-13 明确）：禁止强制覆盖推送。本脚本没有任何 force 选项，也别自己补 -f / --force」。
+- `scripts/gitee.sh` 第 72-75 行：push 永远不带 -f/--force；失败时提示「先 pull 再推」「绝对不要用 --force 绕过」。
+- `docs/开源-Gitee仓库.md` 第 72 行「④ 禁止强制覆盖推送 … 推送被拒时只允许先 pull 再推」；第 98 行「non-fast-forward … 不许 --force」。
+- 结论：B 要重写已公开历史，必须强推 Gitee `main` 与全部重写过的 tag，每一步都与这条规则冲突。**批准 B 时必须同时明确豁免/改写这条规则**，不能由代理自行 --force。未豁免前不能执行 B。
+
+## 2. GitHub 推送脚本没有强推参数（S-571，已登记未修）
+
+- `scripts/kb_gh_push.sh` 第 34-43 行：参数只认 `--tags-only` / `--dry-run` / `--via https|ssh`。
+- 第 112 行 `gitc push "$REMOTE" "$BRANCH:main"`；第 116 行 `gitc push "$REMOTE" --tags`：都没有 force。重写后 main 非快进会被拒；已有同名 tag 被改指向，`git push --tags` 不带 force 同样会被拒。
+- 结论：即使批准 B，现有脚本也推不上去；需在批准后给脚本加强推选项（先备份、记录远端旧 sha，建议 force-with-lease），并补回归。本轮未改脚本。
+
+## 3. HTTPS 兜底路径 gitc 自递归（S-572，已登记未修）
+
+- `scripts/kb_gh_push.sh` 第 97 行：`gitc() { if [ "${#GIT_CFG[@]}" -gt 0 ]; then gitc "$@"; else git "$@"; fi; }`
+- 只有 `--via https` 分支给 GIT_CFG 赋值（第 90-91 行）；此时 gitc 调用自己而不是 git。
+- 隔离复现：同一函数定义、`GIT_CFG=(a b c)`、只调用 `gitc --version`（不触发任何仓库操作），bash 退出码 **-11（SIGSEGV）**。默认 SSH 路径 GIT_CFG 为空，静态看走 `git "$@"`，不受影响。
+- `git log` 显示 gitc 包装由 0.0.63 提交 `9f3f7137` 引入（当时为修 bash 3.2 空数组问题）。
+- 结论：`--via https` 兜底通道自那时起不可用。B 若走 GitHub 强推，只能依赖 SSH 通道，或先修此缺陷。本轮未修。
+
+## 4. 对批准后的影响
+
+- 用户回复 B 时需一并明确：① 是否同意改写历史；② 是否同意在 Gitee 与 GitHub 强推已公开分支与标签（对 2026-12-13「禁止强制覆盖推送」的显式豁免）；③ 是否批准修复 S-571 / S-572（S-571 是 B 的前置）。
+- 建议顺序改为：完整镜像备份 → 重写 → 验证 → 修强推入口（S-571/S-572）→ 强推 Gitee + GitHub（含 tags）→ tip 更新文档旧哈希 → 扫敏与门禁。
+- 仅登记与研究，没有改动两个脚本、远端、主线历史、版本或服务。
