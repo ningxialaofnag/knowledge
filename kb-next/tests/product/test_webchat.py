@@ -68,6 +68,17 @@ class _Conversations:
             row['meta'] = kwargs['meta']
         return row
 
+    async def update_meta(self, workspace_uuid, conversation_uuid, updater):
+        row = self.rows.get(conversation_uuid)
+        if row is None:
+            return None
+        meta = dict(row.get('meta')) if isinstance(row.get('meta'), dict) else {}
+        updated = updater(meta)
+        if updated is None:
+            return meta
+        row['meta'] = updated
+        return updated
+
     async def list(self, workspace_uuid, *, source=None, kind=None, limit=30):
         return list(self.rows.values())[:limit]
 
@@ -1128,8 +1139,13 @@ async def test_writing_pipeline_persists_roles_and_outputs_for_history():
     assert history['session']['id'] == 'conv-22f'
 
 
-async def test_concurrent_writing_sse_merges_pipeline_progress():
-    """A-46：两个并发写作 SSE 都从存储读最新 pipeline 再写，不能互相覆盖。"""
+async def test_concurrent_writing_sse_rejects_stale_run_progress():
+    """W-04：并发写作流属于不同 run；旧 run 的进度和交付物不能改当前 run。
+
+    同一 run 内的多个角色进度仍由 _update_pipeline 的顺序读改写合并；但两个
+    并发 SSE 启动的是两次 run，后者成为当前 run 后，前者迟到的 started /
+    completed / 完成回写都必须被拒绝（run_id 不匹配）。
+    """
     service, conversations = _service()
     _armed_writing(conversations, 'conv-46', '并发写作')
     gate = {'n': 0, 'ready': asyncio.Event()}
@@ -1139,11 +1155,24 @@ async def test_concurrent_writing_sse_merges_pipeline_progress():
         if gate['n'] >= 2:
             gate['ready'].set()
         await asyncio.wait_for(gate['ready'].wait(), 2)
-        role = 'draft' if request['text'] == 'A' else 'initial'
+        own = request['text']
+        role = 'draft' if own == 'A' else 'initial'
         await emit({'type': 'role_progress', 'role': role, 'state': 'started', 'label': role})
         await asyncio.sleep(0.08)
         await emit({'type': 'role_progress', 'role': role, 'state': 'completed', 'label': role})
-        return {'final_text': f'完成 {request["text"]}', 'run_id': request['text'], 'outcome': 'completed'}
+        return {
+            'final_text': f'完成 {own}',
+            'run_id': own,
+            'case_id': f'case-{own}',
+            'outcome': 'completed',
+            'deliverables': {
+                'docx': {
+                    'name': f'{own}.docx',
+                    'kind': 'docx',
+                    'artifact_id': f'art-{own}',
+                }
+            },
+        }
 
     service.writing_runner = fake_writing
     execution = await service._execution_context()
@@ -1158,10 +1187,21 @@ async def test_concurrent_writing_sse_merges_pipeline_progress():
     )
     for events in results:
         assert any(e['type'] == 'run_end' and e['status'] == 'completed' for e in events)
+    b_run_id = next(
+        event['pipeline']['run_id']
+        for event in results[1]
+        if event['type'] == 'pipeline' and event['pipeline'].get('run_id')
+    )
     pipeline = conversations.rows['conv-46']['meta']['writing_pipeline']
     states = {item['role']: item['state'] for item in pipeline['roles']}
-    assert states['draft'] == 'completed', states
+    # B 启动后成为当前 run：B 的 initial 落库，A 的 draft 迟到事件被拒绝。
+    assert pipeline['run_id'] == b_run_id
+    assert states['draft'] == 'pending', states
     assert states['initial'] == 'completed', states
+    # 只有 B 的 initial 落库，没有跑满全部角色，因此共享 pipeline 不能宣称 completed。
+    assert pipeline['status'] == 'ended'
+    assert pipeline['case_id'] == 'case-B'
+    assert [item['artifact_id'] for item in pipeline['outputs']] == ['art-B']
 
 
 async def test_writing_prep_stream_persists_pipeline_progress():

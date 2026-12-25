@@ -96,6 +96,17 @@ class _Conversations:
             row['meta'] = kwargs['meta']
         return row
 
+    async def update_meta(self, workspace_uuid, conversation_uuid, updater):
+        row = self.rows.get(conversation_uuid)
+        if row is None:
+            return None
+        meta = dict(row.get('meta')) if isinstance(row.get('meta'), dict) else {}
+        updated = updater(meta)
+        if updated is None:
+            return meta
+        row['meta'] = updated
+        return updated
+
     async def append_message(self, workspace_uuid, conversation_uuid, **kwargs):
         item = {
             'role': kwargs.get('role'),

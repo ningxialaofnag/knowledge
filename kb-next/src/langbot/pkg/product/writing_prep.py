@@ -1327,11 +1327,16 @@ class ProductWritingPrepService:
     # ------------------------------------------------------------------ state
     async def _persist(self, conversation_uuid: str, state: dict[str, Any]) -> None:
         execution = await self.webchat._execution_context()
-        conversation = await self.webchat.conversations.get(execution.workspace_uuid, conversation_uuid)
-        meta = (conversation or {}).get('meta') if isinstance((conversation or {}).get('meta'), dict) else {}
-        meta = dict(meta or {})
-        meta[STATE_KEY] = state
-        await self.webchat.conversations.update(execution.workspace_uuid, conversation_uuid, meta=meta)
+
+        def _write_prep(meta: dict[str, Any]) -> dict[str, Any]:
+            # S-533：只改 writing_prep 这一个键；pipeline 等其他键由 store
+            # 的同一 per-conversation 读改写入口保留，不再整份快照覆盖。
+            meta[STATE_KEY] = state
+            return meta
+
+        await self.webchat.conversations.update_meta(
+            execution.workspace_uuid, conversation_uuid, _write_prep
+        )
 
     def _round_policy(self) -> tuple[int, int]:
         try:

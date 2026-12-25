@@ -95,6 +95,9 @@ def _new_role(stage: str, role: str, label: str, short: str) -> dict[str, Any]:
 def new_pipeline() -> dict[str, Any]:
     return {
         'version': PIPELINE_VERSION,
+        # S-533：一次流水线运行的标识。旧会话/旧数据没有该字段时按 '' 读取；
+        # 新 run 开始后，带其他 run_id 或缺失 run_id 的旧事件不得再改状态。
+        'run_id': '',
         'fast': False,
         'task': 'write',
         'status': 'idle',
@@ -135,6 +138,7 @@ def normalize_pipeline(value: Any) -> dict[str, Any]:
     task = str(value.get('task') or 'write')
     result['task'] = task if task in TASK_PIPELINE_ROLES else 'write'
     result['round'] = max(0, _as_int(value.get('round'), 0))
+    result['run_id'] = str(value.get('run_id') or '')
     result['started_at'] = str(value.get('started_at') or '')
     result['updated_at'] = str(value.get('updated_at') or _now())
     result['case_id'] = str(value.get('case_id') or '')
@@ -196,10 +200,12 @@ def _mark_task_skipped(pipeline: dict[str, Any]) -> None:
             set_role_state(pipeline, str(item.get('role') or ''), 'skipped', round_no=1)
 
 
-def begin_prep(pipeline: Any, *, fresh: bool) -> dict[str, Any]:
+def begin_prep(pipeline: Any, *, fresh: bool, run_id: str = '') -> dict[str, Any]:
     """Start (or resume) the interview/scheme/evidence phase."""
 
     result = new_pipeline() if fresh else normalize_pipeline(pipeline)
+    if run_id:
+        result['run_id'] = str(run_id)
     result['fast'] = False
     result['status'] = 'prepping'
     if not result['started_at']:
@@ -254,10 +260,13 @@ def apply_prep_result(pipeline: Any, view: Any) -> dict[str, Any]:
     return result
 
 
-def begin_writing(pipeline: Any, *, fast: bool = False, task: str = '') -> dict[str, Any]:
+def begin_writing(
+    pipeline: Any, *, fast: bool = False, task: str = '', run_id: str = ''
+) -> dict[str, Any]:
     """Reset the execution half of the pipeline before a run."""
 
     result = normalize_pipeline(pipeline)
+    result['run_id'] = str(run_id or '')
     result['fast'] = bool(fast)
     if task in TASK_PIPELINE_ROLES:
         result['task'] = task
@@ -285,6 +294,16 @@ def apply_writing_event(pipeline: Any, event: Any) -> tuple[dict[str, Any], bool
     result = normalize_pipeline(pipeline)
     if not isinstance(event, dict):
         return result, False
+    event_run_id = str(event.get('run_id') or '')
+    current_run_id = str(result.get('run_id') or '')
+    if current_run_id:
+        # 当前 run 已确定：缺 run_id 的旧格式事件、其他 run 的迟到/过期事件
+        # 一律拒绝，不得归零轮次、改角色状态或清空输出物。
+        if event_run_id != current_run_id:
+            return result, False
+    elif event_run_id:
+        # 旧数据（run_id 为空）第一次收到带 run_id 的事件时向前兼容地采纳它。
+        result['run_id'] = event_run_id
     role = str(event.get('role') or '')
     if role not in WRITING_ROLE_ORDER:
         return result, False
@@ -334,8 +353,14 @@ def all_roles_completed(pipeline: dict[str, Any]) -> bool:
     return all(item.get('state') in accepted for item in roles)
 
 
-def apply_run_end(pipeline: Any, status: str) -> dict[str, Any]:
+def apply_run_end(pipeline: Any, status: str, *, run_id: str | None = None) -> dict[str, Any]:
     result = normalize_pipeline(pipeline)
+    if run_id:
+        current_run_id = str(result.get('run_id') or '')
+        if current_run_id and current_run_id != str(run_id):
+            return result
+        if not current_run_id:
+            result['run_id'] = str(run_id)
     status = str(status or '').lower()
     if status in ('failed', 'error', 'cancelled'):
         for item in result.get('roles') or []:
@@ -350,8 +375,16 @@ def apply_run_end(pipeline: Any, status: str) -> dict[str, Any]:
     return result
 
 
-def set_outputs(pipeline: Any, outputs: Any, *, case_id: str = '') -> dict[str, Any]:
+def set_outputs(
+    pipeline: Any, outputs: Any, *, case_id: str = '', run_id: str | None = None
+) -> dict[str, Any]:
     result = normalize_pipeline(pipeline)
+    if run_id:
+        current_run_id = str(result.get('run_id') or '')
+        if current_run_id and current_run_id != str(run_id):
+            return result
+        if not current_run_id:
+            result['run_id'] = str(run_id)
     rows: list[dict[str, Any]] = []
     seen: set[str] = set()
     for item in outputs or []:
