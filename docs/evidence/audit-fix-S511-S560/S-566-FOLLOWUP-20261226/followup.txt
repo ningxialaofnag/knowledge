@@ -1,0 +1,40 @@
+# S-566 后续只读复核 2026-12-26 03:25 CST  HEAD=92b63a7745d62665e9ca546d17fcef6e07e7b0e4
+
+## git status --short
+?? docs/evidence/audit-fix-S511-S560/S-566-FOLLOWUP-20261226/
+(端)
+
+## secret_scan（占位豁免生效时）
+[secret] 阻断项=0 提示项=2
+[secret] ✓ 干净
+
+## 未豁免的 RFC1918 命中：git grep -cI（只输出文件:行数，不输出内容）
+docs/audit/2026-12-23-bug-ledger.md:1
+kb-next/tests/kb_core/test_skill_install_url_safety.py:4
+kb-next/tests/product/test_skill_install.py:1
+kb-next/tests/product/test_webhook_prefix.py:3
+
+## 真实 LAN 部署地址（同一私有网段中已部署值）命中统计（只计数）
+docs/audit/2026-12-23-bug-ledger.md: 1
+kb-next/tests/product/test_webhook_prefix.py: 3
+
+## 该地址是否已在公开 gitee/main 树中（只计数）
+gitee/main docs/audit/2026-12-23-bug-ledger.md: 1
+gitee/main kb-next/tests/product/test_webhook_prefix.py: 3
+
+## 引入提交
+c58287ce B-29：对话记录页失败自动重试与并发保护（验证补记）
+b3de502a B-24：保留 webhook_prefix 配置并由生产 env 设为 LAN 可达地址
+
+## secret_scan 占位豁免规则（原文行）
+38:PLACEHOLDER_RE='test|fake|dummy|example|placeholder|your_|changeme|change-me|xxx|<[A-Z_]+>'
+
+## 测试地址是否通用占位（test_skill_install_url_safety.py 的 192.168 命中，只计数）
+kb-next/tests/kb_core/test_skill_install_url_safety.py:1
+
+## 其它未豁免敏感模式命中文件数（只计数，不含内容）
+sk- files=5
+ghp_ files=0
+AKIA files=0
+xox files=0
+privkey files=0
