@@ -1,0 +1,28 @@
+F
+======================================================================
+FAIL: test_archive_upgrade_passes_pycheck_with_runtime_site_packages (__main__.ArchiveUpdateTest.test_archive_upgrade_passes_pycheck_with_runtime_site_packages)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/Users/kevin/知识中枢/tests/test_archive_update.py", line 287, in test_archive_upgrade_passes_pycheck_with_runtime_site_packages
+    self.assertEqual(r.returncode, 0, r.stdout + r.stderr)
+AssertionError: 1 != 0 : 2026-12-26 06:56:02 安装包版升级开始：0.0.81 → 0.0.82 (v0.0.82)
+2026-12-26 06:56:02 已下载 v0.0.82（0.0 MB）
+2026-12-26 06:56:02 预检 pycheck rc=0：[pycheck] OK：4 个文件，无语法错误、无未定义名字
+2026-12-26 06:56:02 预检 import app rc=0：
+2026-12-26 06:56:02 新版本预检通过（0.0.82）
+2026-12-26 06:56:02 程序文件已切换（9 个文件，旧 8 个）
+2026-12-26 06:56:02 pycheck: [pycheck] 发现 1 处会让线上直接报错的问题：
+  /private/var/folders/qf/qzxyhpbj3qz00pl25dhhhmxh0000gn/T/kb-archive-test-y1_0bsc5/base/runtime/agent-venv/lib/python3.12/site-packages/aenum/_py2.py:1: 语法错误: Missing parentheses in call to 'print'. Did you mean print(...)?
+2026-12-26 06:56:02 升级失败：静态检查未通过，不重启：[pycheck] 发现 1 处会让线上直接报错的问题：
+  /private/var/folders/qf/qzxyhpbj3qz00pl25dhhhmxh0000gn/T/kb-archive-test-y1_0bsc5/base/runtime/agent-venv/lib/python3.12/site-packages/aenum/_py2.py:1: 语法错误: Missing parentheses in call to 'print'. Did you mean print(...)?
+
+2026-12-26 06:56:02 回滚重启第 1 次 rc=0：
+2026-12-26 06:56:02 回滚健康检查 ok=True version=0.0.81 commit=
+2026-12-26 06:56:02 回滚：ok=True 已回滚并重启旧版
+
+
+----------------------------------------------------------------------
+Ran 1 test in 0.335s
+
+FAILED (failures=1)
+RC=1

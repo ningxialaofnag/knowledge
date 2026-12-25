@@ -4,7 +4,16 @@
 >
 > **当前批准范围（2026-12-25 21:05 用户最新指令）**：本项目从现在起由本机 DSH 正式接管全部开发，**唯一开发主线与权威源码是 Mac 仓库 `/Users/kevin/知识中枢` 的 `sync-055`**；NAS 及其 DSH 不再开发、不再改代码或配置，只作为生产部署环境（未经用户另行明确指令不改动）。后续需求只在本机主线开发、验证、提交并按流程发布；若发现 NAS 上有未入库的历史源码，只读取回主线审阅，不交回 NAS 开发。
 
-更新时间：**2026-12-26 07:00**（**2.0.3 已发布；本机自升级 2.0.2→2.0.3 已越过 W-67 悬空链接关、但被新发现的 S-582（替换后 pycheck 扫到 runtime 第三方 py2 文件）拦下并自动回滚，生产仍 2.0.2 / af7914dd；下一步 W-69 修 pycheck 跳过 runtime，再发 2.0.4 并重新自升级**：2.0.3 提交 `8bc8f6d4` / tag `v2.0.3`（tag 对象 `0db1a097`）；FPK 87,561,635 B、DMG 57,066,454 B；Gitee+GitHub main/tag 已推、两站发行版 v2.0.3 两附件 ✓、旧 v2.0.2 已清、下载页 2.0.3；2.0.2→2.0.3 自升级操作 `20261226-065353-1afcb5`：fetching→updating 成功（S-578 修复生效）→ checking 失败 `runtime/agent-venv/.../aenum/_py2.py:5 语法错误` → 回滚成功、`/api/about` 2.0.2/af7914dd；升级前备份 `...-backup-pre-2.0.3-20261226/`（data 185M）；仍待用户：S-566 B 历史重写并豁免禁强推、S-573 换密码/清旧值、S-561 其它部署清洗（NAS 不可达）；S-580 旧站 PRESETS 未修）
+更新时间：**2026-12-26 07:05**（**S-582 已在本地修好（W-69）；下一步发 2.0.4 并重新升级本机（2.0.2→2.0.4 自升级；pycheck 取新版本文件，应一次通过），再让 2.0.4 自升级校正 tag 对象 marker，最终 check=up_to_date**：W-69 `tools/pycheck.py` SKIP_DIRS 增 `runtime`；先红 archive 1 failed（与 2.0.3 自升级失败同形）→ archive 8 OK、self_update 3 OK、update_engine 10 OK；生产现为 **2.0.2 / af7914dd**（2.0.3 自升级被 S-582 拦下并自动回滚），data 185M、DeepSeek 配置保留；2.0.3 已发布（两站只保留 v2.0.3）但本机未装上；升级前备份 `...-backup-pre-2.0.3-20261226/`；未升版未发布 W-69；仍待用户：S-566 B 历史重写并豁免禁强推、S-573 换密码/清旧值、S-561 其它部署清洗（NAS 不可达）；S-580 旧站 PRESETS 未修）
+
+## 2026-12-26 07:05 W-69 / S-582：静态检查跳过安装版 runtime 目录（修 2.0.2→2.0.3 自升级的回滚点）
+
+- 依据：S-582（中）；2.0.3 自升级实拍在 `updating` 成功后、替换后 pycheck 步骤失败回滚；开工卡 [W-69/OPENING-CARD.md](evidence/audit-fix-S511-S560/W-69/OPENING-CARD.md)。
+- 根因：`tools/pycheck.py::SKIP_DIRS` 未含安装版 `runtime`（runtime/venv、runtime/agent-venv 及第三方 site-packages 在程序根下）；归档预检扫解压目录通过，切换后对安装根扫描把第三方 `aenum/_py2.py`（Python2 兼容文件）当语法错 → 误判新版不合格。
+- 修法：`SKIP_DIRS` 增加 `'runtime'`（与 venv/.venv 同为运行时/第三方依赖）；扫描规则/其它跳过项不动。
+- 证据（[W-69/README.md](evidence/audit-fix-S511-S560/W-69/README.md)）：[red-before.txt](evidence/audit-fix-S511-S560/W-69/red-before.txt) 先红 archive 1 failed（预检通过→切换 9 文件→`_py2.py` 语法错→回滚，与生产同形）→ [green-runtime.txt](evidence/audit-fix-S511-S560/W-69/green-runtime.txt) OK；[full-update-tests.txt](evidence/audit-fix-S511-S560/W-69/full-update-tests.txt) **archive 8 OK + self_update 3 OK + update_engine 10 OK**；py_compile/diff check OK。
+- 边界：未升版（仍 2.0.3）、未打包/推送/发布、未启停生产、未改生产数据；随 **2.0.4** 发布。**替换后调用的 pycheck 来自新版本文件**，所以 2.0.2→2.0.4 自升级可直接受益（W-67 也已在 2.0.2 中）；之后 2.0.4 自己发起一次自升级把 marker 的 tag 对象 SHA 校正为 peeled 提交，check 才会 `up_to_date`。S-582 状态改「已修（本地待发布）」。
+
 
 ## 2026-12-26 07:00 发布 2.0.3；自升级 2.0.2→2.0.3 越过 S-578、被新 S-582（pycheck 扫 runtime）拦下并回滚
 
