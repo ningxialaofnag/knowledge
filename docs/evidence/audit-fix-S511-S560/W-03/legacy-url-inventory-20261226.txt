@@ -1,0 +1,15 @@
+# S-561 历史安装 URL 只读盘点（本机已安装 2.0.0 数据，2026-12-26 02:40 +08:00）
+
+口径：只读打开 SQLite（`file:...?mode=ro`），不改任何行/文件、不启动服务、不访问 NAS。
+数据：/Users/kevin/Library/Application Support/知识中枢/data/product/langbot.db（2,342,912 字节，已安装 v2.0.0 的本机数据）
+表：kbx_skill_meta, kbx_skill_install, kbx_skill_version, kbx_skill_alias, kbx_skill_settings, kbx_audit_log
+
+结果：
+- kbx_skill_install.source_url：24 行，含 `?`/`#`/userinfo 的可疑行 = 0
+- kbx_skill_version.source_url：24 行，可疑行 = 0
+- kbx_audit_log.detail 中 `source_url`：24 行，可疑行 = 0
+- skill_transforms 目录（已安装数据 data/product/skill_transforms）：0 个 manifest.json，可疑 = 0
+- 仓库开发数据 /Users/kevin/知识中枢/data/product/langbot.db：无 kbx_skill_* 表（空库）；仓库 data/product/skill_transforms：0 个 manifest
+- （本机另有安装根 kb-next-dev / 其它副本：已扫描根目录与已安装目录下所有 langbot.db，仅上述两处存在且结果如上）
+
+结论：本机已安装 2.0.0 的本机数据中**未发现**修复前落库的敏感 query/fragment/userinfo 残留（24 条均为内置技能来源、无 query）。S-561 的“历史数据清洗”在本机当前数据上没有需要清理的对象；是否针对其它部署（NAS 等，本轮未访问）做清洗仍待用户口径确认。

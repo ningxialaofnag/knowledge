@@ -12,6 +12,7 @@
 - **本步只读**：在 `b60cda8a`（工作区干净）上核对四处代码并写评估文档 [RESIDUALS-ASSESSMENT.md](evidence/audit-fix-S511-S560/RESIDUALS-ASSESSMENT.md)：每条含现状核实（文件行号）、残余/影响面、建议最小修法、待决点；建议顺序 S-565 → S-564 → S-562 → S-561（先只读盘点，历史清洗需用户口径）。
 - **未做**：未改任何产品代码/测试/配置/数据/版本，未启停服务，未发布，未动 NAS。ISSUES 四条仅追加了评估文档指针，状态仍为「待评估」。
 - **待用户决定**：① 是否发布（最终门工程条件仍满足）；② 是否把这 4 条排为下一批 W-51～W-54；③ 若排 S-561，是否允许历史清洗及审计行口径；④ 若排 S-562，是否接受改会话写入边界。
+- **S-561 本机只读盘点（02:40）**：只读查本机已安装 2.0.0 数据 `data/product/langbot.db`：`kbx_skill_install`/`kbx_skill_version`/`kbx_audit_log.detail` 的 `source_url` 各 24 行，含 `?`/`#`/userinfo 均为 **0**；`skill_transforms` 0 个 manifest。**本机当前数据无需清洗**；其它部署（NAS，未访问）或更早备份是否清洗仍待用户口径。证据 `evidence/audit-fix-S511-S560/W-03/legacy-url-inventory-20261226.txt`。
 
 ## 2026-12-26 02:28 最终门只读预检通过（工程条件复核，不改代码/服务/版本）
 
