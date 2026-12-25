@@ -1,0 +1,12 @@
+== /api/version ==
+{"commit":"1badefe06d04814f234a5e8d7d919577c9188e8a","ok":true,"owner":"\u65b9\u5fd7\u5b81","product":"\u77e5\u8bc6\u4e2d\u67a2","time":"2026-12-26 07:50:59","version":"2.0.6"}
+
+== /api/health ==
+200
+== /api/chat/models ==
+dict
+{"default_model_uuid": "d6cd4df0-f2e7-4647-b845-1b89b62cbb4b", "models": [{"abilities": [], "is_default": true, "name": "deepseek-flash", "provider_name": "deepseek", "provider_uuid": "8718a750-b5a8-4a45-a0a3-833d7be508ac", "reasoning_config": {"level": "provider_default"}, "uuid": "d6cd4df0-f2e7-4647-b845-1b89b62cbb4b"}, {"abilities": [], "is_default": false, "name": "deepseek-v4-pro", "provider_name": "deepseek", "provider_uuid": "8718a750-b5a8-4a45-a0a3-833d7be508ac", "reasoning_config": {"le
+== provider-catalog count ==
+keys ['ok', 'providers']
+count 40
+['deepseek-chat-completions', 'openai-chat-completions', 'anthropic-messages', 'gemini-chat-completions', 'bailian-chat-completions']

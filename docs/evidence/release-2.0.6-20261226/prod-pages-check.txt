@@ -1,0 +1,7 @@
+/ -> 200
+/?page=settings -> 200
+/?page=agent -> 200
+/agent-settings?embed=1&only=agent -> 200
+/api/about -> 200
+== about version ==
+2.0.6 1badefe06d04814f234a5e8d7d919577c9188e8a

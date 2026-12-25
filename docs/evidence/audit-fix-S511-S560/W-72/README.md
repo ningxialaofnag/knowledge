@@ -23,6 +23,12 @@
 - [secret-scan-worktree.txt](secret-scan-worktree.txt) / [secret-scan-revHEAD.txt](secret-scan-revHEAD.txt)：工作区与 `--rev HEAD` 均 `[secret] ✓ 干净`，rc=0。
 - `git diff --check` rc=0；`python -m py_compile deploy/self_update.py tests/test_archive_update.py` OK。
 
+## 2b. 2.0.6 真实升级后的实测补记（2026-12-26 07:52）
+
+- 2.0.5→2.0.6 的归档升级由升级前已加载的旧 2.0.5 `self_update.py` 进程执行，所以这次升级收尾**没有**自动清理（`update.log` 无「已清理旧程序备份」行）；2.0.6 的新 `deploy/self_update.py` 在替换后已落盘。
+- 升级后用已安装 2.0.6 的 `_prune_archive_backups(data_dir, protect=('20261226-074940-2fe141',))` 对真实 `data/update/backups/` 补执行一次：10 个目录 863M → 删除 7 个更早操作备份 → 保留 `20261226-073046-752f0f`、`20261226-074940-2fe141`、`install-20261218-140346` 共 3 个，**387M**。证据 `docs/evidence/release-2.0.6-20261226/backup-prune-real.txt`。
+- 结论：**从 2.0.6 以后的每次成功归档升级起自动执行**；本次是跨版后手工补执行一次；升级前备份保留原 backups 可逆。
+
 ## 3. 边界
 
 - 本轮只在主仓改代码/测试/文档并提交，**未升版本、未打包、未发布、未改生产**；2026-12-26 的正式版本仍是 2.0.5。
