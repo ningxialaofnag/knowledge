@@ -1,0 +1,223 @@
+FFFFFF                                                                   [100%]
+=================================== FAILURES ===================================
+_______ test_long_draft_tail_is_checked_and_coverage_ranges_are_recorded _______
+
+monkeypatch = <_pytest.monkeypatch.MonkeyPatch object at 0x10f696fc0>
+
+    def test_long_draft_tail_is_checked_and_coverage_ranges_are_recorded(monkeypatch):
+        prefix = 'A' * 7000
+        text = prefix + 'TAIL_CLAIM'
+        prompts = []
+    
+        def fake_chat(*args, **kwargs):
+            prompt = args[0][-1]['content']
+            prompts.append(prompt)
+            return _material_row('TAIL_CLAIM') if 'TAIL_CLAIM' in prompt else '[]'
+    
+        monkeypatch.setattr(A.model_port, 'chat', fake_chat)
+        result = A.audit(
+            text, [{'text': '素材依据'}],
+            {'sections': [], 'constraints': []}, [], use_llm=True,
+        )
+    
+>       assert len(prompts) == 2
+E       AssertionError: assert 1 == 2
+E        +  where 1 = len(['【规范素材】\n[1]【None】 \n素材依据\n\n\n【草稿】\nAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA...AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA\n\n只输出 JSON 数组。'])
+
+tests/kb_core/test_selfcheck_coverage.py:32: AssertionError
+____________ test_long_material_tail_is_checked_not_only_first_7000 ____________
+
+monkeypatch = <_pytest.monkeypatch.MonkeyPatch object at 0x10f694e90>
+
+    def test_long_material_tail_is_checked_not_only_first_7000(monkeypatch):
+        text = '正文'
+        materials = [{'text': 'M' * 8000 + 'MATERIAL_TAIL'}]
+        prompts = []
+    
+        def fake_chat(*args, **kwargs):
+            prompt = args[0][-1]['content']
+            prompts.append(prompt)
+            return _material_row('正文') if 'MATERIAL_TAIL' in prompt else '[]'
+    
+        monkeypatch.setattr(A.model_port, 'chat', fake_chat)
+        result = A.audit(
+            text, materials, {'sections': [], 'constraints': []}, [], use_llm=True,
+        )
+    
+>       assert len(prompts) >= 2
+E       AssertionError: assert 1 >= 2
+E        +  where 1 = len(['【规范素材】\n[1]【None】 \nMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMM...MMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMM\n\n\n【草稿】\n正文\n\n只输出 JSON 数组。'])
+
+tests/kb_core/test_selfcheck_coverage.py:59: AssertionError
+________________ test_model_failure_is_not_reported_as_checked _________________
+
+monkeypatch = <_pytest.monkeypatch.MonkeyPatch object at 0x10f695580>
+
+    def test_model_failure_is_not_reported_as_checked(monkeypatch):
+        def fail(*args, **kwargs):
+            raise RuntimeError('model down')
+    
+        monkeypatch.setattr(A.model_port, 'chat', fail)
+        result = A.audit(
+            '短文。', [{'text': '素材'}],
+            {'sections': [], 'constraints': []}, [], use_llm=True,
+        )
+    
+>       assert result['model_checked'] is False
+               ^^^^^^^^^^^^^^^^^^^^^^^
+E       KeyError: 'model_checked'
+
+tests/kb_core/test_selfcheck_coverage.py:77: KeyError
+________________ test_bad_json_is_not_the_same_as_checked_clean ________________
+
+monkeypatch = <_pytest.monkeypatch.MonkeyPatch object at 0x10f4da030>
+
+    def test_bad_json_is_not_the_same_as_checked_clean(monkeypatch):
+        monkeypatch.setattr(A.model_port, 'chat', lambda *args, **kwargs: 'not a json')
+        bad = A.audit(
+            '短文。', [{'text': '素材'}],
+            {'sections': [], 'constraints': []}, [], use_llm=True,
+        )
+>       assert bad['model_checked'] is False
+               ^^^^^^^^^^^^^^^^^^^^
+E       KeyError: 'model_checked'
+
+tests/kb_core/test_selfcheck_coverage.py:92: KeyError
+_______ test_product_model_audit_chunks_full_draft_and_reports_coverage ________
+
+monkeypatch = <_pytest.monkeypatch.MonkeyPatch object at 0x10f6977d0>
+
+    def test_product_model_audit_chunks_full_draft_and_reports_coverage(monkeypatch):
+        async def fake_llm_model(ap, context, model_uuid):
+            return SimpleNamespace(model_entity=SimpleNamespace(uuid=model_uuid))
+    
+        async def fake_invoke(ap, context, model, messages, **kwargs):
+            prompt = messages[-1]['content']
+            if 'TAIL_CLAIM' in prompt:
+                return SimpleNamespace(content=json.dumps([{
+                    '原文片段': 'TAIL_CLAIM', '规范原文': '素材依据',
+                    '不符合点': '尾部未覆盖', '修改建议': '补写尾部',
+                    '严重程度': '低', '类型': '其他',
+                }], ensure_ascii=False))
+            return SimpleNamespace(content='[]')
+    
+        monkeypatch.setattr(capabilities, 'llm_model', fake_llm_model)
+        monkeypatch.setattr(capabilities, 'invoke_llm', fake_invoke)
+        service = _service()
+        text = 'A' * 7000 + 'TAIL_CLAIM'
+        case = {
+            'model_uuid': 'test-model',
+            'materials': [{'text': '素材依据'}],
+            'draft': {'text': text},
+        }
+        report = {}
+    
+>       rows = asyncio.run(service._model_audit_rows(
+            case, text, legacy_audit, legacy_draft, report=report
+        ))
+E       TypeError: ProductWritingService._model_audit_rows() got an unexpected keyword argument 'report'
+
+tests/product/test_writing_selfcheck_coverage.py:48: TypeError
+___________ test_product_selfcheck_records_model_failure_not_checked ___________
+
+tmp_path = PosixPath('/private/var/folders/qf/qzxyhpbj3qz00pl25dhhhmxh0000gn/T/pytest-of-kevin/pytest-297/test_product_selfcheck_records0')
+monkeypatch = <_pytest.monkeypatch.MonkeyPatch object at 0x10f697260>
+
+    def test_product_selfcheck_records_model_failure_not_checked(tmp_path, monkeypatch):
+        async def fake_llm_model(ap, context, model_uuid):
+            return SimpleNamespace(model_entity=SimpleNamespace(uuid=model_uuid))
+    
+        async def fake_invoke(*args, **kwargs):
+            raise RuntimeError('model selfcheck down')
+    
+        monkeypatch.setattr(capabilities, 'llm_model', fake_llm_model)
+        monkeypatch.setattr(capabilities, 'invoke_llm', fake_invoke)
+        store = WritingCaseStore(tmp_path / 'cases')
+        store.save({
+            'case_id': 'case-model-failure',
+            'task_text': '说明系统选型。',
+            'profile_id': 'notice',
+            'profile': {'id': 'notice', 'sections': []},
+            'spec': {'task_text': '说明系统选型。', 'sections': []},
+            'materials': [{'text': '素材依据。'}],
+            'route': {},
+            'draft': {'text': '正文内容。'},
+            'model_uuid': 'test-model',
+            'round': 1,
+        })
+        service = ProductWritingService(
+            SimpleNamespace(),
+            SimpleNamespace(_request_context=lambda: asyncio.sleep(0, result=SimpleNamespace(workspace_uuid='ws-1'))),
+            cases=store,
+        )
+    
+        checked = asyncio.run(service.selfcheck_case({
+            'case_id': 'case-model-failure', 'draft': '正文内容。',
+        }))
+    
+>       assert checked['model_checked'] is False
+               ^^^^^^^^^^^^^^^^^^^^^^^^
+E       KeyError: 'model_checked'
+
+tests/product/test_writing_selfcheck_coverage.py:91: KeyError
+----------------------------- Captured stderr call -----------------------------
+Building prefix dict from the default dictionary ...
+Loading model from cache /var/folders/qf/qzxyhpbj3qz00pl25dhhhmxh0000gn/T/jieba.cache
+Loading model cost 0.250 seconds.
+Prefix dict has been built successfully.
+------------------------------ Captured log call -------------------------------
+DEBUG    jieba:__init__.py:113 Building prefix dict from the default dictionary ...
+DEBUG    jieba:__init__.py:132 Loading model from cache /var/folders/qf/qzxyhpbj3qz00pl25dhhhmxh0000gn/T/jieba.cache
+DEBUG    jieba:__init__.py:164 Loading model cost 0.250 seconds.
+DEBUG    jieba:__init__.py:166 Prefix dict has been built successfully.
+WARNING  langbot.pkg.product.writing:writing.py:4455 写作强制自检模型调用失败（退回确定性结果）：model selfcheck down
+=============================== warnings summary ===============================
+../../../../Users/kevin/知识中枢/kb-next/sdk/src/langbot_plugin/api/entities/builtin/provider/session.py:25
+  /Users/kevin/知识中枢/kb-next/sdk/src/langbot_plugin/api/entities/builtin/provider/session.py:25: PydanticDeprecatedSince20: Support for class-based `config` is deprecated, use ConfigDict instead. Deprecated in Pydantic V2.0 to be removed in V3.0. See Pydantic V2 Migration Guide at https://errors.pydantic.dev/2.14/migration/
+    class Conversation(pydantic.BaseModel):
+
+../../../../Users/kevin/知识中枢/kb-next/sdk/src/langbot_plugin/api/entities/builtin/provider/session.py:71
+  /Users/kevin/知识中枢/kb-next/sdk/src/langbot_plugin/api/entities/builtin/provider/session.py:71: PydanticDeprecatedSince20: Support for class-based `config` is deprecated, use ConfigDict instead. Deprecated in Pydantic V2.0 to be removed in V3.0. See Pydantic V2 Migration Guide at https://errors.pydantic.dev/2.14/migration/
+    class Session(WorkspaceExecutionScope):
+
+../../../../Users/kevin/知识中枢/kb-next/sdk/src/langbot_plugin/api/entities/builtin/resource/tool.py:8
+  /Users/kevin/知识中枢/kb-next/sdk/src/langbot_plugin/api/entities/builtin/resource/tool.py:8: PydanticDeprecatedSince20: Support for class-based `config` is deprecated, use ConfigDict instead. Deprecated in Pydantic V2.0 to be removed in V3.0. See Pydantic V2 Migration Guide at https://errors.pydantic.dev/2.14/migration/
+    class LLMTool(pydantic.BaseModel):
+
+../../../../Users/kevin/知识中枢/kb-next/sdk/src/langbot_plugin/api/definition/abstract/platform/adapter.py:21
+  /Users/kevin/知识中枢/kb-next/sdk/src/langbot_plugin/api/definition/abstract/platform/adapter.py:21: PydanticDeprecatedSince20: Support for class-based `config` is deprecated, use ConfigDict instead. Deprecated in Pydantic V2.0 to be removed in V3.0. See Pydantic V2 Migration Guide at https://errors.pydantic.dev/2.14/migration/
+    class AbstractMessagePlatformAdapter(pydantic.BaseModel, metaclass=abc.ABCMeta):
+
+../../../../Users/kevin/知识中枢/kb-next/sdk/src/langbot_plugin/api/entities/builtin/pipeline/query.py:17
+  /Users/kevin/知识中枢/kb-next/sdk/src/langbot_plugin/api/entities/builtin/pipeline/query.py:17: PydanticDeprecatedSince20: Support for class-based `config` is deprecated, use ConfigDict instead. Deprecated in Pydantic V2.0 to be removed in V3.0. See Pydantic V2 Migration Guide at https://errors.pydantic.dev/2.14/migration/
+    class Query(WorkspaceExecutionScope):
+
+../../../../Users/kevin/知识中枢/kb-next/sdk/src/langbot_plugin/api/entities/events.py:16
+  /Users/kevin/知识中枢/kb-next/sdk/src/langbot_plugin/api/entities/events.py:16: PydanticDeprecatedSince20: Support for class-based `config` is deprecated, use ConfigDict instead. Deprecated in Pydantic V2.0 to be removed in V3.0. See Pydantic V2 Migration Guide at https://errors.pydantic.dev/2.14/migration/
+    class BaseEventModel(WorkspaceExecutionScope):
+
+src/langbot/pkg/platform/adapters/aiocqhttp/adapter.py:28
+  /private/tmp/kb-w25-red/kb-next/src/langbot/pkg/platform/adapters/aiocqhttp/adapter.py:28: PydanticDeprecatedSince20: Support for class-based `config` is deprecated, use ConfigDict instead. Deprecated in Pydantic V2.0 to be removed in V3.0. See Pydantic V2 Migration Guide at https://errors.pydantic.dev/2.14/migration/
+    class AiocqhttpAdapter(AiocqhttpAPIMixin, abstract_platform_adapter.AbstractPlatformAdapter):
+
+../../../../Users/kevin/知识中枢/kb-next/sdk/src/langbot_plugin/api/entities/builtin/command/context.py:13
+  /Users/kevin/知识中枢/kb-next/sdk/src/langbot_plugin/api/entities/builtin/command/context.py:13: PydanticDeprecatedSince20: Support for class-based `config` is deprecated, use ConfigDict instead. Deprecated in Pydantic V2.0 to be removed in V3.0. See Pydantic V2 Migration Guide at https://errors.pydantic.dev/2.14/migration/
+    class CommandReturn(pydantic.BaseModel):
+
+../../../../Users/kevin/知识中枢/kb-next/sdk/src/langbot_plugin/runtime/plugin/container.py:29
+  /Users/kevin/知识中枢/kb-next/sdk/src/langbot_plugin/runtime/plugin/container.py:29: PydanticDeprecatedSince20: Support for class-based `config` is deprecated, use ConfigDict instead. Deprecated in Pydantic V2.0 to be removed in V3.0. See Pydantic V2 Migration Guide at https://errors.pydantic.dev/2.14/migration/
+    class PluginContainer(pydantic.BaseModel):
+
+../../../../Users/kevin/知识中枢/kb-next/sdk/src/langbot_plugin/runtime/plugin/container.py:110
+  /Users/kevin/知识中枢/kb-next/sdk/src/langbot_plugin/runtime/plugin/container.py:110: PydanticDeprecatedSince20: Support for class-based `config` is deprecated, use ConfigDict instead. Deprecated in Pydantic V2.0 to be removed in V3.0. See Pydantic V2 Migration Guide at https://errors.pydantic.dev/2.14/migration/
+    class ComponentContainer(pydantic.BaseModel):
+
+-- Docs: https://docs.pytest.org/en/stable/how-to/capture-warnings.html
+=========================== short test summary info ============================
+FAILED tests/kb_core/test_selfcheck_coverage.py::test_long_draft_tail_is_checked_and_coverage_ranges_are_recorded
+FAILED tests/kb_core/test_selfcheck_coverage.py::test_long_material_tail_is_checked_not_only_first_7000
+FAILED tests/kb_core/test_selfcheck_coverage.py::test_model_failure_is_not_reported_as_checked
+FAILED tests/kb_core/test_selfcheck_coverage.py::test_bad_json_is_not_the_same_as_checked_clean
+FAILED tests/product/test_writing_selfcheck_coverage.py::test_product_model_audit_chunks_full_draft_and_reports_coverage
+FAILED tests/product/test_writing_selfcheck_coverage.py::test_product_selfcheck_records_model_failure_not_checked
+6 failed, 10 warnings in 2.50s
