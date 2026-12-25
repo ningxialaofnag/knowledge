@@ -83,6 +83,19 @@ def test_unknown_kind_is_legacy_and_description_triggers_fallback() -> None:
     assert record['summary'] == '一句摘要'
 
 
+def test_excludes_survives_normalization_and_meta_index() -> None:
+    record = normalize_skill_metadata(
+        {
+            'name': 'alpha', 'description': '带互斥声明的技能', 'kind': 'writing',
+            'excludes': 'task-beta，domain-x',
+        },
+        default_source='user',
+    )
+    assert record['excludes'] == ['task-beta', 'domain-x']
+    row = build_skill_meta_row(record, revision='r1')
+    assert json.loads(row['meta_json'])['excludes'] == 'task-beta,domain-x'
+
+
 def test_build_skill_meta_row_matches_legacy_index_shape() -> None:
     nested = {
         'kb.kind': 'task',
