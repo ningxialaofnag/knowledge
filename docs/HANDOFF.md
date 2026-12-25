@@ -4,7 +4,7 @@
 >
 > **当前批准范围（2026-12-25 21:05 用户最新指令）**：本项目从现在起由本机 DSH 正式接管全部开发，**唯一开发主线与权威源码是 Mac 仓库 `/Users/kevin/知识中枢` 的 `sync-055`**；NAS 及其 DSH 不再开发、不再改代码或配置，只作为生产部署环境（未经用户另行明确指令不改动）。后续需求只在本机主线开发、验证、提交并按流程发布；若发现 NAS 上有未入库的历史源码，只读取回主线审阅，不交回 NAS 开发。
 
-更新时间：**2026-12-26 01:42**（50 条已排成逐条任务；W-01～W-34 已完成，继续 W-35）　｜　写单原因：逐条修复审计问题
+更新时间：**2026-12-26 01:43**（50 条已排成逐条任务；W-01～W-35 已完成，继续 W-36）　｜　写单原因：逐条修复审计问题
 
 ## 2026-12-25 21:50 审计问题转修复任务清单（S-511～S-560）
 
@@ -13,8 +13,8 @@
 - **先固定口径**：正式公文/报告仍保留 A1–A8 完整门禁（S-518 按“A5/A6 问题经改稿逐条闭环，否则阻断”修，不改文档降格门禁）；对外介绍短稿快速通道、技能包组合/确认后冻结、知识素材依据、版本与旧数据前进迁移都列为不可破坏契约。不改架构、不加服务/端口、不动 NAS 生产；本轮只修不发布。
 - **开工前基线**：`sync-055` / `0c392a5a`，工作区干净；重跑 `UV_NO_SYNC=1 bash kb-next/scripts/check.sh` = **1185 passed + 103 passed，CHECK_RC=0**。记录见 [修复基线](evidence/audit-fix-S511-S560/BASELINE.md)。
 - **执行方式**：一次只做一条 W；先写失败回归，再最小修复；一条一个提交，证据入 `docs/evidence/audit-fix-S511-S560/<W-xx>/`；完成一条才更新本清单与台账，不夹带下一条。计划外发现只登记。
-- **进展**：**W-01～W-34 已完成**（34/50）。W-34 修正技能 excludes 在归一/目录层丢失（详见下一行与 [W-34](evidence/audit-fix-S511-S560/W-34/README.md)）；W-33 许可文件识别见 [W-33](evidence/audit-fix-S511-S560/W-33/README.md)。全部为离线测试，未真实调模型，未动服务/NAS/配置/版本/发布。
-- **下一步**：W-35（S-545，换包确认阶段断流恢复按当前真实状态/文案匹配，不再找已改掉的“确认并开始写作”；前置 W-07、W-13）。W-34 已完成：`_META_STANDARD_FIELDS`/normalize 增 excludes，`_index_metadata` 自动入库，`_route_meta_from_spec` 与 `_skill_record` 映射 excludes；真实 normalized record→路由互斥组合能阻断/需澄清，无 excludes 资产不变。新增 2 用例先红 **2 failed/2 passed**，定向 **21 passed**、技能路由回归 **100 passed**、ruff clean、全量 **1384+168 passed exit 0**，证据 [W-34](evidence/audit-fix-S511-S560/W-34/README.md)。未真实调模型、未动服务/NAS/配置/版本/发布。
+- **进展**：**W-01～W-35 已完成**（35/50）。W-35 修正换包确认断流恢复错用固定旧文案（详见下一行与 [W-35](evidence/audit-fix-S511-S560/W-35/README.md)）；W-34 excludes 链路见 [W-34](evidence/audit-fix-S511-S560/W-34/README.md)。全部为离线测试，未真实调模型，未动服务/NAS/配置/版本/发布。
+- **下一步**：W-36（S-546，写作 readiness/安装技能链接不再 `target=_top`，留在 fnOS 嵌入壳内；外链按规则处理；前置 W-02）。W-35 已完成：`writing.html` `confirmPrep` catch 的固定旧“确认并开始写作”改传实际 `label`，与 addMsg/payload/落库一致；换包断流恢复能命中后台结果并重载，普通 send/旧确认与 recover 逻辑回归不变。新增静态用例先红 **1 failed**，定向 **1 passed**、ruff clean、全量 **1385+168 passed exit 0**，证据 [W-35](evidence/audit-fix-S511-S560/W-35/README.md)。未真实调模型、未动服务/NAS/配置/版本/发布。
 
 ## 2026-12-25 21:20 接管后系统性只读审计（写作专项 + 全仓）
 

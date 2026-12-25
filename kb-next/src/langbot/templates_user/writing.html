@@ -2750,7 +2750,9 @@ async function confirmPrep(userText){
     }
     if (!streamEnded) throw new Error('连接提前结束');
   } catch(e) {
-    await handleStreamFailure(e, '确认并开始写作');
+    // S-545：确认文案可能是“按新包重写/保留已写继续”等实际 label；
+    // 恢复时必须按本次真正发送并落库的文案匹配，不能固定用默认确认文案。
+    await handleStreamFailure(e, label);
   } finally {
     busy = false; $('#sendBtn').disabled = false; renderPrepBar();
     loadSessions();
