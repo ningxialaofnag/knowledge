@@ -1,0 +1,6 @@
+隔离测试环境清理（2026-12-26）
+- 停止四组件：gateway 18765 / api 18766 / app 18770 / agent 18771 —— `mac/kbctl stop`，见 after-stop.txt（端口全部释放）。
+- 删除临时数据根 /private/tmp/kb-dgate-20261226（7.0M，全新空库；技能包内只读文件先 `chmod -R u+w` 后删除成功）。
+- 删除临时运行产物 /private/tmp/kb-dgate-ui-audit、/private/tmp/kb-dgate-composer、/private/tmp/kb-dgate-full-check.txt、/private/tmp/kb-dgate-ui-audit.log、/private/tmp/kb-dgate-composer.log、/private/tmp/kb-dgate-root.txt 与探测用 /private/tmp/kb-18765-root.html、kb-18770-root.html、kb-18771-root.html、kb-probe.out、p.html。
+- 审计/巡检日志、结果 JSON、3 张代表截图已归档在本证据目录（ui-audit.log、ui-audit.json、composer.log、composer-result.json、full-check.txt、instance.txt、after-stop.txt）。
+- 清理后复核：/private/tmp/kb-dgate-20261226 不存在，也无 kb-dgate-* 残留；18765/18766/18770/18771 无监听；8765/8766/8767/8768/8770 本轮未启动、未停止，保持原状（本轮开始时均无监听）。

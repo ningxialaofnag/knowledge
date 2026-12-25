@@ -1,0 +1,20 @@
+HEAD:
+e944601492d18330f2ca64f51487b370bf781098
+
+branch:
+sync-055
+
+version (scripts/kb_ver.sh --show):
+2.0.0
+
+isolated instance (temp data root /private/tmp/kb-dgate-20261226, not production data):
+ports: gateway 18765 -> product(kb-next) 18771, legacy 18770, api 18766
+18771 /api/about: {"commit":"e9446014","copyright":"\u00a9 2026 \u65b9\u5fd7\u5b81","copyright_line":"\u00a9 2026 \u65b9\u5fd7\u5b81 \u00b7 \u77e5\u8bc6\u4e2d\u67a2","edition":"kb-next","endpoints":["/healthz","/api/health","/api/version","/api/about","/api/product/status","/api/knowledge/overview"],"license":"MIT","ok":true,"org":"\u77e5\u8bc6\u4e2d\u67a2","owner":"\u65b9\u5fd7\u5b81","product":"\u77e5\u8bc6\u4e2d\u67a2","third_party":[{"commit":"df40f3d9e209f8bd3f2ad08bc26d296103fa6da8","license":"Apache-2.0","name":"LangBot","notice":"THIRD-PARTY-NOTICES.md / LICENSES/LangBot-Apache-2.0.txt","version":"v4.12.3"}],"version":"2.0.0"}
+
+18765 /api/about: {"commit":"e944601492d18330f2ca64f51487b370bf781098","contact":"","copyright":"\u00a9 2026 \u65b9\u5fd7\u5b81 \u00b7 \u77e5\u8bc6\u4e2d\u67a2","copyright_line":"\u00a9 2026 \u65b9\u5fd7\u5b81 \u00b7 \u77e5\u8bc6\u4e2d\u67a2 v2.0.0","endpoints":["/api/health","/api/version","/api/about","/api/update/status"],"license":"MIT \u8bb8\u53ef\uff1b\u53ef\u81ea\u7531\u4f7f\u7528\u3001\u4fee\u6539\u3001\u5206\u53d1\uff0c\u4fdd\u7559\u7248\u6743\u58f0\u660e\u5373\u53ef\uff08\u89c1\u4ed3\u5e93 LICENSE\uff09\u3002","mobile":"","ok":true,"org":"","owner":"\u65b9\u5fd7\u5b81","product":"\u77e5\u8bc6\u4e2d\u67a2","version":"2.0.0","wechat":""}
+
+18765 /api/skills count: 24
+
+audit target: http://127.0.0.1:18771/ (kb-next new user shell; gateway 18765 root serves legacy shell by design)
+composer target: http://127.0.0.1:18765 (gateway routes /writing to kb-next product)
+chromium: ms-playwright chromium-1208 (1217 cache incomplete: Framework dylib missing)
