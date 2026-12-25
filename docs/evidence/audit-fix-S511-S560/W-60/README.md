@@ -1,6 +1,6 @@
 # W-60 / S-575：secret_scan 其余 BLOCK 规则占位豁免收窄到行内容（并清理测试夹具）
 
-- 时间：2026-12-26 05:34–05:42（Asia/Shanghai）
+- 时间：2026-12-26 05:34–05:40（Asia/Shanghai）
 - 范围：`scripts/secret_scan.sh`（`block()` 默认 scope `line`→`content`）；12 个既有测试/证据夹具文件 29 行追加 `# test placeholder`；`test_secret_scan_ip_exemption.py` 改写 1 条旧用例 + 4 条新用例；登记 S-575 / S-576；文档。不改版本号、不发布、不推送、不重写历史、不改凭据/服务/NAS。
 
 ## 现象 / 根因
