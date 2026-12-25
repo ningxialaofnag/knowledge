@@ -83,6 +83,8 @@ rsync -a --delete \
     --exclude='_nas-deploy' --exclude='_case-collisions' --exclude='.dsh-wiki-rag' \
     --exclude='node_modules' --exclude='.DS_Store' --exclude='._*' \
     --exclude='docs/会话存档' \
+    --exclude='/docs/evidence' --exclude='/docs/design' \
+    --exclude='/kb-next-dev' --exclude='.pytest_cache' --exclude='.ruff_cache' \
     --exclude='/AUDIT_REPORT.md' --exclude='/AUDIT_TASK.md' --exclude='/IMPROVEMENT_REPORT.md' \
     --exclude='/PHASE*_REPORT.md' --exclude='/VERIFY_REPORT.md' --exclude='/TASK_*.md' \
     --exclude='/复制说明-*.md' \

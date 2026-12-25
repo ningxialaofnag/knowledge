@@ -62,6 +62,8 @@ EXCLUDES=(
   .git .dsh-wiki-rag _nas-deploy _case-collisions .build
   "*.pyc" ".DS_Store" "*.log" "*.tar.gz" "npm-debug.log*"
   "docs/会话存档"
+  "/docs/evidence" "/docs/design" "/kb-next-dev"
+  ".pytest_cache" ".ruff_cache"
   "AUDIT_REPORT.md" "AUDIT_TASK.md" "IMPROVEMENT_REPORT.md"
   "PHASE*_REPORT.md" "VERIFY_REPORT.md" "TASK_*.md" "复制说明-*"
   "docs/交接-*" "docs/接手说明-*" "docs/交付-*"
