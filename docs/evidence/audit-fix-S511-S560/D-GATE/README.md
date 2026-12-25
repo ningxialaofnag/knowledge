@@ -61,3 +61,8 @@
 - 全量 `kb-next/scripts/check.sh`：**1403 + 173 passed，RC=0**；`kb_ver --check` ✓ 2.0.0；`check_release_integrity.sh source` OK。
 - `secret_scan.sh --rev HEAD`：**阻断项=1（RC=1）** —— `docs/evidence/docs-embed-all-tabs-1.6.6/measure-gateway.txt` 第 1/7/13/19 行含内网 IP（1.6.6 提交 fc44f8f3 引入，已在 v2.0.0 / gitee/main 公开历史中）；与 50 条 W 修复无关，50 条 W 提交均未触及该文件。
 - 按铁律计划外只登记：`docs/ISSUES.md` **S-566（待评估）**，待用户决定是否脱敏该证据文件及是否处理公开历史；未改该文件、未推送、未启停服务。证据 [final-gate-2nd-pass.txt](final-gate-2nd-pass.txt)。
+
+
+## S-566 只读评估（2026-12-26）
+
+- 见 [S-566-assessment.md](S-566-assessment.md)：当前树 1 个证据文件 4 行阻断；历史 28 个首父提交/89 文件/153 标签；给出 A 当前树脱敏（最小，推荐候选）/ B 重写历史（不建议）/ C 不处理三方案；均待用户决定，未实施。
