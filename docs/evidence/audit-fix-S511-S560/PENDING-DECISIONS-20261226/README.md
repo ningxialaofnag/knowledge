@@ -1,7 +1,7 @@
 # 待你拍板的三件事（2026-12-26 03:40 整理；04:22 按发布全流程演练更新）
 
-- 依据：用户「继续按当前任务和既定计划往下做……遇到需要用户决定的事，先做完自己能做且不越界的部分，把待决点写清楚留待用户回复」。04:22 在隔离克隆里把 2.0.1 升版后跑完了完整 `check.sh`，结果见 [release-dryrun-full-20261226.txt](release-dryrun-full-20261226.txt)。
-- 本轮只读：未升版本、未推送、未上传发行版、未升级生产、未访问 NAS 数据、未重写任何真实历史。**待决 1 的镜像差距/提交数已于 04:16 按 HEAD `505806a9`（1381 提交）重测**；其余数字为 03:40 时 HEAD `598ba76a` 实测。S-566 B 以两次隔离演练实测为准（04:02 公开 1289 提交：[rewrite-rehearsal-20261226.txt](rewrite-rehearsal-20261226.txt)；04:13 完整主线 1380 提交：[rewrite-rehearsal-full-20261226.txt](rewrite-rehearsal-full-20261226.txt)）。
+- 依据：用户「继续按当前任务和既定计划往下做……遇到需要用户决定的事，先做完自己能做且不越界的部分，把待决点写清楚留待用户回复」。04:22 在隔离克隆里把 2.0.1 升版后跑完了完整 `check.sh`，结果见 [release-dryrun-full-20261226.txt](release-dryrun-full-20261226.txt)；之后 W-56 修复了版本脚本缺口（主仓仍 2.0.0）。
+- 04:28 按 W-56 提交 `0b4a2016` 重测待决 1 的镜像差距和提交数；本页这次更新只改文档，不改变代码/测试口径。**未升版本、未发布、未推送、未上传发行版、未升级生产、未访问 NAS 数据、未重写任何真实历史**。S-566 B 以两次隔离演练实测为准（04:02 公开 1289 提交：[rewrite-rehearsal-20261226.txt](rewrite-rehearsal-20261226.txt)；04:13 完整主线 1380 提交：[rewrite-rehearsal-full-20261226.txt](rewrite-rehearsal-full-20261226.txt)）。
 
 ## 待决 1：是否发布
 
@@ -9,16 +9,16 @@
 
 | 门 | 结果 |
 |---|---|
-| 全量回归（W-55 后） | `check.sh` **1430 + 173 passed，EXIT=0** |
+| 全量回归（W-56 后） | `check.sh` **1433 + 173 passed，EXIT=0** |
 | 隔离实例真实浏览器 | `audit.py` **100 页 / 0 失败，FAIL: 0**；`check_writing_composer.py` **PASS 10/10** |
 | 版本 / 完整性 | `kb_ver.sh --check` ✓ 2.0.0（8 源一致）；`check_release_integrity.sh` OK |
 | 敏感扫描 | 工作区与 `--rev HEAD` 均 **阻断 0 / 提示 2** |
 | 文档链接 | `kb_release.py --check-docs` ✓；`kb_download_page.py --check` ✓（最新 2.0.0） |
-| 与公开镜像差异（04:16 重测） | 本地 `gitee/main` 引用 = `8336186f` 是祖先；落后 0、领先 **92 提交 / 627 文件（+47486 / -2379）**；`data/ sources/ logs/ shots/ venv/` 变更 **0** → 可直接快进，无需强推（未访问远端，按本地镜像引用计） |
+| 与公开镜像差异（04:28 复测，代码基线 `0b4a2016`） | 本地 `gitee/main` 引用 = `8336186f` 是祖先；落后 0、领先 **95 提交 / 632 文件（+47809 / -2380）**；`data/ sources/ logs/ shots/ venv/` 变更 **0** → 可直接快进，无需强推（未访问远端，按本地镜像引用计） |
 
 **发布前必须知道的两点**
 
-1. `dist/` 现有两个 2.0.0 包（`kb-agent_2.0.0_all.fpk` 87,392,412 字节、`知识中枢-2.0.0-macOS.dmg` 58,691,842 字节，2026-12-25 11:22 生成）是**从 `v2.0.0`（`ea211e2b`）构建的**，不含其后修复：`v2.0.0..HEAD` = **94 提交**，非 docs 变更 **103 个文件**（`kb-next/src`、`kb-next/tests`、`scripts`、`deploy`、`mac` 等）。**若发布，两包必须按新版本重建，不能复用。**
+1. `dist/` 现有两个 2.0.0 包（`kb-agent_2.0.0_all.fpk` 87,392,412 字节、`知识中枢-2.0.0-macOS.dmg` 58,691,842 字节，2026-12-25 11:22 生成）是**从 `v2.0.0`（`ea211e2b`）构建的**，不含其后修复：按 W-56 提交 `0b4a2016` 计，`v2.0.0..HEAD` = **97 提交**，非 docs 变更 **105 个文件**（`kb-next/src`、`kb-next/tests`、`scripts`、`deploy`、`mac` 等）。**若发布，两包必须按新版本重建，不能复用。**
 2. 按 `AGENTS.md` §8，用户可见的改动要推一个修订号：先 `./scripts/kb_ver.sh` 升版（W-56 后已会自动同步 6 个版本源、5 个内置扩展版本、UPSTREAM 产品版本/回退文案和 CHANGELOG 空条目）并补 `CHANGELOG` 正文 → 人工更新 README 当前版本（中/英）与项目状态三处 → 复跑 `check.sh` → `./deploy/build_fpk.sh` + `./mac/installer/build.sh` 重建两包 → 提交 + `v<新版本>` tag → 推 Gitee → `./scripts/kb_gh_push.sh` → `python3 scripts/kb_release.py` 上传核对并清旧发行版 → 更新 `docs/下载.md` 并核验四个公开链接 → 推送收尾提交。
 
 **04:11 补做打包实测**：隔离克隆里实跑 `./deploy/build_fpk.sh` 与 `./mac/installer/build.sh`，均 **rc=0**（FPK 80,667,679 字节 / 载荷 3237 文件；DMG 49,166,546 字节 / 通用二进制 x86_64+arm64 / ad-hoc 签名自检通过；约 1 分钟）。克隆缺主仓未跟踪的 27 个文件，所以包比现有 2.0.0 小（现有 FPK 87,392,412 / DMG 58,691,842）；**真发布须在主仓构建**。证据 [release-build-dryrun-20261226.txt](release-build-dryrun-20261226.txt)。
@@ -65,5 +65,5 @@
 
 ## 附：当前状态
 
-- 04:22 发布全流程演练后修复 S-568（W-56：`scripts/kb_ver.sh` + 新回归，主仓全量 `check.sh` 1433+173 passed）；README 版本记录仍由发布时人工写实。04:16 基线为 HEAD `505806a9`（1381 提交；`v2.0.0..HEAD` 94 提交）；自最终门那次全量检查（`1010f094` 之后）起新增代码仅 W-56 的版本脚本与回归，主仓仍 2.0.0；`kb_ver.sh --check` ✓、`secret_scan --rev HEAD` 阻断 0/提示 2（W-56 提交后复跑）。
+- 04:22 发布全流程演练后修复 S-568（W-56：`scripts/kb_ver.sh` + 新回归，主仓全量 `check.sh` 1433+173 passed）；README 版本记录仍由发布时人工写实。04:28 复测基线为 W-56 提交 `0b4a2016`：主线 1384 提交、领先本地 `gitee/main` 95 提交 / 632 文件、`v2.0.0..HEAD` 97 提交（非 docs 105 文件）、数据路径 0；自最终门那次全量检查（`1010f094` 之后）起新增代码仅 W-56 的 `scripts/kb_ver.sh` 与 `kb-next/tests/product/test_version_script.py`（其余为 docs 20 文件），主仓仍 2.0.0；`kb_ver.sh --check` ✓、`secret_scan --rev HEAD` 阻断 0/提示 2（04:28 复跑）。
 - 已修事项：S-511～S-568 审计批次 W-01～W-56 全部完成；当前无已批准但未执行的工程项。
