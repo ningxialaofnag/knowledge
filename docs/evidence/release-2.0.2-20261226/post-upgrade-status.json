@@ -1,0 +1,30 @@
+{
+  "current_version": "2.0.2",
+  "current_commit": "af7914ddf41bd1e7c0feffac1d9c0e0cc3d50726",
+  "check": {
+    "state": "update_available",
+    "current_version": "2.0.2",
+    "latest_version": "2.0.2",
+    "latest_tag": "v2.0.2",
+    "remote_commit": "c06b6f52e248c7fee3555df1dda4a9ca9ab143be",
+    "local_commit": "af7914ddf41bd1e7c0feffac1d9c0e0cc3d50726",
+    "update_available": true,
+    "can_apply": true,
+    "version_relation": "same",
+    "reason": "",
+    "error": ""
+  },
+  "operation": {
+    "id": "20261226-064518-f335a4",
+    "state": "failed",
+    "phase": "升级失败",
+    "message": "升级失败：[Errno 2] No such file or directory: '/Users/kevin/Library/Application Support/知识中枢/docs/shots'",
+    "error": "[Errno 2] No such file or directory: '/Users/kevin/Library/Application Support/知识中枢/docs/shots'",
+    "rollback_ok": true,
+    "rollback_message": "未改动程序文件",
+    "target_version": "2.0.2",
+    "target_commit": "c06b6f52e248c7fee3555df1dda4a9ca9ab143be",
+    "from_version": "2.0.1",
+    "finished_at_text": "2026-12-26 06:46:05"
+  }
+}
