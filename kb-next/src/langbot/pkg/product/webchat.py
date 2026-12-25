@@ -1864,6 +1864,13 @@ class ProductWebChatService:
         if prep_mode == 'confirm':
             started = time.monotonic()
             try:
+                if provided_skills is not None:
+                    current_skills = self.prep.requested_ids(prep_state)
+                    if set(provided_skills) != set(current_skills):
+                        raise ProductWritingPrepError(
+                            '确认时技能选择与当前确认方案不一致；'
+                            '请先调整并确认技能选择，再开始写作'
+                        )
                 state = await self.prep.confirm(conversation)
             except ProductWritingPrepError as exc:
                 error_event = {'message': str(exc)[:500], 'code': 'writing_prep'}
