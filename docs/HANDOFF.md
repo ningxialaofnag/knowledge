@@ -4,7 +4,7 @@
 >
 > **当前批准范围（2026-12-25 21:05 用户最新指令）**：本项目从现在起由本机 DSH 正式接管全部开发，**唯一开发主线与权威源码是 Mac 仓库 `/Users/kevin/知识中枢` 的 `sync-055`**；NAS 及其 DSH 不再开发、不再改代码或配置，只作为生产部署环境（未经用户另行明确指令不改动）。后续需求只在本机主线开发、验证、提交并按流程发布；若发现 NAS 上有未入库的历史源码，只读取回主线审阅，不交回 NAS 开发。
 
-更新时间：**2026-12-26 02:03**（50 条已排成逐条任务；W-01～W-45 已完成，继续 W-46）　｜　写单原因：逐条修复审计问题
+更新时间：**2026-12-26 02:05**（50 条已排成逐条任务；W-01～W-46 已完成，继续 W-47）　｜　写单原因：逐条修复审计问题
 
 ## 2026-12-25 21:50 审计问题转修复任务清单（S-511～S-560）
 
@@ -13,8 +13,8 @@
 - **先固定口径**：正式公文/报告仍保留 A1–A8 完整门禁（S-518 按“A5/A6 问题经改稿逐条闭环，否则阻断”修，不改文档降格门禁）；对外介绍短稿快速通道、技能包组合/确认后冻结、知识素材依据、版本与旧数据前进迁移都列为不可破坏契约。不改架构、不加服务/端口、不动 NAS 生产；本轮只修不发布。
 - **开工前基线**：`sync-055` / `0c392a5a`，工作区干净；重跑 `UV_NO_SYNC=1 bash kb-next/scripts/check.sh` = **1185 passed + 103 passed，CHECK_RC=0**。记录见 [修复基线](evidence/audit-fix-S511-S560/BASELINE.md)。
 - **执行方式**：一次只做一条 W；先写失败回归，再最小修复；一条一个提交，证据入 `docs/evidence/audit-fix-S511-S560/<W-xx>/`；完成一条才更新本清单与台账，不夹带下一条。计划外发现只登记。
-- **进展**：**W-01～W-45 已完成**（45/50）。W-45 修正 /api/skills 空缓存静默只剩种子（详见下一行与 [W-45](evidence/audit-fix-S511-S560/W-45/README.md)）；W-44 审计隔离见 [W-44](evidence/audit-fix-S511-S560/W-44/README.md)。全部为离线测试，未真实调模型，未动服务/NAS/配置/版本/发布。
-- **下一步**：W-46（S-556，多任务技能包不取第一个任务，按全部任务/兼容选择，保留 A1 的 review/revise 判断；前置 W-34）。W-45 已完成：`routes_shell` 增 async `_skills_payload_for_api`，`/api/skills` 与 `/api/skills/get` 空缓存 `catalog(force=True)` 重载、异常/仍空显式 503 `ok:false`；正常缓存不变；`update_skill`/`write_skill_file` 清缓存后重建快照；新增3接口用例，旧 HEAD 隔离先红 **2 failed/1 passed**，定向 **31 passed**、ruff clean、全量 **1395+173 passed exit 0**，证据 [W-45](evidence/audit-fix-S511-S560/W-45/README.md)。未真实调模型、未动服务/NAS/配置/版本/发布。
+- **进展**：**W-01～W-46 已完成**（46/50）。W-46 修正多任务包取首项覆盖 A1 判断（详见下一行与 [W-46](evidence/audit-fix-S511-S560/W-46/README.md)）；W-45 目录刷新见 [W-45](evidence/audit-fix-S511-S560/W-45/README.md)。全部为离线测试，未真实调模型，未动服务/NAS/配置/版本/发布。
+- **下一步**：W-47（S-557，confirm 若带 skills 就按它校验并冻结，不一致明确拒绝，不忽略后按旧 route_plan；前置 W-07）。W-46 已完成：`_canonical_task_options` + `task_from_route_plan(preferred)`/`task_from_prep` 多任务包保留 A1 review/revise/polish，单任务/无偏好首项兼容；writing_prep 各路由/确认/换包调用传 preferred；新增3用例，旧 HEAD 隔离先红 **3 failed**，定向 **43 passed**、ruff clean、全量 **1398+173 passed exit 0**，证据 [W-46](evidence/audit-fix-S511-S560/W-46/README.md)。未真实调模型、未动服务/NAS/配置/版本/发布。
 
 ## 2026-12-25 21:20 接管后系统性只读审计（写作专项 + 全仓）
 
