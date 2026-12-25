@@ -374,6 +374,12 @@ def test_guard_blocks_silent_postwrite_switch_and_pending_bypass():
     assert code == 'switch_required'
     assert '换技能' in message
     assert ProductWritingPrepService.switch_guard(old, ['gongwen', 'writing-task']) == ('', '')
+    assert ProductWritingPrepService.switch_guard(
+        old, ['writing-task', 'gongwen']
+    ) == ('', '')
+    assert ProductWritingPrepService.switch_guard(
+        old, ['gongwen', 'writing-task', 'ehs-expert']
+    )[0] == 'switch_required'
     assert ProductWritingPrepService.switch_guard(old, [])[0] == 'switch_required'
 
     pending = copy.deepcopy(old)
