@@ -4,7 +4,19 @@
 >
 > **当前批准范围（2026-12-25 21:05 用户最新指令）**：本项目从现在起由本机 DSH 正式接管全部开发，**唯一开发主线与权威源码是 Mac 仓库 `/Users/kevin/知识中枢` 的 `sync-055`**；NAS 及其 DSH 不再开发、不再改代码或配置，只作为生产部署环境（未经用户另行明确指令不改动）。后续需求只在本机主线开发、验证、提交并按流程发布；若发现 NAS 上有未入库的历史源码，只读取回主线审阅，不交回 NAS 开发。
 
-更新时间：**2026-12-26 03:31**（W-55 / S-567 已修：公开树 4 处真实内网地址换 `192.0.2.18`；`secret_scan.sh` 内网 IP 规则改为只按行内容占位豁免（content 模式，`--rev` 已适配）；5 处既有通用测试占位行加 `# test placeholder` 标记；新回归先红 2 failed/2 passed → 定向 69 passed、全量 1430+173 passed、扫描阻断 0/提示 2；仍待用户决定：是否发布、S-566 B、W-54/S-561 其它部署清洗）　｜　写单原因：S-567 修复 + 证据
+更新时间：**2026-12-26 03:39**（最终门复跑 B（W-55 后，HEAD `5c4f8243`）：全量 `check.sh` **1430+173 passed**；隔离空库实例（18765–18771）真实浏览器 `audit.py` **pages_checked=100 / failures=0，FAIL: 0**、`check_writing_composer.py` **PASS 10/10**；`kb_ver --check` ✓ 2.0.0、完整性 OK、`secret_scan --rev HEAD` 阻断 0/提示 2；实例已停、端口无监听、临时根已删。无产品代码改动。仍待用户决定：是否发布、S-566 B、W-54/S-561 其它部署清洗）　｜　写单原因：W-55 后最终门复跑只读证据
+
+## 2026-12-26 03:39 最终门复跑 B（W-55 后）：隔离实例实网通过（仅验证/证据，未改产品代码）
+
+- 背景：W-53 第 3 条（会话写入层 guard）、W-54（技能来源 URL 清洗入口）、W-55（公开树地址占位 + `secret_scan` 内网 IP 规则 content 模式）之后还没有重跑过真实浏览器 D 门；发布前门禁需对得上当前 HEAD `5c4f8243`（2.0.0）。按用户「继续按既定计划、不等确认」的指示，只做只读验证。
+- 做法：空库全新初始化临时根 `/private/tmp/kb-final-gate-20261226b`，用 `mac/kbctl start` 起隔离四组件（gateway 18765 / api 18766 / legacy 18770 / kb-next 产品 18771），`KB_AGENT_PY=$PWD/kb-next/.venv/bin/python`，数据/来源/日志全指临时根；生产 8765–8768 未启停、未读写。`/api/about` 核对 version 2.0.0 / commit `5c4f8243`，`/api/skills` = 24 条。
+- 结果：全量 `UV_NO_SYNC=1 bash kb-next/scripts/check.sh` = **1430 + 173 passed，EXIT=0**；`kb-next/tools/ui/audit.py --url http://127.0.0.1:18771/` → `pass=true, profile_count=5, pages_checked=100, failures=0`，末行 **`== FAIL: 0 ==`**，rc=0；`check_writing_composer.py --url http://127.0.0.1:18765` → **RESULT PASS (10/10)**，rc=0；`kb_ver.sh --check` ✓ 2.0.0；`check_release_integrity.sh "$PWD" source` OK；`secret_scan.sh` 工作区与 `--rev HEAD` 均 **阻断 0 / 提示 2**。
+- 说明：本机 `~/Library/Caches/ms-playwright/chromium-1217` 启动报框架缺失（`TargetClosedError`），改用 `chromium-1208`（`KB_CHROMIUM` 指向其 `Google Chrome for Testing` 可执行）后两脚本一次通过；这是本机缓存状态，与产品无关。
+- 收尾：`mac/kbctl stop` → 18765/18766/18770/18771 与生产 8765–8768 监听全无；临时根（7.2M）`chmod -R u+w` 后删除，无 `kb-final-gate-*` 残留；`git status` 仅本证据目录。
+- 边界：未改任何产品代码/测试/配置/数据/版本/服务；未推送、未打包、未升级生产、未访问 NAS。仍待用户决定：**是否发布**（推送公开镜像 / 打包 / 升级生产）；W-54 / S-561 其它部署（NAS 当前不可达）清洗口径与审计原值备份保留期；**S-566 B** 公开历史旧内网地址重写。
+- 证据：[FINAL-RECHECK-20261226-B](evidence/audit-fix-S511-S560/FINAL-RECHECK-20261226-B/README.md)（full-check.txt / ui-audit.log / ui-audit.json / composer.log / preflight.txt / instance.txt / after-stop.txt / cleanup.txt + 3 张代表截图）。
+
+
 
 ## 2026-12-26 03:31 W-55 / S-567 已修：公开树 4 处真实内网地址换占位 + secret_scan 内网 IP 规则占位豁免收紧
 
