@@ -651,3 +651,88 @@ def test_failed_turn_keeps_previous_route_and_manual_selection(monkeypatch):
     assert saved['skill'] == 'gongwen'
     assert saved['route_plan'] == before_plan
     assert saved['route_version'] == 'route-v2'
+
+
+# W-51 / S-565：首轮显式技能（论文）与文本关键词（通知）冲突时，档案须按路线家族对齐，
+# 不能把旧公文通知档案带进确认卡（confirm 的 route/profile 同源校验会拒绝）。
+def _lunwen_plan() -> dict:
+    plan = _route_plan()
+    plan['skills'][0].update(
+        {
+            'id': 'lunwen',
+            'name': '论文与研究报告',
+            'reason': '用户显式选择论文技能包',
+            'source': 'user',
+        }
+    )
+    return plan
+
+
+def test_first_round_explicit_lunwen_skill_aligns_profile_before_confirm(monkeypatch):
+    fake_route = _FakeRoute()
+    fake_route.plan = _lunwen_plan()
+    service, webchat = _service(fake_route)
+    conv = _conversation(webchat)
+    roles: list[str] = []
+    _install_agent(monkeypatch, service, roles)
+
+    _collect(service, conv, '写一份冬季安全生产培训通知，按论文技能包来写', skill='lunwen')
+    events = _collect(service, conv, '是，按推荐')
+    state = conv['meta']['writing_prep']
+
+    assert roles == ['interview', 'interview', 'plan', 'evidence']
+    assert state['status'] == 'awaiting_confirm'
+    assert state['route_plan']['skills'][0]['id'] == 'lunwen'
+    assert state['profile_id'] == 'default'
+    assert state['profile']['id'] == 'default'
+    assert state['need_brief']['genre']['id'] == 'lunwen'
+    assert state['need_brief']['genre']['name'] == '论文'
+    assert state['brief']['doc_type'] == '论文'
+    assert events[-1]['prep']['need_brief']['genre']['id'] == 'lunwen'
+
+    confirmed = asyncio.run(service.confirm(conv))
+    assert confirmed['status'] == 'writing'
+
+
+def test_first_round_explicit_gongwen_skill_keeps_matching_notice_profile(monkeypatch):
+    fake_route = _FakeRoute()
+    service, webchat = _service(fake_route)
+    conv = _conversation(webchat)
+    roles: list[str] = []
+    _install_agent(monkeypatch, service, roles)
+
+    _collect(service, conv, '写一份冬季安全生产培训通知', skill='gongwen')
+    _collect(service, conv, '是，按推荐')
+    state = conv['meta']['writing_prep']
+    assert state['profile_id'] == 'notice'
+    assert state['need_brief']['genre']['id'] == 'gongwen'
+    assert state['brief']['doc_type'] == '通知'
+
+
+def test_first_round_without_explicit_skill_keeps_text_selected_profile(monkeypatch):
+    fake_route = _FakeRoute()
+    service, webchat = _service(fake_route)
+    conv = _conversation(webchat)
+    roles: list[str] = []
+    _install_agent(monkeypatch, service, roles)
+
+    _collect(service, conv, '写一份冬季安全生产培训通知')
+    _collect(service, conv, '是，按推荐')
+    state = conv['meta']['writing_prep']
+    assert state['profile_id'] == 'notice'
+    assert state['need_brief']['genre']['id'] == 'gongwen'
+    assert state['brief']['doc_type'] == '通知'
+
+
+def test_route_profile_alignment_keeps_polish_profile():
+    service, _webchat = _service(_FakeRoute())
+    state = {
+        'profile_id': 'polish',
+        'profile': {'id': 'polish', 'name': '润色'},
+        'original_text': '润色这份通知',
+        'need_brief': {'genre': {'id': '', 'name': '修改稿'}},
+        'brief': {'doc_type': '修改稿'},
+    }
+    out = service._apply_route_profile(state, _lunwen_plan())
+    assert out is state
+    assert out['profile_id'] == 'polish'

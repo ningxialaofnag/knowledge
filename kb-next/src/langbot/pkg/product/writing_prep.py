@@ -2455,6 +2455,10 @@ class ProductWritingPrepService:
                         None,
                     )
                     state['skill'] = str((writing or {}).get('id') or '')
+                # W-51 / S-565：首轮显式技能（论文等）的路由家族可能和文本启发式
+                # 选出的旧公文档案冲突；在方案/证据与确认卡生成前按路线家族对齐，
+                # 与换包重算同一规则，避免首轮确认时因档案不一致被拒绝。
+                state = self._apply_route_profile(state, route_plan)
 
             # T3-3：已选任务包决定写前角色子集；write 仍跑 A2+A3，修改只跑
             # A2，审校/润色直接进入轻量确认；A1 始终先做需求澄清。
