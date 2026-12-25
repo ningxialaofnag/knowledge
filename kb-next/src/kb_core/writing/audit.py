@@ -434,29 +434,110 @@ def _model_row(item):
     )
 
 
-def _llm_rows(text, materials, limit_chars=7000):
-    if not materials:
-        return []
-    block = D._materials_block(materials, limit_each=800)
-    prompt = ('【规范素材】\n%s\n\n【草稿】\n%s\n\n只输出 JSON 数组。'
-              % (block[:limit_chars], (text or '')[:limit_chars]))
-    try:
-        out = model_port.chat([{'role': 'system', 'content': AUDIT_SYS},
-                               {'role': 'user', 'content': prompt}],
-                              temperature=0.1, max_tokens=3000, retries=1,
-                              extra={'thinking': {'type': 'disabled'}})
-        data = _json_array(out)
-    except Exception:  # noqa: BLE001 模型判据失败就用确定性判据
-        return []
-    rows = []
-    for it in data or []:
-        row = _model_row(it)
-        if row is not None:
-            rows.append(row)
-    return rows[:20]
+SELFCHECK_CHUNK_CHARS = 7000
 
 
-def _json_array(text):
+def _chunk_ranges(length: int, limit: int) -> list[list[int]]:
+    length = max(0, int(length or 0))
+    limit = max(1, int(limit or SELFCHECK_CHUNK_CHARS))
+    return [[start, min(length, start + limit)]
+            for start in range(0, length, limit)]
+
+
+def _selfcheck_plan(text, materials, limit_chars=7000) -> dict:
+    """把草稿与完整素材块切成有界字符区间，生成逐对自检提示。"""
+    text = str(text or '')
+    limit = max(1, int(limit_chars or SELFCHECK_CHUNK_CHARS))
+    text_ranges = _chunk_ranges(len(text), limit)
+    if not text.strip() or not materials:
+        return {
+            'prompts': [], 'limit_chars': limit, 'text_chars': len(text),
+            'text_ranges': text_ranges, 'material_chars': 0, 'material_ranges': [],
+        }
+    max_each = max(
+        (len(str(item.get('text') or '')) for item in materials if isinstance(item, dict)),
+        default=0,
+    )
+    block = D._materials_block(materials, limit_each=max(200, max_each))
+    material_ranges = _chunk_ranges(len(block), limit)
+    prompts = []
+    for text_index, (ts, te) in enumerate(text_ranges):
+        for material_index, (ms, me) in enumerate(material_ranges):
+            prompt = (
+                '【规范素材（片段 %d/%d，字符区间 [%d,%d)）】\n%s\n\n'
+                '【草稿（片段 %d/%d，字符区间 [%d,%d)）】\n%s\n\n只输出 JSON 数组。'
+                % (material_index + 1, len(material_ranges), ms, me, block[ms:me],
+                   text_index + 1, len(text_ranges), ts, te, text[ts:te])
+            )
+            prompts.append({
+                'text_index': text_index, 'material_index': material_index,
+                'text_range': [ts, te], 'material_range': [ms, me],
+                'prompt': prompt,
+            })
+    return {
+        'prompts': prompts, 'limit_chars': limit, 'text_chars': len(text),
+        'text_ranges': text_ranges, 'material_chars': len(block),
+        'material_ranges': material_ranges,
+    }
+
+
+def _model_report_fields(plan: dict, attempts: int, good_pairs, errors: list[dict],
+                         *, skip_reason: str = '') -> dict:
+    text_ranges = list(plan.get('text_ranges') or [])
+    material_ranges = list(plan.get('material_ranges') or [])
+    planned = len(plan.get('prompts') or [])
+    good = set(good_pairs or ())
+    text_covered = [
+        item for index, item in enumerate(text_ranges)
+        if material_ranges and all((index, mi) in good for mi in range(len(material_ranges)))
+    ]
+    material_covered = [
+        item for index, item in enumerate(material_ranges)
+        if text_ranges and all((ti, index) in good for ti in range(len(text_ranges)))
+    ]
+    covered_text_chars = sum(end - start for start, end in text_covered)
+    covered_material_chars = sum(end - start for start, end in material_covered)
+    text_chars = int(plan.get('text_chars') or 0)
+    material_chars = int(plan.get('material_chars') or 0)
+    checked = bool(planned and len(good) == planned and not errors)
+    if checked:
+        status = 'checked'
+    elif good:
+        status = 'partial'
+    elif attempts or errors:
+        status = 'failed'
+    else:
+        status = 'skipped'
+    fields = {
+        'model_checked': checked,
+        'model_status': status,
+        'model_attempts': int(attempts or 0),
+        'model_successes': len(good),
+        'model_errors': list(errors or []),
+        'model_coverage': {
+            'text_chars': text_chars,
+            'text_ranges': text_ranges,
+            'covered_text_ranges': text_covered,
+            'covered_text_chars': covered_text_chars,
+            'material_chars': material_chars,
+            'material_ranges': material_ranges,
+            'covered_material_ranges': material_covered,
+            'covered_material_chars': covered_material_chars,
+            'planned_calls': planned,
+            'successful_calls': len(good),
+            'failed_calls': len(errors or []),
+            'truncated': bool(planned) and (
+                covered_text_chars < text_chars
+                or covered_material_chars < material_chars
+            ),
+        },
+    }
+    if skip_reason:
+        fields['model_skip_reason'] = skip_reason
+    return fields
+
+
+def _json_array_checked(text):
     s = (text or '').strip()
     s = re.sub(r'^```(?:json)?|```$', '', s, flags=re.M).strip()
     for cand in (s, (re.search(r'\[.*\]', s, re.S).group(0) if re.search(r'\[.*\]', s, re.S) else '')):
@@ -465,10 +546,62 @@ def _json_array(text):
         try:
             v = json.loads(cand)
             if isinstance(v, list):
-                return v
+                return v, ''
         except Exception:  # noqa: BLE001
             continue
-    return []
+    return None, '模型输出不是合法 JSON 数组'
+
+
+def _json_array(text):
+    data, _error = _json_array_checked(text)
+    return data if data is not None else []
+
+
+def _llm_rows_report(text, materials, limit_chars=7000):
+    plan = _selfcheck_plan(text, materials, limit_chars)
+    if not plan['prompts']:
+        reason = 'no_materials_or_text' if not materials or not str(text or '').strip() else 'empty_plan'
+        return [], _model_report_fields(plan, 0, set(), [], skip_reason=reason)
+    rows = []
+    attempts = 0
+    good_pairs = set()
+    errors = []
+    for item in plan['prompts']:
+        attempts += 1
+        try:
+            out = model_port.chat(
+                [{'role': 'system', 'content': AUDIT_SYS},
+                 {'role': 'user', 'content': item['prompt']}],
+                temperature=0.1, max_tokens=3000, retries=1,
+                extra={'thinking': {'type': 'disabled'}},
+            )
+            data, error = _json_array_checked(out)
+            if data is None:
+                errors.append({
+                    'text_range': item['text_range'],
+                    'material_range': item['material_range'],
+                    'error': error,
+                })
+                continue
+            good_pairs.add((item['text_index'], item['material_index']))
+            for raw in data:
+                row = _model_row(raw)
+                if row is not None:
+                    rows.append(row)
+        except Exception as exc:  # noqa: BLE001 模型判据失败就用确定性判据
+            errors.append({
+                'text_range': item['text_range'],
+                'material_range': item['material_range'],
+                'error': f'{type(exc).__name__}: {exc}'[:300],
+            })
+    return rows, _model_report_fields(plan, attempts, good_pairs, errors)
+
+
+def _llm_rows(text, materials, limit_chars=7000, report=None):
+    rows, meta = _llm_rows_report(text, materials, limit_chars)
+    if report is not None:
+        report.update(meta)
+    return rows
 
 
 def _dedupe(rows):
@@ -493,8 +626,15 @@ def audit(text: str, materials: list[dict], spec: dict | None = None,
     rows += _check_numbers(text, materials)
     rows += _check_sections(text, spec)
     rows += _check_conflicts(text, conflicts or [])
+    model_meta = {}
     if use_llm:
-        rows += _llm_rows(text, materials)
+        model_rows, model_meta = _llm_rows_report(text, materials)
+        rows += model_rows
+    else:
+        plan = _selfcheck_plan(text, materials)
+        model_meta = _model_report_fields(
+            plan, 0, set(), [], skip_reason='disabled'
+        )
     rows = _dedupe(rows)
 
     penalty = sum(SEV_PENALTY.get(r.get('严重程度'), 3) for r in rows
@@ -504,8 +644,12 @@ def audit(text: str, materials: list[dict], spec: dict | None = None,
     by_lib = {}
     for r in rows:
         by_lib[r['来源库']] = by_lib.get(r['来源库'], 0) + 1
-    return {'rows': rows, 'score': score, 'checked': len(D.SENT_SPLIT.split(text or '')),
-            'by_lib': by_lib, 'passed': not rows, 'ungrounded': ungrounded}
+    result = {
+        'rows': rows, 'score': score, 'checked': len(D.SENT_SPLIT.split(text or '')),
+        'by_lib': by_lib, 'passed': not rows, 'ungrounded': ungrounded,
+    }
+    result.update(model_meta)
+    return result
 
 
 def to_markdown(result: dict) -> str:

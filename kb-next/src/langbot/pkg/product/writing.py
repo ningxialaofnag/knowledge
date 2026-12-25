@@ -4363,7 +4363,10 @@ class ProductWritingService:
             (case.get('route') or {}).get('conflicts') or [],
             use_llm=False,
         )
-        model_rows = await self._model_audit_rows(case, text, legacy_audit, legacy_draft)
+        model_report: dict[str, Any] = {}
+        model_rows = await self._model_audit_rows(
+            case, text, legacy_audit, legacy_draft, report=model_report
+        )
         if model_rows:
             rows = legacy_audit._dedupe([*(audit.get('rows') or []), *model_rows])
             penalty = sum(
@@ -4379,8 +4382,8 @@ class ProductWritingService:
                 'by_lib': by_lib,
                 'passed': not rows,
                 'ungrounded': sum(1 for row in rows if row.get('无依据')),
-                'model_checked': True,
             }
+        audit.update(model_report)
         # 自检以本次重新计算的未依据集合为准，不继承历史 marker 或旧 unsupported。
         audit['ungrounded'] = len(recomputed_unsupported)
         unsupported = recomputed_unsupported
@@ -4395,12 +4398,23 @@ class ProductWritingService:
         }
         case['status'] = 'selfchecked'
         self.cases.save(case)
+        model_labels = {
+            'checked': '已覆盖全文',
+            'partial': '部分覆盖（有失败/坏 JSON）',
+            'failed': '失败（有失败/坏 JSON）',
+            'skipped': '未执行',
+        }
+        model_cov = audit.get('model_coverage') or {}
         summary = '\n'.join(
             [
                 f'- 检查句数：{audit.get("checked", 0)}',
                 f'- 差异条数：{len(audit.get("rows") or [])}',
                 f'- 无依据标记：{audit.get("ungrounded", 0)}',
                 f'- 合规得分：{audit.get("score", 0)}',
+                f'- 模型自检：{model_labels.get(str(audit.get("model_status") or "skipped"), "未执行")}'
+                f'（尝试 {audit.get("model_attempts", 0)} 次，成功 {audit.get("model_successes", 0)} 次，'
+                f'错误 {len(audit.get("model_errors") or [])} 条，'
+                f'草稿覆盖 {model_cov.get("covered_text_chars", 0)}/{model_cov.get("text_chars", 0)} 字）',
                 legacy_audit.to_markdown(audit),
             ]
         )
@@ -4411,55 +4425,96 @@ class ProductWritingService:
             'score': int(audit.get('score') or 0),
             'rows': audit.get('rows') or [],
             'passed': not (audit.get('rows') or []),
+            'model_checked': bool(audit.get('model_checked')),
+            'model_status': str(audit.get('model_status') or 'skipped'),
+            'model_attempts': int(audit.get('model_attempts') or 0),
+            'model_errors': audit.get('model_errors') or [],
+            'model_coverage': model_cov,
         }
 
     async def _model_audit_rows(
-        self, case: dict[str, Any], text: str, legacy_audit, legacy_draft
+        self, case: dict[str, Any], text: str, legacy_audit, legacy_draft,
+        report: dict[str, Any] | None = None,
     ) -> list[dict[str, Any]]:
-        """用当前工作区模型补「应写而未写」的强制自检判据；失败退回确定性结果。"""
+        """用当前工作区模型补「应写而未写」判据；分块覆盖，失败与通过分开记录。"""
 
+        if report is not None:
+            report.clear()
         model_uuid = str(case.get('model_uuid') or '')
         materials = case.get('materials') or []
-        if not model_uuid or not materials or not text:
+        plan = legacy_audit._selfcheck_plan(text, materials)
+        if not model_uuid or not materials or not text or not plan['prompts']:
+            reason = 'model_not_configured' if not model_uuid else 'no_materials_or_text'
+            if report is not None:
+                report.update(legacy_audit._model_report_fields(
+                    plan, 0, set(), [], skip_reason=reason
+                ))
             return []
         try:
             from ..api.application import capabilities
 
             context = await self._request_context()
             model = await capabilities.llm_model(self.ap, context, model_uuid)
-            prompt = (
-                f'【规范素材】\n{legacy_draft._materials_block(materials, limit_each=800)[:7000]}\n\n'
-                f'【草稿】\n{text[:7000]}\n\n只输出 JSON 数组。'
-            )
-            message = await capabilities.invoke_llm(
-                self.ap,
-                context,
-                model,
-                [
-                    {'role': 'system', 'content': legacy_audit.AUDIT_SYS},
-                    {'role': 'user', 'content': prompt},
-                ],
-                extra_args={'temperature': 0.1, 'max_tokens': 3000},
-                remove_think=True,
-            )
-            if isinstance(message, tuple):
-                message = message[0]
-            content = getattr(message, 'content', message)
-            if isinstance(content, list):
-                content = ''.join(
-                    str(getattr(part, 'text', '') or (part.get('text') if isinstance(part, dict) else ''))
-                    for part in content
-                )
-            data = legacy_audit._json_array(str(content or ''))
         except Exception as exc:  # noqa: BLE001 - 模型自检失败不阻断确定性自检
-            logger.warning('写作强制自检模型调用失败（退回确定性结果）：%s', exc)
+            logger.warning('写作强制自检模型初始化失败（退回确定性结果）：%s', exc)
+            if report is not None:
+                report.update(legacy_audit._model_report_fields(
+                    plan, 0, set(),
+                    [{'text_range': [0, len(text)], 'material_range': [0, plan['material_chars']],
+                      'error': f'{type(exc).__name__}: {exc}'[:300]}],
+                ))
             return []
+        attempts = 0
+        good_pairs = set()
+        errors: list[dict[str, Any]] = []
         rows: list[dict[str, Any]] = []
-        for item in data or []:
-            row = legacy_audit._model_row(item)
-            if row is not None:
-                rows.append(row)
-        return rows[:20]
+        for item in plan['prompts']:
+            attempts += 1
+            try:
+                message = await capabilities.invoke_llm(
+                    self.ap,
+                    context,
+                    model,
+                    [
+                        {'role': 'system', 'content': legacy_audit.AUDIT_SYS},
+                        {'role': 'user', 'content': item['prompt']},
+                    ],
+                    extra_args={'temperature': 0.1, 'max_tokens': 3000},
+                    remove_think=True,
+                )
+                if isinstance(message, tuple):
+                    message = message[0]
+                content = getattr(message, 'content', message)
+                if isinstance(content, list):
+                    content = ''.join(
+                        str(getattr(part, 'text', '') or (part.get('text') if isinstance(part, dict) else ''))
+                        for part in content
+                    )
+                data, error = legacy_audit._json_array_checked(str(content or ''))
+                if data is None:
+                    errors.append({
+                        'text_range': item['text_range'],
+                        'material_range': item['material_range'],
+                        'error': error,
+                    })
+                    continue
+                good_pairs.add((item['text_index'], item['material_index']))
+                for raw in data:
+                    row = legacy_audit._model_row(raw)
+                    if row is not None:
+                        rows.append(row)
+            except Exception as exc:  # noqa: BLE001 - 模型自检失败不阻断确定性自检
+                logger.warning('写作强制自检模型调用失败（退回确定性结果）：%s', exc)
+                errors.append({
+                    'text_range': item['text_range'],
+                    'material_range': item['material_range'],
+                    'error': f'{type(exc).__name__}: {exc}'[:300],
+                })
+        if report is not None:
+            report.update(legacy_audit._model_report_fields(
+                plan, attempts, good_pairs, errors
+            ))
+        return legacy_audit._dedupe(rows)
 
     async def gate_draft_case(self, payload: dict[str, Any]) -> dict[str, Any]:
         from kb_core.writing import workflows as legacy_workflows
