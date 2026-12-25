@@ -1147,6 +1147,48 @@ async def test_writing_pipeline_persists_roles_and_outputs_for_history():
     assert history['session']['id'] == 'conv-22f'
 
 
+async def test_history_does_not_turn_old_files_into_current_after_switch_reset():
+    service, conversations = _service()
+    row = await conversations.ensure('ws-1', 'conv-switch-history', kind='writing', title='换包会话')
+    state = {
+        'prep_id': 'prep-switch',
+        'status': 'awaiting_confirm',
+        'version_no': 2,
+        'body_written': False,
+        'case_id': '',
+        'outputs': [],
+        'versions': [{'version': 1, 'outputs': [{'artifact_id': 'art-old', 'name': '旧稿.docx'}]}],
+    }
+    row['meta'] = {
+        'writing_prep': state,
+        'writing_pipeline': {
+            'status': 'awaiting_confirm', 'case_id': '', 'outputs': [], 'task': 'write',
+        },
+    }
+
+    async def reconcile(_session_id):
+        return None
+
+    service.prep = SimpleNamespace(
+        reconcile_expired=reconcile,
+        get_state=lambda conversation: conversation['meta']['writing_prep'],
+        view=lambda value: dict(value or {}),
+    )
+
+    async def stale_legacy_outputs(_conversation_id):
+        return [{
+            'key': '', 'label': '', 'name': '旧稿.docx', 'kind': 'docx',
+            'artifact_id': 'art-old', 'path': '/old.docx',
+        }]
+
+    service._legacy_outputs = stale_legacy_outputs  # type: ignore[method-assign]
+    history = await service.history('conv-switch-history')
+
+    assert history['outputs'] == []
+    assert history['pipeline']['outputs'] == []
+    assert history['prep']['version_no'] == 2
+
+
 async def test_concurrent_writing_sse_rejects_stale_run_progress():
     """W-04：并发写作流属于不同 run；旧 run 的进度和交付物不能改当前 run。
 

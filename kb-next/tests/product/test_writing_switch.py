@@ -488,3 +488,32 @@ def test_version_body_uses_writing_case_draft_not_delivery_summary():
     assert next_state['base_draft'] == '真正的旧稿正文，不是交付摘要。'
     assert next_state['versions'][0]['body'] == '真正的旧稿正文，不是交付摘要。'
     assert '已通过终审' not in next_state['versions'][0]['body']
+
+
+def test_decide_switch_resets_pipeline_outputs_and_current_case():
+    route = _FakeRoute()
+    service, webchat = _service(route)
+    old = _state(ids=['gongwen', 'writing-task'], body='旧版正文。')
+    pipeline = {
+        'status': 'completed',
+        'case_id': 'case-old',
+        'outputs': old['outputs'],
+        'run_id': 'run-old',
+    }
+    conv = _conversation(webchat, state=old, pipeline=pipeline)
+    asyncio.run(service.request_switch(conv, ['lunwen', 'writing-task']))
+
+    next_state = asyncio.run(service.decide_switch(conv, 'rewrite'))
+    saved_pipeline = conv['meta']['writing_pipeline']
+
+    assert saved_pipeline['status'] == 'awaiting_confirm'
+    assert saved_pipeline['outputs'] == []
+    assert saved_pipeline['case_id'] == ''
+    assert saved_pipeline['task'] == next_state['task_type']
+    roles = {item['role']: item['state'] for item in saved_pipeline['roles']}
+    for role in ('draft', 'initial', 'detailed', 'revise', 'final'):
+        assert roles[role] == 'pending'
+    # 旧输出只保留在版本归档里，当前 state/pipeline 都不再指向旧 case。
+    assert next_state['case_id'] == ''
+    assert next_state['outputs'] == []
+    assert next_state['versions'][0]['outputs'][0]['artifact_id'] == 'art-old'

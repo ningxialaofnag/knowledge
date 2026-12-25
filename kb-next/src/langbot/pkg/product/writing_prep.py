@@ -44,7 +44,13 @@ from .writing import (
     task_from_route_plan,
 )
 from .writing_long_draft import bounded_preview
-from .writing_pipeline import apply_prep_result, apply_run_end, normalize_pipeline
+from .writing_pipeline import (
+    PIPELINE_META_KEY,
+    apply_prep_result,
+    apply_run_end,
+    begin_prep,
+    normalize_pipeline,
+)
 from .writing_readiness import build_readiness
 from .writing_review import domain_retrieval_scope
 
@@ -3631,7 +3637,23 @@ class ProductWritingPrepService:
                 plan,
                 previous_task=state.get('task_type'),
             )
-            await self._persist(conversation_uuid, next_state)
+            # S-537：换包后旧版本已归档，当前 pipeline 的 case_id/outputs 必须
+            # 同步失效，并回到与新 prep 一致的待确认状态；旧交付物只留在
+            # next_state.versions 快照里。
+            view = self.view(next_state)
+
+            def _write_switched(meta: dict[str, Any]) -> dict[str, Any]:
+                meta[STATE_KEY] = next_state
+                raw_pipeline = meta.get(PIPELINE_META_KEY)
+                if isinstance(raw_pipeline, dict):
+                    pipeline = begin_prep(normalize_pipeline(raw_pipeline), fresh=False)
+                    pipeline = apply_prep_result(pipeline, view)
+                    meta[PIPELINE_META_KEY] = pipeline
+                return meta
+
+            await self.webchat.conversations.update_meta(
+                execution.workspace_uuid, conversation_uuid, _write_switched
+            )
             return next_state
 
     async def finish(
