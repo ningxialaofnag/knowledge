@@ -65,18 +65,28 @@ def _check_superseded(text, materials):
     current = {}
     for m in materials:
         if m.get('lib') == R.LIB_STD and m.get('std_no') and m.get('status') == 'current':
-            current[m['std_no'].replace(' ', '')] = m
+            no = str(m.get('std_no') or '')
+            base, year = _std_base(no), _std_year(no)
+            if not base:
+                continue
+            previous = current.get(base)
+            previous_year = _std_year(str((previous or {}).get('std_no') or ''))
+            if previous is None or (year and int(year) > int(previous_year or 0)):
+                current[base] = m
     for s in D.SENT_SPLIT.split(text or ''):
         for no in R.std_nos(s):
-            key = no.replace(' ', '')
-            if m := current.get(key):
-                # 素材里同号有更现行版本，而这句没写年代号 → 版本风险
-                if not re.search(re.escape(key) + r'[—\-–]\s*\d{4}', s.replace(' ', '')):
-                    rows.append(_row(
-                        s.strip()[:120], (m.get('title') or '') + '（现行版）',
-                        '标准号未标注年代号，无法确认引用的是现行版本；外部标准存在新旧版本',
-                        '补全年代号，并改用现行有效版本 %s' % (m.get('impl_date') or ''),
-                        R.LIB_STD, '高'))
+            base, year = _std_base(no), _std_year(no)
+            m = current.get(base)
+            if not m or year:
+                # 已写年代号时，是否过期由 _check_unverifiable_std 对照全部素材版本统一判断，
+                # 这里不重复报，也不再把「基础号—年代号」当成还缺一个年代号。
+                continue
+            canonical = str(m.get('std_no') or '').strip() or base
+            rows.append(_row(
+                s.strip()[:120], (m.get('title') or '') + '（现行版）',
+                '标准号未标注年代号，无法确认引用的是现行版本；外部标准存在新旧版本',
+                '补全年代号，并改用现行有效版本 %s' % canonical,
+                R.LIB_STD, '高'))
     return rows
 
 
@@ -130,21 +140,27 @@ def _check_unverifiable_std(text, materials):
     实测：送审稿写「按 GB/T 22239—2008 执行」，旧版逻辑只要有这个标准号就跳过，
     等于放过了「引用过期标准」这个最常见的坑。
     """
-    mats_raw = ' '.join((m.get('text') or '') + ' ' + str(m.get('std_no') or '')
-                        for m in materials)
-    mat_by_base = {}
-    for no in R.std_nos(mats_raw):
-        base = _std_base(no)
-        y = _std_year(no)
-        if base and y:
-            mat_by_base.setdefault(base, set()).add(y)
+    mat_by_base: dict[str, dict[str, str]] = {}
+    for material in materials:
+        preferred = str(material.get('std_no') or '').strip()
+        preferred_base, preferred_year = _std_base(preferred), _std_year(preferred)
+        raw = (material.get('text') or '') + ' ' + preferred
+        for no in R.std_nos(raw):
+            base, y = _std_base(no), _std_year(no)
+            if not base or not y:
+                continue
+            canonical = (
+                preferred if base == preferred_base and y == preferred_year and preferred
+                else no
+            )
+            mat_by_base.setdefault(base, {}).setdefault(y, canonical)
     rows = []
     for para in (text or '').split('\n'):
         for s in D.SENT_SPLIT.split(para):
             s = s.strip()
             for no in R.std_nos(s):
                 base, year = _std_base(no), _std_year(no)
-                years = mat_by_base.get(base) or set()
+                years = mat_by_base.get(base) or {}
                 if not years:
                     rows.append(_row(s[:120], '（本次素材中未检索到该标准）',
                                      '引用了标准 %s，素材中没有该标准的任何版本，'
@@ -152,13 +168,14 @@ def _check_unverifiable_std(text, materials):
                                      '核实该标准现行有效版本并补全年代号；'
                                      '或改用本次检索到的现行标准', R.LIB_STD, '高'))
                 elif year and max(years) > year:
+                    latest = max(years)
+                    canonical = years[latest]
                     rows.append(_row(s[:120],
-                                     '素材中同号标准最新版为 %s—%s'
-                                     % (base, max(years)),
+                                     '素材中同号标准最新版为 %s' % canonical,
                                      '引用的是 %s 版，素材中已有更新的 %s 版，可能已作废/被代替'
-                                     % (year, max(years)),
-                                     '改用现行有效版本 %s—%s，并在正文注明实施日期'
-                                     % (base, max(years)), R.LIB_STD, '高'))
+                                     % (year, latest),
+                                     '改用现行有效版本 %s' % canonical,
+                                     R.LIB_STD, '高'))
                 elif year and _stale(year):
                     rows.append(_row(s[:120], '素材中未出现更新版本',
                                      '引用的是 %s 版，距今年限较长；本项目材料中未检索到'

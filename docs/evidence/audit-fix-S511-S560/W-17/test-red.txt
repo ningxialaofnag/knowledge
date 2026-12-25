@@ -1,0 +1,64 @@
+FFFF                                                                     [100%]
+=================================== FAILURES ===================================
+________________ test_current_standard_with_year_is_not_flagged ________________
+
+    def test_current_standard_with_year_is_not_flagged():
+        materials = _current_2019()
+        text = '按 GB/T 22239—2019 执行。'
+    
+>       assert A._check_superseded(text, materials) == []
+E       AssertionError: assert [{'原文片段': '按 ...-12-01', ...}] == []
+E         
+E         Left contains one more item: {'原文片段': '按 GB/T 22239—2019 执行。', '规范原文': 'GB/T 22239—2019 网络安全等级保护基本要求（现行版）', '不符合点': '标准号未标注年代号，无法确认引用的是现行版本；外部标准存在新旧版本', '修改建议': '补全年代号，并改用现行有效版本 2019-12-01', ...}
+E         Use -v to get more diff
+
+tests/kb_core/test_std_version_audit.py:24: AssertionError
+_______ test_missing_year_only_warns_once_and_suggests_canonical_number ________
+
+    def test_missing_year_only_warns_once_and_suggests_canonical_number():
+        materials = _current_2019()
+        materials[0]['impl_date'] = '2026-12-25'
+        text = '按 GB/T 22239 执行。'
+    
+        rows = A._check_superseded(text, materials)
+>       assert len(rows) == 1
+E       assert 0 == 1
+E        +  where 0 = len([])
+
+tests/kb_core/test_std_version_audit.py:36: AssertionError
+______ test_old_year_warns_once_and_suggests_current_number_not_impl_date ______
+
+    def test_old_year_warns_once_and_suggests_current_number_not_impl_date():
+        materials = _current_2019()
+        materials[0]['impl_date'] = '2026-12-25'
+        text = '按 GB/T 22239—2008 执行。'
+    
+        assert A._check_superseded(text, materials) == []
+        rows = A._check_unverifiable_std(text, materials)
+        assert len(rows) == 1
+        assert rows[0]['严重程度'] == '高'
+>       assert 'GB/T 22239—2019' in rows[0]['修改建议']
+E       AssertionError: assert 'GB/T 22239—2019' in '改用现行有效版本 GB/T22239—2019，并在正文注明实施日期'
+
+tests/kb_core/test_std_version_audit.py:53: AssertionError
+_______________ test_correct_and_missing_standards_in_same_text ________________
+
+    def test_correct_and_missing_standards_in_same_text():
+        materials = _current_2019()
+        text = '依据 GB/T 22239—2019 执行。\n另参考 GB/T 22239。'
+    
+        rows = A._check_superseded(text, materials)
+        assert len(rows) == 1
+>       assert rows[0]['原文片段'] == '另参考 GB/T 22239。'
+E       AssertionError: assert '依据 GB/T 22239—2019 执行。' == '另参考 GB/T 22239。'
+E         
+E         - 另参考 GB/T 22239。
+E         + 依据 GB/T 22239—2019 执行。
+
+tests/kb_core/test_std_version_audit.py:68: AssertionError
+=========================== short test summary info ============================
+FAILED tests/kb_core/test_std_version_audit.py::test_current_standard_with_year_is_not_flagged
+FAILED tests/kb_core/test_std_version_audit.py::test_missing_year_only_warns_once_and_suggests_canonical_number
+FAILED tests/kb_core/test_std_version_audit.py::test_old_year_warns_once_and_suggests_current_number_not_impl_date
+FAILED tests/kb_core/test_std_version_audit.py::test_correct_and_missing_standards_in_same_text
+4 failed in 0.05s
