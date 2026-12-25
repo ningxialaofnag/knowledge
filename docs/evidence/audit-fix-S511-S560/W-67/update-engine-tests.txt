@@ -1,0 +1,15 @@
+test_default_check_interval_is_daily (__main__.UpdateEngineTest.test_default_check_interval_is_daily) ... ok
+test_detects_new_tag_and_fast_forward (__main__.UpdateEngineTest.test_detects_new_tag_and_fast_forward) ... ok
+test_dirty_tree_blocks_apply_but_still_reports_update (__main__.UpdateEngineTest.test_dirty_tree_blocks_apply_but_still_reports_update) ... ok
+test_diverged_local_commit_blocks_apply (__main__.UpdateEngineTest.test_diverged_local_commit_blocks_apply) ... ok
+test_local_ahead_does_not_update (__main__.UpdateEngineTest.test_local_ahead_does_not_update) ... ok
+test_non_git_install_is_unsupported (__main__.UpdateEngineTest.test_non_git_install_is_unsupported) ... ok
+test_parse_helpers (__main__.UpdateEngineTest.test_parse_helpers) ... ok
+test_same_version_remote_ahead_is_updatable (__main__.UpdateEngineTest.test_same_version_remote_ahead_is_updatable) ... ok
+test_status_written_and_preserves_available_since (__main__.UpdateEngineTest.test_status_written_and_preserves_available_since) ... ok
+
+----------------------------------------------------------------------
+Ran 9 tests in 5.517s
+
+OK
+RC=0

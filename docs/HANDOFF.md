@@ -4,7 +4,16 @@
 >
 > **当前批准范围（2026-12-25 21:05 用户最新指令）**：本项目从现在起由本机 DSH 正式接管全部开发，**唯一开发主线与权威源码是 Mac 仓库 `/Users/kevin/知识中枢` 的 `sync-055`**；NAS 及其 DSH 不再开发、不再改代码或配置，只作为生产部署环境（未经用户另行明确指令不改动）。后续需求只在本机主线开发、验证、提交并按流程发布；若发现 NAS 上有未入库的历史源码，只读取回主线审阅，不交回 NAS 开发。
 
-更新时间：**2026-12-26 06:45**（**W-66 / S-579 已修：模型设置改成「选服务商 + 填 API Key + 保存 → 自动列出可用模型 → 勾选添加 → 自动带出默认」**：只改产品设置页与产品设置 API；先红 7 failed → 定向 7 passed、相关 25 passed、全量 `check.sh` **1458+173 passed**；隔离实例浏览器实跑 2 模型扫描/导入/自动默认通过、控制台 0 错误；`kb-next/tools/ui/audit.py` 58 页面 quick 重跑 `FAIL: 0`；未升版未发布（仍 2.0.1）、未改生产；旧站 PRESETS 旧清单登记 **S-580**；下一条 S-578 归档自升级悬空链接（中）；S-579 修复待随下个修订版发布；仍待用户：S-566 B 历史重写并豁免禁强推、S-573 换密码/清旧值、S-561 其它部署清洗（NAS 不可达））
+更新时间：**2026-12-26 06:45**（**W-66 / S-579 + W-67 / S-578 已在本地修好，门禁全绿；生产仍 2.0.1，待随下个修订版发布**：W-66 模型设置改为「选服务商 + 填 API Key + 自动列出可用模型并勾选导入」（check.sh **1458+173 passed**、隔离实例浏览器实跑 2 模型扫描/导入/自动默认、UI 审计 FAIL:0）；W-67 归档自升级跳过悬空符号链接 `docs/shots`（先红复现生产同形 FileNotFoundError → archive 7 + self_update 3 + update_engine 9 OK）；未升版/未推送/未打包/未重启生产；下一步：准备 2.0.2 发布与升级本机；仍待用户：S-566 B 历史重写并豁免禁强推、S-573 换密码/清旧值、S-561 其它部署清洗（NAS 不可达）；S-580 旧站 PRESETS 未修）
+
+## 2026-12-26 06:45 W-67 / S-578：归档自升级跳过悬空符号链接（只改 self_update 程序文件清单）
+
+- 依据：S-578（中，未修；2026-12-26 生产 2.0.0→2.0.1 官方「系统更新」实拍失败）；用户持续指示按既定计划推进。开工卡 [W-67/OPENING-CARD.md](evidence/audit-fix-S511-S560/W-67/OPENING-CARD.md)。
+- 根因：`deploy/self_update.py::_program_files()` 顶层跳过符号链接，但目录内 `os.walk` 的 `fns` 只过滤 `__pycache__`/`.pyc`，把悬空链接 `docs/shots -> ../shots` 当普通文件列入备份清单；`_backup_program()` 的 `shutil.copy2` 读它抛 FileNotFoundError（预检已通过 → 升级失败并 rollback）。`_extract_archive()` 早已跳过归档链接，只有备份清单口径不一致。
+- 修法：`_program_files()` 目录内 `fns` 只收普通文件（`os.path.islink(full)` 或 `not os.path.isfile(full)` 跳过），`dns` 不进符号链接目录；未改 `_backup_program`/`_restore_program`/`_extract_archive`/更新流程/data 保护。
+- 证据（[W-67/README.md](evidence/audit-fix-S511-S560/W-67/README.md)）：[red-before.txt](evidence/audit-fix-S511-S560/W-67/red-before.txt) 新增回归先红（FAILED 1，日志与生产同形：预检通过 → `升级失败：[Errno 2] .../docs/shots`）→ [green-symlink.txt](evidence/audit-fix-S511-S560/W-67/green-symlink.txt) OK；[full-update-tests.txt](evidence/audit-fix-S511-S560/W-67/full-update-tests.txt) **archive 7 tests OK + self_update 3 tests OK**；[update-engine-tests.txt](evidence/audit-fix-S511-S560/W-67/update-engine-tests.txt) **9 tests OK**；`py_compile` OK、`git diff --check` rc=0。回归用临时假安装 + 本地假版本服务 + zip 归档，**未跑真实 `/api/update/apply`**。
+- 边界：未升版（仍 2.0.1）、未打包/推送/发布、未启停/重启生产、未改生产配置/数据、未访问 NAS。生产 2.0.1 仍带旧缺陷，需随下个修订版发布升级后生效。S-578 状态改「已修（本地待发布）」。
+
 
 ## 2026-12-26 06:45 W-66 / S-579：模型设置改成「选服务商 + 填 Key + 勾模型」（只改产品设置页/API）
 
