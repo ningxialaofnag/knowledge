@@ -4,7 +4,19 @@
 >
 > **当前批准范围（2026-12-25 21:05 用户最新指令）**：本项目从现在起由本机 DSH 正式接管全部开发，**唯一开发主线与权威源码是 Mac 仓库 `/Users/kevin/知识中枢` 的 `sync-055`**；NAS 及其 DSH 不再开发、不再改代码或配置，只作为生产部署环境（未经用户另行明确指令不改动）。后续需求只在本机主线开发、验证、提交并按流程发布；若发现 NAS 上有未入库的历史源码，只读取回主线审阅，不交回 NAS 开发。
 
-更新时间：**2026-12-26 06:24**（**2.0.1 已发布并升级本机唯一生产；DeepSeek 模型已通过产品 API 配好**：用户 06:10 指示「我们折腾不就是为了升级吗」「不就一个生产环境吗」→ 作废“是否发布/是否升级”待决；版本 2.0.0 → 2.0.1（14 文件，发布提交 `e6b76a2f`，tag `v2.0.1`）；`check.sh` **1451+173 passed**、integrity OK、`kb_release --check-docs` ✓；FPK 87,552,263 字节、DMG 58,092,764 字节（v2.0.1 标签重建）；已推 Gitee `8336186f..e6b76a2f`（+tag）与 GitHub `kb_gh_push.sh`（main+tags）；两站发行版 v2.0.1 两附件 ✓、旧 v2.0.0 发行版已清；`docs/下载.md` 已重生成；本机生产：官方「系统更新」归档升级在 `docs/shots` 悬空符号链接触发 FileNotFoundError（登记 **S-578** 未修，rollback_ok/未改程序），改走官方手动 DMG 载荷覆盖（data 不动）→ `/api/about` 与 `/api/version` = **2.0.1 / e6b76a2f**，服务运行中；DeepSeek provider 的 key 已重存、创建 `deepseek-flash`（默认）与 `deepseek-v4-pro` 两模型、产品 API 测试均 200、直连 chat 均 200；界面配置门槛/预设过期登记 **S-579**；数据备份保留在 `~/Library/Application Support/知识中枢-backup-pre-2.0.1-20261226/`；仍待用户：S-566 B 历史重写并豁免禁强推、S-573 换密码/清旧值、S-561 其它部署清洗（NAS 不可达））
+更新时间：**2026-12-26 06:45**（**W-66 / S-579 已修：模型设置改成「选服务商 + 填 API Key + 保存 → 自动列出可用模型 → 勾选添加 → 自动带出默认」**：只改产品设置页与产品设置 API；先红 7 failed → 定向 7 passed、相关 25 passed、全量 `check.sh` **1458+173 passed**；隔离实例浏览器实跑 2 模型扫描/导入/自动默认通过、控制台 0 错误；`kb-next/tools/ui/audit.py` 58 页面 quick 重跑 `FAIL: 0`；未升版未发布（仍 2.0.1）、未改生产；旧站 PRESETS 旧清单登记 **S-580**；下一条 S-578 归档自升级悬空链接（中）；S-579 修复待随下个修订版发布；仍待用户：S-566 B 历史重写并豁免禁强推、S-573 换密码/清旧值、S-561 其它部署清洗（NAS 不可达））
+
+## 2026-12-26 06:45 W-66 / S-579：模型设置改成「选服务商 + 填 Key + 勾模型」（只改产品设置页/API）
+
+- 依据：用户 06:14–06:26 抱怨模型配置要填太多（「输入个 api key 就完了嘛，剩下的就是选嘛」），随后指示「继续按当前任务和既定计划往下做，不要停、不要等用户确认」；ISSUES S-579。开工卡 [W-66/OPENING-CARD.md](evidence/audit-fix-S511-S560/W-66/OPENING-CARD.md)。
+- 改了什么（4 源文件 + 1 新测试）：
+  - `kb-next/src/langbot/pkg/product/models.py`：`ProductModelService.scan_provider_models()`（调 LangBot 自带 `provider_service.scan_provider_models(...,'llm')`，只回 `name/abilities/context_length/already_added/display_name`，不回 debug/密钥）；`import_provider_models()`（重新扫描，只创建用户勾选且尚未添加的模型，带 abilities/context_length/reasoning_config=provider_default；无默认时把第一个设为默认，已有默认不动；未知/已添加跳过）。
+  - `.../settings/models_api.py`：新增 `GET /api/product/settings/models/providers/<uuid>/scan-models` 与 `POST .../import-models`；缺 provider 404，扫描失败 400 中文提示，入参非法 400；审计只记字段名 `names`。
+  - `templates_user/main.html` + `static_user/ui-v2/settings-agent.js`：Provider 表单改为「服务商下拉（DeepSeek 默认/OpenAI/阿里云百炼/Kimi/自定义）→ API Key → 保存」；名称/Requester/Base URL 收进折叠「高级设置」；保存后自动扫描，列出可用模型（已添加置灰），勾选后「添加所选模型」；添加后重载模型列表并自动把首选设为默认（原无默认时）；「添加模型」手工入口保留。
+- 证据（[W-66/README.md](evidence/audit-fix-S511-S560/W-66/README.md)）：[red-before.txt](evidence/audit-fix-S511-S560/W-66/red-before.txt) 7 failed → [green-targeted.txt](evidence/audit-fix-S511-S560/W-66/green-targeted.txt) 7 passed、相关 25 passed；`check.sh` **1458+173 passed，EXIT=0**（W-65 1451，本步 +7）；ruff clean、`node --check` OK、`secret_scan` 阻断 0/提示 2。隔离实例 18865/18866/18870/18871 + 本地假 OpenAI 服务 19878 浏览器实跑：[ui-flow.txt](evidence/audit-fix-S511-S560/W-66/ui-flow.txt) 初始预设 DeepSeek 自动带出 → 自定义保存 → 扫描 2 模型 → 添加 → 默认 `stub-chat-a`、扫描区置灰、控制台 0 错误；截图 [ui-flow-1-scan.png](evidence/audit-fix-S511-S560/W-66/ui-flow-1-scan.png)、[ui-flow-2-imported.png](evidence/audit-fix-S511-S560/W-66/ui-flow-2-imported.png)；`kb-next/tools/ui/audit.py` 最终 agent_model 单页 3 档 `FAIL: 0`，58 页面 quick 首跑 2 个 `settings-agent_flow` networkidle 超时、单页/整体重跑均 PASS、`FAIL: 0`（详见 README §3.1）。
+- 边界：隔离实例已停（18865–18871 监听 0）、假服务结束（19878 监听 0）、临时根已删；**未启停/重启生产 8765–8771，未改生产配置/数据/版本（仍 2.0.1），未推送/打包/发布/动 NAS**。本机已配置的 DeepSeek（`deepseek-flash` 默认、`deepseek-v4-pro`）保持原样。
+- 登记 **S-580（低，未修）**：旧站 `model_manager.PRESETS['deepseek']['models']` 仍列旧模型名，旧站模型配置入口未动；产品设置页不受影响。S-579 状态改为「已修（本地待发布）」。
+
 
 ## 2026-12-26 06:24 发布 2.0.1、升级本机生产、配好 DeepSeek 模型（附 S-578 / S-579 登记）
 

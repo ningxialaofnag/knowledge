@@ -101,6 +101,51 @@ def register_routes(app, ap) -> None:
         _audit(ap, 'model.provider.delete', provider_uuid, [])
         return jsonify({'ok': True})
 
+    @app.get('/api/product/settings/models/providers/<provider_uuid>/scan-models')
+    async def product_model_provider_scan(provider_uuid: str):
+        try:
+            rows = await _service(ap).scan_provider_models(provider_uuid)
+        except ProductModelNotFound as exc:
+            return jsonify({'ok': False, 'error': exc.code, 'message': str(exc)[:300]}), 404
+        except (ProductModelError, ValueError):
+            return jsonify(
+                {
+                    'ok': False,
+                    'error': 'model_scan_failed',
+                    'message': '读取可用模型失败，请检查 API Key、接口地址与网络后重试',
+                }
+            ), 400
+        except Exception:  # noqa: BLE001
+            if getattr(ap, 'logger', None) is not None:
+                ap.logger.exception('读取服务商可用模型失败')
+            return jsonify(
+                {
+                    'ok': False,
+                    'error': 'model_scan_failed',
+                    'message': '读取可用模型失败，请稍后重试或手动添加模型名称',
+                }
+            ), 502
+        return jsonify({'ok': True, 'models': rows})
+
+    @app.post('/api/product/settings/models/providers/<provider_uuid>/import-models')
+    async def product_model_provider_import(provider_uuid: str):
+        body = await _body()
+        names = body.get('names')
+        if not isinstance(names, list):
+            return jsonify({'ok': False, 'error': 'invalid_request', 'message': 'names 必须是模型名称列表'}), 400
+        try:
+            result = await _service(ap).import_provider_models(provider_uuid, names)
+        except ProductModelNotFound as exc:
+            return jsonify({'ok': False, 'error': exc.code, 'message': str(exc)[:300]}), 404
+        except (ProductModelError, ValueError) as exc:
+            return jsonify({'ok': False, 'error': 'invalid_request', 'message': str(exc)[:300]}), 400
+        except Exception:  # noqa: BLE001
+            if getattr(ap, 'logger', None) is not None:
+                ap.logger.exception('导入服务商模型失败')
+            return jsonify({'ok': False, 'error': 'model_import_failed', 'message': '添加模型失败，请稍后重试'}), 500
+        _audit(ap, 'model.provider.import', provider_uuid, ['names'])
+        return jsonify({'ok': True, **result})
+
     @app.get('/api/product/settings/models/llm')
     async def product_model_llm_get():
         try:

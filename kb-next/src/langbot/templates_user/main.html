@@ -783,15 +783,25 @@
             <div class="card set-card">
               <div class="section-title" style="margin-top:0"><span class="bar"></span>模型 Provider <span class="agent-meta" id="agentProviderCount"></span></div>
               <div id="agentProviders"><div class="loading">读取模型 Provider…</div></div>
-              <details class="agent-details">
+              <details class="agent-details" id="agentProvDetails">
                 <summary>添加 / 编辑 Provider</summary>
-                <div class="set-row"><div class="set-label"><b>名称</b><small>例如 DeepSeek</small></div><div class="set-control"><input id="agentProvName" type="text" placeholder="DeepSeek"></div></div>
-                <div class="set-row"><div class="set-label"><b>Requester</b><small>OpenAI 兼容用 openai-chat-completions；DeepSeek 用 deepseek-chat-completions</small></div><div class="set-control"><input id="agentProvRequester" type="text" list="agentRequesterList" placeholder="deepseek-chat-completions"></div></div>
-                <div class="set-row"><div class="set-label"><b>Base URL</b><small>例如 https://api.deepseek.com</small></div><div class="set-control"><input id="agentProvBase" type="text" placeholder="https://api.deepseek.com"></div></div>
-                <div class="set-row"><div class="set-label"><b>API Key</b><small>不回显；编辑时留空表示保留原 Key</small></div><div class="set-control"><input id="agentProvKey" type="password" autocomplete="new-password" placeholder="只写入，不回显"></div></div>
+                <div class="set-row"><div class="set-label"><b>服务商</b><small>选好后接口类型和地址会自动带出</small></div><div class="set-control"><select id="agentProvPreset" onchange="agentApplyPreset()"><option value="deepseek" selected>DeepSeek</option><option value="openai">OpenAI</option><option value="bailian">阿里云百炼（通义千问）</option><option value="kimi">Kimi（月之暗面）</option><option value="custom">自定义（OpenAI 兼容）</option></select></div></div>
+                <div class="set-row"><div class="set-label"><b>API Key</b><small>只需粘贴 Key；不回显，编辑时留空表示保留原 Key</small></div><div class="set-control"><input id="agentProvKey" type="password" autocomplete="new-password" placeholder="粘贴 API Key"></div></div>
+                <details class="agent-details" id="agentProvAdvanced" style="margin:6px 0 0">
+                  <summary>高级设置（名称、接口类型、接口地址）</summary>
+                  <div class="set-row"><div class="set-label"><b>名称</b><small>显示名，默认取服务商名称</small></div><div class="set-control"><input id="agentProvName" type="text" placeholder="DeepSeek"></div></div>
+                  <div class="set-row"><div class="set-label"><b>Requester</b><small>OpenAI 兼容用 openai-chat-completions；DeepSeek 用 deepseek-chat-completions</small></div><div class="set-control"><input id="agentProvRequester" type="text" list="agentRequesterList" placeholder="deepseek-chat-completions"></div></div>
+                  <div class="set-row"><div class="set-label"><b>Base URL</b><small>例如 https://api.deepseek.com</small></div><div class="set-control"><input id="agentProvBase" type="text" placeholder="https://api.deepseek.com"></div></div>
+                </details>
                 <datalist id="agentRequesterList"><option value="deepseek-chat-completions"></option><option value="openai-chat-completions"></option></datalist>
                 <div class="set-actions"><button type="button" class="btn primary" onclick="agentSaveProvider()">保存 Provider</button><button type="button" class="btn" onclick="agentResetProvider()">清空</button><span class="state" id="agentProvState"></span></div>
               </details>
+            </div>
+            <div class="card set-card">
+              <div class="section-title" style="margin-top:0"><span class="bar"></span>可用模型</div>
+              <div class="agent-note">填好 API Key 并保存服务商后，会自动读取该服务商返回的模型。勾选要用的模型，点「添加所选模型」；已添加的会标灰。</div>
+              <div class="set-actions"><button type="button" class="btn" onclick="agentScanModels()">重新读取可用模型</button><span class="state" id="agentScanState"></span></div>
+              <div id="agentScanResult"></div>
             </div>
             <div class="card set-card">
               <div class="section-title" style="margin-top:0"><span class="bar"></span>模型列表</div>

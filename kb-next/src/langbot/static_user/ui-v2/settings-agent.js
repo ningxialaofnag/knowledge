@@ -10,9 +10,19 @@
 
   const S = {
     providers: [], models: [], defaultModel: '',
+    scan: null,
     editingProvider: '', chat: null,
     channels: null, channelPlatform: '', qrSession: '', qrKind: '', setup: null, qrTimer: null,
     skillCandidates: []
+  };
+
+  /* 常见服务商的接口类型与地址；选好后用户只需要填 API Key。 */
+  const MODEL_PRESETS = {
+    deepseek: { label: 'DeepSeek', name: 'DeepSeek', requester: 'deepseek-chat-completions', baseUrl: 'https://api.deepseek.com' },
+    openai: { label: 'OpenAI', name: 'OpenAI', requester: 'openai-chat-completions', baseUrl: 'https://api.openai.com/v1' },
+    bailian: { label: '阿里云百炼（通义千问）', name: '阿里云百炼', requester: 'bailian-chat-completions', baseUrl: 'https://dashscope.aliyuncs.com/compatible-mode/v1' },
+    kimi: { label: 'Kimi（月之暗面）', name: 'Kimi', requester: 'moonshot-chat-completions', baseUrl: 'https://api.moonshot.ai/v1' },
+    custom: { label: '自定义（OpenAI 兼容）', name: '', requester: 'openai-chat-completions', baseUrl: '' }
   };
 
   async function api(path, options) {
@@ -90,7 +100,7 @@
         <button type="button" class="btn sm" onclick="agentSetDefaultTo(${jarg(m.uuid)})">设为默认</button>
         <button type="button" class="btn sm" onclick="agentDeleteModel(${jarg(m.uuid)})">删除</button>
       </div>`;
-    }).join('') : '<div class="empty">还没有模型。先在 Provider 下添加一个模型。</div>';
+    }).join('') : '<div class="empty">还没有模型。保存服务商后会自动列出可用模型；也可以展开下面的「添加模型」手动填写。</div>';
     const select = $('#agentDefaultModel');
     if (select) {
       select.innerHTML = S.models.length
@@ -128,6 +138,10 @@
       renderProviders();
       renderModels();
       renderProjection(schema.meta);
+      const provName = $('#agentProvName'), provReq = $('#agentProvRequester'), provBase = $('#agentProvBase');
+      if (!S.editingProvider && provName && !provName.value && provReq && !provReq.value && provBase && !provBase.value) {
+        agentApplyPreset();  /* 首次载入默认 DeepSeek：选好服务商，只剩填 Key */
+      }
       setState('agentModelReload', '已载入');
     } catch (e) {
       setState('agentModelReload', '读取失败：' + e.message);
@@ -138,16 +152,57 @@
 
   function agentResetProvider() {
     S.editingProvider = '';
+    const preset = $('#agentProvPreset');
+    if (preset) preset.value = 'deepseek';
     ['agentProvName', 'agentProvRequester', 'agentProvBase', 'agentProvKey'].forEach(id => {
       const el = $('#' + id); if (el) el.value = '';
     });
+    const advanced = $('#agentProvAdvanced');
+    if (advanced) advanced.open = false;
+    agentApplyPreset();
     setState('agentProvState', '');
+  }
+
+  function agentApplyPreset() {
+    const select = $('#agentProvPreset');
+    const preset = MODEL_PRESETS[select ? select.value : ''] || MODEL_PRESETS.custom;
+    const advanced = $('#agentProvAdvanced');
+    const name = $('#agentProvName');
+    const requester = $('#agentProvRequester');
+    const base = $('#agentProvBase');
+    if (!select || select.value === 'custom') {
+      /* 从常见服务商切到自定义：把预设带出的值换成 OpenAI 兼容默认值，避免误用旧接口。 */
+      const known = Object.values(MODEL_PRESETS).filter(item => item !== MODEL_PRESETS.custom);
+      if (requester && known.some(item => item.requester === requester.value)) {
+        requester.value = MODEL_PRESETS.custom.requester;
+      }
+      if (base && known.some(item => item.baseUrl === base.value)) base.value = '';
+      if (name && known.some(item => item.name === name.value)) name.value = '';
+      if (advanced) advanced.open = true;
+      setState('agentProvState', '自定义服务商：请填写接口类型和地址（名称可改）');
+      return;
+    }
+    if (name) name.value = preset.name;
+    if (requester) requester.value = preset.requester;
+    if (base) base.value = preset.baseUrl;
+    if (advanced) advanced.open = false;
+    setState('agentProvState', '已选择 ' + preset.label + '，填 API Key 后保存即可');
   }
 
   function agentEditProvider(uuid) {
     const p = S.providers.find(x => x.uuid === uuid);
     if (!p) return;
     S.editingProvider = uuid;
+    const details = $('#agentProvDetails');
+    if (details) details.open = true;
+    const presetKey = Object.keys(MODEL_PRESETS).find(key => {
+      const preset = MODEL_PRESETS[key];
+      return key !== 'custom' && preset.requester === (p.requester || '') && preset.baseUrl === (p.base_url || '');
+    }) || 'custom';
+    const preset = $('#agentProvPreset');
+    if (preset) preset.value = presetKey;
+    const advanced = $('#agentProvAdvanced');
+    if (advanced) advanced.open = presetKey === 'custom';
     $('#agentProvName').value = p.name || '';
     $('#agentProvRequester').value = p.requester || '';
     $('#agentProvBase').value = p.base_url || '';
@@ -169,16 +224,19 @@
     if (key) payload.api_keys = [key];
     setState('agentProvState', '保存中…');
     try {
+      let saved = null;
       if (S.editingProvider) {
-        await api('/api/product/settings/models/providers/' + encodeURIComponent(S.editingProvider), {
+        saved = await api('/api/product/settings/models/providers/' + encodeURIComponent(S.editingProvider), {
           method: 'PUT', body: JSON.stringify(payload)
         });
       } else {
-        await api('/api/product/settings/models/providers', { method: 'POST', body: JSON.stringify(payload) });
+        saved = await api('/api/product/settings/models/providers', { method: 'POST', body: JSON.stringify(payload) });
       }
+      const savedUuid = (saved && saved.provider && saved.provider.uuid) || S.editingProvider || '';
       agentResetProvider();
       await loadAgentModel();
       setState('agentProvState', 'Provider 已保存');
+      if (savedUuid) await agentScanModels(savedUuid);
     } catch (e) { setState('agentProvState', '保存失败：' + e.message); }
   }
 
@@ -257,6 +315,69 @@
       await loadAgentModel();
       setState('agentModelReload', '模型已删除');
     } catch (e) { setState('agentModelReload', '删除失败：' + e.message); }
+  }
+
+  function abilityLabel(name) {
+    return ({ func_call: '函数调用', vision: '视觉', reasoning: '思考' })[name] || name;
+  }
+
+  function renderAgentScan() {
+    const box = $('#agentScanResult');
+    if (!box) return;
+    if (!S.scan || !S.scan.models || !S.scan.models.length) {
+      box.innerHTML = '';
+      return;
+    }
+    const rows = S.scan.models.map(m => {
+      const meta = (m.abilities || []).map(abilityLabel);
+      if (m.context_length) meta.push('上下文 ' + m.context_length);
+      return `
+      <label class="agent-line" style="cursor:${m.already_added ? 'default' : 'pointer'}">
+        <input type="checkbox" class="agent-scan-check" value="${esc(m.name)}"${m.already_added ? ' disabled' : ' checked'}>
+        <span class="grow"><b>${esc(m.name)}</b>${m.already_added ? ' <span class="agent-op">已添加</span>' : ''}
+          <div class="agent-code">${esc(meta.join(' · ') || '未标注能力')}</div></span>
+      </label>`;
+    }).join('');
+    box.innerHTML = rows + (S.scan.models.some(m => !m.already_added)
+      ? '<div class="set-actions"><button type="button" class="btn primary" onclick="agentImportScanned()">添加所选模型</button></div>'
+      : '');
+  }
+
+  async function agentScanModels(providerUuid) {
+    const explicit = typeof providerUuid === 'string' ? providerUuid : '';
+    const provider = explicit || (S.scan && S.scan.provider) || (S.providers[0] && S.providers[0].uuid) || '';
+    if (!provider) { setState('agentScanState', '先保存一个服务商'); return; }
+    setState('agentScanState', '正在读取可用模型…');
+    const box = $('#agentScanResult');
+    if (box) box.innerHTML = '<div class="loading">正在读取可用模型…</div>';
+    try {
+      const data = await api('/api/product/settings/models/providers/' + encodeURIComponent(provider) + '/scan-models');
+      S.scan = { provider, models: data.models || [] };
+      renderAgentScan();
+      setState('agentScanState', S.scan.models.length
+        ? `读取到 ${S.scan.models.length} 个模型（${providerName(provider)}）`
+        : `${providerName(provider)} 没有返回模型，可在下方手动添加`);
+    } catch (e) {
+      S.scan = null;
+      if (box) box.innerHTML = '';
+      setState('agentScanState', '读取可用模型失败：' + e.message);
+    }
+  }
+
+  async function agentImportScanned() {
+    if (!S.scan || !S.scan.provider) { setState('agentScanState', '先读取可用模型'); return; }
+    const names = $$('.agent-scan-check:checked').map(el => el.value);
+    if (!names.length) { setState('agentScanState', '勾选至少一个要添加的模型'); return; }
+    const provider = S.scan.provider;
+    setState('agentScanState', '正在添加模型…');
+    try {
+      const r = await api('/api/product/settings/models/providers/' + encodeURIComponent(provider) + '/import-models', {
+        method: 'POST', body: JSON.stringify({ names })
+      });
+      await loadAgentModel();
+      await agentScanModels(provider);
+      setState('agentScanState', `已添加 ${r.created.length} 个模型` + (r.set_default ? '，并设为默认' : ''));
+    } catch (e) { setState('agentScanState', '添加模型失败：' + e.message); }
   }
 
   /* ------------------------------------------------------------------ 对话助手 */
@@ -1656,7 +1777,8 @@
 
   Object.assign(window, {
     loadAgentModel, loadAgentChat, loadAgentChannels,
-    agentSaveProvider, agentResetProvider, agentEditProvider, agentDeleteProvider,
+    agentSaveProvider, agentResetProvider, agentEditProvider, agentDeleteProvider, agentApplyPreset,
+    agentScanModels, agentImportScanned,
     agentSaveModel, agentTestModel, agentSetDefault, agentSetDefaultTo, agentSetReasoning, agentDeleteModel,
     saveAgentChat, testAgentChat,
     agentToggleChannel, agentStartQr, agentStartSetup, agentStartSlackSetup, agentOpenSlackSetup,

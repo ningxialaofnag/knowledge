@@ -1,0 +1,6 @@
+INITIAL {"preset": "deepseek", "name": "DeepSeek", "requester": "deepseek-chat-completions", "base": "https://api.deepseek.com", "advancedOpen": false, "state": "已选择 DeepSeek，填 API Key 后保存即可"}
+CUSTOM_DEFAULTS {"name": "", "requester": "openai-chat-completions", "base": "", "advancedOpen": true}
+AFTER_SAVE {"state": "读取到 2 个模型", "checks": [{"name": "stub-chat-a", "checked": true, "disabled": false}, {"name": "stub-chat-b", "checked": true, "disabled": false}], "providers": "Stub 模型服务\nopenai-chat-completions · http://127.0.0.1:19878/v1\nKey 已设置\n编辑\n删除"}
+AFTER_IMPORT {"scanState": "已添加 2 个模型，并设为默认", "modelsText": "stub-chat-a\nStub 模型服务\n默认\n思考 未启用\n测试\n设为默认\n删除\nstub-chat-b\nStub 模型服务\n思考 未启用\n测试\n设为默认\n删除", "defaultModel": "7bc672c1-4611-415d-a80c-dd782b336e11", "defaultText": "stub-chat-a（当前默认）", "checks": [{"name": "stub-chat-a", "checked": false, "disabled": true}, {"name": "stub-chat-b", "checked": false, "disabled": true}]}
+CONSOLE_ERRORS []
+DONE
