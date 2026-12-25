@@ -1,0 +1,22 @@
+F                                                                        [100%]
+=================================== FAILURES ===================================
+___ test_writing_ui_audits_target_real_skill_dom_and_gate_includes_contract ____
+
+    def test_writing_ui_audits_target_real_skill_dom_and_gate_includes_contract():
+        template = (
+            KB_ROOT / 'src' / 'langbot' / 'templates_user' / 'writing.html'
+        ).read_text(encoding='utf-8')
+        assert 'data-mode="manual"' in template
+        assert 'data-pick="${esc(id)}"' in template
+        assert 'id="skApply"' in template
+    
+        composer = (KB_ROOT / 'tools' / 'ui' / 'check_writing_composer.py').read_text(
+            encoding='utf-8'
+        )
+>       assert '#skList .sk-row[data-mode="manual"]' in composer
+E       assert '#skList .sk-row[data-mode="manual"]' in '#!/usr/bin/env python3\n"""智能写作输入条巡检：模型选择移入输入条、素材后技能选择、发送携带技能。\n\n覆盖独立页和嵌入页的 1440/1024/768/390/320 视口；发送请求被拦截为测试桩，\n不...{len(cases)})")\n    return 0 if not failures else 1\n\n\nif __name__ == \'__main__\':\n    raise SystemExit(main())\n'
+
+tests/product/test_writing_ui_audit_contract.py:18: AssertionError
+=========================== short test summary info ============================
+FAILED tests/product/test_writing_ui_audit_contract.py::test_writing_ui_audits_target_real_skill_dom_and_gate_includes_contract
+1 failed in 0.03s

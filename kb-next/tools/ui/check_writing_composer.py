@@ -114,12 +114,18 @@ def _case(browser, base: str, width: int, embed: bool, out: Path) -> dict:
         page.wait_for_timeout(300)
         try:
             page.wait_for_function(
-                "document.querySelectorAll('#skList .sk-row[data-id]').length >= 2",
+                "document.querySelectorAll('#skList .sk-row[data-mode]').length >= 2",
+                timeout=5000,
+            )
+            page.locator('#skList .sk-row[data-mode="manual"]').click()
+            page.wait_for_timeout(150)
+            page.wait_for_function(
+                "document.querySelectorAll('#skList .sk-row[data-pick]').length >= 2",
                 timeout=5000,
             )
         except Exception:  # noqa: BLE001 - 由下面的数量断言给出明确失败原因
             pass
-        options = page.locator('#skList .sk-row[data-id]')
+        options = page.locator('#skList .sk-row[data-pick]')
         count = options.count()
         result['skillOptions'] = count
         if count < 2:
@@ -127,8 +133,10 @@ def _case(browser, base: str, width: int, embed: bool, out: Path) -> dict:
         chosen = None
         if count >= 2:
             chosen_el = options.nth(1)
-            chosen = chosen_el.get_attribute('data-id')
+            chosen = chosen_el.get_attribute('data-pick')
             chosen_el.click()
+            page.wait_for_timeout(150)
+            page.locator('#skApply').click()
             page.wait_for_timeout(250)
             chip = page.locator('#skillBar .sk-cur')
             if not chip.is_visible():
@@ -148,9 +156,14 @@ def _case(browser, base: str, width: int, embed: bool, out: Path) -> dict:
         if not sent:
             result['failures'].append('未捕获到发送请求')
         else:
-            result['sentSkill'] = sent[-1].get('skill')
-            if chosen and sent[-1].get('skill') != chosen:
-                result['failures'].append('发送请求没有携带所选技能')
+            payload = sent[-1]
+            result['sentSkill'] = payload.get('skill')
+            result['sentSkills'] = payload.get('skills')
+            sent_skills = payload.get('skills') or []
+            if chosen and chosen not in sent_skills:
+                result['failures'].append('发送请求没有携带所选 skills')
+            if payload.get('skill') and payload.get('skill') not in sent_skills:
+                result['failures'].append('发送请求 skill 不在 skills 列表中')
         if width == 390 and embed:
             page.screenshot(path=str(out / 'composer-390.png'), full_page=False)
         if errors:
