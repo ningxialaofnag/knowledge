@@ -1,0 +1,65 @@
+S-569 / S-570 隔离修复演练（2026-12-26 04:38–04:40）——只改 /private/tmp 隔离克隆，主仓代码未改
+
+一、背景
+- S-569（低）：scripts/kb_release.py 的 REPO 写死 os.path.expanduser("~/知识中枢")，
+  在隔离副本里跑 --check-docs 实际检查的是主仓（04:33 全输入演练发现并登记）。
+- 04:38 只读复核发现 scripts/kb_download_page.py 第 25 行同样写死 REPO；kb_release.py 上传成功后
+  调用的就是 REPO/scripts/kb_download_page.py，因此同属“副本校验/生成会读写主仓”的风险。
+  → 本次新登记 S-570（低，只登记未修）。
+
+二、S-570 的存在性验证（只读，临时复制脚本，已删）
+  $ 复制 scripts/kb_download_page.py 到 /private/tmp/kb-s570-proof.hRGwWi/scripts/ 后 import：
+    script copy: /private/tmp/kb-s570-proof.hRGwWi/scripts/kb_download_page.py
+    REPO = /Users/kevin/知识中枢
+    PAGE = /Users/kevin/知识中枢/docs/下载.md
+    CFG  = /Users/kevin/知识中枢/config.py
+    uses_copy: False
+
+三、S-569/S-570 隔离修复演练（浅克隆 HEAD fe20294f，深度 1）
+  演练目录 /private/tmp/kb-s569-rehearsal-20261226（用完已删）；克隆自带脚本最初两处均为
+  REPO = os.path.expanduser("~/知识中枢")。
+
+  1) 先红（未打补丁，在副本里把 config.py 版本改成 2.0.1，README 仍是 2.0.0）
+     $ cd <clone> && python3 scripts/kb_release.py --check-docs
+       ✓ 文档里没有陈旧的版本下载链接（当前 2.0.0）       ← 读的是主仓，不是副本的 2.0.1
+       rc=0
+     $ import 两个脚本（从副本路径加载）:
+       kb_release REPO= /Users/kevin/知识中枢 | starts_with_clone: False
+       kb_download_page REPO= /Users/kevin/知识中枢 | starts_with_clone: False
+
+  2) 新回归测试（只在演练副本里新增 kb-next/tests/product/test_release_repo.py，58 行）
+     - 在最小假仓库里跑真实的 kb_release.py --check-docs，副本 README 写 v9.8.7 旧直链、
+       副本 config 写 2.0.1，断言报出 9.8.7 且 rc=1（只有读副本才会报 9.8.7，主仓没有）；
+     - import 两个脚本，断言 REPO / PAGE / CFG 都指向假仓库。
+     $ <主仓 venv python> -m pytest kb-next/tests/product/test_release_repo.py -q
+       2 failed in 1.67s        ← 未打补丁时两条均失败（REPO 指向主仓）
+
+  3) 拟用补丁（2 个脚本各 1 行；完整补丁含新测试见同目录 s569-s570-fix.patch，92 行）
+     -REPO = os.path.expanduser("~/知识中枢")
+     +# 仓库根跟随脚本位置（scripts/ 的上一级）：隔离副本/克隆里校验与上传的都是本副本
+     +REPO = os.path.dirname(os.path.dirname(os.path.realpath(__file__)))
+     说明：沿用了仓库里脚本按自身位置定位根目录的常规做法；真发布在主仓脚本位置下
+     解析结果仍是 /Users/kevin/知识中枢，不依赖 HOME 或当前工作目录。
+
+  4) 先红后绿（打补丁后）
+     $ <主仓 venv python> -m pytest kb-next/tests/product/test_release_repo.py -q
+       ..  2 passed in 0.10s
+     $ cd <clone> && python3 scripts/kb_release.py --check-docs   （副本 config 2.0.1 / README 2.0.0）
+       ✗ 当前版本 2.0.1，但文档里还写着旧版本号：
+         README.md: v2.0.0（项目状态）
+       rc=1                      ← 现在真正检查的是副本
+     $ python3 -m py_compile scripts/kb_release.py scripts/kb_download_page.py → ok
+
+  5) 全量门禁（把副本 config.py 还原为 2.0.0 后，副本内 `uv sync --frozen --offline`）
+     $ uv run --frozen ruff check tests/product/test_release_repo.py → All checks passed!
+     $ ./kb-next/scripts/check.sh   → EXIT=0
+       tests/product + tests/native_agent: 1435 passed, 18 warnings in 80.80s
+       tests/kb_core + tests/legacy:       173 passed, 7 warnings in 2.06s
+       （对比 04:33 主仓 1433+173：新增的 2 条即 test_release_repo.py，其余无回退）
+     $ git apply --check s569-s570-fix.patch（在主仓做了只读的适用性检查）→ 通过（不落盘）
+
+四、边界与结论
+- 主仓代码/版本/历史/标签/配置/服务/数据/NAS 全未动；主仓仍 2.0.0、未发布、未推送。
+- 演练克隆、临时复制、日志全部删除；只把本证据文本与 s569-s570-fix.patch 留档。
+- 结论：补丁在隔离副本里先红后绿、全量 check 通过、对当前主线可干净适用。
+  待用户明确批准是否把它应用到主仓（S-569 + S-570 一并修）；未批准不应用。

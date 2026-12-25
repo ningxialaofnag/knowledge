@@ -1,8 +1,10 @@
-# 待你拍板的三件事（2026-12-26 03:40 整理；04:33 按全输入构建演练更新）
+# 待你拍板的三件事，外加一项低优先修复（2026-12-26 03:40 整理；04:40 按 S-569/S-570 隔离演练更新）
 
 - 依据：用户「继续按当前任务和既定计划往下做……遇到需要用户决定的事，先做完自己能做且不越界的部分，把待决点写清楚留待用户回复」。04:22 在隔离克隆里把 2.0.1 升版后跑完了完整 `check.sh`，结果见 [release-dryrun-full-20261226.txt](release-dryrun-full-20261226.txt)；之后 W-56 修复了版本脚本缺口（主仓仍 2.0.0）。
 - 04:28 按 W-56 提交 `0b4a2016` 重测待决 1 的镜像差距和提交数；本页这次更新只改文档，不改变代码/测试口径。**未升版本、未发布、未推送、未上传发行版、未升级生产、未访问 NAS 数据、未重写任何真实历史**。S-566 B 以两次隔离演练实测为准（04:02 公开 1289 提交：[rewrite-rehearsal-20261226.txt](rewrite-rehearsal-20261226.txt)；04:13 完整主线 1380 提交：[rewrite-rehearsal-full-20261226.txt](rewrite-rehearsal-full-20261226.txt)）。
 - 04:33 补做全输入隔离演练：从主仓同步全部打包输入后，在副本里完成 2.0.1 升版 + README 三处 → `check.sh` **1433 + 173 passed** → 两包实建（FPK **87,520,462 字节 / 3269 文件**、DMG **57,155,101 字节 / 安装器版本 2.0.1**）均 rc=0；新发现 **S-569**（`kb_release.py` 写死 `~/知识中枢`，副本里跑 `--check-docs` 实际查主仓）已只登记未修。证据 [release-full-input-rehearsal-20261226.txt](release-full-input-rehearsal-20261226.txt)。
+
+- 04:38–04:40 复核 S-569 时发现 `scripts/kb_download_page.py` 同样写死仓库路径（新登记 **S-570**，低）。在隔离克隆里演练两脚本的修复补丁（各 1 行 + 2 条回归）：未打补丁 2 failed、打补丁 2 passed，副本 `--check-docs` 改读副本；副本全量 `check.sh` **1435 + 173 passed，rc=0**，`ruff` 通过，补丁对当前主仓 `git apply --check` 通过。主仓代码未动（仍 2.0.0）。是否应用见待决 4；证据 [s569-s570-rehearsal-20261226.txt](s569-s570-rehearsal-20261226.txt)、补丁 [s569-s570-fix.patch](s569-s570-fix.patch)。
 
 ## 待决 1：是否发布
 
@@ -67,8 +69,15 @@
 - 清洗入口已就绪：`scripts/cleanup_skill_source_urls.py` 默认干跑，`--apply` 才写（同库备份表 + 追加审计 + 可按 run_id 回滚）。
 - 需要你定：① 是否等 NAS 可达后对其它部署执行（先干跑报数再 `--apply`）；② 备份表与审计原值保留多久；③ 其它部署（同事机 `Hnas` 等）是否同样处理。
 
+## 待决 4：是否修 S-569 / S-570（发布脚本仓库根硬编码，低）
+
+- 现状：`scripts/kb_release.py` 与 `scripts/kb_download_page.py` 的 `REPO = os.path.expanduser("~/知识中枢")` 不随脚本位置解析；主仓里运行正常，但在隔离副本里校验/生成会读写主仓（`--check-docs` 曾误报“当前 2.0.0”，`--check` 也一样读主仓页面）。S-569、S-570 只登记未修。
+- 已备好补丁：[s569-s570-fix.patch](s569-s570-fix.patch)（两脚本改为 `os.path.dirname(os.path.dirname(os.path.realpath(__file__)))`，新增 `kb-next/tests/product/test_release_repo.py` 2 条回归）。隔离演练：先红 2 failed → 后绿 2 passed；副本 `--check-docs` 报副本 2.0.1 的旧 README（rc=1）；副本 `./kb-next/scripts/check.sh` → **1435 passed + 173 passed，rc=0**；`ruff` ✓；`git apply --check` 对主仓 ✓。证据见 [s569-s570-rehearsal-20261226.txt](s569-s570-rehearsal-20261226.txt)。
+- 批准后要做：主仓应用补丁 → 跑 `kb-next/tests/product/test_release_repo.py` 与 `check.sh`、`secret_scan` → `kbc.sh` 提交（不改版本号，无需发布）；若与发布同时批准，先修再发。
+
 ## 附：当前状态
 
 - 04:22 发布全流程演练后修复 S-568（W-56：`scripts/kb_ver.sh` + 新回归，主仓全量 `check.sh` 1433+173 passed）；README 版本记录仍由发布时人工写实。04:28 复测基线为 W-56 提交 `0b4a2016`：主线 1384 提交、领先本地 `gitee/main` 95 提交 / 632 文件、`v2.0.0..HEAD` 97 提交（非 docs 105 文件）、数据路径 0；自最终门那次全量检查（`1010f094` 之后）起新增代码仅 W-56 的 `scripts/kb_ver.sh` 与 `kb-next/tests/product/test_version_script.py`（其余为 docs 20 文件），主仓仍 2.0.0；`kb_ver.sh --check` ✓、`secret_scan --rev HEAD` 阻断 0/提示 2（04:28 复跑）。
 - 04:33 补做全输入构建演练（隔离副本）：2.0.1 升版后 `check.sh` **1433+173 passed**，FPK **87,520,462 字节 / 3269 文件**、DMG **57,155,101 字节 / 安装器 2.0.1** 均 rc=0；新发现 **S-569**（`kb_release.py` 写死 `~/知识中枢`，副本中直接跑 `--check-docs` 实际查主仓）已只登记、未修；主仓仍 2.0.0，未发布/推送/重写/动 NAS。详见 [全输入演练证据](release-full-input-rehearsal-20261226.txt)。
-- 已修事项：S-511～S-568 审计批次 W-01～W-56 全部完成；当前无已批准但未执行的工程项；S-569 为低优先新登记，是否修待用户定。
+- 04:40 S-569/S-570 隔离演练：补丁先红后绿（2 failed → 2 passed），副本全量 `check.sh` 1435+173 passed rc=0，`ruff` ✓，对主仓 `git apply --check` ✓；主仓未改代码，仍 2.0.0。待决新增第 4 项（是否应用该补丁）。
+- 已修事项：S-511～S-568 审计批次 W-01～W-56 全部完成；当前无已批准但未执行的工程项；S-569 / S-570 为低优先已登记，补丁已备好，是否应用待用户定（待决 4）。
