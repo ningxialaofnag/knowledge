@@ -1,6 +1,6 @@
 # W-61 / S-576：e2b 上传发布测试在 macOS 的 /tmp 符号链接下误报（只改测试桩）
 
-- 时间：2026-12-26 05:41–（Asia/Shanghai）
+- 时间：2026-12-26 05:41–05:44（Asia/Shanghai）
 - 范围：仅 `kb-next/sdk/tests/box/test_e2b_backend.py` 中 `test_upload_publishes_bytes_with_private_staging` 的测试桩（新增 6 行、改 2 行）；不改产品代码、不改版本、不发布/推送、不重写历史、不动凭据/服务/NAS。
 
 ## 现象
