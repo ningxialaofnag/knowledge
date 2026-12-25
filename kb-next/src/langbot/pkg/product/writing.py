@@ -3772,6 +3772,10 @@ class ProductWritingService:
                         )
                     # v2 迁移沿用旧 gate 节点时也会带 ignore_reviews；统一清掉。
                     self._strip_legacy_ignore_reviews(graph)
+                    # 旧 v2/v3 还缺 prepare 新参数与 A5/A6 清单输入；同轮补齐后
+                    # 才做固定骨架校验，避免升级首次 ensure_workflow 直接 503。
+                    _ensure_prepare_skill_param(graph)
+                    _ensure_review_checklist_inputs(graph)
                     _ensure_review_closure_prompts(graph)
                     description = WRITING_WORKFLOW_DESCRIPTION
                     migrated = True
