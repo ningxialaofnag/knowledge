@@ -12,11 +12,11 @@
 ```bash
 python3 - <<'PY'
 # 检查交付说明/验收卡中的 </vol2/...> 绝对文件链接是否存在
-# 结果：links_checked 82；missing 0
+# 结果：links_checked 85；missing 0
 PY
 ```
 
-- 链接检查结果：[link-check.txt](</vol2/@appdata/trim.knowledgehub/rag-stack/docs/evidence/kb2/P6/T6-4/link-check.txt>)，82 个链接全部存在。
+- 链接检查结果：[link-check.txt](</vol2/@appdata/trim.knowledgehub/rag-stack/docs/evidence/kb2/P6/T6-4/link-check.txt>)，85 个链接全部存在。
 - 生产版本核对（T6-3 已留证）：核心/LAN/旧站/飞牛设备入口 2.0.0 / cf57bed；`kb_ver --check` 2.0.0。
 - 用户最终验收：待用户回复。
 
