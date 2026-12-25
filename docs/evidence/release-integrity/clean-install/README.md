@@ -54,7 +54,7 @@
 ## 复现方式（概要）
 
 ```bash
-export KB_REPO=/vol2/@appdata/trim.knowledgehub/rag-stack
+export KB_REPO=<NAS部署根>/rag-stack
 mkdir -p /tmp/kb-release-clean/src
 git -C "$KB_REPO" archive HEAD | tar -x -C /tmp/kb-release-clean/src
 
@@ -64,7 +64,7 @@ git -C "$KB_REPO" archive HEAD | tar -x -C /tmp/kb-release-clean/src
 
 UV_PROJECT_ENVIRONMENT=/tmp/kb-release-clean/agent-venv \
 UV_PYTHON_INSTALL_DIR=/tmp/kb-release-clean/uv-python \
-  /vol2/@appdata/trim.knowledgehub/tools/uv-venv/bin/uv sync --frozen --no-dev --python 3.12 \
+  <NAS部署根>/tools/uv-venv/bin/uv sync --frozen --no-dev --python 3.12 \
   --default-index https://pypi.org/simple --directory /tmp/kb-release-clean/src/kb-next
 
 KB_REPO="$KB_REPO" KB_CLEAN_TMP=/tmp/kb-release-clean \

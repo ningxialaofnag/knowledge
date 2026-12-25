@@ -3,7 +3,7 @@
 - 任务：P2 / T2-1 `need_brief` 固化
 - 看板：`0e8c34b7-6ef0-4154-b426-accae5571b41`
 - 开工时间：2026-12-24 19:40 CST
-- 前置：P1 阶段门 PASS（[STAGE-GATE.md](</vol2/@appdata/trim.knowledgehub/rag-stack/docs/evidence/kb2/P1/STAGE-GATE.md>)）。
+- 前置：P1 阶段门 PASS（[STAGE-GATE.md](<../../P1/STAGE-GATE.md>)）。
 
 ## 硬闸门
 

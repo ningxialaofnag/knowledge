@@ -30,13 +30,13 @@
 
 ## 实现摘要
 
-- 新增 [skill_naming.py](</vol2/@appdata/trim.knowledgehub/rag-stack/kb-next/src/langbot/pkg/product/skill_naming.py>)：中文命名建议、查重/备选、用途/适用字段、命名服务、展示名覆盖、改名与设置接线。
-- [skill_meta.py](</vol2/@appdata/trim.knowledgehub/rag-stack/kb-next/src/langbot/pkg/product/skill_meta.py>)：新增 `set_display_name`，只改 meta/install/alias 与审计，不改技能 id/正文/revision。
-- [skills.py](</vol2/@appdata/trim.knowledgehub/rag-stack/kb-next/src/langbot/pkg/product/skills.py>)：目录应用展示名覆盖；技能 id、触发词、正文不变。
-- [skill_install.py](</vol2/@appdata/trim.knowledgehub/rag-stack/kb-next/src/langbot/pkg/product/skill_install.py>)：安装时写中文建议/用途/适用字段；`ask_name=false` 时自动采纳；目录即时按建议名显示。
-- [extensions_api.py](</vol2/@appdata/trim.knowledgehub/rag-stack/kb-next/src/langbot/pkg/product/settings/extensions_api.py>)：新增命名查询与改名 API。
-- [routes_shell.py](</vol2/@appdata/trim.knowledgehub/rag-stack/kb-next/src/langbot/pkg/product/web_user/routes_shell.py>)：`/api/skills` 增加命名/别名/适用字段，`/api/skills/get` 支持旧名查询。
-- [webchat.py](</vol2/@appdata/trim.knowledgehub/rag-stack/kb-next/src/langbot/pkg/product/webchat.py>)：生产启动时加载展示名覆盖。
+- 新增 [skill_naming.py](<../../../../../kb-next/src/langbot/pkg/product/skill_naming.py>)：中文命名建议、查重/备选、用途/适用字段、命名服务、展示名覆盖、改名与设置接线。
+- [skill_meta.py](<../../../../../kb-next/src/langbot/pkg/product/skill_meta.py>)：新增 `set_display_name`，只改 meta/install/alias 与审计，不改技能 id/正文/revision。
+- [skills.py](<../../../../../kb-next/src/langbot/pkg/product/skills.py>)：目录应用展示名覆盖；技能 id、触发词、正文不变。
+- [skill_install.py](<../../../../../kb-next/src/langbot/pkg/product/skill_install.py>)：安装时写中文建议/用途/适用字段；`ask_name=false` 时自动采纳；目录即时按建议名显示。
+- [extensions_api.py](<../../../../../kb-next/src/langbot/pkg/product/settings/extensions_api.py>)：新增命名查询与改名 API。
+- [routes_shell.py](<../../../../../kb-next/src/langbot/pkg/product/web_user/routes_shell.py>)：`/api/skills` 增加命名/别名/适用字段，`/api/skills/get` 支持旧名查询。
+- [webchat.py](<../../../../../kb-next/src/langbot/pkg/product/webchat.py>)：生产启动时加载展示名覆盖。
 
 ## 设计口径
 
@@ -52,8 +52,8 @@
 
 ## 证据
 
-- 开工卡：[OPENING-CARD.md](</vol2/@appdata/trim.knowledgehub/rag-stack/docs/evidence/kb2/P1/T1-8/OPENING-CARD.md>)
-- 隔离验证：[verify_t1_8.py](</vol2/@appdata/trim.knowledgehub/rag-stack/docs/evidence/kb2/P1/T1-8/verify_t1_8.py>)、[verify.json](</vol2/@appdata/trim.knowledgehub/rag-stack/docs/evidence/kb2/P1/T1-8/verify.json>)
-- 测试/静态/巡检：[test-t1-8.txt](</vol2/@appdata/trim.knowledgehub/rag-stack/docs/evidence/kb2/P1/T1-8/test-t1-8.txt>)、[test-related.txt](</vol2/@appdata/trim.knowledgehub/rag-stack/docs/evidence/kb2/P1/T1-8/test-related.txt>)、[check-full.txt](</vol2/@appdata/trim.knowledgehub/rag-stack/docs/evidence/kb2/P1/T1-8/check-full.txt>)、[test-kbcore-legacy.txt](</vol2/@appdata/trim.knowledgehub/rag-stack/docs/evidence/kb2/P1/T1-8/test-kbcore-legacy.txt>)、[static-checks.txt](</vol2/@appdata/trim.knowledgehub/rag-stack/docs/evidence/kb2/P1/T1-8/static-checks.txt>)、[ui-audit.txt](</vol2/@appdata/trim.knowledgehub/rag-stack/docs/evidence/kb2/P1/T1-8/ui-audit.txt>)
-- 生产只读：[skills-before.json](</vol2/@appdata/trim.knowledgehub/rag-stack/docs/evidence/kb2/P1/T1-8/api/skills-before.json>)、[skills-after.json](</vol2/@appdata/trim.knowledgehub/rag-stack/docs/evidence/kb2/P1/T1-8/api/skills-after.json>)、[skills-compare.txt](</vol2/@appdata/trim.knowledgehub/rag-stack/docs/evidence/kb2/P1/T1-8/skills-compare.txt>)、[production-before.json](</vol2/@appdata/trim.knowledgehub/rag-stack/docs/evidence/kb2/P1/T1-8/production-before.json>)、[production-after.json](</vol2/@appdata/trim.knowledgehub/rag-stack/docs/evidence/kb2/P1/T1-8/production-after.json>)、[production-compare.txt](</vol2/@appdata/trim.knowledgehub/rag-stack/docs/evidence/kb2/P1/T1-8/production-compare.txt>)
-- 运行态：[runtime-check.txt](</vol2/@appdata/trim.knowledgehub/rag-stack/docs/evidence/kb2/P1/T1-8/runtime-check.txt>)、[naming-gongwen.json](</vol2/@appdata/trim.knowledgehub/rag-stack/docs/evidence/kb2/P1/T1-8/api/naming-gongwen.json>)、[production-readonly-checks.txt](</vol2/@appdata/trim.knowledgehub/rag-stack/docs/evidence/kb2/P1/T1-8/api/production-readonly-checks.txt>)
+- 开工卡：[OPENING-CARD.md](<OPENING-CARD.md>)
+- 隔离验证：[verify_t1_8.py](<verify_t1_8.py>)、[verify.json](<verify.json>)
+- 测试/静态/巡检：[test-t1-8.txt](<test-t1-8.txt>)、[test-related.txt](<test-related.txt>)、[check-full.txt](<check-full.txt>)、[test-kbcore-legacy.txt](<test-kbcore-legacy.txt>)、[static-checks.txt](<static-checks.txt>)、[ui-audit.txt](<ui-audit.txt>)
+- 生产只读：[skills-before.json](<api/skills-before.json>)、[skills-after.json](<api/skills-after.json>)、[skills-compare.txt](<skills-compare.txt>)、[production-before.json](<production-before.json>)、[production-after.json](<production-after.json>)、[production-compare.txt](<production-compare.txt>)
+- 运行态：[runtime-check.txt](<runtime-check.txt>)、[naming-gongwen.json](<api/naming-gongwen.json>)、[production-readonly-checks.txt](<api/production-readonly-checks.txt>)

@@ -23,7 +23,7 @@
 | 未知 id | PASS：第一次未知 id 被拒、第二次改正成功；两次未知 id 则回退且 `ghost` 不出现在结果；状态 `unknown_id`、attempts=2 | `test_unknown_id_is_rejected_then_second_attempt_can_succeed`；`test_unknown_id_twice_falls_back_and_never_emits_fabricated_id` |
 | 无编造 id | PASS：模型选择、回退与真实目录结果的所有 id 都在当次候选集内；结果带 `catalog_snapshot` 与 `catalog_size` | `test_writing_route.py` 全部断言；`real-catalog-route.json` |
 | 模型/耗时/原因 | PASS：结果含 `model{uuid,name,elapsed_ms,attempts,status,reason,failures}`、`route_ms`、逐项 `reason/confidence/source`、`fallback_reason` | `test-writing-route.txt`；示例 JSON 在 `real-catalog-route.json` |
-| 不新增第九角色 | PASS：路由直接复用 `capabilities.invoke_llm`/工作区默认模型，不创建 Agent；不注入写作角色；webchat 只装配服务 | [writing_route.py](</vol2/@appdata/trim.knowledgehub/rag-stack/kb-next/src/langbot/pkg/product/writing_route.py>) |
+| 不新增第九角色 | PASS：路由直接复用 `capabilities.invoke_llm`/工作区默认模型，不创建 Agent；不注入写作角色；webchat 只装配服务 | [writing_route.py](<../../../../../kb-next/src/langbot/pkg/product/writing_route.py>) |
 | 旧流程不回归 | PASS：webchat 仅新增 `self.route` 与 `ap.product_writing_route`；A1/确认/写作主链路未改；webchat 34 passed、T2-1 相关仍过 | `test-related.txt`；`test_webchat.py` |
 | 测试与静态 | PASS：路由定向 **10 passed**；相关 7 文件 **84 passed**；`check.sh` **exit 0**（product/native **1030 passed**、kb_core+legacy **102 passed**）；ruff/compileall/node/no_flask/no_cloud/diff-check 通过 | `test-writing-route.txt`、`test-related.txt`、`check-full.txt`、`test-kbcore-legacy.txt`、`static-checks.txt` |
 | 生产只读 | PASS：T2-1 after-real → T2-2 部署后，七张技能表计数/行哈希、28 条 writing_prep 与 A1/方案/证据提示词全部一致；无新增数据 | `production/production-compare.txt`、`production-after.json` |
@@ -31,10 +31,10 @@
 
 ## 实现摘要
 
-- [writing_route.py](</vol2/@appdata/trim.knowledgehub/rag-stack/kb-next/src/langbot/pkg/product/writing_route.py>)：`ProductWritingRouteService.route()`；角色仅 writing/domain/task；候选读目录+kbx；规则快路径；模型严格 JSON；最多 2 次尝试；超时/坏 JSON/未知 id 回退；`model`/`model.failures`/`fallback_reason`/`route_ms`/`catalog_snapshot`。
-- [webchat.py](</vol2/@appdata/trim.knowledgehub/rag-stack/kb-next/src/langbot/pkg/product/webchat.py>)：装配 `self.route` 与 `ap.product_writing_route`；T2-2 不改 A1 后流程，待 T2-4 接线。
-- [skills.py](</vol2/@appdata/trim.knowledgehub/rag-stack/kb-next/src/langbot/pkg/product/skills.py>)：目录记录补 `primary`，供路由排除非任务包助手。
-- 测试：[test_writing_route.py](</vol2/@appdata/trim.knowledgehub/rag-stack/kb-next/tests/product/test_writing_route.py>)。
+- [writing_route.py](<../../../../../kb-next/src/langbot/pkg/product/writing_route.py>)：`ProductWritingRouteService.route()`；角色仅 writing/domain/task；候选读目录+kbx；规则快路径；模型严格 JSON；最多 2 次尝试；超时/坏 JSON/未知 id 回退；`model`/`model.failures`/`fallback_reason`/`route_ms`/`catalog_snapshot`。
+- [webchat.py](<../../../../../kb-next/src/langbot/pkg/product/webchat.py>)：装配 `self.route` 与 `ap.product_writing_route`；T2-2 不改 A1 后流程，待 T2-4 接线。
+- [skills.py](<../../../../../kb-next/src/langbot/pkg/product/skills.py>)：目录记录补 `primary`，供路由排除非任务包助手。
+- 测试：[test_writing_route.py](<../../../../../kb-next/tests/product/test_writing_route.py>)。
 
 ## 残余 / 后续
 
@@ -45,8 +45,8 @@
 
 ## 证据
 
-- 开工卡/命令：[OPENING-CARD.md](</vol2/@appdata/trim.knowledgehub/rag-stack/docs/evidence/kb2/P2/T2-2/OPENING-CARD.md>)、[commands.txt](</vol2/@appdata/trim.knowledgehub/rag-stack/docs/evidence/kb2/P2/T2-2/commands.txt>)
-- 测试/静态：[test-writing-route.txt](</vol2/@appdata/trim.knowledgehub/rag-stack/docs/evidence/kb2/P2/T2-2/test-writing-route.txt>)、[test-related.txt](</vol2/@appdata/trim.knowledgehub/rag-stack/docs/evidence/kb2/P2/T2-2/test-related.txt>)、[check-full.txt](</vol2/@appdata/trim.knowledgehub/rag-stack/docs/evidence/kb2/P2/T2-2/check-full.txt>)、[test-kbcore-legacy.txt](</vol2/@appdata/trim.knowledgehub/rag-stack/docs/evidence/kb2/P2/T2-2/test-kbcore-legacy.txt>)、[static-checks.txt](</vol2/@appdata/trim.knowledgehub/rag-stack/docs/evidence/kb2/P2/T2-2/static-checks.txt>)
-- 真实目录：[real-catalog-route.json](</vol2/@appdata/trim.knowledgehub/rag-stack/docs/evidence/kb2/P2/T2-2/real-catalog-route.json>)、[real_catalog_probe.py](</vol2/@appdata/trim.knowledgehub/rag-stack/docs/evidence/kb2/P2/T2-2/real_catalog_probe.py>)
-- 生产只读：[production-compare.txt](</vol2/@appdata/trim.knowledgehub/rag-stack/docs/evidence/kb2/P2/T2-2/production/production-compare.txt>)、[production-after.json](</vol2/@appdata/trim.knowledgehub/rag-stack/docs/evidence/kb2/P2/T2-2/production/production-after.json>)
-- 运行态：[runtime-check.txt](</vol2/@appdata/trim.knowledgehub/rag-stack/docs/evidence/kb2/P2/T2-2/runtime-check.txt>)
+- 开工卡/命令：[OPENING-CARD.md](<OPENING-CARD.md>)、[commands.txt](<commands.txt>)
+- 测试/静态：[test-writing-route.txt](<test-writing-route.txt>)、[test-related.txt](<test-related.txt>)、[check-full.txt](<check-full.txt>)、[test-kbcore-legacy.txt](<test-kbcore-legacy.txt>)、[static-checks.txt](<static-checks.txt>)
+- 真实目录：[real-catalog-route.json](<real-catalog-route.json>)、[real_catalog_probe.py](<real_catalog_probe.py>)
+- 生产只读：[production-compare.txt](<production/production-compare.txt>)、[production-after.json](<production/production-after.json>)
+- 运行态：[runtime-check.txt](<runtime-check.txt>)

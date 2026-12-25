@@ -28,11 +28,11 @@
 | 主机 | KFNAS（飞牛 fnOS，Linux 6.18.18.c1274-trim） |
 | 系统 Python | 3.11.2（未替换） |
 | 旧系统 venv Python | 3.11.2（`rag-stack/venv`） |
-| uv | 0.14.0（`/vol2/@appdata/trim.knowledgehub/tools/uv-venv/bin/uv`） |
+| uv | 0.14.0（`<NAS部署根>/tools/uv-venv/bin/uv`） |
 | 第 0 步 uv 托管 Python | 3.12.16（未替换系统 Python） |
 | Node | v24.22.3 |
 | LangBot 上游 | v4.12.3，commit `df40f3d9e209f8bd3f2ad08bc26d296103fa6da8` |
-| LocalAgent 源码只读副本 | `/vol2/@appdata/trim.knowledgehub/langbot-research/LangBot/plugins/Runner/LocalAgent` |
+| LocalAgent 源码只读副本 | `<NAS部署根>/langbot-research/LangBot/plugins/Runner/LocalAgent` |
 | 施工依据 | [方案 v1.2](PLAN-知识中枢重大改版技术方案-v1.2-评审稿.md)、[开发手册 v1.2](开发手册-知识中枢重大改版-v1.2-评审稿.md)（文件名保留历史“评审稿”字样，内容已由用户确认为最终依据） |
 | v1.2 文本 sha256 | 方案 `f899ba4d…f1712e95`；手册 `f731021d…648f112`（完整值见 baseline.txt） |
 
@@ -42,7 +42,7 @@
 |---|---|---|---|---|
 | 旧 Web 主站 | `kb-app.service`，`./venv/bin/python app.py`，PID 3618346 | 8765 | `0.0.0.0:8765` | Flask 主站；**当前 LAN 可直连**（第 16 步按方案关闭） |
 | 旧检索 API | `kb-api.service`，`./venv/bin/python api_server.py`，PID 2864078 | 8766 | `0.0.0.0:8766` | 独立检索服务；新产品要同进程化，旧服务在第 4/20 步退役 |
-| 飞牛入口桥 | `kb-gw.service`，`python3 kb_gateway.py`，PID 2865535 | Unix socket `/vol2/@appdata/trim.knowledgehub/rag-stack/run/kb.sock` | 本机 socket | 上游 `127.0.0.1:8765`，前缀 `/app/trim.knowledgehub` |
+| 飞牛入口桥 | `kb-gw.service`，`python3 kb_gateway.py`，PID 2865535 | Unix socket `<NAS部署根>/rag-stack/run/kb.sock` | 本机 socket | 上游 `127.0.0.1:8765`，前缀 `/app/trim.knowledgehub` |
 | IM 通道 | `channels/node/src/index.mjs --adapter wechat ... --base http://127.0.0.1:8765`，PID 8799 | 8767 | `127.0.0.1:8767` | 健康口 8767；旧 Node 通道，由 `channels/channel.sh` 管理，`health_guard.sh` 调 `channels/watchdog.py` |
 | DSH / WorkBuddy / 豆包 / 巴比 | 不在 KB unit 内 | — | — | 属于旧对话同步来源，由 `dsh_conv_sync.py` 读取；不在本步写入范围 |
 
@@ -91,10 +91,10 @@
 | `data/conversations` | 24M |
 | `sources` | 9.6G（7347 个文件） |
 
-- 旧产品根：`/vol2/@appdata/trim.knowledgehub/rag-stack`。
+- 旧产品根：`<NAS部署根>/rag-stack`。
 - 旧数据写入边界：`data/`、`sources/`、`data/agent/agent.db`、`data/agent/channel/`。本步未对这些路径发起写操作；只读 SQLite 查询使用 `mode=ro`。
 - 旧 worker 在本步期间仍按 cron 持续运行；上述计数/大小是 2026-12-19 14:29–14:30 的快照，不是冻结文件。
-- 备份根：`/vol2/@appdata/trim.knowledgehub/kb-backups`（旧 `kb_backup.sh` 继续运行；本步不动）。
+- 备份根：`<NAS部署根>/kb-backups`（旧 `kb_backup.sh` 继续运行；本步不动）。
 
 ## 5. 渠道与同步来源（摘要）
 

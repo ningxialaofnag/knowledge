@@ -23,9 +23,9 @@
 | 未启用进 `unbound` + 启用入口 | PASS：用户指定或规则/模型选中的停用包不进入 `skills`、不静默换用别的包；`unbound` 含原因、revision/digest、`enable{label,method,url,body}`；真实目录副本上用户指定与自动选中两条路径都得到 `gongwen` unbound 与 `/api/product/settings/extensions/skills/gongwen/toggle` | `test_disabled_user_package_is_unbound_with_enable_entry_and_not_replaced`、`test_disabled_auto_pick_is_unbound_instead_of_silently_using_other_package`；`disabled-user`、`disabled-auto` |
 | 未安装/缺包说明 | PASS：未知包进 `missing` 且写明未静默替换；没有文体候选时 `missing` 给出 `no_candidate`，同时 `fallback.used=true` | `test_explicit_unknown_is_missing_and_blocks_that_claimed_role`、`test_no_writing_candidate_reports_missing_and_uses_generic_fallback` |
 | 无候选兜底 | PASS：无可用文体包时返回 `fallback{used,role,kind,profile_id,name,reason}`，指向现有 `default` 写作档案；不伪造“通用写作”技能包，也不把兜底混进 `skills` | `test_no_writing_candidate_reports_missing_and_uses_generic_fallback` |
-| 解析信息完整 | PASS：入选项含 id/role/name/revision/digest/enabled/reason/confidence/source；`catalog_snapshot` 覆盖 id/角色/revision/digest/enabled/来源/legacy/别名/excludes/compatible_with；`route_version=route-v2` | [writing_route.py](</vol2/@appdata/trim.knowledgehub/rag-stack/kb-next/src/langbot/pkg/product/writing_route.py>)；`real-catalog-route.json` |
+| 解析信息完整 | PASS：入选项含 id/role/name/revision/digest/enabled/reason/confidence/source；`catalog_snapshot` 覆盖 id/角色/revision/digest/enabled/来源/legacy/别名/excludes/compatible_with；`route_version=route-v2` | [writing_route.py](<../../../../../kb-next/src/langbot/pkg/product/writing_route.py>)；`real-catalog-route.json` |
 | 旧路由与旧写作不回归 | PASS：T2-2 的规则快路径、模型选择、超时/坏 JSON/未知 id 回退仍 10 passed；旧 A1–A8、单选技能、writing_prep 与 webchat 测试通过 | `test-writing-route-compose.txt`；`test-related.txt` |
-| 模型不新增角色、旧链路不动 | PASS：未改 A1–A8 角色、未新增技能包/表/端口；组合只作用于路由返回 | [writing_route.py](</vol2/@appdata/trim.knowledgehub/rag-stack/kb-next/src/langbot/pkg/product/writing_route.py>) |
+| 模型不新增角色、旧链路不动 | PASS：未改 A1–A8 角色、未新增技能包/表/端口；组合只作用于路由返回 | [writing_route.py](<../../../../../kb-next/src/langbot/pkg/product/writing_route.py>) |
 | 测试与静态 | PASS：T2-3 定向 **13 passed**；相关 6 文件 **88 passed**；`check.sh` **exit 0**（product/native **1043 passed**、kb_core+legacy **102 passed**）；ruff/compileall/no_flask/no_cloud/diff-check 通过 | `test-writing-route-compose.txt`、`test-related.txt`、`check-full.txt`、`static-checks.txt` |
 | 真实目录 | PASS：生产 22 条目录 + kbx，7 个场景全部规则快路径、模型未调用；无编造 id；停用项只在内存副本模拟，未改生产库 | `real_catalog_probe.py`、`real-catalog-route.json` |
 | 生产只读 | PASS：部署前后技能七表、28 条 `writing_prep`、A1/方案/证据提示词完全一致；未新增/修改生产数据 | `production/production-before.json`、`production/production-after.json`、`production/production-compare.txt` |
@@ -33,8 +33,8 @@
 
 ## 实现摘要
 
-- [writing_route.py](</vol2/@appdata/trim.knowledgehub/rag-stack/kb-next/src/langbot/pkg/product/writing_route.py>)：`route_version=route-v2`；`route()` 增内部 `explicit`；新增 `_compose()`、`_explicit_index()`、`_dedupe_items()`、`_pair_incompatibility()`、`_fallback_record()`、`_unbound_row()`/`_enable_action()`；输出新增 `unbound/conflicts/needs_clarification/fallback`，既有字段含义不变。
-- [test_writing_route_compose.py](</vol2/@appdata/trim.knowledgehub/rag-stack/kb-next/tests/product/test_writing_route_compose.py>)：13 个新用例。
+- [writing_route.py](<../../../../../kb-next/src/langbot/pkg/product/writing_route.py>)：`route_version=route-v2`；`route()` 增内部 `explicit`；新增 `_compose()`、`_explicit_index()`、`_dedupe_items()`、`_pair_incompatibility()`、`_fallback_record()`、`_unbound_row()`/`_enable_action()`；输出新增 `unbound/conflicts/needs_clarification/fallback`，既有字段含义不变。
+- [test_writing_route_compose.py](<../../../../../kb-next/tests/product/test_writing_route_compose.py>)：13 个新用例。
 - 生产部署：`kb-next/scripts/restart_app.sh T2-3`；提交 `2b63218`。
 
 ## 残余 / 后续
@@ -48,8 +48,8 @@
 
 ## 证据
 
-- 开工卡/命令：[OPENING-CARD.md](</vol2/@appdata/trim.knowledgehub/rag-stack/docs/evidence/kb2/P2/T2-3/OPENING-CARD.md>)、[commands.txt](</vol2/@appdata/trim.knowledgehub/rag-stack/docs/evidence/kb2/P2/T2-3/commands.txt>)
-- 测试/静态：[test-writing-route-compose.txt](</vol2/@appdata/trim.knowledgehub/rag-stack/docs/evidence/kb2/P2/T2-3/test-writing-route-compose.txt>)、[test-related.txt](</vol2/@appdata/trim.knowledgehub/rag-stack/docs/evidence/kb2/P2/T2-3/test-related.txt>)、[check-full.txt](</vol2/@appdata/trim.knowledgehub/rag-stack/docs/evidence/kb2/P2/T2-3/check-full.txt>)、[static-checks.txt](</vol2/@appdata/trim.knowledgehub/rag-stack/docs/evidence/kb2/P2/T2-3/static-checks.txt>)
-- 真实目录：[real_catalog_probe.py](</vol2/@appdata/trim.knowledgehub/rag-stack/docs/evidence/kb2/P2/T2-3/real_catalog_probe.py>)、[real-catalog-route.json](</vol2/@appdata/trim.knowledgehub/rag-stack/docs/evidence/kb2/P2/T2-3/real-catalog-route.json>)
-- 生产只读：[production-before.json](</vol2/@appdata/trim.knowledgehub/rag-stack/docs/evidence/kb2/P2/T2-3/production/production-before.json>)、[production-after.json](</vol2/@appdata/trim.knowledgehub/rag-stack/docs/evidence/kb2/P2/T2-3/production/production-after.json>)、[production-compare.txt](</vol2/@appdata/trim.knowledgehub/rag-stack/docs/evidence/kb2/P2/T2-3/production/production-compare.txt>)
-- 运行态：[runtime-check.txt](</vol2/@appdata/trim.knowledgehub/rag-stack/docs/evidence/kb2/P2/T2-3/runtime-check.txt>)
+- 开工卡/命令：[OPENING-CARD.md](<OPENING-CARD.md>)、[commands.txt](<commands.txt>)
+- 测试/静态：[test-writing-route-compose.txt](<test-writing-route-compose.txt>)、[test-related.txt](<test-related.txt>)、[check-full.txt](<check-full.txt>)、[static-checks.txt](<static-checks.txt>)
+- 真实目录：[real_catalog_probe.py](<real_catalog_probe.py>)、[real-catalog-route.json](<real-catalog-route.json>)
+- 生产只读：[production-before.json](<production/production-before.json>)、[production-after.json](<production/production-after.json>)、[production-compare.txt](<production/production-compare.txt>)
+- 运行态：[runtime-check.txt](<runtime-check.txt>)

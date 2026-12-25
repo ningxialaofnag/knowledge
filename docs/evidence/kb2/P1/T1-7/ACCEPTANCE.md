@@ -31,12 +31,12 @@
 
 ## 实现摘要
 
-- [skill_install.py](</vol2/@appdata/trim.knowledgehub/rag-stack/kb-next/src/langbot/pkg/product/skill_install.py>)：新增设置读写、`auto_install_url`、缺许可确认安装、脚本插件分支、改造预览/确认安装；改造产物保存在 `LANGBOT_DATA_ROOT/product/skill_transforms/<id>/`。
-- [extensions_api.py](</vol2/@appdata/trim.knowledgehub/rag-stack/kb-next/src/langbot/pkg/product/settings/extensions_api.py>)：新增 `GET/POST .../skills/settings`、`POST .../skills/transform`、`POST .../skills/transforms/<id>/install`，`install-url` 支持 `confirm_local_use`。
-- [webchat.py](</vol2/@appdata/trim.knowledgehub/rag-stack/kb-next/src/langbot/pkg/product/webchat.py>)：`install` 路由直接走自动分支并给出可操作回复；不会绕过用户确认或把脚本当纯技能。
-- [extensions.py](</vol2/@appdata/trim.knowledgehub/rag-stack/kb-next/src/langbot/pkg/product/extensions.py>)：本地自用确认时保留缺许可事实，不再凭空添加 LICENSE；标准路径保持原行为。
-- [skill_meta.py](</vol2/@appdata/trim.knowledgehub/rag-stack/kb-next/src/langbot/pkg/product/skill_meta.py>)：新增公共 `record_audit`，记录改造前后、变化清单与确认行为。
-- [router.py](</vol2/@appdata/trim.knowledgehub/rag-stack/kb-next/src/langbot/pkg/product/router.py>)：用户只发 `zip`/`SKILL.md` 技能包链接也按安装处理；带说明文字的链接仍交给聊天判断。
+- [skill_install.py](<../../../../../kb-next/src/langbot/pkg/product/skill_install.py>)：新增设置读写、`auto_install_url`、缺许可确认安装、脚本插件分支、改造预览/确认安装；改造产物保存在 `LANGBOT_DATA_ROOT/product/skill_transforms/<id>/`。
+- [extensions_api.py](<../../../../../kb-next/src/langbot/pkg/product/settings/extensions_api.py>)：新增 `GET/POST .../skills/settings`、`POST .../skills/transform`、`POST .../skills/transforms/<id>/install`，`install-url` 支持 `confirm_local_use`。
+- [webchat.py](<../../../../../kb-next/src/langbot/pkg/product/webchat.py>)：`install` 路由直接走自动分支并给出可操作回复；不会绕过用户确认或把脚本当纯技能。
+- [extensions.py](<../../../../../kb-next/src/langbot/pkg/product/extensions.py>)：本地自用确认时保留缺许可事实，不再凭空添加 LICENSE；标准路径保持原行为。
+- [skill_meta.py](<../../../../../kb-next/src/langbot/pkg/product/skill_meta.py>)：新增公共 `record_audit`，记录改造前后、变化清单与确认行为。
+- [router.py](<../../../../../kb-next/src/langbot/pkg/product/router.py>)：用户只发 `zip`/`SKILL.md` 技能包链接也按安装处理；带说明文字的链接仍交给聊天判断。
 
 ## 残余 / 后续
 
@@ -47,8 +47,8 @@
 
 ## 证据
 
-- 开工卡：[OPENING-CARD.md](</vol2/@appdata/trim.knowledgehub/rag-stack/docs/evidence/kb2/P1/T1-7/OPENING-CARD.md>)
-- 隔离验证：[verify_t1_7.py](</vol2/@appdata/trim.knowledgehub/rag-stack/docs/evidence/kb2/P1/T1-7/verify_t1_7.py>)、[verify.json](</vol2/@appdata/trim.knowledgehub/rag-stack/docs/evidence/kb2/P1/T1-7/verify.json>)
-- 定向/相关/全量：[test-t1-7.txt](</vol2/@appdata/trim.knowledgehub/rag-stack/docs/evidence/kb2/P1/T1-7/test-t1-7.txt>)、[test-related.txt](</vol2/@appdata/trim.knowledgehub/rag-stack/docs/evidence/kb2/P1/T1-7/test-related.txt>)、[check-full.txt](</vol2/@appdata/trim.knowledgehub/rag-stack/docs/evidence/kb2/P1/T1-7/check-full.txt>)、[test-kbcore-legacy.txt](</vol2/@appdata/trim.knowledgehub/rag-stack/docs/evidence/kb2/P1/T1-7/test-kbcore-legacy.txt>)
-- 生产只读：[production-before.json](</vol2/@appdata/trim.knowledgehub/rag-stack/docs/evidence/kb2/P1/T1-7/production-before.json>)、[production-after.json](</vol2/@appdata/trim.knowledgehub/rag-stack/docs/evidence/kb2/P1/T1-7/production-after.json>)、[production-compare.txt](</vol2/@appdata/trim.knowledgehub/rag-stack/docs/evidence/kb2/P1/T1-7/production-compare.txt>)、[production-readonly-checks.txt](</vol2/@appdata/trim.knowledgehub/rag-stack/docs/evidence/kb2/P1/T1-7/api/production-readonly-checks.txt>)
-- 静态/巡检/运行态：[static-checks.txt](</vol2/@appdata/trim.knowledgehub/rag-stack/docs/evidence/kb2/P1/T1-7/static-checks.txt>)、[ui-audit.txt](</vol2/@appdata/trim.knowledgehub/rag-stack/docs/evidence/kb2/P1/T1-7/ui-audit.txt>)、[runtime-check.txt](</vol2/@appdata/trim.knowledgehub/rag-stack/docs/evidence/kb2/P1/T1-7/runtime-check.txt>)
+- 开工卡：[OPENING-CARD.md](<OPENING-CARD.md>)
+- 隔离验证：[verify_t1_7.py](<verify_t1_7.py>)、[verify.json](<verify.json>)
+- 定向/相关/全量：[test-t1-7.txt](<test-t1-7.txt>)、[test-related.txt](<test-related.txt>)、[check-full.txt](<check-full.txt>)、[test-kbcore-legacy.txt](<test-kbcore-legacy.txt>)
+- 生产只读：[production-before.json](<production-before.json>)、[production-after.json](<production-after.json>)、[production-compare.txt](<production-compare.txt>)、[production-readonly-checks.txt](<api/production-readonly-checks.txt>)
+- 静态/巡检/运行态：[static-checks.txt](<static-checks.txt>)、[ui-audit.txt](<ui-audit.txt>)、[runtime-check.txt](<runtime-check.txt>)

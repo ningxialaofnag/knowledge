@@ -4,7 +4,7 @@
 >
 > **当前批准范围（2026-12-25 21:05 用户最新指令）**：本项目从现在起由本机 DSH 正式接管全部开发，**唯一开发主线与权威源码是 Mac 仓库 `/Users/kevin/知识中枢` 的 `sync-055`**；NAS 及其 DSH 不再开发、不再改代码或配置，只作为生产部署环境（未经用户另行明确指令不改动）。后续需求只在本机主线开发、验证、提交并按流程发布；若发现 NAS 上有未入库的历史源码，只读取回主线审阅，不交回 NAS 开发。
 
-更新时间：**2026-12-26 02:11**（50 条已排成逐条任务；W-01～W-49 已完成，继续 W-50）　｜　写单原因：逐条修复审计问题
+更新时间：**2026-12-26 02:14**（50 条逐条修复已完成 50/50；待 D 门实网浏览器补跑与最终门验收）　｜　写单原因：逐条修复审计问题
 
 ## 2026-12-25 21:50 审计问题转修复任务清单（S-511～S-560）
 
@@ -14,7 +14,7 @@
 - **开工前基线**：`sync-055` / `0c392a5a`，工作区干净；重跑 `UV_NO_SYNC=1 bash kb-next/scripts/check.sh` = **1185 passed + 103 passed，CHECK_RC=0**。记录见 [修复基线](evidence/audit-fix-S511-S560/BASELINE.md)。
 - **执行方式**：一次只做一条 W；先写失败回归，再最小修复；一条一个提交，证据入 `docs/evidence/audit-fix-S511-S560/<W-xx>/`；完成一条才更新本清单与台账，不夹带下一条。计划外发现只登记。
 - **进展**：**W-01～W-46 已完成**（46/50）。W-46 修正多任务包取首项覆盖 A1 判断（详见下一行与 [W-46](evidence/audit-fix-S511-S560/W-46/README.md)）；W-45 目录刷新见 [W-45](evidence/audit-fix-S511-S560/W-45/README.md)。全部为离线测试，未真实调模型，未动服务/NAS/配置/版本/发布。
-- **下一步**：W-50（S-560，对齐写作文档与真实 UI：检索入口、确认卡来源、技能目录刷新、死 SSE 分支、`/vol2` 失效链接，逐项处理；前置 W-36、W-40）。W-49 已完成：访谈历史保留下限 8→32 条、渲染默认 8→32 条，覆盖最高 8 轮 max_rounds；短/旧会话兼容；新增 2 用例旧 HEAD 先红 **1 failed/1 passed**，定向 **2 passed**、ruff clean、全量 **1401+173 passed exit 0**，证据 [W-49](evidence/audit-fix-S511-S560/W-49/README.md)。W-48 已完成：`switch_guard` 改集合比较，同集合乱序通过、真增删仍拒绝；guard 定向 **1 passed**，ruff clean，全量 **1399+173 passed exit 0**，证据 [W-48](evidence/audit-fix-S511-S560/W-48/README.md)。W-47 已完成：confirm 带 skills 时集合比较当前选择，不一致明确拒绝，一致才确认；旧无 skills 请求兼容；新增回归先红 **1 failed**，定向 **2 passed**、route 回归 **11 passed**、ruff clean、全量 **1399+173 passed exit 0**，证据 [W-47](evidence/audit-fix-S511-S560/W-47/README.md)。W-46 已完成：`_canonical_task_options` + `task_from_route_plan(preferred)`/`task_from_prep` 多任务包保留 A1 review/revise/polish，单任务/无偏好首项兼容；writing_prep 各路由/确认/换包调用传 preferred；新增3用例，旧 HEAD 隔离先红 **3 failed**，定向 **43 passed**、ruff clean、全量 **1398+173 passed exit 0**，证据 [W-46](evidence/audit-fix-S511-S560/W-46/README.md)。未真实调模型、未动服务/NAS/配置/版本/发布。
+- **下一步**：50 条逐条任务已完成（W-01～W-50）；D 门仍余 W-40 实网浏览器巡检（本机 8765/18765 返回 502，未启动/重启服务，已记录 live-browser-status），需在可用部署环境补跑 `check_writing_composer.py`/`audit.py` 并确认 `FAIL: 0`；最终门请给用户完整清单确认，未谈发布/推送。W-50 已完成：检索“发给智能写作”文档收回+删空预填死逻辑；确认卡来源渲染手动/规则/模型/兜底；技能面板每次打开 loadSkillOptions 刷新；删 skill/materials/writing_readiness 三类死 SSE 分支；docs 中 `旧 NAS 绝对路径` 清为 0（83 个 md 路径转相对/占位）；新增 2 用例先红 **2 failed**，定向 **4 passed**、node --check rc0、ruff clean、全量 **1403+173 passed exit 0**，证据 [W-50](evidence/audit-fix-S511-S560/W-50/README.md)。W-49 已完成：访谈历史保留下限 8→32 条、渲染默认 8→32 条，覆盖最高 8 轮 max_rounds；短/旧会话兼容；新增 2 用例旧 HEAD 先红 **1 failed/1 passed**，定向 **2 passed**、ruff clean、全量 **1401+173 passed exit 0**，证据 [W-49](evidence/audit-fix-S511-S560/W-49/README.md)。W-48 已完成：`switch_guard` 改集合比较，同集合乱序通过、真增删仍拒绝；guard 定向 **1 passed**，ruff clean，全量 **1399+173 passed exit 0**，证据 [W-48](evidence/audit-fix-S511-S560/W-48/README.md)。W-47 已完成：confirm 带 skills 时集合比较当前选择，不一致明确拒绝，一致才确认；旧无 skills 请求兼容；新增回归先红 **1 failed**，定向 **2 passed**、route 回归 **11 passed**、ruff clean、全量 **1399+173 passed exit 0**，证据 [W-47](evidence/audit-fix-S511-S560/W-47/README.md)。W-46 已完成：`_canonical_task_options` + `task_from_route_plan(preferred)`/`task_from_prep` 多任务包保留 A1 review/revise/polish，单任务/无偏好首项兼容；writing_prep 各路由/确认/换包调用传 preferred；新增3用例，旧 HEAD 隔离先红 **3 failed**，定向 **43 passed**、ruff clean、全量 **1398+173 passed exit 0**，证据 [W-46](evidence/audit-fix-S511-S560/W-46/README.md)。未真实调模型、未动服务/NAS/配置/版本/发布。
 
 ## 2026-12-25 21:20 接管后系统性只读审计（写作专项 + 全仓）
 
@@ -223,7 +223,7 @@
 - **任务**：P6/T6-4；2.0 用户交付包、证据索引、数据完整性、已知问题、使用说明变化与下一步；P6 阶段门与项目树收口。
 - **用户最终验收**：07:37 的“是否验收通过”提问在会话重启时中断，未获明确答复；09:00 用户指示“继续”。按用户 2.0 自主交付口径完成工程收口，**不伪造用户签收**；交付后保留复核/返工渠道。T6-4 证据与 P6 阶段门均如实记录此状态。
 - **结果**：**P6 PASS（工程交付）**。UX、P1–P5、P6/T6-1～T6-4 全部有验收证据；生产运行 2.0.0/cf57bed，四服务 active，设备入口与数据完整；交付说明、证据索引、已知问题与下一步齐备；85 个本地链接 0 缺失。
-- **交付物**：[P6 阶段门](</vol2/@appdata/trim.knowledgehub/rag-stack/docs/evidence/kb2/P6/STAGE-GATE.md>)、[T6-4 交付卡](</vol2/@appdata/trim.knowledgehub/rag-stack/docs/evidence/kb2/P6/T6-4/ACCEPTANCE.md>)、[2.0 用户交付说明](</vol2/@appdata/trim.knowledgehub/rag-stack/docs/交付-知识中枢2.0-个人版.md>)；交付说明 §6 列 S-510（待修流程）、S-483、S-475、S-194、S-424、S-456、S-426 与 P1 遗留。
+- **交付物**：[P6 阶段门](<evidence/kb2/P6/STAGE-GATE.md>)、[T6-4 交付卡](<evidence/kb2/P6/T6-4/ACCEPTANCE.md>)、[2.0 用户交付说明](<交付-知识中枢2.0-个人版.md>)；交付说明 §6 列 S-510（待修流程）、S-483、S-475、S-194、S-424、S-456、S-426 与 P1 遗留。
 - **边界**：本轮只收口文档/证据/看板/Timeline；未改业务代码/配置/服务/数据/端口；不推镜像、不打正式包；S-510 未处理，待用户决定；S-483 未擅动。
 - **提交/证据**：本轮收口提交见本轮提交；交接标签 `handoff-lead-20261225-0910`。证据 `docs/evidence/kb2/P6/STAGE-GATE.md`、`docs/evidence/kb2/P6/T6-4/`。
 - **下一步**：用户按交付说明复核，如需调整继续返工；S-510 由用户决定；2.0 工程交付完成，项目树收口。
@@ -231,7 +231,7 @@
 ## 2026-12-25 07:55 P6/T6-4 2.0 交付包已就绪（待用户最终验收）
 
 - **任务**：P6/T6-4（T6-3 已验收）；2.0 验收清单、证据索引、数据完整性报告、已知问题、使用说明变化与下一步，交用户最终验收；用户确认后写 P6 阶段门并收口项目树。
-- **交付物**：[交付-知识中枢2.0-个人版.md](</vol2/@appdata/trim.knowledgehub/rag-stack/docs/交付-知识中枢2.0-个人版.md>)（含结果、使用变化 §3、验收清单/证据 §4、数据完整性 §5、已知问题 §6、边界 §7、下一步 §8）；T6-4 证据与验收卡在 `docs/evidence/kb2/P6/T6-4/`。
+- **交付物**：[交付-知识中枢2.0-个人版.md](<交付-知识中枢2.0-个人版.md>)（含结果、使用变化 §3、验收清单/证据 §4、数据完整性 §5、已知问题 §6、边界 §7、下一步 §8）；T6-4 证据与验收卡在 `docs/evidence/kb2/P6/T6-4/`。
 - **交付内容**：2.0 写作自动路由/多技能、24 条技能（旧 22 全保留）、外部技能搜索/验收/安装、四类写作任务、体验改版（4→2 条输入、5,766→947 字、160→69.4/76.3 秒、客户五节 1,398 字）；整座知识库/图谱/文档/WPS/分类/设置/渠道回归通过。证据索引含 UX、P1–P5 阶段门、T6-1/T6-2/T6-3 验收卡；85 个本地链接检查 0 缺失（`T6-4/link-check.txt`）。
 - **当前状态**：生产 **2.0.0 / cf57bed**（T6-3）；T6-4 **实现闭环完成，验收闭环待用户确认**；不代签，不计 P6 阶段门 PASS。
 - **已知问题**：S-510（发布流程：06:00 自动重启提前加载，待用户决定是否调整）、S-483（git 私有 ref）、S-475（通用 A7/A8 口径）、S-194（图片 OCR）、S-424（规格同步桥 warning）、S-456（旧巡检脚本断言）、S-426（历史 dev 模型 500）、P1 存量许可/候选搜索限制；详见交付说明 §6 与 ISSUES。
@@ -321,7 +321,7 @@
 ## 2026-12-25 02:12 P4/T4-5 证据归档与 P4 阶段门完成
 
 - **任务**：P4/T4-5（前置 T4-4 已验收）；整理 T4-1～T4-4 的命令/日志/截图/路由记录/真实用例，检查 P1–P3 遗留 ISSUES，写 P4 阶段门。
-- **结果**：**PASS**。T4-1～T4-4 的 `OPENING-CARD`、`ACCEPTANCE`、`commands`、真实用例、汇总 JSON、截图/模板生成物与 **15 个失败尝试目录**齐全；每条失败在 `ARCHIVE.md` 有结论，未计入成功样本；[P4 阶段门](</vol2/@appdata/trim.knowledgehub/rag-stack/docs/evidence/kb2/P4/STAGE-GATE.md>) **PASS**。
+- **结果**：**PASS**。T4-1～T4-4 的 `OPENING-CARD`、`ACCEPTANCE`、`commands`、真实用例、汇总 JSON、截图/模板生成物与 **15 个失败尝试目录**齐全；每条失败在 `ARCHIVE.md` 有结论，未计入成功样本；[P4 阶段门](<evidence/kb2/P4/STAGE-GATE.md>) **PASS**。
 - **T4-5 验证**：`archive_audit.py` **122/122 项 PASS**（`RESULT: PASS`）；`check.sh` **EXIT=0**，product/native **1159 passed**、kb_core/legacy **103 passed**；证据审计与收口检查见 `docs/evidence/kb2/P4/T4-5/`。
 - **遗留核对**：P4 新登记 **S-490～S-504 共 15 项全部已修**；S-493 已由 T4-1 论文/技术规范真实交付复验并在 ISSUES 更新。P1–P3 遗留仅 **S-483**（git 私有 ref 坏对象，按铁律不擅改 `.git`）、P1 许可存量 14 条空值、候选搜索必应 RSS 限制，以及 UX 的 S-475 通用口径，均不阻断 P4；既有测试会话 `f1bb43e9…`、`ed26f76c…` 未清理、未纳入成功样本。
 - **环境/边界**：T4-5 未启动新 dev、未调用新模型、未改业务代码/提示词/技能/表；四服务（kb-api、kb-app-legacy、kb-next、kb-next-gw）active；`kb-next` MainPID **863785**、启动 **2026-12-24 21:35:07**、版本 **1.6.6**、`/healthz` ok；dev 18765 无监听。**生产未部署 2.0、未重启、未改数据**；`/api/version` 的 commit 随工作树 HEAD，不代表生产已加载 2.0。
@@ -443,7 +443,7 @@
 - **8 类样例**：安全环保通知（三包）、计算机论文（三包）、技术规范（两包、不加领域）、先改后审（当前回合只选修改或审校）、显式单技能（`xiaoshuo` 不被公文覆盖、任务自动补全）、低置信并列（规则并列后模型选 `gongwen`，保留 42%）、无候选（不造虚拟技能，走默认档案）、模型超时（重试 2 次后规则回退，置信 37.5%）；`samples.json` 8/8 `pass=true`。
 - **确认卡截图**：390/1440 × 4 场景 **8/8 PASS**（三包、42% 低置信、无候选兜底、模型超时 38%），0 横向溢出/0 控制台错误；整站 `tools/ui/audit.py` **136 项 ok / `FAIL: 0`**。
 - **验证**：T2-7 定向 **9 passed**；P2 整合链 **115 passed**；`check.sh` **exit 0**（product/native **1083 passed**、kb_core+legacy **102 passed**）；ruff/compileall/no_flask/no_cloud/node `--check` 全过；`docs/evidence/kb2/P2/T2-7/` 含样例 JSON、22 条目录、截图、测试输出与生产快照。
-- **阶段门**：**P2 PASS**，见 [P2/STAGE-GATE.md](</vol2/@appdata/trim.knowledgehub/rag-stack/docs/evidence/kb2/P2/STAGE-GATE.md>)；T2-1～T2-7 全部闭环。
+- **阶段门**：**P2 PASS**，见 [P2/STAGE-GATE.md](<evidence/kb2/P2/STAGE-GATE.md>)；T2-1～T2-7 全部闭环。
 - **生产只读**：与 T2-6 验收后快照逐项一致（技能七表 22/22/22/22/0/52/5、许可非空 8、max audit 52、29 条写作准备会话、提示词均不变）；未新建/修改会话；四服务 active、版本 1.6.6、`/healthz` ok；本轮未部署/未重启。
 - **残余**：P3/T3-1 才做多技能实际注入与运行快照；T3-2～T3-6、T4-2 仍在后；S-483（git 私有 ref 损坏）仍在；真实测试会话 `f1bb43e9…`、`ed26f76c…` 当前待确认；`f1bb43e9…` 的真实确认稿终审未通过，未通过稿保留。
 - **下一步**：**P3/T3-1 多技能注入与运行快照**；按 `route_plan` 加载多包并在运行前冻结目录/每包 revision，兼容旧单技能，旧 A1–A8 主链路不回归。
@@ -454,7 +454,7 @@
 - **实现**：`writing_prep.py` 增 `request_switch`/`decide_switch`/`switch_guard`/版本归档与 `base_draft`；`request_switch` 写前直接改、写后只登记 `switch_pending`，`decide_switch` 支持 rewrite/keep/cancel；写后冻结的旧 route_plan 仍可走确认切换（S-489）；旧版正文优先取写作 case 的 `draft.text`，不取对话交付摘要（S-488）；`finish` 记录正文/`case_id`/产物。`webchat.py` 新增 `/api/chat/prep/switch`、`/api/chat/prep/switch/decide`，写后换包 409 护栏，确认时传递 `base_draft`，写完后先推最终 `writing_prep` 再发 `run_end`。`writing.py` 仅在 `base_draft` 存在时向写手 brief 追加“保留已写内容继续”段，不改 A1–A8 结构。`writing.html` 增换技能三选卡、历史版本、写前直改、自动进入确认写作、新会话/切会话清理。
 - **真实链路**：写前直切 `f1bb43e9…` 为 `gongwen/ehs-expert/writing-task` 后，真实确认写作按既有门禁在终审第 2 轮未通过（未通过稿 933 字、`body_written=true`）；随后真实 `keep` 进入第 2 版，旧 route 三包、旧正文 933 字、旧产物与 `base_draft` 均保留；真实 `rewrite` 用 `ed26f76c…` 旧成功稿（1391 字、5 个产物）进入第 2 版并保留旧版；真实 `5f4053e5…` 页面选新技能只登记待确认，刷新仍在，取消恢复；全程未新建会话、未启动二次写作。
 - **生产只读**：技能七表计数/哈希不变（22/22/22/22/0/52/5）；写前提示词与 29 条准备会话数不变；快照可见变化仅 `ed26f76c…`（完成态→待确认、新增三包 route）；f1 的版本/base_draft 变化见真实链路文件；四服务 active、`/api/version` 1.6.6、commit `fb630d8`、`/healthz` ok；无相关 traceback。
-- **验证**：T2-6 定向 **9 passed**；相关 9 文件 **114 passed**；`check.sh` **exit 0**（product/native **1073 passed**、kb_core+legacy **102 passed**）；ruff/compileall/no_flask/no_cloud/node `--check` 全过；拦截 UI 探针 320/390/768/1024/1440/1920 **6/6 PASS**；真实 390/1440 页 **2/2 PASS**；整站巡检 **136 项 ok / `FAIL: 0`**。真实 409/冻结 route/`base_draft` 传递均有测试；S-488、S-489 已记 [ISSUES.md](</vol2/@appdata/trim.knowledgehub/rag-stack/docs/ISSUES.md>)。
+- **验证**：T2-6 定向 **9 passed**；相关 9 文件 **114 passed**；`check.sh` **exit 0**（product/native **1073 passed**、kb_core+legacy **102 passed**）；ruff/compileall/no_flask/no_cloud/node `--check` 全过；拦截 UI 探针 320/390/768/1024/1440/1920 **6/6 PASS**；真实 390/1440 页 **2/2 PASS**；整站巡检 **136 项 ok / `FAIL: 0`**。真实 409/冻结 route/`base_draft` 传递均有测试；S-488、S-489 已记 [ISSUES.md](<ISSUES.md>)。
 - **代码/证据**：代码提交 `4d0d812`（主体）、`fb630d8`（S-489）；证据 `docs/evidence/kb2/P2/T2-6/`（`OPENING-CARD.md`、`ACCEPTANCE.md`、`commands.txt`、`test-t2-6.txt`、`test-related.txt`、`check-full.txt`、`static-checks.txt`、`ui-probe.*`、`ui-audit.txt`、`real-ui.json`、`real-switch.json`、`real-confirm.json`、`real/`、`production/`、`runtime-check.txt`）。
 - **残余**：T2-7 路由回归样例与 P2 阶段门；T3-1 才做多技能实际注入与运行快照；T4-2 再做修改/审校/润色质量实测；真实测试会话 `f1bb43e9…`、`ed26f76c…` 当前为第 2 版 `awaiting_confirm`，`5f4053e5…` 仍 completed；`f1bb43e9…` 的真实确认稿终审未通过，保留未通过稿供复查；S-483 仍在。
 - **下一步**：**P2/T2-7 路由回归样例与阶段闭环**；至少 8 类样例（安全环保通知、计算机论文、技术规范、先改后审、显式单技能、低置信并列、无候选、模型超时），保存可复查 JSON/截图，写 P2 阶段门。
@@ -493,7 +493,7 @@
 ## 2026-12-24 20:07 P2/T2-2 路由服务完成
 
 - **任务**：P2/T2-2；读当前技能目录+kbx 覆盖形成候选，规则/触发词快路径，必要时在现有模型栈上做候选内严格 JSON 选择，超时/坏 JSON/未知 id 最多重试 1 次后回退；记录模型/耗时/原因；不新增写作角色。
-- **实现**：新增 [writing_route.py](</vol2/@appdata/trim.knowledgehub/rag-stack/kb-next/src/langbot/pkg/product/writing_route.py>)，`ProductWritingRouteService.route()` 输出 `skills/missing/source/path/model/route_ms/catalog_snapshot`。候选只取 kind=writing/domain/task；`kind=task` 且 `primary=false` 的访谈/质检助手不进任务候选；领域包仅在 A1 给出领域时进入。webchat 装配 `self.route`/`ap.product_writing_route`，**尚未接入 A1 后流程**（T2-4 接线）。目录记录补 `primary`。
+- **实现**：新增 [writing_route.py](<../kb-next/src/langbot/pkg/product/writing_route.py>)，`ProductWritingRouteService.route()` 输出 `skills/missing/source/path/model/route_ms/catalog_snapshot`。候选只取 kind=writing/domain/task；`kind=task` 且 `primary=false` 的访谈/质检助手不进任务候选；领域包仅在 A1 给出领域时进入。webchat 装配 `self.route`/`ap.product_writing_route`，**尚未接入 A1 后流程**（T2-4 接线）。目录记录补 `primary`。
 - **验证**：路由定向 **10 passed**，相关 7 文件 **84 passed**，`check.sh` **exit 0**（product/native **1030 passed**、kb_core+legacy **102 passed**），ruff/compileall/node/no_flask/no_cloud/diff-check 通过。真实 22 条目录探针：通知、带安全环保领域的通知、论文、修改 4 例全部规则快路径、模型未调用；`grilling`/`jiancha` 已被 S-485 排除。
 - **生产只读/运行态**：T2-1 after-real → T2-2 部署后技能七表、28 条 `writing_prep`、A1/方案/证据提示词全部一致；未写数据。四服务 active、`/healthz` ok、`/api/version` 1.6.6；提交 `c7fef45`（部署时代码 `c2a5431`，后续仅 ISSUES 文案）。
 - **残余**：T2-2 只做服务与装配，未生成/落库/推送 `route_plan`；真实生产模型的路由调用待 T2-4 接线后做端到端验收。组合规则、冲突、别名去重、unbound/启用入口留 T2-3；手动多选留 T2-5。S-474、S-483 未动。
@@ -715,7 +715,7 @@
 
 - **用户指令**：用户 14:26 发现 8765 仍在旧 2.0（“所谓企业版”），明确要求退回 1.6.6；这覆盖 14:25 条目“待确认计划后开始”的等待状态，先执行 P0/T0-1～T0-3。
 - **处理**：
-  1. 备份：`/vol2/@appdata/trim.knowledgehub/kb-backups/kb2-p0-20261224-142424`（systemd unit/旧 drop-in、当前库、停止后完整 `data/product.tar.gz`、切换前 version/about；含本机凭据，不入 git）。
+  1. 备份：`<NAS部署根>/kb-backups/kb2-p0-20261224-142424`（systemd unit/旧 drop-in、当前库、停止后完整 `data/product.tar.gz`、切换前 version/about；含本机凭据，不入 git）。
   2. 补 0080 兼容迁移 `0ae297c`，使 1.6.6 识别当前库的 0080；首次启动产品 Web 报 `no such column: workflows.is_enabled`，补 0081 恢复列 `d383e4b`。
   3. 停旧服务 → 移走 `kb-next.service.d/zz-writing2.conf` 到备份 → `daemon-reload` → 启动个人 1.6.6；旧副本目录/分支/数据未改动；未新增服务/端口。
 - **验证**：`systemctl` 四服务 active；`DropInPaths=` 为空；MainPID cwd=`rag-stack/kb-next`；`/api/version` 为 `1.6.6`、`commit=d383e4b`；`/api/product/status` 为 `version=1.6.6`、`stage=step-16-user-shell`，无 `engine=writing-2.0`；`/api/about` 上游 `v4.12.3`；`/` 200、`/writing` 200、`/api/skills` 200（22 个技能）；日志 `product_web_chat took 0.65s`、无“产品 Web 服务初始化失败”；库 `alembic=0081_restore_workflow_is_enabled`，`workflows` 2 行且 `is_enabled=True`；`kbx_skill_meta` 22、`kbx_audit_log` 52 等原数据保留；无旧预览进程。证据 `docs/evidence/kb2/P0/T0-1/`、`T0-2/`、`T0-3/`。
@@ -728,7 +728,7 @@
 - **用户纠偏（覆盖 13:55 的命名口径）**：2.0 指**整座个人版知识中枢**，不是智能写作 2.0。当前 1.6.6 就是个人版；2.0 在 1.6.6 基础上升级，**继续使用当前数据**；企业那条技术路线已转交，完全无关；不跟随上游升级；飞牛 NAS 撑不起 ES/PG/多层重型架构。用户要求把当前方案变成**开发手册 + 执行计划**、上任务看板，详细；计划发用户看，确认后一条任务闭环并验收后再下一条。
 - **文档**：原 `docs/PLAN-智能写作2.0技术改造方案.md` 按新口径更名为 `docs/PLAN-知识中枢2.0-个人版.md`，标题改为《知识中枢 2.0（个人版）技术改造方案》，写明 2.0 为整座个人版知识中枢、写作/技能为本方案核心、其余模块保持并整体验收。新增 `docs/开发手册-知识中枢2.0-个人版.md`（470 行）与 `docs/执行计划-知识中枢2.0-个人版.md`（227 行）；执行计划 P0–P6 共 7 阶段、40 个执行项（P0 4、P1 10、P2 7、P3 6、P4 5、P5 4、P6 4），明确“实现闭环 + 验收闭环”后才做下一条。
 - **看板/Timeline**：DSH 任务看板新建 7 张阶段父卡、40 张任务子卡，全部 `todo`，无任务开工；Timeline 新树 `tree-001e9133e58798e5`「知识中枢 2.0（个人版）」同步 7 阶段/40 任务，全部 pending。任务卡都带依据、验收与 `docs/evidence/kb2/` 证据路径。
-- **发现（S-473，尚未修）**：只读核对发现 8765 仍由 `kb-next.service.d/zz-writing2.conf` 指向已转交的 `/vol2/@appdata/trim.knowledgehub/kb-writing2`（`feat/writing-2.0-p6`，commit `e9f62df`）；version 报 1.6.6 但 engine=writing-2.0、上游 v4.12.4。当前库 `alembic_version=0080_merge_product_branch`，个人分支 1.6.6 头为 0075。已作为执行计划 P0/T0-1～T0-3 处理：备份、当前数据副本预检（必要时补只增不降的 0080 兼容迁移）、撤回 drop-in 并切回个人 1.6.6；只撤回运行引用，不改旧副本目录/分支。**P0 尚未执行。**
+- **发现（S-473，尚未修）**：只读核对发现 8765 仍由 `kb-next.service.d/zz-writing2.conf` 指向已转交的 `<NAS部署根>/kb-writing2`（`feat/writing-2.0-p6`，commit `e9f62df`）；version 报 1.6.6 但 engine=writing-2.0、上游 v4.12.4。当前库 `alembic_version=0080_merge_product_branch`，个人分支 1.6.6 头为 0075。已作为执行计划 P0/T0-1～T0-3 处理：备份、当前数据副本预检（必要时补只增不降的 0080 兼容迁移）、撤回 drop-in 并切回个人 1.6.6；只撤回运行引用，不改旧副本目录/分支。**P0 尚未执行。**
 - **边界**：本轮只改方案/手册/执行计划/台账/HANDOFF 与看板/Timeline 计划项；**未改业务代码、配置、服务、端口、数据；未执行 P0；未删除或改动旧 2.0 副本；未推镜像、未打正式包**。用户审阅计划前不开始 P0。
 - **下一步**：用户审阅两份文档（及案卷）。确认后第一件事是 **P0/T0-1 基线事实与回退点**，不是写 P1 代码。若用户决定继续以当前旧 2.0 副本为运行底座，则需先重写本手册/执行计划基线，不自行切换。
 
@@ -1144,7 +1144,7 @@
 
 - **用户确认**：15:49 左右用户选择“同意，四组件都切到 1.1.0（推荐）”，批准范围：备份 → 生产 venv 装依赖 → 重启四组件 → 接口/UI 巡检 → 打 `v1.1.0`；失败回退 1.0.0；不配置真实外部凭据、不加公网回调、不动文档管理。
 - **备份**：`backups/kb-next-1.1-pre-20261221-1549/`，含 `langbot.db`（SQLite backup，45,658,112 字节，`integrity_check=ok`）、`config.yaml`、`state-before.txt`。
-- **生产依赖**：`/vol2/@appdata/trim.knowledgehub/kb-next/.venv` 安装 `lark-oapi 1.9.0`、`dingtalk-stream 0.24.3`、`pycryptodome 4.8.0`；`websockets` 按 `lark-oapi` 约束由 17.4 降到 **15.0.1**；五个原生适配器导入 `OK`。
+- **生产依赖**：`<NAS部署根>/kb-next/.venv` 安装 `lark-oapi 1.9.0`、`dingtalk-stream 0.24.3`、`pycryptodome 4.8.0`；`websockets` 按 `lark-oapi` 约束由 17.4 降到 **15.0.1**；五个原生适配器导入 `OK`。
 - **重启**：`kb-next` 15:50:56 启动、15:51:10 healthy + App Center running；`kb-next-gw`/`kb-api` 15:51:42 active；`kb-app-legacy` 15:52:00 active（根脚本 pycheck 201 文件通过）。四组件 `/api/about` 均报 **1.1.0**；核心/旧站/LAN 网关 commit 均为 `c17d9b7`。
 - **接口验收**：`/api/skills` 13 项、`grilling` 显示“写作需求访谈”；workflow 的 `role_labels`/`prep_role_labels`/`tool_labels`/状态/交付物标签中文；extensions 目录与技能名中文；chat-agent `tool_labels` 27；`/api/product/settings/channels` 返回 6 平台、依赖错误为空、原微信渠道 `running/polling=true`。定向浏览器检查角色卡、工具、渠道表单、对话助手工具、扩展与写作技能均中文，`console_errors=[]`。
 - **UI 巡检**：`audit.py --quick` 6 档末行 `== FAIL: 0 ==`；`audit.py` 全量 **17 档 × 8 页**末行 `== FAIL: 0 ==`；`matrix.py` 五宽度 × 八页 + 12 个设置页签末行 `== 有问题的页面/视口: 0 ==`。同时修复巡检脚本过期引用（S-434/S-435：`shots` 悬空、旧菜单/旧 iframe、旧设置分节、按外宽误判、nebula 等待过短）。
@@ -1184,8 +1184,8 @@
 ## 2026-12-21 11:42 22E 生产切到合并源码（22C 5 稿补跑中）
 
 - **用户确认**：2026-12-21 11:37 用户选择“允许切生产并补跑”。此前 11:16 的“待确认”已被此确认取代。
-- **备份**：`/vol2/@appdata/trim.knowledgehub/rag-stack/backups/kb-next-code-switch-20261221-1138/`，含旧两份 systemd 单元、`data/product/config.yaml`、`langbot.db`（SQLite backup API，`integrity_check=ok`）、`data/product` tar 与恢复说明；备份不入 Git。
-- **改动**：`kb-next.service` 的 WorkingDirectory 切到 `rag-stack/kb-next`、新增 `PYTHONPATH=/vol2/@appdata/trim.knowledgehub/rag-stack/kb-next/src`、ExecStart 执行合并树 `main.py`；`kb-next-gw.service` 指向合并树 `gateway/kb_gateway.py`；`kb-next/deploy/systemd/` 两份模板同步。解释器仍是原生产 venv；未手工改知识数据、模型与旧站/旧 API；产品正常启动时把写作 Workflow 从 v2 迁到 v3 并写备份。
+- **备份**：`<NAS部署根>/rag-stack/backups/kb-next-code-switch-20261221-1138/`，含旧两份 systemd 单元、`data/product/config.yaml`、`langbot.db`（SQLite backup API，`integrity_check=ok`）、`data/product` tar 与恢复说明；备份不入 Git。
+- **改动**：`kb-next.service` 的 WorkingDirectory 切到 `rag-stack/kb-next`、新增 `PYTHONPATH=<NAS部署根>/rag-stack/kb-next/src`、ExecStart 执行合并树 `main.py`；`kb-next-gw.service` 指向合并树 `gateway/kb_gateway.py`；`kb-next/deploy/systemd/` 两份模板同步。解释器仍是原生产 venv；未手工改知识数据、模型与旧站/旧 API；产品正常启动时把写作 Workflow 从 v2 迁到 v3 并写备份。
 - **验证**：`kb-next`/`kb-next-gw`/`kb-api`/`kb-app-legacy` 全部 active；核心 `/api/about` = **0.0.111 / 85d9e34 / kb-next**；`/healthz` `knowledge_ready=true`、`plugin_runtime_connected=true`（约 6.5s 连上）；LAN `/`、`/writing`、`/agent`、`/api/skills`、`/api/chat/models` 均 200；App Center `trim.knowledgehub` running。生产写作 Workflow 由 v2 自动迁到 v3（36 节点，含 `review_parallel`/`review_parallel2`，写 `writing-workflow-v2-backup.json`）。证据 `kb-next/docs/evidence/step-22/production-switch-20261221-1140/`。
 - **回滚**：恢复备份中的单元 → `daemon-reload` → 停两服务 → 如已迁移则恢复 `langbot.db` → 启服务 → 核 `/api/about` 回到 1.0.0-rc.1 / e1f71da；旧源码树仍保留。
 - **下一步**：在刚切好的生产直连跑 22C 的 5 份不同文种成稿并逐份质量门；22E 的 App Center/健康已过，待 5 稿与用户验收。本轮生产切换提交后打 `handoff-lead-20261221-1142`。
@@ -1200,7 +1200,7 @@
   - 真实成稿：`docs/evidence/step-22/real-run/notice-sample-20261221-1026/`，通知 5 个交付物、终审通过、版式自动校验通过；另一次真实手动写作完成 A1–A8+打包，终审未通过（内容高风险未闭环），保留为失败复盘及 **A5/A6 真实并发耗时 19.544s/19.248s、确认后 `run_end` 179.631s** 证据（`real-run/failed-review-20261221-1041/`）。
 - **未完成/阻塞**：
   - 22C 仅 **1/5**；请示、报告、工作方案、会议纪要未成稿。隔离 dev 实例的模型请求间歇 500；相同输入手动单轮/聊天/直连 API 多次成功，生产 12-20/21 日志无同类错误；dev 临时库加 Host 重试也未消除（S-426）。生产环境直连更稳定。
-  - 22E 生产未切路径、未重启；当前生产 `kb-next` 与 `kb-next-gw` 仍指向仓库外 `/vol2/@appdata/trim.knowledgehub/kb-next`（`/api/about` 为 1.0.0-rc.1、commit `e1f71da`）。版本仍 0.0.111、未打包、未推镜像。
+  - 22E 生产未切路径、未重启；当前生产 `kb-next` 与 `kb-next-gw` 仍指向仓库外 `<NAS部署根>/kb-next`（`/api/about` 为 1.0.0-rc.1、commit `e1f71da`）。版本仍 0.0.111、未打包、未推镜像。
   - 已登记 S-424（写作规格同步模型补全从未 await，计划外、未修）与 S-427（自动快照把 dev 生成物带入版本库，已清理并加忽略）。
 - **下一步（已于 11:37 用户确认，11:40 执行，见上节）**：将生产 `kb-next`/`kb-next-gw` 切到 `rag-stack/kb-next` 合并源码并重启，在生产直连上复核 5 稿。
 - **证据/台账**：`kb-next/docs/evidence/step-22/writing-ui/`、`real-run/`、`parallel-review.md`；根 `docs/ISSUES.md` S-421–S-427；`kb-next/docs/ISSUES.md` 同步。本轮代码在自动快照 `33608fa`/`18794a6`；本轮收口提交即包含本 HANDOFF 更新的提交（`git log --grep '智能写作第二轮收口'`）。
@@ -1218,7 +1218,7 @@
 - **验证**：pycheck OK 491 文件；app.py 导入成功、140 条路由、无旧 agent 路由；Flask test client 关键入口 200、旧接口 404；main.html 4 段内联 JS node --check 通过；`kb-app-legacy` systemd 重启成功。通过测试：test_first_use、test_visual_copy、test_ux_polish、test_t41_ports、test_t41_deploy、test_install_flow、test_requirements_closure、test_api_stability、test_cron_watch、test_doctor_warn、test_worklib_policy、test_number_consistency、test_t39、test_work_library、test_libraries、test_conv_auto/dedupe/graph/sources/sync_lock、test_dirsync、test_docroots、test_fileops。既有失败（与本次无关）：test_search_relevance 2 项、test_t42_stability 1 项、test_health_fast 1 项。
 - **文档**：README/README.en 更新目录结构、写作入口与测试示例；`docs/用户手册.md` 顶部注明旧版 `channels/channel.sh` 等命令失效（正文待按新版重写）；`AGENTS.md` 更新当前批准范围与分服务重启入口。
 - **相关提交**：`e907a1a`（旧智能体清理）、`eee0817`（过期截图+写作首图）、`6c214eb`（pycheck 门禁）、`e4bdbab`（restart 入口修正，自动快照）。
-- **仓库外旧开发目录补删（09:32）**：用户 09:29 左右要求由我直接通过 shell 删除找不到位置的残留；已在本机（当前进程就在 NAS，user=kevin，主机 KFNAS）用 `rm -rf` 删除 `/vol2/@appdata/trim.knowledgehub/kb-next-dev`（删除前 **684M**，内容均为 step-0～step-5 测试根与旧 `langbot-data`，无生产引用、无进程占用、无指向它的符号链接、无符号非 kevin 文件）。删除后路径不存在，四组件仍 active。生产 `kb-next`/`kb-next-gw` 实际工作目录是仓库外的 `/vol2/@appdata/trim.knowledgehub/kb-next`（1.6G），未在本次删除范围；`kb-next-step0`（121M，第 0 步原型，独立 git 且有历史证据引用）保留。
+- **仓库外旧开发目录补删（09:32）**：用户 09:29 左右要求由我直接通过 shell 删除找不到位置的残留；已在本机（当前进程就在 NAS，user=kevin，主机 KFNAS）用 `rm -rf` 删除 `<NAS部署根>/kb-next-dev`（删除前 **684M**，内容均为 step-0～step-5 测试根与旧 `langbot-data`，无生产引用、无进程占用、无指向它的符号链接、无符号非 kevin 文件）。删除后路径不存在，四组件仍 active。生产 `kb-next`/`kb-next-gw` 实际工作目录是仓库外的 `<NAS部署根>/kb-next`（1.6G），未在本次删除范围；`kb-next-step0`（121M，第 0 步原型，独立 git 且有历史证据引用）保留。
 - **未完成/边界**：旧站知识数据/功能未动；旧安装指南的“模型服务”路径和用户手册渠道章节未重写；未打 FPK/macOS 包、未推 Gitee/GitHub 镜像；22C/22D/22F 仍暂停；版本仍 0.0.111。
 - **本交接点 tag**：`handoff-lead-20261221-0925`。
 - **补删交接点 tag**：`handoff-lead-20261221-0933`（删除 `kb-next-dev` 并同步文档后）。
@@ -1292,14 +1292,14 @@
 ## 2026-12-19 15:01 合入 NAS 重大改版方案与 kb-next 第 0–2 步记录（0.0.109，文档同步）
 
 - 来源：NAS `master` = `cf97146616861d296ec690646d71980b4014d29a`，`NAS_DIRTY=0`，`NAS_ROUND_DONE=yes`，`NAS_VERSION=0.0.109`，`NAS_LAST=2026-12-19T14:45:11+08:00`，HEAD 有 `handoff-lead-20261219-1445`。取回 10 个提交（`0e0b04ea..cf971466`）；`git merge --no-ff nas-import` → 合并提交 `159e5124`。共 13 个文件、全部在 `docs/` 下（+8775/-3）；唯一冲突 `docs/HANDOFF.md`，保留 NAS 新增的 13:05–14:46 条目与主线 13:00 同步记录，`docs/ISSUES.md` 自动追加。
-- 内容：新增重大改版技术方案 v1.0 / v1.2、开发手册 v1.0 / v1.2、严格施工计划、0.0.109 基线、路由清单、cron/渠道清单与第 0–1 步证据。HANDOFF 记录：用户确认 v1.2 为施工依据；第 0 步 V0A、第 1 步 V0/G0 复核、第 2 步 V1+G1 已通过；独立仓库 `/vol2/@appdata/trim.knowledgehub/kb-next`（`main`，开发版本 `0.1.0-dev.1`）已导入 LangBot v4.12.3 源/SDK/LocalAgent、许可与品牌/第三方清单、最小开发核心和网关；下一步第 3 步抽离 `kb_core`。旧 `rag-stack` 的业务代码/数据/服务/入口未改，仍运行 0.0.109，未切生产。新增问题 `S-182`（旧看护表“对话导入”映射陈旧、cron 重复，已记录未修，第 20 步切生产前须处理）。
+- 内容：新增重大改版技术方案 v1.0 / v1.2、开发手册 v1.0 / v1.2、严格施工计划、0.0.109 基线、路由清单、cron/渠道清单与第 0–1 步证据。HANDOFF 记录：用户确认 v1.2 为施工依据；第 0 步 V0A、第 1 步 V0/G0 复核、第 2 步 V1+G1 已通过；独立仓库 `<NAS部署根>/kb-next`（`main`，开发版本 `0.1.0-dev.1`）已导入 LangBot v4.12.3 源/SDK/LocalAgent、许可与品牌/第三方清单、最小开发核心和网关；下一步第 3 步抽离 `kb_core`。旧 `rag-stack` 的业务代码/数据/服务/入口未改，仍运行 0.0.109，未切生产。新增问题 `S-182`（旧看护表“对话导入”映射陈旧、cron 重复，已记录未修，第 20 步切生产前须处理）。
 - 版本与发布：本轮仅文档改动，无代码、模板、测试、界面或安装包变化；运行版本保持 **0.0.109**，等于已公开发行最新。按 `docs/NAS-更新巡检.md` 的文档-only 规则不涨号、不重打安装包、不新建同版本发行版；两站现有 0.0.109 发行版及附件保持不变，下载页最新仍为 0.0.109。上述方案/手册与 `kb-next` 记录只作规划和交接材料，`kb-next` 是独立仓库，未并入本仓库。
 - 验证：`./venv/bin/python tools/pycheck.py` → `OK：616 个文件，无语法错误、无未定义名字`；`./scripts/kb_ver.sh --check` → `✓ 一致`（0.0.109）；`python3 scripts/kb_download_page.py --check` → `✓ 下载页与发行版一致（最新 0.0.109）`；`python3 scripts/kb_release.py --check-docs` → `✓ 文档里没有陈旧的版本下载链接（当前 0.0.109）`；`./scripts/secret_scan.sh --rev HEAD` → `阻断项=0 提示项=2`。`git diff --check` 仅对 NAS 原文中的 Markdown 行尾两空格及原始命令输出报 trailing whitespace，未改导入原文，不影响运行代码。
 - 同步：合并提交 `159e5124` 已推送至 Gitee `main`（`git ls-remote gitee refs/heads/main` = `159e5124`）和 GitHub 镜像（`kb_gh_push.sh` 报 `远端 main = 159e5124…（与本地 HEAD 一致）`）；本交接单提交后补推两镜像，最终以远端 `main` = 本地 HEAD 收尾。
 ## 2026-12-19 14:46 第 2 步通过（V1 + G1）：kb-next 仓库、最小开发核心、许可/品牌清单
 
 - 触发：第 1 步通过后按严格计划 v1.2 执行第 2 步。
-- 仓库：`/vol2/@appdata/trim.knowledgehub/kb-next`（独立 git，`main`，产品版本 0.1.0-dev.1，Python 3.12.16 + uv）。
+- 仓库：`<NAS部署根>/kb-next`（独立 git，`main`，产品版本 0.1.0-dev.1，Python 3.12.16 + uv）。
 - 上游：LangBot v4.12.3，commit `df40f3d9e209f8bd3f2ad08bc26d296103fa6da8`；导入 `src/langbot` 1547 文件、`sdk` 606 文件、LocalAgent 0.2.22（71 文件）；按 v1.2 第 2 步**不导入/不构建 React 控制台**。
 - 交付：`UPSTREAM.md`、`LICENSES/`（LangBot/SDK Apache-2.0 原文）、`THIRD-PARTY-NOTICES.md`、`docs/THIRD-PARTY-INVENTORY.md`（78 包、0 unknown）、`docs/BRAND-EXTERNAL-LIST.md`（1960 文件扫描，LangBot 4812 次、space.langbot.app 253 次、api.langbot.cloud 4 次）；`gateway/kb_gateway.py` 已从旧仓库迁入（生产 systemd 单元留第 20 步）。
 - 验收：`./scripts/check.sh` 通过（compileall + ruff + **16 passed**）；dev core `127.0.0.1:18765` 启动，`/healthz`/`/health`/`/api/health`/`/api/version`/`/api/about`/`/api/product/status`/`/` 200，`/admin`、`/admin/`、`/api/v1/*`、`/mcp` 404；网关 Unix socket 转发到 18765 通过（`/healthz` 200、带 `/app/trim.knowledgehub` 前缀 `/api/version` 200、`/admin` 404）。证据：`kb-next/docs/evidence/step-2/`。
@@ -1326,7 +1326,7 @@
 ## 2026-12-19 14:25 第 0 步 V0A 通过：原生 Agent 同进程最小原型
 
 - 触发：用户确认 v1.2 最终版并按计划执行；第 0 步作为硬门先跑。
-- 配置：独立工作区 `/vol2/@appdata/trim.knowledgehub/kb-next-step0`（有独立 git 历史，不是产品仓库）；Python 3.12.16；局部 `.venv` 装 `langbot-plugin==0.7.36`；按 `requirements-step0.txt` 可重装。
+- 配置：独立工作区 `<NAS部署根>/kb-next-step0`（有独立 git 历史，不是产品仓库）；Python 3.12.16；局部 `.venv` 装 `langbot-plugin==0.7.36`；按 `requirements-step0.txt` 可重装。
 - 结果：`tools/smoke_native_core.py --no-plugin-runtime --real` **PASS V0A**，5 组测试全过：
   - `core`：真实 `AgentLoop`/`LangBotModelAdapter`/`LangBotToolExecutor`；2 次模型 turn、1 次进程内 `kb_search`、历史与工具结果顺序正确。
   - `context_budget`：真实 `ContextCompactor` 产生 summary；当前用户与工具结果保留（第 6 步接真实 tokenizer）。
@@ -1347,7 +1347,7 @@
   - `docs/开发手册-知识中枢重大改版-v1.2-评审稿.md`；
   - 新落盘 `docs/施工计划-第二步智能体改版.md`（v1.0，严格顺序、门禁、第 0 步细化）。
 - 当前只做第 0 步（原生 Agent 同进程最小原型，V0A）；第 0 步不通过不进入第 1 步，后续 20 步全部未开始。
-- 环境准备：uv 0.14.0 安装在 `/vol2/@appdata/trim.knowledgehub/tools/uv-venv/`；由 uv 托管的 Python 3.12.16 已安装，系统 Python 仍为 3.11.2。
+- 环境准备：uv 0.14.0 安装在 `<NAS部署根>/tools/uv-venv/`；由 uv 托管的 Python 3.12.16 已安装，系统 Python 仍为 3.11.2。
 - 现网：未创建 `kb-next`；未改 `rag-stack` 业务代码、数据、服务、入口；未打 fpk；0.0.109 继续运行。
 - 下一步：第 0 步的独立原型与 V0A 验证；证据先保存在步骤 0 工作区，第 2 步随工程迁入 `kb-next/docs/evidence/step-0/`。
 
@@ -1417,7 +1417,7 @@
 ## 2026-12-19 12:10 LangBot P0 隔离试跑（未接现网，无业务代码改动）
 
 - 触发：用户批准按 P0 在隔离环境试跑 LangBot 4.12.3；目标只验证可行性，不做替换。
-- 环境：`/vol2/@appdata/trim.knowledgehub/langbot-trial`，Docker Compose，
+- 环境：`<NAS部署根>/langbot-trial`，Docker Compose，
   core/plugin-runtime/box 均固定 `rockchin/langbot:v4.12.3`，沙箱镜像
   `rockchin/langbot-sandbox:latest`；core 只绑 `127.0.0.1:15300`；
   admin 和 HTTP Bot 密钥在 `langbot-trial/secrets/`，未进 git。rag-stack
@@ -1452,7 +1452,7 @@
   `ui-redesign-v1`（指向 `490c927`，0.0.109）。后续没有用户明确要求，不再改界面。
 - LangBot 调研（**未部署、未接现网、未改知识中枢代码**）：
   - 拉取最新稳定版 **v4.12.3**（2026-12-15，Apache-2.0，commit `df40f3d`）到
-    `/vol2/@appdata/trim.knowledgehub/langbot-research/LangBot`；该副本在
+    `<NAS部署根>/langbot-research/LangBot`；该副本在
     rag-stack 仓库外，不作为产品代码。
   - 结论：自带「页面机器人」嵌入组件是 400×600 浮动气泡，入站附件只收图片、
     消息渲染只处理文本/图片，**不能直接替代我们支持文件收发的整页对话**。
@@ -2008,7 +2008,7 @@
 - 验证：`getent passwd fnos` 无此用户；`kevin` 为 uid 1000 系统用户；给定密码与
   `/etc/shadow` 的 `kevin` 哈希比对一致；headless Chromium 登录 `http://127.0.0.1:5666/` 成功，
   桌面显示文件管理 / 系统设置 / 应用中心 / Docker / 知识中枢 / WorkBuddy 等图标。
-- 凭据与登录态只放本机 `/vol2/@appdata/trim.knowledgehub/fnos-desktop/`（`credentials.json` /
+- 凭据与登录态只放本机 `<NAS部署根>/fnos-desktop/`（`credentials.json` /
   `storage.json`，文件 600），不进 git；S-139 的旧 `fnos` 明文密码已移除，不再使用。
 - 下一步：基于该登录态做飞牛桌面自动化脚本/技能；旧 `fnos` 账号一律不用。详见 ISSUES S-172。
 
@@ -3740,7 +3740,7 @@ NAS 的 `origin` 远端原本指向 `/vol1/@appdata/trim.knowledgehub/kb.git`，
 - `tools/ui/matrix.py --widths 390,768,1024,1440`：设置 **12 节 × 4 档 = 48 项全 ok**（overflow=0、off=0），末行 `== 有问题的页面/视口: 0 ==`
 - `tools/ui/audit.py` → 末行 `== FAIL: 0 ==`（含 320/390/768/1280/1440/1920 各档截图）
 - `tests/test_dirsync.py` → **通过 29 项 / 失败 0 项**；`tools/pycheck.py` → `OK：285 个文件`
-- API 端到端：加 `/vol2/tmp_dirsync_ui`（2 个文档）→ 扫一轮 `copied 2` → `sources/workdocs/界面测试/通知.md`、`…/sub/说明.txt` 出现；目录浏览 `/vol2 → /vol2/@appdata` 回填成功；越界 `/etc` 被拒；`dirsync.py --if-due` 退出码 0；设置页「选文件夹」实传 `设置页上传测试/子/说明.md` 层级一致（测试文件与下架名单已清）
+- API 端到端：加 `/vol2/tmp_dirsync_ui`（2 个文档）→ 扫一轮 `copied 2` → `sources/workdocs/界面测试/通知.md`、`…/sub/说明.txt` 出现；目录浏览 `/vol2 → <NAS数据根>` 回填成功；越界 `/etc` 被拒；`dirsync.py --if-due` 退出码 0；设置页「选文件夹」实传 `设置页上传测试/子/说明.md` 层级一致（测试文件与下架名单已清）
 - 浏览器实测 1440/390：12 节逐节切换无 console 报错；手机抽屉里分项分组显示、点一节自动收起
 - 截图：`docs/shots/set-about-1440.png`、`set-about-390.png`、`set-dirsync-1440.png`、`set-dirsync-pick-1440.png`、`set-dirsync-390.png`、`set-files-1440.png`、`set-gen-1440.png`、`set-task-1440.png`、`set-nav-390.png`
 
@@ -4508,7 +4508,7 @@ S-75 那句「restart 被 polkit 拒」修好之后，脚本仍然一次都没�
 ./venv/bin/python tests/test_cron_watch.py    # 17/0
 for f in tests/test_*.py; do ./venv/bin/python "$f" || echo "FAIL $f"; done   # 67 个全 exit 0
 ./venv/bin/python tools/ui/audit.py --quick   # == FAIL: 0 ==
-curl -s --unix-socket /vol2/@appdata/trim.dsh/app/run/dsh.sock -o /dev/null -w '%{http_code}\n' http://localhost/   # 200
+curl -s --unix-socket <NAS数据根>/trim.dsh/app/run/dsh.sock -o /dev/null -w '%{http_code}\n' http://localhost/   # 200
 ```
 
 **还剩什么（都不是「写代码就能收」的）**
@@ -4625,7 +4625,7 @@ mv logs/x logs/compact.log
 ./venv/bin/python doctor.py               # 结论: 全部正常
 for f in tests/test_*.py; do ./venv/bin/python "$f" || echo "FAIL $f"; done
 ./venv/bin/python tools/ui/audit.py --quick
-./kb_backup.sh --where                    # 备份目录 /vol2/@appdata/trim.knowledgehub/kb-backups
+./kb_backup.sh --where                    # 备份目录 <NAS部署根>/kb-backups
 ```
 
 ## 0.0.29 2026-12-12 10:2x 系统性审计：8 个 bug + 4 组陈旧用例 + 一批死代码
@@ -5589,7 +5589,7 @@ GLM 12-08 那版），旧标签页、旧书签、`#graph` 锚点都会走到那�
 用户追问：「对话信息是同步过来了，但对话产生的文件你同步过来了吗？它也要同步过来呀。」
 
 **答案：之前没有同步，现在有了。** 巴比在对话里做的东西（PPT/PDF/表格/图）原本只留在它自己的
-工作区 `/vol2/@appdata/workbuddy/workbuddy/我的助手`，知识中枢这边只有对话文本。
+工作区 `<NAS数据根>/workbuddy/workbuddy/我的助手`，知识中枢这边只有对话文本。
 
 **改法**（提交见 `git log --grep=lead-2`）：
 
@@ -5885,13 +5885,13 @@ canvas 1267×792，控制台 0 报错；`/kb/neural` 正常；三页 4xx/5xx = 0
 | | |
 |---|---|
 | 访问 | <http://<NAS-IP>:8765/>（局域网；飞牛 App 里也有入口） |
-| 代码 | `/vol2/@appdata/trim.knowledgehub/rag-stack`（属主 kevin，venv 在 `./venv`） |
+| 代码 | `<NAS部署根>/rag-stack`（属主 kevin，venv 在 `./venv`） |
 | 服务 | `kb-app`（网页 8765）/ `kb-api`（检索 API 8766）/ `kb-gw`（飞牛入口 socket） |
 | 看状态 | `systemctl status kb-app --no-pager`、`curl -s 127.0.0.1:8765/health` |
 | 重启 | `./restart_app.sh "原因"`（2 秒级；会写维护窗口 `data/stability/maintenance.jsonl`） |
 | 改前端 | **不用重启**：`templates/main.html` 按 mtime 热载（`app.py: main_page()`） |
 | 验收 | `venv/bin/python tools/ui/audit.py` → 末行必须 `== FAIL: 0 ==`（全套 30–60 分钟；日常先跑 `--quick`） |
-| 版本管理 | 开工先 `git log --oneline -10 && git status --short`；收工 `./scripts/kbc.sh "标题"` + 打 tag + 更新本文件。规矩见根目录 `AGENTS.md`。历史有两份：本仓 `.git` + 裸仓库 `/vol2/@appdata/trim.knowledgehub/kb.git`（每晚 03:40 自动推，也可手动 `./scripts/kb_push_mirror.sh`）。参考点：`baseline-v0` = 基线，`handoff-*` = 每次交接 |
+| 版本管理 | 开工先 `git log --oneline -10 && git status --short`；收工 `./scripts/kbc.sh "标题"` + 打 tag + 更新本文件。规矩见根目录 `AGENTS.md`。历史有两份：本仓 `.git` + 裸仓库 `<NAS部署根>/kb.git`（每晚 03:40 自动推，也可手动 `./scripts/kb_push_mirror.sh`）。参考点：`baseline-v0` = 基线，`handoff-*` = 每次交接 |
 
 ---
 
@@ -5994,7 +5994,7 @@ workdocs 5530 · kpages 852 · 对话 395 天 14187 条
 ## 5. 常用命令
 
 ```bash
-cd /vol2/@appdata/trim.knowledgehub/rag-stack
+cd <NAS部署根>/rag-stack
 
 curl -s 127.0.0.1:8765/health            # docs/chunks/nodes/rss
 curl -s 127.0.0.1:8765/api/stats         # 入库状态、对话、知识页
@@ -6015,7 +6015,7 @@ pgrep -af "bulk_ingest|kpage"            # 有没有后台作业在跑
 ## 6. 微信这边怎么开新会话
 
 微信里发 **`/new`**（等价 `/session new`）：在当前工作目录
-`/vol2/@appdata/trim.knowledgehub/rag-stack` 建一个空白会话并绑定过去
+`<NAS部署根>/rag-stack` 建一个空白会话并绑定过去
 （若已有空白会话则复用）。**新会话不带上一轮的对话记忆**，所以它醒来只会看到：
 
 - 本文件 `docs/HANDOFF.md`
@@ -6082,7 +6082,7 @@ pgrep -af "bulk_ingest|kpage"            # 有没有后台作业在跑
 
 1. **夜间编译断四天**——cron 补 `5 * * * *` 每小时兜底拉起、`chmod 755`、`doctor.py` 新增「夜间编译 / 图谱新鲜度」两行，
    现在链路停了当天就能看见。
-2. **190 篇「永久放弃」是幽灵**——全是迁移前 `/vol2/@appdata/trim.openclaw/...` 的旧路径，盘上一篇都不在。
+2. **190 篇「永久放弃」是幽灵**——全是迁移前 `<NAS数据根>/trim.openclaw/...` 的旧路径，盘上一篇都不在。
    `tools/dead_report.py --purge-stale` 已清 251 条，真死信 0。新增按 sha 自动复活、按原因归类（`fail_reason`）。
 3. **碎片合并闸门只比增量**——275 个碎片被判「不用合并」；且 `cleanup=10min` 每合一次让库翻倍（303→597MB）。
    改成绝对闸门常开 + `cleanup=0`，实测 **275→1 个碎片、597→298MB、4.2s、行数不变**。

@@ -1,7 +1,7 @@
 # 知识中枢最终全面审计（2026-12-23）
 
 > 审计性质：**先审计后修复**。本轮在修改产品代码之前，只运行只读/可复现检查并登记台账。
-> 对象：`/vol2/@appdata/trim.knowledgehub/rag-stack`（旧站 Flask + kb-next/LangBot + gateway + 浏览器壳）。
+> 对象：`<NAS部署根>/rag-stack`（旧站 Flask + kb-next/LangBot + gateway + 浏览器壳）。
 > 基线：HEAD `dd265bb`，版本 1.5.4；四服务 active；pycheck/路由门禁/版本一致 ✓。
 > 台账：`2026-12-23-bug-ledger.md`（B-01~B-28）；修复计划：`2026-12-23-fix-plan.md`。
 

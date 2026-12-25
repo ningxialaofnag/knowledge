@@ -30,11 +30,11 @@
 
 ## 实现摘要
 
-- [skill_search.py](</vol2/@appdata/trim.knowledgehub/rag-stack/kb-next/src/langbot/pkg/product/skill_search.py>)：复用 `kb_core` 必应检索，返回标题/链接/摘要与直链标记；网络失败返回 `network_unavailable`，不编造候选。
-- [extensions_api.py](</vol2/@appdata/trim.knowledgehub/rag-stack/kb-next/src/langbot/pkg/product/settings/extensions_api.py>)：新增候选搜索与技能启停 API；命名/改名接口沿用 T1-8。
-- [skill_naming.py](</vol2/@appdata/trim.knowledgehub/rag-stack/kb-next/src/langbot/pkg/product/skill_naming.py>)：目录覆盖加入 `enabled`；`set_enabled` 写审计后刷新目录。
-- [extensions.py](</vol2/@appdata/trim.knowledgehub/rag-stack/kb-next/src/langbot/pkg/product/extensions.py>)：快照补许可/版本/用途/适用/命名字段与 `skill_settings`。
-- [main.html](</vol2/@appdata/trim.knowledgehub/rag-stack/kb-next/src/langbot/templates_user/main.html>)、[settings-agent.js](</vol2/@appdata/trim.knowledgehub/rag-stack/kb-next/src/langbot/static_user/ui-v2/settings-agent.js>)：既有“技能”卡片内增加自动安装/不再询问、URL 安装、候选搜索、确认建议名、改名、启停；保留旧入口，不新增页面。
+- [skill_search.py](<../../../../../kb-next/src/langbot/pkg/product/skill_search.py>)：复用 `kb_core` 必应检索，返回标题/链接/摘要与直链标记；网络失败返回 `network_unavailable`，不编造候选。
+- [extensions_api.py](<../../../../../kb-next/src/langbot/pkg/product/settings/extensions_api.py>)：新增候选搜索与技能启停 API；命名/改名接口沿用 T1-8。
+- [skill_naming.py](<../../../../../kb-next/src/langbot/pkg/product/skill_naming.py>)：目录覆盖加入 `enabled`；`set_enabled` 写审计后刷新目录。
+- [extensions.py](<../../../../../kb-next/src/langbot/pkg/product/extensions.py>)：快照补许可/版本/用途/适用/命名字段与 `skill_settings`。
+- [main.html](<../../../../../kb-next/src/langbot/templates_user/main.html>)、[settings-agent.js](<../../../../../kb-next/src/langbot/static_user/ui-v2/settings-agent.js>)：既有“技能”卡片内增加自动安装/不再询问、URL 安装、候选搜索、确认建议名、改名、启停；保留旧入口，不新增页面。
 
 ## 残余 / 后续
 
@@ -45,8 +45,8 @@
 
 ## 证据
 
-- 开工卡：[OPENING-CARD.md](</vol2/@appdata/trim.knowledgehub/rag-stack/docs/evidence/kb2/P1/T1-9/OPENING-CARD.md>)
-- 测试/静态：[test-t1-9.txt](</vol2/@appdata/trim.knowledgehub/rag-stack/docs/evidence/kb2/P1/T1-9/test-t1-9.txt>)、[test-related.txt](</vol2/@appdata/trim.knowledgehub/rag-stack/docs/evidence/kb2/P1/T1-9/test-related.txt>)、[check-full.txt](</vol2/@appdata/trim.knowledgehub/rag-stack/docs/evidence/kb2/P1/T1-9/check-full.txt>)、[test-kbcore-legacy.txt](</vol2/@appdata/trim.knowledgehub/rag-stack/docs/evidence/kb2/P1/T1-9/test-kbcore-legacy.txt>)、[static-checks.txt](</vol2/@appdata/trim.knowledgehub/rag-stack/docs/evidence/kb2/P1/T1-9/static-checks.txt>)
-- 页面实测：[ui-audit.txt](</vol2/@appdata/trim.knowledgehub/rag-stack/docs/evidence/kb2/P1/T1-9/ui-audit.txt>)、[ui-probe.txt](</vol2/@appdata/trim.knowledgehub/rag-stack/docs/evidence/kb2/P1/T1-9/ui-probe.txt>)、[ui-probe.py](</vol2/@appdata/trim.knowledgehub/rag-stack/docs/evidence/kb2/P1/T1-9/ui_probe.py>)、[install-flow.json](</vol2/@appdata/trim.knowledgehub/rag-stack/docs/evidence/kb2/P1/T1-9/ui/install-flow.json>)、[search-live.json](</vol2/@appdata/trim.knowledgehub/rag-stack/docs/evidence/kb2/P1/T1-9/ui/search-live.json>)、[old-entry.json](</vol2/@appdata/trim.knowledgehub/rag-stack/docs/evidence/kb2/P1/T1-9/ui/old-entry.json>)
-- 生产只读：[extensions-after.json](</vol2/@appdata/trim.knowledgehub/rag-stack/docs/evidence/kb2/P1/T1-9/api/extensions-after.json>)、[search-candidates.json](</vol2/@appdata/trim.knowledgehub/rag-stack/docs/evidence/kb2/P1/T1-9/api/search-candidates.json>)、[skills-compare.txt](</vol2/@appdata/trim.knowledgehub/rag-stack/docs/evidence/kb2/P1/T1-9/api/skills-compare.txt>)、[production-after.json](</vol2/@appdata/trim.knowledgehub/rag-stack/docs/evidence/kb2/P1/T1-9/production-after.json>)、[production-compare.txt](</vol2/@appdata/trim.knowledgehub/rag-stack/docs/evidence/kb2/P1/T1-9/production-compare.txt>)
-- 运行态：[runtime-check.txt](</vol2/@appdata/trim.knowledgehub/rag-stack/docs/evidence/kb2/P1/T1-9/runtime-check.txt>)
+- 开工卡：[OPENING-CARD.md](<OPENING-CARD.md>)
+- 测试/静态：[test-t1-9.txt](<test-t1-9.txt>)、[test-related.txt](<test-related.txt>)、[check-full.txt](<check-full.txt>)、[test-kbcore-legacy.txt](<test-kbcore-legacy.txt>)、[static-checks.txt](<static-checks.txt>)
+- 页面实测：[ui-audit.txt](<ui-audit.txt>)、[ui-probe.txt](<ui-probe.txt>)、[ui-probe.py](<ui_probe.py>)、[install-flow.json](<ui/install-flow.json>)、[search-live.json](<ui/search-live.json>)、[old-entry.json](<ui/old-entry.json>)
+- 生产只读：[extensions-after.json](<api/extensions-after.json>)、[search-candidates.json](<api/search-candidates.json>)、[skills-compare.txt](<api/skills-compare.txt>)、[production-after.json](<production-after.json>)、[production-compare.txt](<production-compare.txt>)
+- 运行态：[runtime-check.txt](<runtime-check.txt>)

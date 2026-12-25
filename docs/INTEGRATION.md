@@ -103,7 +103,7 @@ Claude Desktop / Cursor / 其他兼容客户端（`mcpServers` 结构）：
   "mcpServers": {
     "kb": {
       "command": "python3",
-      "args": ["/vol2/@appdata/trim.openclaw/rag-stack/mcp_kb_server.py"],
+      "args": ["<NAS数据根>/trim.openclaw/rag-stack/mcp_kb_server.py"],
       "env": { "KB_API_URL": "http://127.0.0.1:8765" }
     }
   }
@@ -128,7 +128,7 @@ Claude Desktop / Cursor / 其他兼容客户端（`mcpServers` 结构）：
 ### 2.3 自测
 
 ```bash
-cd /vol2/@appdata/trim.openclaw/rag-stack
+cd <NAS数据根>/trim.openclaw/rag-stack
 ./venv/bin/python deploy/tests/mcp_smoke.py http://127.0.0.1:8765
 # 期望：initialize / tools/list / kb_stats / kb_search / kb_get / error handling 全 OK
 ```
@@ -136,7 +136,7 @@ cd /vol2/@appdata/trim.openclaw/rag-stack
 ### 2.4 权限注意
 MCP 是"客户端拉起一个本地进程"，进程以**客户端自己的用户**运行。
 - 同机同用户（DSH、你自己 shell 里的 Claude/Cursor）：直接可用。
-- WorkBuddy（`workbuddy` 用户）：读不到本目录（`/vol2/@appdata/trim.openclaw` 是 700），
+- WorkBuddy（`workbuddy` 用户）：读不到本目录（`<NAS数据根>/trim.openclaw` 是 700），
   会 `Permission denied`。两个解法：把 `mcp_kb_server.py` 复制到 `/opt/kb-mcp/`（需 root，
   且目录 755），或让它走 HTTP（见下节，推荐）。
 

@@ -8,16 +8,16 @@
 
 | 验收项 | 结果 | 证据 |
 |---|---|---|
-| 版本号 | PASS：`./scripts/kb_ver.sh 2.0.0` 完成，全部版本源一致 | [kb_ver.txt](</vol2/@appdata/trim.knowledgehub/rag-stack/docs/evidence/kb2/P6/T6-2/kb_ver.txt>)、[version-check.txt](</vol2/@appdata/trim.knowledgehub/rag-stack/docs/evidence/kb2/P6/T6-2/version-check.txt>) |
-| 版本源覆盖 | PASS：`config.py`、`kb-next/pyproject.toml`、`product/version.py`、`langbot/__init__.py`、`kb_core/__init__.py`、`uv.lock`、egg-info 与 CHANGELOG 顶部均为 **2.0.0** | [version-check.txt](</vol2/@appdata/trim.knowledgehub/rag-stack/docs/evidence/kb2/P6/T6-2/version-check.txt>) |
-| 内置扩展/上游记录 | PASS：`builtin/extensions.json` 5 个内置扩展与 `kb-next/docs/UPSTREAM.md` 产品版本/回退说明同步 2.0.0；JSON 可解析 | [version-check.txt](</vol2/@appdata/trim.knowledgehub/rag-stack/docs/evidence/kb2/P6/T6-2/version-check.txt>)、[tests-version.txt](</vol2/@appdata/trim.knowledgehub/rag-stack/docs/evidence/kb2/P6/T6-2/tests-version.txt>) |
-| venv 元数据 | PASS：`uv sync --frozen --offline` 将 `knowledgehub` 1.6.6 → 2.0.0 | [uv-sync.txt](</vol2/@appdata/trim.knowledgehub/rag-stack/docs/evidence/kb2/P6/T6-2/uv-sync.txt>) |
-| 版本记录测试 | PASS：`test_version_records.py` + `test_upstream.py` **10 passed** | [tests-version.txt](</vol2/@appdata/trim.knowledgehub/rag-stack/docs/evidence/kb2/P6/T6-2/tests-version.txt>) |
-| 全量检查 | PASS：`check.sh`（`UV_NO_SYNC=1`）**EXIT=0**；product/native **1185 passed**、kb_core/legacy **103 passed** | [check-full.txt](</vol2/@appdata/trim.knowledgehub/rag-stack/docs/evidence/kb2/P6/T6-2/check-full.txt>) |
-| CHANGELOG | PASS：`[2.0.0] - 2026-12-25` 记录 UX、技能/路由/多技能、外部包、四类写作任务、关键修复与部署说明；顶部版本 2.0.0 | [CHANGELOG.md](</vol2/@appdata/trim.knowledgehub/rag-stack/CHANGELOG.md>) |
-| HANDOFF/ISSUES | PASS：T6-2 交接条目、S-474 复验记录与证据索引已更新；保留 S-483 未修 | [HANDOFF.md](</vol2/@appdata/trim.knowledgehub/rag-stack/docs/HANDOFF.md>)、[ISSUES.md](</vol2/@appdata/trim.knowledgehub/rag-stack/docs/ISSUES.md>) |
-| 方案/手册/计划状态 | PASS：技术方案改为已实施并收口；开发手册、执行计划、任务级执行计划标明 T6-2 完成、下一步 T6-3；kb-next README/旧交接单标注 2.0.0 与生产仍 1.6.6 | [doc-status.txt](</vol2/@appdata/trim.knowledgehub/rag-stack/docs/evidence/kb2/P6/T6-2/doc-status.txt>)、[PLAN](</vol2/@appdata/trim.knowledgehub/rag-stack/docs/PLAN-知识中枢2.0-个人版.md>)、[开发手册](</vol2/@appdata/trim.knowledgehub/rag-stack/docs/开发手册-知识中枢2.0-个人版.md>)、[执行计划](</vol2/@appdata/trim.knowledgehub/rag-stack/docs/执行计划-知识中枢2.0-个人版.md>)、[任务级执行计划](</vol2/@appdata/trim.knowledgehub/rag-stack/docs/任务级执行计划-知识中枢2.0-个人版.md>) |
-| 生产只读 | PASS：`/api/version` 仍 **1.6.6**；四服务 active；MainPID/启动时间与 T6-1 后一致；docs 6548/chunks 153207/nodes 31627/edges 163153/kpages 6952、kbx 七表、bots、WPS、skills 22 条与 T6-1 后一致；8765/8770/8766/5401 监听仍在；快照 `checks` 全 true | [production-compare.txt](</vol2/@appdata/trim.knowledgehub/rag-stack/docs/evidence/kb2/P6/T6-2/production-compare.txt>)、[production-after.json](</vol2/@appdata/trim.knowledgehub/rag-stack/docs/evidence/kb2/P6/T6-2/production-after.json>)、[after-services.txt](</vol2/@appdata/trim.knowledgehub/rag-stack/docs/evidence/kb2/P6/T6-2/production-after-services.txt>) |
+| 版本号 | PASS：`./scripts/kb_ver.sh 2.0.0` 完成，全部版本源一致 | [kb_ver.txt](<kb_ver.txt>)、[version-check.txt](<version-check.txt>) |
+| 版本源覆盖 | PASS：`config.py`、`kb-next/pyproject.toml`、`product/version.py`、`langbot/__init__.py`、`kb_core/__init__.py`、`uv.lock`、egg-info 与 CHANGELOG 顶部均为 **2.0.0** | [version-check.txt](<version-check.txt>) |
+| 内置扩展/上游记录 | PASS：`builtin/extensions.json` 5 个内置扩展与 `kb-next/docs/UPSTREAM.md` 产品版本/回退说明同步 2.0.0；JSON 可解析 | [version-check.txt](<version-check.txt>)、[tests-version.txt](<tests-version.txt>) |
+| venv 元数据 | PASS：`uv sync --frozen --offline` 将 `knowledgehub` 1.6.6 → 2.0.0 | [uv-sync.txt](<uv-sync.txt>) |
+| 版本记录测试 | PASS：`test_version_records.py` + `test_upstream.py` **10 passed** | [tests-version.txt](<tests-version.txt>) |
+| 全量检查 | PASS：`check.sh`（`UV_NO_SYNC=1`）**EXIT=0**；product/native **1185 passed**、kb_core/legacy **103 passed** | [check-full.txt](<check-full.txt>) |
+| CHANGELOG | PASS：`[2.0.0] - 2026-12-25` 记录 UX、技能/路由/多技能、外部包、四类写作任务、关键修复与部署说明；顶部版本 2.0.0 | [CHANGELOG.md](<../../../../../CHANGELOG.md>) |
+| HANDOFF/ISSUES | PASS：T6-2 交接条目、S-474 复验记录与证据索引已更新；保留 S-483 未修 | [HANDOFF.md](<../../../../HANDOFF.md>)、[ISSUES.md](<../../../../ISSUES.md>) |
+| 方案/手册/计划状态 | PASS：技术方案改为已实施并收口；开发手册、执行计划、任务级执行计划标明 T6-2 完成、下一步 T6-3；kb-next README/旧交接单标注 2.0.0 与生产仍 1.6.6 | [doc-status.txt](<doc-status.txt>)、[PLAN](<../../../../PLAN-知识中枢2.0-个人版.md>)、[开发手册](<../../../../开发手册-知识中枢2.0-个人版.md>)、[执行计划](<../../../../执行计划-知识中枢2.0-个人版.md>)、[任务级执行计划](<../../../../任务级执行计划-知识中枢2.0-个人版.md>) |
+| 生产只读 | PASS：`/api/version` 仍 **1.6.6**；四服务 active；MainPID/启动时间与 T6-1 后一致；docs 6548/chunks 153207/nodes 31627/edges 163153/kpages 6952、kbx 七表、bots、WPS、skills 22 条与 T6-1 后一致；8765/8770/8766/5401 监听仍在；快照 `checks` 全 true | [production-compare.txt](<production-compare.txt>)、[production-after.json](<production-after.json>)、[after-services.txt](<production-after-services.txt>) |
 | 边界 | PASS：未部署生产、未重启、未改数据；未改业务代码/提示词/技能/表；未新增服务/端口；未推镜像、未打正式包 | 上表生产只读、边界说明 |
 | 开工卡/命令/验收卡 | PASS：`OPENING-CARD.md`、`commands.txt`、本卡 | 本目录 |
 

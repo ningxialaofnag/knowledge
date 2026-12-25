@@ -8,11 +8,11 @@
 
 | 任务 | 结论 | 验收证据 |
 |---|---|---|
-| T4-1 真实材料矩阵（写作） | PASS：安全环保公文、计算机论文、技术规范 3/3 走完 A1 访谈→确认→三技能→A1–A8→交付；每例 5 件交付物，真实模型合计 496.91 秒；S-490～S-493 已修 | [T4-1/ACCEPTANCE.md](</vol2/@appdata/trim.knowledgehub/rag-stack/docs/evidence/kb2/P4/T4-1/ACCEPTANCE.md>)、[matrix.json](</vol2/@appdata/trim.knowledgehub/rag-stack/docs/evidence/kb2/P4/T4-1/matrix.json>) |
-| T4-2 修改/审校/润色实测 | PASS：修改、审校（只出意见）、审校→修订/复签、润色四例全部交付；润色 11 处仅语言层，数字/结构/规范性用语未变；S-496～S-502 已修 | [T4-2/ACCEPTANCE.md](</vol2/@appdata/trim.knowledgehub/rag-stack/docs/evidence/kb2/P4/T4-2/ACCEPTANCE.md>)、[matrix.json](</vol2/@appdata/trim.knowledgehub/rag-stack/docs/evidence/kb2/P4/T4-2/matrix.json>) |
-| T4-3 旧功能与整座中枢页面回归 | PASS：22 个技能（13 种子+9 扩展）、8 套模板、混合检索、写前状态重启恢复、Word/公文版式通过；UI 巡检 255 项无失败；S-504 已修 | [T4-3/ACCEPTANCE.md](</vol2/@appdata/trim.knowledgehub/rag-stack/docs/evidence/kb2/P4/T4-3/ACCEPTANCE.md>)、[regression.json](</vol2/@appdata/trim.knowledgehub/rag-stack/docs/evidence/kb2/P4/T4-3/regression.json>)、[ui-audit.txt](</vol2/@appdata/trim.knowledgehub/rag-stack/docs/evidence/kb2/P4/T4-3/ui-audit.txt>)、[ui-matrix.txt](</vol2/@appdata/trim.knowledgehub/rag-stack/docs/evidence/kb2/P4/T4-3/ui-matrix.txt>) |
-| T4-4 质量抽查与指标 | PASS：5 个真实任务/3 份原始材料，路由 5/5、A8 5/5、docx 5/5、低置信问询 0%；平均确认→成稿 87.23 秒；S-494/S-495/S-503 已修并复验 | [T4-4/ACCEPTANCE.md](</vol2/@appdata/trim.knowledgehub/rag-stack/docs/evidence/kb2/P4/T4-4/ACCEPTANCE.md>)、[quality.json](</vol2/@appdata/trim.knowledgehub/rag-stack/docs/evidence/kb2/P4/T4-4/quality.json>)、[quality.md](</vol2/@appdata/trim.knowledgehub/rag-stack/docs/evidence/kb2/P4/T4-4/quality.md>) |
-| T4-5 证据归档与阶段闭环 | PASS：T4-1～T4-4 证据与失败尝试齐全；P1–P3 遗留核对无新增阻断；本阶段门通过 | [ARCHIVE.md](</vol2/@appdata/trim.knowledgehub/rag-stack/docs/evidence/kb2/P4/T4-5/ARCHIVE.md>)、[evidence-audit.txt](</vol2/@appdata/trim.knowledgehub/rag-stack/docs/evidence/kb2/P4/T4-5/evidence-audit.txt>)、[check-full.txt](</vol2/@appdata/trim.knowledgehub/rag-stack/docs/evidence/kb2/P4/T4-5/check-full.txt>) |
+| T4-1 真实材料矩阵（写作） | PASS：安全环保公文、计算机论文、技术规范 3/3 走完 A1 访谈→确认→三技能→A1–A8→交付；每例 5 件交付物，真实模型合计 496.91 秒；S-490～S-493 已修 | [T4-1/ACCEPTANCE.md](<T4-1/ACCEPTANCE.md>)、[matrix.json](<T4-1/matrix.json>) |
+| T4-2 修改/审校/润色实测 | PASS：修改、审校（只出意见）、审校→修订/复签、润色四例全部交付；润色 11 处仅语言层，数字/结构/规范性用语未变；S-496～S-502 已修 | [T4-2/ACCEPTANCE.md](<T4-2/ACCEPTANCE.md>)、[matrix.json](<T4-2/matrix.json>) |
+| T4-3 旧功能与整座中枢页面回归 | PASS：22 个技能（13 种子+9 扩展）、8 套模板、混合检索、写前状态重启恢复、Word/公文版式通过；UI 巡检 255 项无失败；S-504 已修 | [T4-3/ACCEPTANCE.md](<T4-3/ACCEPTANCE.md>)、[regression.json](<T4-3/regression.json>)、[ui-audit.txt](<T4-3/ui-audit.txt>)、[ui-matrix.txt](<T4-3/ui-matrix.txt>) |
+| T4-4 质量抽查与指标 | PASS：5 个真实任务/3 份原始材料，路由 5/5、A8 5/5、docx 5/5、低置信问询 0%；平均确认→成稿 87.23 秒；S-494/S-495/S-503 已修并复验 | [T4-4/ACCEPTANCE.md](<T4-4/ACCEPTANCE.md>)、[quality.json](<T4-4/quality.json>)、[quality.md](<T4-4/quality.md>) |
+| T4-5 证据归档与阶段闭环 | PASS：T4-1～T4-4 证据与失败尝试齐全；P1–P3 遗留核对无新增阻断；本阶段门通过 | [ARCHIVE.md](<T4-5/ARCHIVE.md>)、[evidence-audit.txt](<T4-5/evidence-audit.txt>)、[check-full.txt](<T4-5/check-full.txt>) |
 
 ## 过闸条件逐项
 
@@ -25,16 +25,16 @@
 | 质量抽查与指标真实 | T4-4：5 个成功样本均来自测试会话；路由 100%、交付前被改 100%、低置信问询 0%、A8 100%、docx 5/5、平均确认→成稿 87.23 秒。用户交付后人工改率如实记 `N/A`，指标只写证据目录，未写产品库。 |
 | 无编造/无依据不冒充事实 | 真实材料矩阵与质量抽查均记录原始来源；A8 对未通过的技术规范新重跑正确拒绝（2 次失败尝试留档），未将未闭环高风险稿并入成功样本；真实数字冲突仍会被 A6/A8 报出。 |
 | 主链路与边界 | P4 未改正式 `write` 的 A1–A8 节点、角色、门禁、两轮上限与打包骨架；仅改审校/修订/任务提示词、质量修复与证据工具。未新增角色、数据表、产品服务或端口；T4-1～T4-4 均只在隔离 dev（18765，数据副本）运行，生产未部署 2.0、未重启。 |
-| 证据完整、失败有结论 | T4-1～T4-4 的 `OPENING-CARD/ACCEPTANCE/commands`、命令输出、真实用例、汇总 JSON、截图/模板生成物和 15 个失败尝试目录齐全；每条失败在 [ARCHIVE.md](</vol2/@appdata/trim.knowledgehub/rag-stack/docs/evidence/kb2/P4/T4-5/ARCHIVE.md>) 第 2 节有结论，不计入成功样本。 |
-| 阶段级回归与证据审计 | T4-5 `check.sh` **EXIT=0**：product/native **1159 passed**、kb_core/legacy **103 passed**；信号静态检查通过。[archive_audit.py](</vol2/@appdata/trim.knowledgehub/rag-stack/docs/evidence/kb2/P4/T4-5/archive_audit.py>) 对 T4-1～T4-5 及阶段门逐项核对，最终见 `evidence-audit.txt`。 |
+| 证据完整、失败有结论 | T4-1～T4-4 的 `OPENING-CARD/ACCEPTANCE/commands`、命令输出、真实用例、汇总 JSON、截图/模板生成物和 15 个失败尝试目录齐全；每条失败在 [ARCHIVE.md](<T4-5/ARCHIVE.md>) 第 2 节有结论，不计入成功样本。 |
+| 阶段级回归与证据审计 | T4-5 `check.sh` **EXIT=0**：product/native **1159 passed**、kb_core/legacy **103 passed**；信号静态检查通过。[archive_audit.py](<T4-5/archive_audit.py>) 对 T4-1～T4-5 及阶段门逐项核对，最终见 `evidence-audit.txt`。 |
 
 ## 阶段整合与运行证据
 
-- **全量检查**：T4-5 [check-full.txt](</vol2/@appdata/trim.knowledgehub/rag-stack/docs/evidence/kb2/P4/T4-5/check-full.txt>) `EXIT=0`，product/native **1159 passed**、kb_core/legacy **103 passed**；T4-1～T4-4 也各自保留当轮全量检查。
+- **全量检查**：T4-5 [check-full.txt](<T4-5/check-full.txt>) `EXIT=0`，product/native **1159 passed**、kb_core/legacy **103 passed**；T4-1～T4-4 也各自保留当轮全量检查。
 - **定向链**：T4-1 38 passed；T4-2 36 passed（写作全量 171）；T4-3 83 passed；T4-4 35 passed（写作全量 183）。
-- **证据审计**：[evidence-audit.txt](</vol2/@appdata/trim.knowledgehub/rag-stack/docs/evidence/kb2/P4/T4-5/evidence-audit.txt>) 与 [evidence-audit.json](</vol2/@appdata/trim.knowledgehub/rag-stack/docs/evidence/kb2/P4/T4-5/evidence-audit.json>)：**122/122 项通过**，`RESULT: PASS`；检查覆盖任务文件、验收卡 PASS、关键 JSON、失败尝试、UI 输出、模板数量和阶段门。
-- **生产只读**：[production/state.txt](</vol2/@appdata/trim.knowledgehub/rag-stack/docs/evidence/kb2/P4/T4-5/production/state.txt>)：四服务（kb-api、kb-app-legacy、kb-next、kb-next-gw）active；`kb-next` MainPID **863785**、启动 **2026-12-24 21:35:07**、版本 **1.6.6**、`/healthz` ok；dev 18765 无监听。`/api/version` 的 commit 随工作树 HEAD，不代表生产已加载 2.0 代码。本轮未部署、未重启、未改生产数据。
-- **台账与缺陷**：P4 新登记 S-490～S-504 共 15 项全部已修；S-493 已由 T4-1 论文/技术规范真实交付复验。P1–P3 遗留见 [ARCHIVE.md](</vol2/@appdata/trim.knowledgehub/rag-stack/docs/evidence/kb2/P4/T4-5/ARCHIVE.md>) 第 3 节。
+- **证据审计**：[evidence-audit.txt](<T4-5/evidence-audit.txt>) 与 [evidence-audit.json](<T4-5/evidence-audit.json>)：**122/122 项通过**，`RESULT: PASS`；检查覆盖任务文件、验收卡 PASS、关键 JSON、失败尝试、UI 输出、模板数量和阶段门。
+- **生产只读**：[production/state.txt](<T4-5/production/state.txt>)：四服务（kb-api、kb-app-legacy、kb-next、kb-next-gw）active；`kb-next` MainPID **863785**、启动 **2026-12-24 21:35:07**、版本 **1.6.6**、`/healthz` ok；dev 18765 无监听。`/api/version` 的 commit 随工作树 HEAD，不代表生产已加载 2.0 代码。本轮未部署、未重启、未改生产数据。
+- **台账与缺陷**：P4 新登记 S-490～S-504 共 15 项全部已修；S-493 已由 T4-1 论文/技术规范真实交付复验。P1–P3 遗留见 [ARCHIVE.md](<T4-5/ARCHIVE.md>) 第 3 节。
 
 ## 已知不阻断项
 

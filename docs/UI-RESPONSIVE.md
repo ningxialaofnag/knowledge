@@ -49,7 +49,7 @@
 两把尺子，缺一不可：`matrix.py` 查「有没有越界」，`audit.py` 查「能不能用」。
 
 ```bash
-cd /vol2/@appdata/trim.knowledgehub/rag-stack
+cd <NAS部署根>/rag-stack
 # ① 多设备一体巡检（16 个真实档位 × 10 页 + 交互态），末行必须是 == FAIL: 0 ==
 venv/bin/python tools/ui/audit.py
 venv/bin/python tools/ui/audit.py --quick                       # 关键 6 档，改完先跑

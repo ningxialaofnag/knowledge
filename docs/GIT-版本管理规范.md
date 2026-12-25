@@ -1,7 +1,7 @@
 # 知识中枢 · Git 版本管理规范
 
 > 版本：v1.0（2026-12-08 起草，待落地）
-> 适用：`/vol2/@appdata/trim.knowledgehub/rag-stack` 及以后所有接手者（人或智能体）
+> 适用：`<NAS部署根>/rag-stack` 及以后所有接手者（人或智能体）
 > 配套：`AGENTS.md`（一页版规矩）、`docs/HANDOFF.md`（当前状态）、`docs/ISSUES.md`（历史台账）
 
 ## 1. 这份文档解决什么
@@ -113,7 +113,7 @@ ISSUES.md 条目  ←→  commit hash  ←→  具体代码 diff
 默认**串行交接、单用 master**：一个智能体干完提交打 tag，下一个接着干。
 只有两人会同时改同一个目录时才开分支：
 
-    git worktree add /vol2/@appdata/trim.knowledgehub/wt-glm agent/glm-20261208
+    git worktree add <NAS部署根>/wt-glm agent/glm-20261208
     # 各自在独立目录里改，主目录继续跑服务，互不踩
 
 **不要**为了"看着专业"给每次改动开分支——串行场景下它只增加合并成本。
@@ -188,7 +188,7 @@ ISSUES.md 条目  ←→  commit hash  ←→  具体代码 diff
 | 把一个旧版本拉到别处看/跑（不影响线上） | `git worktree add /tmp/v1207 handoff-glm-5.4-20261207-2350` |
 | 找「哪次提交开始体检变黄」 | `git bisect start` → `git bisect bad HEAD` → `git bisect good <tag>`，每次后用 `./venv/bin/python doctor.py \| tail -1` 判断 good/bad |
 | 一个文件的演化史 | `git log --follow -p -- graph_tools.py` |
-| `.git` 被误删 | 从裸仓库恢复：`git clone /vol2/@appdata/trim.knowledgehub/kb.git rag-stack-new` |
+| `.git` 被误删 | 从裸仓库恢复：`git clone <NAS部署根>/kb.git rag-stack-new` |
 | 裸仓库也没了 | 从 `kb_backup.sh` 的 rsync 快照恢复（**前提是先把 `.git` 纳入备份，见第 9 节**） |
 
 ## 9. 与备份的关系（含一个现存漏洞）
@@ -197,7 +197,7 @@ ISSUES.md 条目  ←→  commit hash  ←→  具体代码 diff
 - **现存漏洞（2026-12-08 实测）**：`kb_backup.sh` 里有 `--exclude='.git/'`,
   也就是说 **git 仓库本身没有任何备份**。同一块盘上，`.git` 误删/损坏 = 历史全丢。
   修复二选一：
-  1. 建立裸仓库 `/vol2/@appdata/trim.knowledgehub/kb.git`，`git push` 作为远端，
+  1. 建立裸仓库 `<NAS部署根>/kb.git`，`git push` 作为远端，
      并从备份脚本的 exclude 里去掉 `.git/`（或单独 tar 一份裸仓库进快照）；
   2. 每晚会话结束把 `.git` 打进快照（体积小，基线后约 20MB）。
 - 结论：**git ≠ 备份**。两者都要，缺一不可。

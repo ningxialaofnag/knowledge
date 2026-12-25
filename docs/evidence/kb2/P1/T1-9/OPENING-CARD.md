@@ -3,7 +3,7 @@
 - 任务：P1 / T1-9 技能管理接口与设置页
 - 看板：`997022b1-e04f-4fc8-afd0-e9fde19eab90`
 - 开工时间：2026-12-24 19:17 CST
-- 前置：T1-8 已验收（[ACCEPTANCE.md](</vol2/@appdata/trim.knowledgehub/rag-stack/docs/evidence/kb2/P1/T1-8/ACCEPTANCE.md>)）。
+- 前置：T1-8 已验收（[ACCEPTANCE.md](<../T1-8/ACCEPTANCE.md>)）。
 
 ## 硬闸门
 

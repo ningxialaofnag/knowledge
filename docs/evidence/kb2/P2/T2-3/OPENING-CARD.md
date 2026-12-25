@@ -3,7 +3,7 @@
 - 任务：P2 / T2-3 组合规则与生效集合
 - 看板：`79a0dd3c-04df-4bc0-9da2-022281be92aa`
 - 开工时间：2026-12-24 20:10 CST
-- 前置：T2-2 已验收（[T2-2 验收卡](</vol2/@appdata/trim.knowledgehub/rag-stack/docs/evidence/kb2/P2/T2-2/ACCEPTANCE.md>)）。
+- 前置：T2-2 已验收（[T2-2 验收卡](<../T2-2/ACCEPTANCE.md>)）。
 - 当前回退点：`afd675d`（T2-2 验收证据与交接），标签 `handoff-lead-20261224-2007`。
 
 ## 硬闸门

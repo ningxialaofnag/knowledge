@@ -4,12 +4,12 @@
 
 ## 实现
 
-- [writing.py](</vol2/@appdata/trim.knowledgehub/rag-stack/kb-next/src/langbot/pkg/product/writing.py>)：新增任务类型/角色子集常量、任务图构造与独立校验；`_graph_for_run` 按已确认任务选图；`prepare_case` 记录 `task_type/task_package/task_roles/original_draft`；`gate_review_case` 对 review 只校验意见可解析、有定位/问题/建议，不因高风险问题而判审校失败；`gate_final_case` 对非 write 跳过 200 字与文种章节硬拦，并增加任务确定性门禁（润色数字/章节不变、修订结果已应用、审校问题定位完整）；`collect_revision` 对非 write 使用 40% 长度底线、不套 write 章节清单，润色额外校验章节未变；新增 `capture_task_draft`、`pack_task_case` 及任务交付（审校意见/修改稿+对照/润色稿+对照）。
-- [writing_prep.py](</vol2/@appdata/trim.knowledgehub/rag-stack/kb-next/src/langbot/pkg/product/writing_prep.py>)：A1 后按已选任务包分支写前角色；write 跑 A2+A3，revise 只跑 A2，review/polish 跳过 A2/A3；任务确认卡改为任务动词；审校/润色不再强制“不够最少轮数”的二次确认；确认时按 route_plan 冻结任务类型；保存 `task_context` 供“审校→确认→修订→复签”，A1 对非 write 只做轻量确认并拒绝把请求本身当原稿。
-- [writing_route.py](</vol2/@appdata/trim.knowledgehub/rag-stack/kb-next/src/langbot/pkg/product/writing_route.py>)、[skills.py](</vol2/@appdata/trim.knowledgehub/rag-stack/kb-next/src/langbot/pkg/product/skills.py>)：路由计划与冻结快照携带任务包的 `task/roles/deliverable`。
-- [writing_pipeline.py](</vol2/@appdata/trim.knowledgehub/rag-stack/kb-next/src/langbot/pkg/product/writing_pipeline.py>)：流水线记录任务并跳过不属于该任务的阶段；write/fast 的原有角色进度不变。
-- [writing_operations.py](</vol2/@appdata/trim.knowledgehub/rag-stack/kb-next/src/langbot/pkg/api/application/writing_operations.py>)、[operation_docs.py](</vol2/@appdata/trim.knowledgehub/rag-stack/kb-next/src/langbot/pkg/api/application/operation_docs.py>)：注册 `product.writing.task.capture`、`task.pack`、`task.pack.fail`，并给任务门禁传入 task/allow_revise。
-- [test_writing_tasks.py](</vol2/@appdata/trim.knowledgehub/rag-stack/kb-next/tests/product/test_writing_tasks.py>)：9 个任务路径用例；[task_demo.py](</vol2/@appdata/trim.knowledgehub/rag-stack/docs/evidence/kb2/P3/T3-3/task_demo.py>) 在临时目录复现四类任务与交付物。
+- [writing.py](<../../../../../kb-next/src/langbot/pkg/product/writing.py>)：新增任务类型/角色子集常量、任务图构造与独立校验；`_graph_for_run` 按已确认任务选图；`prepare_case` 记录 `task_type/task_package/task_roles/original_draft`；`gate_review_case` 对 review 只校验意见可解析、有定位/问题/建议，不因高风险问题而判审校失败；`gate_final_case` 对非 write 跳过 200 字与文种章节硬拦，并增加任务确定性门禁（润色数字/章节不变、修订结果已应用、审校问题定位完整）；`collect_revision` 对非 write 使用 40% 长度底线、不套 write 章节清单，润色额外校验章节未变；新增 `capture_task_draft`、`pack_task_case` 及任务交付（审校意见/修改稿+对照/润色稿+对照）。
+- [writing_prep.py](<../../../../../kb-next/src/langbot/pkg/product/writing_prep.py>)：A1 后按已选任务包分支写前角色；write 跑 A2+A3，revise 只跑 A2，review/polish 跳过 A2/A3；任务确认卡改为任务动词；审校/润色不再强制“不够最少轮数”的二次确认；确认时按 route_plan 冻结任务类型；保存 `task_context` 供“审校→确认→修订→复签”，A1 对非 write 只做轻量确认并拒绝把请求本身当原稿。
+- [writing_route.py](<../../../../../kb-next/src/langbot/pkg/product/writing_route.py>)、[skills.py](<../../../../../kb-next/src/langbot/pkg/product/skills.py>)：路由计划与冻结快照携带任务包的 `task/roles/deliverable`。
+- [writing_pipeline.py](<../../../../../kb-next/src/langbot/pkg/product/writing_pipeline.py>)：流水线记录任务并跳过不属于该任务的阶段；write/fast 的原有角色进度不变。
+- [writing_operations.py](<../../../../../kb-next/src/langbot/pkg/api/application/writing_operations.py>)、[operation_docs.py](<../../../../../kb-next/src/langbot/pkg/api/application/operation_docs.py>)：注册 `product.writing.task.capture`、`task.pack`、`task.pack.fail`，并给任务门禁传入 task/allow_revise。
+- [test_writing_tasks.py](<../../../../../kb-next/tests/product/test_writing_tasks.py>)：9 个任务路径用例；[task_demo.py](<task_demo.py>) 在临时目录复现四类任务与交付物。
 - **未改** write 的 A1–A8 节点/角色/提示词/两轮上限/打包；未改确认卡 DOM/UI；未新增角色、表、服务或端口。
 
 ## 角色与路径
@@ -27,16 +27,16 @@ A5/A6 继续从主图角色节点经 `product.writing.review.parallel` 并发执
 
 | 验收项 | 结果 | 证据 |
 |---|---|---|
-| 四类任务行为 | write 主图前后 JSON 逐字一致；revise 生成修改稿/对照/原稿；review 只生成 `review_md`，无 `docx`；polish 拦截数字/事实变化并能让合法润色通过 | [task-demo.json](</vol2/@appdata/trim.knowledgehub/rag-stack/docs/evidence/kb2/P3/T3-3/task-demo.json>)、[test-t3-3.txt](</vol2/@appdata/trim.knowledgehub/rag-stack/docs/evidence/kb2/P3/T3-3/test-t3-3.txt>) |
-| A5/A6 盲审 | review/revise 任务图的并发双审输入互相不含对方结论；`gate_review_case` 对 review 的高风险问题不判失败，只校验意见定位/问题/建议；write 原规则未改 | [test-t3-3.txt](</vol2/@appdata/trim.knowledgehub/rag-stack/docs/evidence/kb2/P3/T3-3/test-t3-3.txt>)、[task-demo.json](</vol2/@appdata/trim.knowledgehub/rag-stack/docs/evidence/kb2/P3/T3-3/task-demo.json>) |
-| A8 终审与两轮上限 | write 的 A8 终审、两轮条件与 `can_revise` 未改；任务图 `allow_revise=false`，不回环；review A8 签意见完整性；revise/polish 必须 A8 通过才打包 | [test-t3-3.txt](</vol2/@appdata/trim.knowledgehub/rag-stack/docs/evidence/kb2/P3/T3-3/test-t3-3.txt>)、[test-p3-chain.txt](</vol2/@appdata/trim.knowledgehub/rag-stack/docs/evidence/kb2/P3/T3-3/test-p3-chain.txt>) |
-| 审校不自动改稿 | review 图没有 draft/revise 节点；打包只登记 `review_md`，说明“不改动原稿、不作为定稿”；case 的 draft 仍是原稿 | [test-t3-3.txt](</vol2/@appdata/trim.knowledgehub/rag-stack/docs/evidence/kb2/P3/T3-3/test-t3-3.txt>)、[task-demo.json](</vol2/@appdata/trim.knowledgehub/rag-stack/docs/evidence/kb2/P3/T3-3/task-demo.json>) |
-| 审校→确认→修订→复签 | review 完成写回 `task_context`；写后换到 revise 必须 `decide_switch(..., keep)` 确认，保留原稿、审校问题与旧版 route，再生成下一版确认卡；直接进入修订不自动发生 | [test-t3-3.txt](</vol2/@appdata/trim.knowledgehub/rag-stack/docs/evidence/kb2/P3/T3-3/test-t3-3.txt>) |
-| 交付物类型 | review：`review_md`；revise：`revised_docx/diff_md/original_md/task_history_md`；polish：`polished_docx/diff_md/original_md/task_history_md`；未通过：`task_notice_md/draft_md` 且明确不是最终交付 | [test-t3-3.txt](</vol2/@appdata/trim.knowledgehub/rag-stack/docs/evidence/kb2/P3/T3-3/test-t3-3.txt>)、[task-demo.json](</vol2/@appdata/trim.knowledgehub/rag-stack/docs/evidence/kb2/P3/T3-3/task-demo.json>) |
-| 写前角色子集 | review 只调用 interview，不调用 plan/evidence；确认卡显示“确认并开始审校”；pipeline 把不适用阶段标为 skipped | [test-t3-3.txt](</vol2/@appdata/trim.knowledgehub/rag-stack/docs/evidence/kb2/P3/T3-3/test-t3-3.txt>) |
-| 定向/链/全量 | T3-3 定向 **9 passed**；T3-3 与写作/P2/P3 链 **189 passed**；`check.sh` **EXIT=0**（product/native **1106 passed**、kb_core/legacy **102 passed**） | [test-t3-3.txt](</vol2/@appdata/trim.knowledgehub/rag-stack/docs/evidence/kb2/P3/T3-3/test-t3-3.txt>)、[test-p3-chain.txt](</vol2/@appdata/trim.knowledgehub/rag-stack/docs/evidence/kb2/P3/T3-3/test-p3-chain.txt>)、[check-full.txt](</vol2/@appdata/trim.knowledgehub/rag-stack/docs/evidence/kb2/P3/T3-3/check-full.txt>) |
-| 静态与边界 | compileall、ruff（与 check.sh 同范围）、no_flask、no_cloud 全过；改动文件语法通过 | [static-checks.txt](</vol2/@appdata/trim.knowledgehub/rag-stack/docs/evidence/kb2/P3/T3-3/static-checks.txt>) |
-| 生产只读 | 前后快照 **IDENTICAL**；七表计数 22/22/22/22/0/52/5，许可非空 8，max audit 52；四服务 active、版本 1.6.6、`/api/about` commit `c58c124`、`/healthz` ok；本轮未部署/未重启/未改生产数据 | [production-compare.txt](</vol2/@appdata/trim.knowledgehub/rag-stack/docs/evidence/kb2/P3/T3-3/production/production-compare.txt>) |
+| 四类任务行为 | write 主图前后 JSON 逐字一致；revise 生成修改稿/对照/原稿；review 只生成 `review_md`，无 `docx`；polish 拦截数字/事实变化并能让合法润色通过 | [task-demo.json](<task-demo.json>)、[test-t3-3.txt](<test-t3-3.txt>) |
+| A5/A6 盲审 | review/revise 任务图的并发双审输入互相不含对方结论；`gate_review_case` 对 review 的高风险问题不判失败，只校验意见定位/问题/建议；write 原规则未改 | [test-t3-3.txt](<test-t3-3.txt>)、[task-demo.json](<task-demo.json>) |
+| A8 终审与两轮上限 | write 的 A8 终审、两轮条件与 `can_revise` 未改；任务图 `allow_revise=false`，不回环；review A8 签意见完整性；revise/polish 必须 A8 通过才打包 | [test-t3-3.txt](<test-t3-3.txt>)、[test-p3-chain.txt](<test-p3-chain.txt>) |
+| 审校不自动改稿 | review 图没有 draft/revise 节点；打包只登记 `review_md`，说明“不改动原稿、不作为定稿”；case 的 draft 仍是原稿 | [test-t3-3.txt](<test-t3-3.txt>)、[task-demo.json](<task-demo.json>) |
+| 审校→确认→修订→复签 | review 完成写回 `task_context`；写后换到 revise 必须 `decide_switch(..., keep)` 确认，保留原稿、审校问题与旧版 route，再生成下一版确认卡；直接进入修订不自动发生 | [test-t3-3.txt](<test-t3-3.txt>) |
+| 交付物类型 | review：`review_md`；revise：`revised_docx/diff_md/original_md/task_history_md`；polish：`polished_docx/diff_md/original_md/task_history_md`；未通过：`task_notice_md/draft_md` 且明确不是最终交付 | [test-t3-3.txt](<test-t3-3.txt>)、[task-demo.json](<task-demo.json>) |
+| 写前角色子集 | review 只调用 interview，不调用 plan/evidence；确认卡显示“确认并开始审校”；pipeline 把不适用阶段标为 skipped | [test-t3-3.txt](<test-t3-3.txt>) |
+| 定向/链/全量 | T3-3 定向 **9 passed**；T3-3 与写作/P2/P3 链 **189 passed**；`check.sh` **EXIT=0**（product/native **1106 passed**、kb_core/legacy **102 passed**） | [test-t3-3.txt](<test-t3-3.txt>)、[test-p3-chain.txt](<test-p3-chain.txt>)、[check-full.txt](<check-full.txt>) |
+| 静态与边界 | compileall、ruff（与 check.sh 同范围）、no_flask、no_cloud 全过；改动文件语法通过 | [static-checks.txt](<static-checks.txt>) |
+| 生产只读 | 前后快照 **IDENTICAL**；七表计数 22/22/22/22/0/52/5，许可非空 8，max audit 52；四服务 active、版本 1.6.6、`/api/about` commit `c58c124`、`/healthz` ok；本轮未部署/未重启/未改生产数据 | [production-compare.txt](<production/production-compare.txt>) |
 
 ## 口径说明
 

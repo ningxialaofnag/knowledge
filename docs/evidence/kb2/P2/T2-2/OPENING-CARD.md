@@ -3,7 +3,7 @@
 - 任务：P2 / T2-2 路由服务
 - 看板：`8584aa03-b8b9-4e9c-bad7-914fe18fb582`
 - 开工时间：2026-12-24 19:57 CST
-- 前置：T2-1 已验收（[T2-1 验收卡](</vol2/@appdata/trim.knowledgehub/rag-stack/docs/evidence/kb2/P2/T2-1/ACCEPTANCE.md>)）。
+- 前置：T2-1 已验收（[T2-1 验收卡](<../T2-1/ACCEPTANCE.md>)）。
 
 ## 硬闸门
 
