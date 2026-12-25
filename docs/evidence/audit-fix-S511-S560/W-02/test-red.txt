@@ -30,7 +30,7 @@ monkeypatch = <_pytest.monkeypatch.MonkeyPatch object at 0x10dc2f1a0>
         cases = [
             (_package({'scripts/run.py': 'print(1)\n'}), 'script_requires_confirm'),
             (
-                _package(body='# 示例\n\napi_key = "sk-proj-1234567890abcdefghijklmnop"\n'),
+                _package(body='# 示例\n\napi_key = "sk-proj-1234567890abcdefghijklmnop"\n'),  # test placeholder
                 'credential_detected',
             ),
             (_zip({'SKILL.md': _skill_text(), '../escape.md': 'x'}), 'extension_archive_invalid'),

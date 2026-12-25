@@ -1,0 +1,137 @@
+/Users/kevin/知识中枢/kb-next/.venv/lib/python3.12/site-packages/pytest_asyncio/plugin.py:306: PytestDeprecationWarning: The configuration option "asyncio_default_fixture_loop_scope" is unset.
+The event loop scope for asynchronous fixtures will default to the fixture scope. Future versions of pytest-asyncio will default the loop scope for asynchronous fixtures to "function" scope. Set the default fixture loop scope explicitly in order to avoid unexpected behavior in the future. Valid fixture loop scopes are: "function", "class", "module", "package", "session". Set it to "fixture-scope" to keep the current behavior.
+
+  warnings.warn(PytestDeprecationWarning(_DEFAULT_FIXTURE_LOOP_SCOPE_UNSET))
+........................................................................ [ 22%]
+.....................F.................................................. [ 45%]
+........................................................................ [ 68%]
+........................................................................ [ 91%]
+........................ssss                                             [100%]
+=================================== FAILURES ===================================
+__________ test_upload_publishes_bytes_with_private_staging[asyncio] ___________
+
+backend = <langbot_plugin.box.e2b_backend.E2BSandboxBackend object at 0x10a1aa8d0>
+mock_e2b_module = <MagicMock id='4464627968'>
+tmp_path = PosixPath('/private/var/folders/qf/qzxyhpbj3qz00pl25dhhhmxh0000gn/T/pytest-of-kevin/pytest-469/test_upload_publishes_bytes_wi0')
+monkeypatch = <_pytest.monkeypatch.MonkeyPatch object at 0x10a1aaa50>
+
+    @pytest.mark.anyio
+    async def test_upload_publishes_bytes_with_private_staging(
+        backend, mock_e2b_module, tmp_path, monkeypatch
+    ):
+        import os
+        from pathlib import Path
+        import shlex
+        import sys
+        from langbot_plugin.box import e2b_backend
+    
+        workspace = tmp_path / "workspace"
+        workspace.mkdir()
+        monkeypatch.setattr(e2b_backend, "_adapt_path_for_e2b", lambda path: str(workspace))
+        session = await backend.start_session(BoxSpec(session_id="file-owner", cmd="true"))
+    
+        async def write(path, content, **kwargs):
+            Path(path).write_bytes(content)
+    
+        async def run(command, **kwargs):
+            args = shlex.split(command)
+            if args[:2] == ["python3", "-c"]:
+                # Emulate the sandbox account with this test process' existing UID.
+                prefix = (
+                    "import os,pwd,types\n"
+                    f"pwd.getpwnam=lambda name: types.SimpleNamespace(pw_name=name,pw_gid={os.getgid()},pw_uid={os.getuid()})\n"
+                    "os.initgroups=lambda name,gid: None\n"
+                )
+                args = [sys.executable, "-c", prefix + "exec(" + repr(args[2]) + ")"]
+            process = await asyncio.create_subprocess_exec(
+                *args, stdout=asyncio.subprocess.PIPE, stderr=asyncio.subprocess.PIPE
+            )
+            stdout, stderr = await process.communicate()
+            return SimpleNamespace(
+                exit_code=process.returncode, stdout=stdout.decode(), stderr=stderr.decode()
+            )
+    
+        mock_e2b_module.files = SimpleNamespace(write=write)
+        mock_e2b_module.commands.run = run
+        content = bytes(range(256)) * 5000
+>       await backend.upload_file(session, "/workspace/input.bin", content, len(content))
+
+tests/box/test_e2b_backend.py:1910: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+src/langbot_plugin/box/e2b_backend.py:1092: in upload_file
+    await self._file_transfer(session, path, max_bytes, content)
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+self = <langbot_plugin.box.e2b_backend.E2BSandboxBackend object at 0x10a1aa8d0>
+session = BoxSessionInfo(session_id='file-owner', backend_name='e2b', backend_session_id='sandbox-test-123', session_generation=...datetime.timezone.utc), last_used_at=datetime.datetime(2026, 12, 25, 21, 38, 55, 704056, tzinfo=datetime.timezone.utc))
+path = '/workspace/input.bin', max_bytes = 1280000
+content = b'\x00\x01\x02\x03\x04\x05\x06\x07\x08\t\n\x0b\x0c\r\x0e\x0f\x10\x11\x12\x13\x14\x15\x16\x17\x18\x19\x1a\x1b\x1c\x1d\x...e2\xe3\xe4\xe5\xe6\xe7\xe8\xe9\xea\xeb\xec\xed\xee\xef\xf0\xf1\xf2\xf3\xf4\xf5\xf6\xf7\xf8\xf9\xfa\xfb\xfc\xfd\xfe\xff'
+directory_archive = False
+
+    async def _file_transfer(
+        self,
+        session: BoxSessionInfo,
+        path: str,
+        max_bytes: int,
+        content: bytes | None,
+        *,
+        directory_archive: bool = False,
+    ) -> bytes | None:
+        operation = asyncio.create_task(
+            self._file_transfer_once(
+                session, path, max_bytes, content, directory_archive=directory_archive
+            )
+        )
+        try:
+            return await asyncio.shield(operation)
+        except asyncio.CancelledError:
+            # Python 3.14 parks `_log_on_exception` on the inner task via a
+            # done-callback once the shield's outer future is cancelled, and that
+            # logger writes the raw `repr()` of the failure -- bypassing
+            # `_safe_error`, which can echo request credentials. It is attached on
+            # the next loop pass, so detach it from a callback rather than by
+            # awaiting here (an extra yield lets a fast transfer finish and would
+            # change what callers observe on the first cancel).
+            asyncio.get_running_loop().call_soon(_drop_shield_exception_log, operation)
+            # Keep the session lock until remote publication and cleanup finish.
+            while not operation.done():
+                try:
+                    await asyncio.shield(operation)
+                except asyncio.CancelledError:
+                    continue
+                except Exception:
+                    break
+            if not operation.cancelled() and operation.exception() is not None:
+                self.logger.warning(
+                    "Cancelled E2B file transfer failed during completion: %s",
+                    self._safe_error(operation.exception()),
+                )
+            raise
+        except Exception as exc:
+            message = self._safe_error(exc)
+            if isinstance(exc, BoxError):
+>               raise type(exc)(message) from None
+E               langbot_plugin.box.errors.BoxError: Failed to publish workspace upload: Traceback (most recent call last):
+E                 File "<string>", line 4, in <module>
+E                 File "<string>", line 520, in <module>
+E                 File "<string>", line 193, in read_workspace_file
+E                 File "/Users/kevin/.local/share/uv/python/cpython-3.12.13-macos-aarch64-none/lib/python3.12/contextlib.py", line 137, in __enter__
+E                   return next(self.gen)
+E                          ^^^^^^^^^^^^^^
+E                 File "<string>", line 180, in _parent_directory
+E               NotADirectoryError: [Errno 20] Not a directory: 'tmp'
+
+src/langbot_plugin/box/e2b_backend.py:937: BoxError
+=============================== warnings summary ===============================
+src/langbot_plugin/api/entities/builtin/resource/tool.py:8
+  /Users/kevin/知识中枢/kb-next/sdk/src/langbot_plugin/api/entities/builtin/resource/tool.py:8: PydanticDeprecatedSince20: Support for class-based `config` is deprecated, use ConfigDict instead. Deprecated in Pydantic V2.0 to be removed in V3.0. See Pydantic V2 Migration Guide at https://errors.pydantic.dev/2.14/migration/
+    class LLMTool(pydantic.BaseModel):
+
+-- Docs: https://docs.pytest.org/en/stable/how-to/capture-warnings.html
+=========================== short test summary info ============================
+SKIPPED [1] tests/e2e/test_box_file_transfer_live.py:343: select one real file-transfer backend explicitly
+SKIPPED [1] tests/e2e/test_box_file_transfer_live.py:459: requires durable workspaces
+SKIPPED [1] tests/e2e/test_box_file_transfer_live.py:532: requires OpenSandbox named volumes
+SKIPPED [1] tests/e2e/test_box_file_transfer_live.py:618: requires remote snapshot storage
+FAILED tests/box/test_e2b_backend.py::test_upload_publishes_bytes_with_private_staging[asyncio]
+1 failed, 311 passed, 4 skipped, 1 warning in 18.41s

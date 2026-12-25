@@ -10,7 +10,7 @@ monkeypatch = <_pytest.monkeypatch.MonkeyPatch object at 0x10da82e70>
     ) -> None:
         _patch_dns(monkeypatch)
         ap, _service_inst, meta, _manager, _store = _service(tmp_path, monkeypatch)
-        token = 'install-secret-543'
+        token = 'install-secret-543'  # test placeholder
         signature = 'sig-secret-543'
         fragment = 'frag-secret-543'
         seen: dict[str, str] = {}
@@ -53,8 +53,8 @@ monkeypatch = <_pytest.monkeypatch.MonkeyPatch object at 0x10da73aa0>
     ) -> None:
         _patch_dns(monkeypatch)
         ap, _service_inst, meta, _manager, _store = _service(tmp_path, monkeypatch)
-        origin_secret = 'origin-secret-543'
-        redirect_secret = 'redirect-secret-543'
+        origin_secret = 'origin-secret-543'  # test placeholder
+        redirect_secret = 'redirect-secret-543'  # test placeholder
         fragment = 'frag-secret-543'
         seen: list[tuple[str, str]] = []
     
@@ -159,7 +159,7 @@ monkeypatch = <_pytest.monkeypatch.MonkeyPatch object at 0x10da81d60>
     ) -> None:
         _patch_dns(monkeypatch)
         ap, _service_inst, meta, _manager, _store = _service(tmp_path, monkeypatch)
-        token = 'preview-secret-543'
+        token = 'preview-secret-543'  # test placeholder
         fragment = 'frag-secret-543'
         clean = 'https://example.com/no-description.zip'
         installer = _installer(ap, meta, _package(description=False), tmp_path)
@@ -191,7 +191,7 @@ monkeypatch = <_pytest.monkeypatch.MonkeyPatch object at 0x10da82cf0>
     ) -> None:
         _patch_dns(monkeypatch)
         ap, _service_inst, meta, _manager, _store = _service(tmp_path, monkeypatch)
-        token = 'direct-preview-secret-543'
+        token = 'direct-preview-secret-543'  # test placeholder
         fragment = 'direct-frag-secret-543'
         installer = _installer(ap, meta, _package(description=False), tmp_path)
     

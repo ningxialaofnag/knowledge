@@ -304,7 +304,7 @@ def test_transform_preview_and_install_redact_url_query_and_fragment(
 ) -> None:
     _patch_dns(monkeypatch)
     ap, _service_inst, meta, _manager, _store = _service(tmp_path, monkeypatch)
-    token = 'preview-secret-543'
+    token = 'preview-secret-543'  # test placeholder
     fragment = 'frag-secret-543'
     clean = 'https://example.com/no-description.zip'
     installer = _installer(ap, meta, _package(description=False), tmp_path)
@@ -370,7 +370,7 @@ def test_direct_transform_preview_redacts_url_query_and_fragment(
 ) -> None:
     _patch_dns(monkeypatch)
     ap, _service_inst, meta, _manager, _store = _service(tmp_path, monkeypatch)
-    token = 'direct-preview-secret-543'
+    token = 'direct-preview-secret-543'  # test placeholder
     fragment = 'direct-frag-secret-543'
     installer = _installer(ap, meta, _package(description=False), tmp_path)
 

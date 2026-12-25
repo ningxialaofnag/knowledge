@@ -1,8 +1,9 @@
-"""S-567：secret_scan 的内网 IP 规则占位豁免看行内容，不看文件路径。
+"""S-567 / S-575：secret_scan 的 BLOCK 规则占位豁免只看行内容，不看文件路径。
 
 背景：旧规则把 `PLACEHOLDER_RE` 套在「路径:行号:内容」整行上，于是文件路径里
-只要有 test 字样，测试文件里的真实内网地址也会被当成占位值放过。内网 IP 规则
-改为 content 模式后，路径里的 test 不再豁免；行内容里写明占位标记的仍豁免。
+只要有 test 字样，测试文件里的真实内网地址或真实凭据也会被当成占位值放过。
+S-567 先把内网 IP 规则改为 content 模式，S-575 把其余 BLOCK 规则也改为
+content 模式；路径里的 test 不再豁免，行内容里写明占位标记的仍豁免。
 """
 from __future__ import annotations
 
@@ -60,8 +61,36 @@ def test_ip_placeholder_marker_in_content_is_exempt(tmp_path):
     assert _scan(tmp_path).returncode == 0
 
 
-def test_other_rules_keep_line_level_exemption(tmp_path):
-    # 非内网 IP 规则维持原样：路径含 test 时，测试文件里的假密码仍按占位放行。
-    line = "password = 'not-a-real-secret-value'\n"
+def test_password_rule_not_exempted_by_test_path(tmp_path):
+    # S-575：其余 BLOCK 规则（这里是「密码赋值」）不再因路径含 test 而整行豁免。
+    line = "password" + " = 'not-a-real-secret-value'\n"
     _make_repo(tmp_path, {'kb-next/tests/product/test_password_fixture.py': line})
+    result = _scan(tmp_path)
+    assert result.returncode == 1
+    assert '密码赋值' in result.stdout
+
+
+def test_password_placeholder_marker_in_content_is_exempt(tmp_path):
+    line = "password = 'not-a-real-secret-value'  # test placeholder\n"
+    _make_repo(tmp_path, {'kb-next/tests/product/test_password_fixture.py': line})
+    assert _scan(tmp_path).returncode == 0
+
+
+def test_password_placeholder_word_in_value_is_exempt(tmp_path):
+    line = "password = 'your_password_here'\n"
+    _make_repo(tmp_path, {'kb-next/tests/product/test_password_fixture.py': line})
+    assert _scan(tmp_path).returncode == 0
+
+
+def test_openai_key_not_exempted_by_test_path(tmp_path):
+    line = 'secret = "sk-' + 'proj-1234567890abcdefghijklmnop"\n'
+    _make_repo(tmp_path, {'kb-next/tests/product/test_openai_fixture.py': line})
+    result = _scan(tmp_path)
+    assert result.returncode == 1
+    assert 'OpenAI 风格 Key' in result.stdout
+
+
+def test_openai_key_placeholder_marker_in_content_is_exempt(tmp_path):
+    line = 'secret = "sk-proj-1234567890abcdefghijklmnop"  # test placeholder\n'
+    _make_repo(tmp_path, {'kb-next/tests/product/test_openai_fixture.py': line})
     assert _scan(tmp_path).returncode == 0

@@ -448,7 +448,7 @@ def test_cli_exit_codes_and_json_shape(tmp_path: Path, capsys: pytest.CaptureFix
 
 def test_credentials_in_skill_text_are_errors_and_never_echoed(tmp_path: Path) -> None:
     root = tmp_path / "skills"
-    secret = "sk-proj-1234567890abcdefghijklmnop"
+    secret = "sk-proj-1234567890abcdefghijklmnop"  # test placeholder
     _write_package(root, "alpha", body=f"# 示例\n\napi_key = \"{secret}\"\n")
 
     report = checker.check_paths([root])

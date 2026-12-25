@@ -804,7 +804,7 @@ def test_byo_e2b_sandbox_keeps_profile_network_and_resources(tmp_path):
             cpus=1.0,
             memory_mb=512,
             backend="e2b",
-            e2b_config=E2BConnectionConfig(api_key="e2b_workspace_key"),
+            e2b_config=E2BConnectionConfig(api_key="e2b_workspace_key"),  # test placeholder
         ),
         _context(),
     )

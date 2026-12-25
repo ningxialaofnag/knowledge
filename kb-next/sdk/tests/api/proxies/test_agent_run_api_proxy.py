@@ -1832,13 +1832,13 @@ class TestRunnerAdminAPIProxy:
         renewed = await proxy.run_renew_claim(
             "run_target",
             runtime_id="runtime_1",
-            claim_token="claim_token_1",
+            claim_token="claim_token_1",  # test placeholder
             lease_seconds=120,
         )
         released = await proxy.run_release_claim(
             "run_target",
             runtime_id="runtime_1",
-            claim_token="claim_token_1",
+            claim_token="claim_token_1",  # test placeholder
             reason="shutdown",
         )
 

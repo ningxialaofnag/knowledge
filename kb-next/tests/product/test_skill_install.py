@@ -304,7 +304,7 @@ def test_uploaded_zip_uses_same_security_checks_as_url_channel(tmp_path, monkeyp
     cases = [
         (_package({'scripts/run.py': 'print(1)\n'}), 'script_requires_confirm'),
         (
-            _package(body='# 示例\n\napi_key = "sk-proj-1234567890abcdefghijklmnop"\n'),
+            _package(body='# 示例\n\napi_key = "sk-proj-1234567890abcdefghijklmnop"\n'),  # test placeholder
             'credential_detected',
         ),
         (_zip({'SKILL.md': _skill_text(), '../escape.md': 'x'}), 'extension_archive_invalid'),
@@ -462,7 +462,7 @@ def test_scripts_credentials_and_path_escape_are_rejected(tmp_path, monkeypatch)
     cases = [
         (_package({'scripts/run.py': 'print(1)\n'}), 'script_requires_confirm'),
         (
-            _package(body='# 示例\n\napi_key = "sk-proj-1234567890abcdefghijklmnop"\n'),
+            _package(body='# 示例\n\napi_key = "sk-proj-1234567890abcdefghijklmnop"\n'),  # test placeholder
             'credential_detected',
         ),
         (_zip({'SKILL.md': _skill_text(), '../escape.md': 'x'}), 'path_escape'),
@@ -813,7 +813,7 @@ def test_install_recovers_stale_metadata_left_by_old_uninstall(tmp_path, monkeyp
 def test_rejected_package_is_audited_without_leaking_secret(tmp_path, monkeypatch) -> None:
     _patch_dns(monkeypatch)
     ap, _service_inst, meta, _manager, _store = _service(tmp_path, monkeypatch)
-    secret = 'sk-proj-1234567890abcdefghijklmnop'
+    secret = 'sk-proj-1234567890abcdefghijklmnop'  # test placeholder
     installer = SkillInstaller(
         ap,
         meta_store=meta,
@@ -840,7 +840,7 @@ def test_install_url_redacts_query_and_fragment_from_storage_audit_and_response(
 ) -> None:
     _patch_dns(monkeypatch)
     ap, _service_inst, meta, _manager, _store = _service(tmp_path, monkeypatch)
-    token = 'install-secret-543'
+    token = 'install-secret-543'  # test placeholder
     signature = 'sig-secret-543'
     fragment = 'frag-secret-543'
     seen: dict[str, str] = {}
@@ -908,8 +908,8 @@ def test_install_url_redirect_final_url_is_redacted_but_requests_keep_query(
 ) -> None:
     _patch_dns(monkeypatch)
     ap, _service_inst, meta, _manager, _store = _service(tmp_path, monkeypatch)
-    origin_secret = 'origin-secret-543'
-    redirect_secret = 'redirect-secret-543'
+    origin_secret = 'origin-secret-543'  # test placeholder
+    redirect_secret = 'redirect-secret-543'  # test placeholder
     fragment = 'frag-secret-543'
     seen: list[tuple[str, str]] = []
 

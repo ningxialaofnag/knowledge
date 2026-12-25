@@ -1928,7 +1928,7 @@ async def test_file_transfer_reconnect_uses_workspace_endpoints_and_routing(
     config = E2BConnectionConfig(
         api_url="https://workspace-api.test",
         sandbox_url="https://workspace-sandbox.test",
-        api_key="workspace-private-key",
+        api_key="workspace-private-key",  # test placeholder
         template="workspace-template",
     )
     selected = E2BSandboxBackend(logger, connection_config=config)
@@ -1976,7 +1976,7 @@ async def test_file_transfer_hides_custom_service_error_bodies(
     import traceback
     from langbot_plugin.box.models import E2BConnectionConfig
 
-    secret = "workspace-secret-key"
+    secret = "workspace-secret-key"  # test placeholder
     response_body = (
         f"service response echoed api_key={secret}, credential=private-provider-body"
     )
@@ -2022,7 +2022,7 @@ async def test_cancelled_file_transfer_logs_only_safe_custom_service_error(
 ):
     from langbot_plugin.box.models import E2BConnectionConfig
 
-    secret = "cancelled-workspace-secret"
+    secret = "cancelled-workspace-secret"  # test placeholder
     selected = E2BSandboxBackend(
         logger,
         connection_config=E2BConnectionConfig(

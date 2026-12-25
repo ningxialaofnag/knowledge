@@ -1,0 +1,3 @@
+[secret] 扫描范围：worktree HEAD
+[secret] 阻断项=0 提示项=0
+[secret] ✓ 干净

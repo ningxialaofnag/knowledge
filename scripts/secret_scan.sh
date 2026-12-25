@@ -34,9 +34,9 @@ EXCLUDE=(
 )
 
 # 明确是占位/测试值的内容不算泄露：test / fake / dummy / example / your_ / xxx /
-# placeholder / change-me / <大写占位>。默认对整行（文件:行号:内容）做占位豁免；
-# 内网 IP 规则额外用 content 模式：只看行内容、不看文件路径（S-567），
-# 行内容里写明占位标记的仍放行。
+# placeholder / change-me / <大写占位>。S-575 起所有 BLOCK 规则默认用 content 模式：
+# 只看行内容、不看文件路径（S-567 先从内网 IP 规则开始），行内容里写明占位标记的
+# 仍放行。WARN 规则保持整行判断，不受影响。
 PLACEHOLDER_RE='test|fake|dummy|example|placeholder|your_|changeme|change-me|xxx|<[A-Z_]+>'
 
 run_git_grep() {
@@ -99,7 +99,7 @@ hits=0
 warns=0
 
 block() {
-  local name="$1" pat="$2" ctx="${3:-}" scope="${4:-line}" out
+  local name="$1" pat="$2" ctx="${3:-}" scope="${4:-content}" out
   out="$(run_git_grep "$pat" "$ctx" "$scope")"
   if [ -n "$out" ]; then
     echo "✗ [阻断] ${name}"

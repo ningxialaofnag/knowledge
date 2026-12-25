@@ -1169,7 +1169,7 @@ def test_asset_gateway_cleans_expired_registrations() -> None:
         registration = gateway.register_run(
             FakeRunAPI(),
             _authorized_ctx(),
-            token="expired-token",
+            token="expired-token",  # test placeholder
             ttl_seconds=30,
         )
         try:
@@ -1527,7 +1527,7 @@ def test_asset_gateway_filters_tools_list_by_header_token_and_rejects_invalid_to
             }
             # Restricted token sees only base discovery tools, not history/KB/box/call_tool.
             restricted_resp = gateway.handle_http_mcp_request(
-                list_req, header_token="restricted-token"
+                list_req, header_token="restricted-token"  # test placeholder
             )
             restricted_names = {
                 tool["name"] for tool in restricted_resp["result"]["tools"]
@@ -1539,7 +1539,7 @@ def test_asset_gateway_filters_tools_list_by_header_token_and_rejects_invalid_to
 
             # Authorized token sees its authorized tools, still excluding unauthorized box tools.
             authorized_resp = gateway.handle_http_mcp_request(
-                list_req, header_token="authorized-token"
+                list_req, header_token="authorized-token"  # test placeholder
             )
             authorized_names = {
                 tool["name"] for tool in authorized_resp["result"]["tools"]
@@ -1572,7 +1572,7 @@ def test_asset_gateway_filters_tools_list_by_header_token_and_rejects_invalid_to
 
             restricted.expires_at = time.monotonic() - 1
             expired_resp = gateway.handle_http_mcp_request(
-                list_req, header_token="restricted-token"
+                list_req, header_token="restricted-token"  # test placeholder
             )
             assert expired_resp["error"]["code"] == -32000
         finally:

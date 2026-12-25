@@ -1,0 +1,5 @@
+[secret] 扫描范围：worktree HEAD
+✗ [阻断] 密码赋值（明文）
+    kb-next/tests/product/test_password_fixture.py:1
+[secret] 阻断项=1 提示项=0
+[secret] ✗ 有敏感信息，已拒绝。改成占位值或环境变量后再提交。
