@@ -1,0 +1,20 @@
+checked_at=2026-12-24 17:59:10 CST
+commit=500b51a
+restart_exit=0
+kb-next=active
+kb-next-gw=active
+kb-app-legacy=active
+kb-api=active
+health=ok 0
+version_json={"commit":"500b51a","edition":"kb-next","ok":true,"product":"\u77e5\u8bc6\u4e2d\u67a2","profile":"prod","time":"2026-12-24 17:59:10","version":"1.6.6"}
+api_skills_before=22
+api_skills_after=22
+db_before_after=IDENTICAL
+api_before_after=IDENTICAL
+restart_log_tail:
+2026-12-24 17:47:47 [OK] App Center 状态 running 原因=manual
+2026-12-24 17:58:47 [START] 原因=T1-3
+2026-12-24 17:59:01 [OK] kb-next 重启完成 原因=T1-3
+2026-12-24 17:59:01 [OK] App Center 状态 running 原因=T1-3
+seed_failures=0
+old_data_agent_skills=absent

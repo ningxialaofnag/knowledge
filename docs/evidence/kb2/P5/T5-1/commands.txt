@@ -1,0 +1,139 @@
+# T5-1 命令与证据（2026-12-25）
+
+## 1. 开工与测试隔离
+
+```bash
+cd /vol2/@appdata/trim.knowledgehub/rag-stack
+git status --short
+git log --oneline -5
+# 先读 docs/HANDOFF.md、T4-5 阶段门、任务级执行计划 T5-1。
+
+cd kb-next
+export KB_PROFILE=dev
+export KB_DEV_ROOT=/vol2/@appdata/trim.knowledgehub/rag-stack/kb-next-dev
+export KB_ROOT=$KB_DEV_ROOT/kb-root
+export KB_DATA_DIR=$KB_ROOT/data
+export KB_SOURCES_DIR=$KB_ROOT/sources
+export KB_OUTPUT_DIR=$KB_DEV_ROOT/outputs
+export LANGBOT_DATA_ROOT=$KB_ROOT/data/product
+export PLUGIN__DISPLAY_PLUGIN_DEBUG_URL=ws://localhost:5402/plugin/debug/ws
+./scripts/kbp.sh up
+# up pid=... http://127.0.0.1:18765/healthz；全程只用隔离 dev 数据副本。
+```
+
+## 2. 定向回归
+
+```bash
+cd /vol2/@appdata/trim.knowledgehub/rag-stack/kb-next
+.venv/bin/python -m pytest -q \
+  tests/product/test_webchat.py \
+  tests/product/test_skill_auto_install.py \
+  tests/product/test_skill_catalog_check.py \
+  tests/product/test_skill_install.py \
+  tests/product/test_skill_management.py \
+  tests/product/test_skill_metadata.py \
+  tests/product/test_skill_meta.py \
+  tests/product/test_skill_naming.py \
+  tests/product/test_skill_search_tool.py \
+  tests/product/test_skills.py \
+  tests/product/test_host_tools.py \
+  tests/product/test_product_labels.py \
+  > ../docs/evidence/kb2/P5/T5-1/tests-focused.txt 2>&1
+# 170 passed
+```
+
+测试覆盖：真实名称/用途检索、GitHub blob→raw、许可/更新时间/无效 SPDX、0 结果、
+网络失败、对话工具输出、默认助手老工具表升级、Web 对话不暴露 `send_message`、
+按名字找技能不误判写作、旧技能/安装/标签回归。
+
+## 3. 真实 API 检索与安装
+
+```bash
+cd /vol2/@appdata/trim.knowledgehub/rag-stack
+curl -sS --max-time 60 -X POST \
+  'http://127.0.0.1:18765/api/product/settings/extensions/skills/search-candidates' \
+  -H 'Content-Type: application/json' -H 'X-KB-Shell: 1' \
+  -d '{"query":"find-skills","top_k":6}' \
+  > docs/evidence/kb2/P5/T5-1/api/search-find-skills.json
+
+# 真实安装 find-skills：先显式确认“仅本地自用”，再以 confirm_local_use=true 重试。
+curl -sS --max-time 60 -X POST \
+  'http://127.0.0.1:18765/api/product/settings/extensions/skills/install-url' \
+  -H 'Content-Type: application/json' -H 'X-KB-Shell: 1' \
+  -d '{"url":"https://raw.githubusercontent.com/vercel-labs/skills/main/skills/find-skills/SKILL.md","confirm_local_use":true}' \
+  > /tmp/t51-install.json
+# 首次无 confirm_local_use 的真实返回为 license_missing；确认后返回 HTTP 200、decision=installed。
+# 该成功响应整理为 api/install-find-skills-confirmed.json。
+
+# 查看最终 dev 目录（真实对话安装 skill-creator 之后）
+curl -sS --max-time 20 \
+  'http://127.0.0.1:18765/api/product/settings/extensions' -H 'X-KB-Shell: 1'
+# dev 23 条，含 external skill-creator；整理为 api/skills-after-skill-creator.json。
+```
+
+## 4. 真实对话：先候选、后确认安装
+
+```bash
+# 新建两个 chat 会话（SQLite 副本内），真实模型为当前 dev 默认模型。
+curl -sS -X POST 'http://127.0.0.1:18765/api/chat/session' \
+  -H 'Content-Type: application/json' -H 'X-KB-Shell: 1' \
+  -d '{"kind":"chat","title":"T5-1 最终对话（无平台工具）"}'
+# 返回 SID，再 POST /api/chat/stream：
+#   用户：“帮我按名字找一下 find-skills 技能包…先不要安装，等我确认。”
+
+curl -sS --max-time 180 -N -X POST 'http://127.0.0.1:18765/api/chat/stream' \
+  -H 'Content-Type: application/json' -H 'X-KB-Shell: 1' \
+  -d '{"session_id":"<SID>","text":"帮我按名字找一下 find-skills 技能包，把来源、许可、更新时间、简介和安装链接写进回复正文，先不要安装，等我确认。","retrieval":false}'
+# 对话历史保存：chat/find-skills-history.json、chat/find-skills-search.sse/txt。
+
+# skill-creator：先搜索候选、只列结果；再发用户确认。
+#   第一轮：按名字找 skill-creator 技能包；先不要安装。
+#   第二轮：确认第1条。我确认仅本地自用，请现在安装 skill-creator。
+# 第二轮真实调用 skill_install_url(confirm_local_use=true)，最终回复“已安装好”。
+# 证据：chat/skill-creator-search.sse/txt、chat/skill-creator-install.sse/txt、
+#       chat/skill-creator-history.json。
+
+# 额外生命周期实测（不在 T5-1 验收范围）：卸载 find-skills 后再装同一链接。
+# 返回 S-505 revision_conflict；失败 SSE 保留 chat/find-skills-reinstall-s505.sse。
+```
+
+真实对话使用 `browser`/HTTP 接口，未改生产；最终正文直接包含候选详情，SSE 工具调用只有
+`skill_search_candidates`（首轮）和 `skill_install_url`（确认轮），没有再出现 `event_reply`。
+
+## 5. UI 巡检
+
+```bash
+cd /vol2/@appdata/trim.knowledgehub/rag-stack
+KB_WEB_BASE=http://127.0.0.1:18765 venv/bin/python docs/evidence/kb2/P5/T5-1/ui_probe.py
+# 390/1440 两档 PASS；截图写入 shots/，结果 ui-probe.json。
+
+KB_WEB_BASE=http://127.0.0.1:18765 venv/bin/python tools/ui/audit.py \
+  > docs/evidence/kb2/P5/T5-1/ui-audit.txt 2>&1
+# EXIT=0，末行 FAIL: 0。
+
+KB_WEB_BASE=http://127.0.0.1:18765 venv/bin/python tools/ui/matrix.py \
+  > docs/evidence/kb2/P5/T5-1/ui-matrix.txt 2>&1
+# EXIT=0，末行“有问题的页面/视口: 0”。
+```
+
+## 6. 全量检查
+
+```bash
+cd /vol2/@appdata/trim.knowledgehub/rag-stack/kb-next
+./scripts/check.sh > ../docs/evidence/kb2/P5/T5-1/check-full.txt 2>&1
+# EXIT 0；product/native 1169 passed；kb_core/legacy 103 passed；ruff/compileall/无 Flask/无云端通过。
+```
+
+## 7. 生产只读与 dev 停止
+
+```bash
+for u in kb-api kb-app-legacy kb-next kb-next-gw; do systemctl is-active "$u"; done
+systemctl show kb-next -p MainPID -p ActiveEnterTimestamp
+curl -sS http://127.0.0.1:8765/api/version
+curl -sS http://127.0.0.1:8765/healthz
+ss -ltn | grep ':18765'   # 无监听
+```
+
+结果：四服务 active；MainPID `863785`、启动 `2026-12-24 21:35:07`、版本 `1.6.6`；
+生产技能 **22** 条、无 `skill-creator`；生产未部署、未重启、未改数据；dev 已停止。
+详见 `production/state.txt` 与 `production/extensions.json`。

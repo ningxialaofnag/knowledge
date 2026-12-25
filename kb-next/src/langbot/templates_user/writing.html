@@ -164,7 +164,7 @@
   #sideOpen .so-count[hidden]{display:none}
   #sideOpen .so-chev{font-size:16px;line-height:1;color:var(--caption)}
   #top{
-    flex:none;height:52px;display:flex;align-items:center;gap:10px;
+    flex:none;min-width:0;overflow:hidden;height:52px;display:flex;align-items:center;gap:10px;
     padding:0 20px;border-bottom:.5px solid var(--line-soft);
   }
   #menuBtn{
@@ -227,6 +227,22 @@
   .msg.err .bubble{
     background:rgba(242,90,90,.08);border:.5px solid rgba(242,90,90,.35);
     border-radius:14px;padding:10px 14px;color:var(--err);font-size:14px;
+  }
+  .ready-card{
+    border:1px solid rgba(238,212,159,.3);background:rgba(238,212,159,.06);
+    border-radius:14px;padding:12px 14px;
+  }
+  .ready-card .ready-head{display:flex;flex-direction:column;gap:2px;margin-bottom:8px}
+  .ready-card .ready-head b{font-size:14px;color:var(--text);font-weight:600}
+  .ready-card .ready-head span{font-size:12px;color:var(--caption)}
+  .ready-card ul{margin:0;padding-left:18px}
+  .ready-card li{margin:6px 0;line-height:1.55;color:var(--text2);font-size:13px}
+  .ready-card li em{display:block;font-style:normal;color:var(--text3);font-size:12px;margin-top:2px}
+  .ready-card .ready-actions{display:flex;gap:6px;flex-wrap:wrap;margin-top:10px}
+  .ready-card .ready-actions a{
+    display:inline-block;border:.5px solid rgba(238,212,159,.45);border-radius:999px;
+    padding:5px 11px;font-size:12px;color:var(--text);background:rgba(238,212,159,.1);
+    text-decoration:none;
   }
   .msg .typing:after{content:'▍';color:var(--text3);animation:blink 1s steps(2) infinite}
   @keyframes blink{50%{opacity:0}}
@@ -293,9 +309,61 @@
   #prepBar button:disabled{opacity:.45;cursor:not-allowed}
   #prepBar .prep-confirm{background:var(--blue);color:#1a1a1a;font-weight:600}
   #prepBar .prep-edit{background:rgba(255,255,255,.08);color:var(--text2)}
+  #prepBar .prep-accept{background:rgba(255,255,255,.08);color:var(--text2)}
+  #prepBar .prep-adjust{background:rgba(255,255,255,.08);color:var(--text2)}
+  #prepRoute{display:none;flex-basis:100%;min-width:0;border-top:.5px solid rgba(238,212,159,.2);padding-top:8px;overflow:auto;max-height:38vh}
+  #prepRoute.on{display:block}
+  #prepRoute .pr-head{display:flex;align-items:baseline;gap:8px;flex-wrap:wrap;margin-bottom:6px}
+  #prepRoute .pr-head b{color:var(--text);font-weight:600}
+  #prepRoute .pr-head span{color:var(--caption);font-size:11.5px}
+  #prepRoute .pr-skills{display:flex;flex-direction:column;gap:5px}
+  #prepRoute .pr-skill{display:flex;flex-wrap:wrap;align-items:center;gap:6px;padding:6px 8px;border:.5px solid var(--line-soft);border-radius:10px;background:rgba(255,255,255,.025)}
+  #prepRoute .pr-role{font-size:10.5px;color:var(--caption);border:.5px solid var(--line);border-radius:999px;padding:0 6px;white-space:nowrap}
+  #prepRoute .pr-name{color:var(--text);font-weight:600;min-width:0;overflow-wrap:anywhere}
+  #prepRoute .pr-conf{font-size:11px;color:var(--blue);white-space:nowrap}
+  #prepRoute .pr-reason{flex-basis:100%;font-size:11.5px;color:var(--text3);line-height:1.5;overflow-wrap:anywhere}
+  #prepRoute .pr-note,#prepRoute .pr-msg{font-size:11.5px;line-height:1.55;overflow-wrap:anywhere;margin-top:5px}
+  #prepRoute .pr-note.warn,#prepRoute .pr-msg.err{color:var(--warn)}
+  #prepRoute .pr-msg.ok{color:var(--ok)}
+  #prepRoute .pr-enable{margin-left:2px;border:.5px solid rgba(238,212,159,.4);background:rgba(238,212,159,.12);color:var(--text);border-radius:999px;padding:2px 9px;font-size:11px;cursor:pointer}
+  #prepRoute .pr-enable:disabled{opacity:.5;cursor:not-allowed}
+  #prepRoute .pr-link{margin-left:2px;border:.5px solid rgba(238,212,159,.4);background:rgba(238,212,159,.12);color:var(--text);border-radius:999px;padding:2px 9px;font-size:11px;text-decoration:none}
+  #prepRoute .pr-edit{display:flex;flex-direction:column;gap:7px;margin-top:8px;padding-top:8px;border-top:.5px dashed var(--line-soft)}
+  #prepRoute .pr-edit label{display:flex;align-items:center;gap:8px;font-size:11.5px;color:var(--text3)}
+  #prepRoute .pr-edit label>span{flex:0 0 34px}
+  #prepRoute .pr-edit select{flex:1;min-width:0;background:rgba(255,255,255,.05);color:var(--text);border:.5px solid var(--line);border-radius:8px;padding:5px 7px;font-size:12px}
+  #prepRoute .pr-edit-actions{display:flex;gap:6px;flex-wrap:wrap}
+  #prepRoute .pr-edit-actions button{border:0;border-radius:999px;padding:5px 11px;font-size:12px;cursor:pointer}
+  #prepRoute .pr-save{background:var(--blue);color:#1a1a1a;font-weight:600}
+  #prepRoute .pr-cancel{background:rgba(255,255,255,.08);color:var(--text2)}
+  /* T2-6：已写正文后的换技能确认与旧版本留痕。 */
+  #switchBox{display:none;flex-basis:100%;min-width:0;border-top:.5px solid rgba(238,212,159,.2);padding-top:8px}
+  #switchBox.on{display:block}
+  #switchBox .sw-head{display:flex;align-items:baseline;gap:8px;flex-wrap:wrap;margin-bottom:6px}
+  #switchBox .sw-head b{color:var(--text);font-weight:600}
+  #switchBox .sw-head span{color:var(--caption);font-size:11.5px}
+  #switchBox .sw-note{font-size:12px;line-height:1.6;color:var(--text3);overflow-wrap:anywhere;margin:4px 0}
+  #switchBox .sw-note b{color:var(--text);font-weight:600}
+  #switchBox .sw-skills{display:flex;flex-wrap:wrap;gap:5px;margin:5px 0}
+  #switchBox .sw-chip{font-size:11px;border:.5px solid var(--line);border-radius:999px;padding:2px 7px;color:var(--text2);background:rgba(255,255,255,.03);overflow-wrap:anywhere}
+  #switchBox .sw-actions{display:flex;flex-wrap:wrap;gap:6px;margin-top:7px}
+  #switchBox .sw-btn{border:0;border-radius:999px;padding:6px 12px;font-size:12px;cursor:pointer}
+  #switchBox .sw-btn:disabled{opacity:.45;cursor:not-allowed}
+  #switchBox .sw-btn.primary{background:var(--blue);color:#1a1a1a;font-weight:600}
+  #switchBox .sw-btn.keep{background:rgba(255,255,255,.1);color:var(--text)}
+  #switchBox .sw-btn.cancel{background:rgba(255,255,255,.05);color:var(--text2)}
+  #switchBox .sw-versions{display:flex;flex-direction:column;gap:6px;margin-top:5px}
+  #switchBox .sw-ver{border:.5px solid var(--line-soft);border-radius:10px;padding:7px 9px;background:rgba(255,255,255,.025);font-size:11.5px;line-height:1.55}
+  #switchBox .sw-ver-head{display:flex;flex-wrap:wrap;align-items:baseline;gap:6px}
+  #switchBox .sw-ver-head b{color:var(--text);font-weight:600}
+  #switchBox .sw-ver-head span{color:var(--caption);font-size:11px}
+  #switchBox .sw-ver-body{color:var(--text3);overflow-wrap:anywhere}
+  #switchBox .sw-ver-out{display:flex;flex-wrap:wrap;gap:5px;margin-top:4px}
+  #switchBox .sw-ver-out a{color:var(--blue);text-decoration:none;border:.5px solid rgba(238,212,159,.3);border-radius:999px;padding:1px 7px;font-size:11px}
   @media (max-width:560px){
     #prepBar{align-items:flex-start;padding:9px 10px}
     #prepBar .prep-text{min-width:100%;}
+    #prepRoute{max-height:42vh}
   }
   .sk-cur{
     display:inline-flex;align-items:center;gap:7px;max-width:100%;
@@ -495,6 +563,18 @@
     content:'';position:absolute;left:5px;top:4px;width:4px;height:8px;
     border:1.5px solid #151517;border-top:0;border-left:0;transform:rotate(42deg);
   }
+  .sk-mode{margin:2px 4px;border:.5px solid var(--line-soft);border-radius:12px}
+  .sk-sec{
+    display:flex;align-items:center;gap:6px;padding:10px 10px 4px;
+    font-size:11px;color:var(--caption);
+  }
+  .sk-sec b{font-weight:500;color:var(--text3)}
+  .sk-sec span{margin-left:auto;font-size:10.5px}
+  .sk-note{
+    margin:6px 8px;padding:7px 9px;border-radius:9px;font-size:11px;line-height:1.55;
+    color:var(--text3);background:rgba(255,255,255,.04);border:.5px solid var(--line-soft);
+  }
+  .sk-note.warn{color:#e8c38a;background:rgba(238,212,159,.08);border-color:rgba(238,212,159,.22)}
   .sk-foot{
     flex:none;display:flex;align-items:center;gap:8px;
     border-top:.5px solid var(--line-soft);margin-top:2px;padding:8px 10px 6px;
@@ -718,9 +798,15 @@
       <div id="prepBar" role="status" aria-live="polite">
         <span class="prep-text" id="prepText"></span>
         <span class="prep-btns" id="prepBtns" hidden>
+          <button type="button" class="prep-accept" id="prepAccept" title="本轮问题都按推荐答案处理" hidden>按推荐</button>
+          <button type="button" class="prep-adjust" id="prepAdjust" title="确认前调整将使用的技能包" hidden>调整技能</button>
+          <button type="button" class="prep-adjust" id="prepHistory" title="查看旧版正文与产物" hidden>历史版本</button>
+          <button type="button" class="prep-adjust" id="prepSwitch" title="换技能：已写正文会先确认重写还是保留" hidden>换技能</button>
           <button type="button" class="prep-confirm" id="prepConfirm">确认并开始写作</button>
           <button type="button" class="prep-edit" id="prepEdit">继续修改</button>
         </span>
+        <div id="prepRoute" hidden></div>
+        <div id="switchBox" hidden></div>
       </div>
       <div id="box">
         <textarea id="input" rows="1" placeholder="说说要办的事，比如：读这份材料，出个初稿"
@@ -770,9 +856,9 @@
 <div id="skMask" class="mask"></div>
 <section id="skillPanel" class="sheet" role="dialog" aria-modal="true" aria-label="选择技能">
   <div class="sheet-grip"></div>
-  <div class="sk-head"><b>选技能</b><span style="font-size:11px;color:var(--caption)">不选就按这句话自动匹配</span><button class="sk-x" data-close="sk" aria-label="关闭">✕</button></div>
+  <div class="sk-head"><b>选技能</b><span style="font-size:11px;color:var(--caption)">自动推荐，或手动多选</span><button class="sk-x" data-close="sk" aria-label="关闭">✕</button></div>
   <div class="sk-list" id="skList"></div>
-  <div class="sk-foot"><span class="n" id="skCount"></span><button class="sk-btn pri" data-close="sk">完成</button></div>
+  <div class="sk-foot"><span class="n" id="skCount"></span><button class="sk-btn pri" id="skApply">应用</button></div>
 </section>
 <input type="file" id="matFile" multiple accept=".docx,.pdf,.pptx,.xlsx,.txt,.md,.markdown,.csv" style="display:none">
 
@@ -782,6 +868,11 @@
 const $ = s => document.querySelector(s);
 let SID = null;
 let PREP = null;
+let ROUTE_EDITING = false;
+let ROUTE_OPTIONS = null;
+let ROUTE_MSG = '';
+let ROUTE_MSG_OK = false;
+let HISTORY_OPEN = false;
 let streamStarted = false;
 let streamEnded = false;
 let streamErrored = false;
@@ -794,7 +885,12 @@ let modelLoadSeq = 0;
 let attachments = [];
 let busy = false;
 let curBubble = null;
-let SKILLS = [], curSkill = '';
+let SKILLS = [];
+let SKILL_OPTIONS = null;
+let SKILL_OPTIONS_ERROR = '';
+let skillMode = 'auto';
+let selectedSkills = [];
+let SKILL_DRAFT = {mode: 'auto', ids: []};
 
 /* 模型选择（2026-12-20 用户纠偏）：默认继承系统设置；可选模型来自系统设置。
    对话走会话级 model_uuid，写作走本次 writing_model_uuid，均不写回角色/系统。 */
@@ -949,6 +1045,44 @@ function addMsg(role, text){
   stick = true;
   $('#msgs').scrollTop = $('#msgs').scrollHeight;
   return wrap.querySelector('.bubble');
+}
+
+function showReadiness(readiness){
+  if (!readiness || typeof readiness !== 'object') return;
+  const issues = Array.isArray(readiness.issues) ? readiness.issues : [];
+  let html = '<div class="ready-card">'
+    + `<div class="ready-head"><b>${esc(readiness.title || '还不能开始写作')}</b>`
+    + '<span>本次没有调用写作模型；处理好下面事项后继续。</span></div>';
+  if (issues.length){
+    html += '<ul>';
+    issues.forEach(row => {
+      if (!row || typeof row !== 'object') return;
+      html += `<li>${esc(row.message || '当前能力未就绪')}`
+        + (row.fix ? `<em>${esc(row.fix)}</em>` : '')
+        + '</li>';
+    });
+    html += '</ul>';
+  }
+  const seen = new Set();
+  const actions = [];
+  issues.forEach(row => {
+    const action = row && row.action;
+    if (!action || !action.url) return;
+    const key = String(action.label || '') + '\n' + String(action.url || '');
+    if (seen.has(key)) return;
+    seen.add(key);
+    actions.push(action);
+  });
+  if (actions.length){
+    html += '<div class="ready-actions">';
+    actions.forEach(action => {
+      html += `<a href="${esc(action.url)}" target="_top">${esc(action.label || '去处理')}</a>`;
+    });
+    html += '</div>';
+  }
+  html += '</div>';
+  addMsg('ai', html);
+  scrollBottom();
 }
 
 function addToolsBlock(){
@@ -1113,39 +1247,387 @@ function prepViewFromMeta(meta){
   return {
     status: String(st.status || ''),
     round: Math.max(0, Number(st.answer_rounds) || 0) + (st.status === 'interviewing' ? 1 : 0),
-    min_rounds: Math.max(1, Number(st.min_rounds) || 2),
-    max_rounds: Math.max(2, Number(st.max_rounds) || 5),
+    min_rounds: Math.max(1, Number(st.min_rounds) || 1),
+    max_rounds: Math.max(2, Number(st.max_rounds) || 3),
     plan_ready: st.status === 'awaiting_confirm',
     prep_id: String(st.prep_id || ''),
+    route_plan: st.route_plan && typeof st.route_plan === 'object' ? st.route_plan : null,
+    skills: Array.isArray(st.skills) ? st.skills : [],
+    requested_skills: Array.isArray(st.requested_skills)
+      ? st.requested_skills
+      : (st.skill ? [String(st.skill)] : []),
+    route_version: String(st.route_version || ''),
+    body_written: !!st.body_written,
+    version_no: Math.max(1, Number(st.version_no) || 1),
+    versions: Array.isArray(st.versions) ? st.versions : [],
+    switch: st.switch && typeof st.switch === 'object' ? st.switch : null,
   };
 }
 
 function setPrep(prep){
-  PREP = prep && typeof prep === 'object' ? prep : null;
+  const next = prep && typeof prep === 'object' ? prep : null;
+  const nextId = next ? String(next.prep_id || '') : '';
+  const prevId = PREP ? String(PREP.prep_id || '') : '';
+  if (!next || next.status !== 'awaiting_confirm' || nextId !== prevId){
+    ROUTE_EDITING = false; ROUTE_OPTIONS = null; ROUTE_MSG = ''; ROUTE_MSG_OK = false;
+  }
+  if (!next || !nextId || nextId !== prevId) HISTORY_OPEN = false;
+  PREP = next;
+  syncSkillSelectionFromPrep(next);
   renderPrepBar();
+}
+
+function syncSkillSelectionFromPrep(prep){
+  if (!prep || !Array.isArray(prep.requested_skills)) return;
+  const ids = prep.requested_skills.map(x => String(x || '')).filter(Boolean);
+  skillMode = ids.length ? 'manual' : 'auto';
+  selectedSkills = ids;
+  renderSkillBar();
+}
+
+function resetSkillSelection(){
+  skillMode = 'auto';
+  selectedSkills = [];
+  SKILL_DRAFT = {mode: 'auto', ids: []};
+  renderSkillBar();
+}
+
+const ROUTE_ROLE_LABELS = {writing:'文体', domain:'领域', task:'任务'};
+function routeRoleName(role){ return ROUTE_ROLE_LABELS[role] || role || '技能'; }
+
+function routeEditorHtml(){
+  const plan = PREP && PREP.route_plan && typeof PREP.route_plan === 'object' ? PREP.route_plan : {};
+  const selected = {};
+  (plan.skills || []).forEach(s => { if (s && s.role) selected[s.role] = String(s.id || ''); });
+  let html = '<div class="pr-edit">';
+  if (!Array.isArray(ROUTE_OPTIONS)){
+    html += '<div class="pr-note">正在读取可选技能…</div>';
+  } else {
+    ['writing', 'domain', 'task'].forEach(role => {
+      const rows = ROUTE_OPTIONS.filter(o => o && o.role === role);
+      let opts = '<option value="">不使用</option>';
+      rows.forEach(o => {
+        const id = String(o.id || '');
+        const on = id === (selected[role] || '');
+        opts += `<option value="${esc(id)}"${on ? ' selected' : ''}${o.enabled === false && !on ? ' disabled' : ''}>`
+          + `${esc(o.name || id)}${o.enabled === false ? '（已停用）' : ''}</option>`;
+      });
+      if (selected[role] && !rows.some(o => String(o.id || '') === selected[role])){
+        opts += `<option value="${esc(selected[role])}" selected>${esc(selected[role])}（当前）</option>`;
+      }
+      html += `<label><span>${routeRoleName(role)}</span><select data-role="${role}">${opts}</select></label>`;
+    });
+  }
+  html += '<div class="pr-edit-actions">'
+    + `<button type="button" class="pr-save" id="prepRouteSave"${Array.isArray(ROUTE_OPTIONS) ? '' : ' disabled'}>保存技能</button>`
+    + '<button type="button" class="pr-cancel" id="prepRouteCancel">取消</button></div></div>';
+  return html;
+}
+
+function renderPrepRoute(st){
+  const box = $('#prepRoute');
+  if (!box) return;
+  const plan = st && st.status === 'awaiting_confirm' && st.route_plan && typeof st.route_plan === 'object'
+    ? st.route_plan : null;
+  if (!plan){
+    box.hidden = true; box.classList.remove('on'); box.innerHTML = '';
+    return;
+  }
+  box.hidden = false; box.classList.add('on');
+  const skills = Array.isArray(plan.skills) ? plan.skills : [];
+  let html = '<div class="pr-head"><b>将用技能</b><span>确认后冻结，不再自动改动</span></div>';
+  if (skills.length){
+    html += '<div class="pr-skills">';
+    skills.forEach(s => {
+      if (!s || typeof s !== 'object') return;
+      const confidence = Math.round((Number(s.confidence) || 0) * 100);
+      html += '<div class="pr-skill">'
+        + `<span class="pr-role">${esc(routeRoleName(s.role))}</span>`
+        + `<span class="pr-name">${esc(s.name || s.id || '')}</span>`
+        + `<span class="pr-conf">${confidence}%</span>`
+        + `<span class="pr-reason">${esc(s.reason || '自动匹配')}</span>`
+        + '</div>';
+    });
+    html += '</div>';
+  } else {
+    html += '<div class="pr-note warn">没有选定技能包。</div>';
+  }
+  const missing = Array.isArray(plan.missing) ? plan.missing : [];
+  missing.slice(0, 4).forEach(row => {
+    if (!row || typeof row !== 'object') return;
+    const name = row.name ? `「${row.name}」` : '';
+    const install = row.install && row.install.url
+      ? `<a class="pr-link" href="${esc(row.install.url)}" target="_top">${esc(row.install.label || '去安装技能')}</a>`
+      : '';
+    html += `<div class="pr-note warn">缺少${esc(routeRoleName(row.role))}${esc(name)}：${esc(row.reason || '')}${install}</div>`;
+  });
+  const unbound = Array.isArray(plan.unbound) ? plan.unbound : [];
+  unbound.slice(0, 4).forEach(row => {
+    if (!row || typeof row !== 'object') return;
+    html += '<div class="pr-note warn">'
+      + `未启用${esc(routeRoleName(row.role))}「${esc(row.name || row.id || '')}」：${esc(row.reason || '')}`
+      + `<button type="button" class="pr-enable" data-skill="${esc(row.id || '')}">启用</button></div>`;
+  });
+  const conflicts = Array.isArray(plan.conflicts) ? plan.conflicts : [];
+  conflicts.slice(0, 3).forEach(row => {
+    if (!row || typeof row !== 'object') return;
+    html += `<div class="pr-note warn">${plan.needs_clarification || row.unresolved ? '需确认' : '未组合'}：${esc(row.reason || '')}</div>`;
+  });
+  const fallback = plan.fallback && typeof plan.fallback === 'object' ? plan.fallback : null;
+  if (fallback && fallback.used){
+    html += `<div class="pr-note warn">兜底：${esc(fallback.reason || '沿用现有默认写作档案继续')}</div>`;
+  } else if (plan.error){
+    html += `<div class="pr-note warn">路由暂不可用：${esc(plan.error)}</div>`;
+  }
+  if (ROUTE_MSG){
+    html += `<div class="pr-msg ${ROUTE_MSG_OK ? 'ok' : 'err'}">${esc(ROUTE_MSG)}</div>`;
+  }
+  if (ROUTE_EDITING) html += routeEditorHtml();
+  box.innerHTML = html;
+}
+
+function currentRequestedSkills(){
+  const choice = skillChoicePayload();
+  return (choice.skills || []).map(String).filter(Boolean);
+}
+
+function sameSkillSet(a, b){
+  const left = (Array.isArray(a) ? a : []).map(String).filter(Boolean).sort();
+  const right = (Array.isArray(b) ? b : []).map(String).filter(Boolean).sort();
+  if (left.length !== right.length) return false;
+  return left.every((item, index) => item === right[index]);
+}
+
+function archivedReasonLabel(reason){
+  const code = String(reason || '');
+  return ({switch_rewrite:'按新包重写前保留', switch_keep:'保留已写继续前保留',
+    new_request:'新写作请求前保留'})[code] || '旧版本';
+}
+
+function versionHistoryHtml(versions){
+  if (!Array.isArray(versions) || !versions.length) return '';
+  let html = '<div class="sw-head" style="margin-top:8px"><b>历史版本</b>'
+    + '<span>正文仍在对话记录里；旧产物可点开下载</span></div><div class="sw-versions">';
+  versions.slice().reverse().forEach(v => {
+    if (!v || typeof v !== 'object') return;
+    const names = (Array.isArray(v.skill_names) ? v.skill_names : (v.skills || []))
+      .map(String).filter(Boolean);
+    const when = String(v.archived_at || v.created_at || '');
+    const outputs = Array.isArray(v.outputs) ? v.outputs : [];
+    const outLinks = outputs.map(o => {
+      if (!o || typeof o !== 'object') return '';
+      const artifactId = String(o.artifact_id || '');
+      const path = String(o.path || '');
+      if (!artifactId && !path) return '';
+      const href = '/api/chat/file?' + (artifactId
+        ? 'artifact_id=' + encodeURIComponent(artifactId)
+        : 'path=' + encodeURIComponent(path));
+      return `<a href="${href}" title="下载旧版产物">${esc(o.label || o.name || '旧产物')}</a>`;
+    }).join('');
+    const excerpt = String(v.body_excerpt || '');
+    html += '<div class="sw-ver">'
+      + `<div class="sw-ver-head"><b>第 ${Number(v.version) || 1} 版</b>`
+      + `<span>${esc(archivedReasonLabel(v.archived_reason))}${when ? ' · ' + esc(when) : ''}</span></div>`
+      + `<div class="sw-ver-body">技能：${esc(names.join('、') || '（沿用默认）')}</div>`
+      + (v.body_chars
+        ? `<div class="sw-ver-body">正文 ${Number(v.body_chars) || 0} 字：${esc(excerpt)}${v.body_chars > excerpt.length ? '…' : ''}</div>`
+        : '<div class="sw-ver-body">这一版没有记录到正文。</div>')
+      + (outLinks ? `<div class="sw-ver-out">${outLinks}</div>` : '')
+      + '</div>';
+  });
+  html += '</div>';
+  return html;
+}
+
+function renderSwitchBox(){
+  const box = $('#switchBox');
+  if (!box) return;
+  const st = PREP && PREP.status ? PREP : null;
+  const pending = st && st.switch && st.switch.status === 'pending' ? st.switch : null;
+  const versions = st && Array.isArray(st.versions) ? st.versions : [];
+  if (!st || (!pending && !(HISTORY_OPEN && versions.length))){
+    box.hidden = true; box.classList.remove('on'); box.innerHTML = '';
+    return;
+  }
+  let html = '';
+  if (pending){
+    const from = (pending.from_skill_names || pending.from_skills || []).map(String).filter(Boolean);
+    const to = (pending.to_skill_names || pending.to_skills || []).map(String).filter(Boolean);
+    html += '<div class="sw-head"><b>已写正文，换技能前请确认</b>'
+      + `<span>当前第 ${Number(pending.from_version) || 1} 版会先保留</span></div>`;
+    html += `<div class="sw-note">${esc(pending.message || '')}</div>`;
+    html += `<div class="sw-note">当前技能：${esc(from.join('、') || '（沿用默认）')}</div>`;
+    html += `<div class="sw-note">换到：</div><div class="sw-skills">${to.map(name =>
+      `<span class="sw-chip">${esc(name)}</span>`).join('') || '<span class="sw-chip">（无）</span>'}</div>`;
+    html += '<div class="sw-actions">'
+      + `<button type="button" class="sw-btn primary" data-switch="rewrite"${busy ? ' disabled' : ''}>按新包重写</button>`
+      + `<button type="button" class="sw-btn keep" data-switch="keep"${busy ? ' disabled' : ''}>保留已写继续</button>`
+      + `<button type="button" class="sw-btn cancel" data-switch="cancel"${busy ? ' disabled' : ''}>取消</button>`
+      + '</div>';
+  }
+  if (HISTORY_OPEN) html += versionHistoryHtml(versions);
+  box.innerHTML = html;
+  box.hidden = false;
+  box.classList.add('on');
 }
 
 function renderPrepBar(){
   const bar = $('#prepBar'), text = $('#prepText'), btns = $('#prepBtns');
   if (!bar || !text || !btns) return;
   const st = PREP && PREP.status ? PREP : null;
-  if (!st || st.status === 'writing' || st.status === 'completed' || st.status === 'failed' || st.status === 'cancelled'){
+  const written = !!(st && st.body_written && (st.status === 'completed' || st.status === 'failed'));
+  if (!st || st.status === 'writing' || st.status === 'cancelled'
+      || ((st.status === 'completed' || st.status === 'failed') && !written)){
     bar.classList.remove('on'); btns.hidden = true; text.innerHTML = '';
+    renderPrepRoute(null);
+    renderSwitchBox();
     return;
   }
   bar.classList.add('on');
+  const accept = $('#prepAccept'), confirm = $('#prepConfirm'), edit = $('#prepEdit');
+  const adjust = $('#prepAdjust'), history = $('#prepHistory'), sw = $('#prepSwitch');
+  if (written){
+    const versions = Array.isArray(st.versions) ? st.versions : [];
+    const versionNo = Math.max(1, Number(st.version_no) || 1);
+    text.innerHTML = `<b>第 ${versionNo} 版已生成</b> · 换技能会先确认，旧版本会保留`;
+    btns.hidden = false;
+    if (accept) { accept.hidden = true; accept.disabled = busy; }
+    if (adjust) { adjust.hidden = true; adjust.disabled = true; }
+    if (confirm) { confirm.hidden = true; confirm.disabled = true; }
+    if (edit) { edit.hidden = true; edit.disabled = true; }
+    if (history) {
+      history.hidden = !versions.length;
+      history.disabled = busy;
+      history.textContent = versions.length ? `历史版本 ${versions.length}` : '历史版本';
+    }
+    if (sw) { sw.hidden = false; sw.disabled = busy; }
+    renderPrepRoute(null);
+    renderSwitchBox();
+    return;
+  }
   if (st.status === 'awaiting_confirm' || st.plan_ready){
     text.innerHTML = '<b>写作方案已备好</b> · 确认后才写正文';
     btns.hidden = false;
-    const confirm = $('#prepConfirm'), edit = $('#prepEdit');
-    if (confirm) confirm.disabled = busy;
-    if (edit) edit.disabled = busy;
+    if (accept) { accept.hidden = true; accept.disabled = busy; }
+    if (adjust) {
+      adjust.hidden = !st.route_plan;
+      adjust.disabled = busy;
+      adjust.textContent = ROUTE_EDITING ? '收起调整' : '调整技能';
+    }
+    if (confirm) { confirm.hidden = false; confirm.disabled = busy; }
+    if (edit) { edit.hidden = false; edit.disabled = busy; }
+    if (history) { history.hidden = true; history.disabled = true; }
+    if (sw) { sw.hidden = true; sw.disabled = true; }
+    renderPrepRoute(st);
+    renderSwitchBox();
     return;
   }
-  const round = Number(st.round) || 1, min = Number(st.min_rounds) || 2;
-  text.innerHTML = `<b>需求访谈</b> · 第 ${round} 轮（至少 ${min} 轮）`;
-  btns.hidden = true;
+  if (adjust) { adjust.hidden = true; adjust.disabled = true; }
+  if (history) { history.hidden = true; history.disabled = true; }
+  if (sw) { sw.hidden = true; sw.disabled = true; }
+  renderPrepRoute(null);
+  renderSwitchBox();
+  if (st.status === 'planning') {
+    text.innerHTML = '<b>正在准备方案</b> · 确认后才写正文';
+    btns.hidden = true;
+    return;
+  }
+  const round = Number(st.round) || 1;
+  text.innerHTML = `<b>需求访谈</b> · 第 ${round} 轮`;
+  btns.hidden = false;
+  if (accept) { accept.hidden = false; accept.disabled = busy; }
+  if (confirm) { confirm.hidden = true; confirm.disabled = busy; }
+  if (edit) { edit.hidden = true; edit.disabled = busy; }
 }
+
+async function loadRouteOptions(){
+  if (!SID) throw new Error('缺少会话');
+  const r = await fetch('/api/chat/prep/route/options?session_id=' + encodeURIComponent(SID));
+  const d = await r.json();
+  if (!d || !d.ok) throw new Error((d && d.error) || '读取技能目录失败');
+  ROUTE_OPTIONS = Array.isArray(d.options) ? d.options : [];
+}
+
+async function openRouteEditor(){
+  if (!PREP || PREP.status !== 'awaiting_confirm' || !PREP.route_plan || busy) return;
+  ROUTE_EDITING = true; ROUTE_OPTIONS = null; ROUTE_MSG = ''; ROUTE_MSG_OK = false;
+  renderPrepBar();
+  try {
+    await loadRouteOptions();
+  } catch(e) {
+    ROUTE_EDITING = false;
+    ROUTE_MSG = String(e && e.message ? e.message : '读取技能目录失败');
+    ROUTE_MSG_OK = false;
+  }
+  renderPrepBar();
+}
+
+function cancelRouteEdit(){
+  ROUTE_EDITING = false; ROUTE_OPTIONS = null; ROUTE_MSG = ''; ROUTE_MSG_OK = false;
+  renderPrepBar();
+}
+
+async function enableRouteSkill(skillId, btn){
+  if (!skillId || !btn || btn.disabled) return;
+  btn.disabled = true; btn.textContent = '启用中…';
+  try {
+    const r = await fetch('/api/product/settings/extensions/skills/' + encodeURIComponent(skillId) + '/toggle', {
+      method: 'POST', headers: {'Content-Type': 'application/json'},
+      body: JSON.stringify({enabled: true}),
+    });
+    const d = await r.json();
+    if (!d || !d.ok) throw new Error((d && d.error) || '启用失败');
+    ROUTE_MSG = '已启用，可在下方选中并保存'; ROUTE_MSG_OK = true;
+    ROUTE_EDITING = true; ROUTE_OPTIONS = null;
+    renderPrepBar();
+    try { await loadRouteOptions(); }
+    catch(e) {
+      ROUTE_EDITING = false; ROUTE_MSG_OK = false;
+      ROUTE_MSG = '已启用，但读取技能目录失败：' + String(e && e.message ? e.message : '');
+    }
+    renderPrepBar();
+  } catch(e) {
+    ROUTE_MSG = '启用失败：' + String(e && e.message ? e.message : '请稍后重试');
+    ROUTE_MSG_OK = false;
+    renderPrepBar();
+  }
+}
+
+async function saveRouteEdit(){
+  const box = $('#prepRoute');
+  if (!box || !SID) return;
+  const skills = [];
+  box.querySelectorAll('select[data-role]').forEach(sel => {
+    const id = String(sel.value || '').trim();
+    if (id) skills.push(id);
+  });
+  const save = $('#prepRouteSave');
+  if (save) save.disabled = true;
+  try {
+    const r = await fetch('/api/chat/prep/route', {
+      method: 'POST', headers: {'Content-Type': 'application/json'},
+      body: JSON.stringify({session_id: SID, skills}),
+    });
+    const d = await r.json();
+    if (!d || !d.ok) throw new Error((d && d.error) || '保存技能失败');
+    ROUTE_EDITING = false; ROUTE_OPTIONS = null; ROUTE_MSG = ''; ROUTE_MSG_OK = false;
+    setPrep(d.prep);
+  } catch(e) {
+    ROUTE_MSG = '保存技能失败：' + String(e && e.message ? e.message : '请稍后重试');
+    ROUTE_MSG_OK = false;
+    renderPrepBar();
+  }
+}
+
+const _prepRoute = $('#prepRoute');
+if (_prepRoute) _prepRoute.onclick = (ev) => {
+  const target = ev.target && ev.target.closest ? ev.target : null;
+  if (!target) return;
+  const enable = target.closest('.pr-enable');
+  if (enable) { enableRouteSkill(enable.dataset.skill || '', enable); return; }
+  if (target.closest('#prepRouteCancel')) cancelRouteEdit();
+  else if (target.closest('#prepRouteSave')) saveRouteEdit();
+};
 
 const OUT_ICONS = {docx:'▤', xlsx:'▥', pptx:'▦', pdf:'▣', md:'▤', txt:'▤', csv:'▥'};
 const OUT_KIND_LABELS = {
@@ -1188,7 +1670,8 @@ function renderPipeline(){
   }
   panel.hidden = false;
   panel.dataset.status = String(p.status || '');
-  const total = p.roles.length;
+  const skipped = p.roles.filter(r => r && r.state === 'skipped').length;
+  const total = p.roles.length - skipped;
   const completed = p.roles.filter(r => r && r.state === 'completed').length;
   const running = p.roles.find(r => r && r.state === 'running');
   const runningRoles = p.roles.filter(r => r && r.state === 'running');
@@ -1196,9 +1679,13 @@ function renderPipeline(){
   const failed = p.roles.find(r => r && r.state === 'failed');
   const current = running || waiting || failed || null;
   rolesEl.innerHTML = '';
+  rolesEl.style.gridTemplateColumns = `repeat(${Math.max(1, total)}, minmax(0, 1fr))`;
+  const titleEl = panel.querySelector('.pf-title');
+  if (titleEl) titleEl.textContent = p.fast ? '写作流水线 · 短稿快速通道' : '写作流水线';
   p.roles.forEach(r => {
     if (!r || typeof r !== 'object') return;
     const state = String(r.state || 'pending');
+    if (state === 'skipped') return;
     const li = document.createElement('li');
     li.className = 'pf-step';
     li.dataset.role = String(r.role || '');
@@ -1377,6 +1864,12 @@ function handleEvent(ev){
     case 'writing_prep':
       setPrep(ev.prep);
       break;
+    case 'route_plan':
+      if (PREP && ev.route_plan && typeof ev.route_plan === 'object'){
+        PREP = Object.assign({}, PREP, {route_plan: ev.route_plan, skills: (ev.route_plan.skills || []).map(s => s.id).filter(Boolean)});
+        renderPrepBar();
+      }
+      break;
     case 'text_delta':
       if (!curBubble) curBubble = addMsg('ai', '');
       curBubble.classList.add('typing');
@@ -1443,9 +1936,16 @@ function handleEvent(ev){
     case 'usage':
       $('#topSub').textContent = `本次 ${ev.prompt_tokens}+${ev.completion_tokens} tokens`;
       break;
+    case 'writing_readiness':
+      showReadiness(ev.readiness);
+      break;
     case 'error':
       streamErrored = true;
-      addMsg('error', fmt(ev.message));
+      if (ev.readiness){
+        showReadiness(ev.readiness);
+      } else {
+        addMsg('error', fmt(ev.message));
+      }
       break;
     case 'run_end':
       streamEnded = true;
@@ -1484,28 +1984,67 @@ function positionSkillPanel(){
   box.style.bottom = Math.max(12, innerHeight - r.top + 10) + 'px';
 }
 
-// ---- 技能：默认自动匹配，点「技能」可以指名本轮用哪一个 ----
+// ---- 技能：默认自动（推荐），点「技能」可以手动多选 ----
+const SKILL_ROLE_LABELS = {writing: '文体', domain: '领域', task: '任务'};
+const SKILL_ROLE_ORDER = ['writing', 'domain', 'task'];
+
+function skillName(id){
+  const picked = (SKILL_OPTIONS || []).find(x => x && x.id === id)
+    || SKILLS.find(x => x && x.id === id);
+  return picked ? String(picked.name || id) : String(id || '');
+}
+
+function skillRole(id){
+  const picked = (SKILL_OPTIONS || []).find(x => x && x.id === id)
+    || SKILLS.find(x => x && x.id === id);
+  return picked && SKILL_ROLE_LABELS[picked.role || picked.kind] ? (picked.role || picked.kind) : '';
+}
+
+function orderedSelectedSkills(){
+  return selectedSkills.slice().sort((a, b) => {
+    const ai = SKILL_ROLE_ORDER.indexOf(skillRole(a));
+    const bi = SKILL_ROLE_ORDER.indexOf(skillRole(b));
+    return (ai < 0 ? 9 : ai) - (bi < 0 ? 9 : bi);
+  });
+}
+
+function skillChoicePayload(){
+  if (skillMode !== 'manual' || !selectedSkills.length) return {skills: [], skill: ''};
+  const ids = orderedSelectedSkills();
+  const writing = ids.find(id => skillRole(id) === 'writing') || '';
+  return {skills: ids, skill: writing};
+}
+
 function renderSkillBar(){
   const bar = $('#skillBar'), btn = $('#skillBtn');
   if (!bar || !btn) return;
-  if (!curSkill){
-    bar.style.display = 'none';
-    bar.innerHTML = '';
-    btn.title = '选技能：不选就按这句话自动匹配';
-    btn.setAttribute('aria-label', '选择技能');
-    return;
-  }
-  const s = SKILLS.find(x => x.id === curSkill);
-  const name = s ? s.name : curSkill;
   bar.style.display = 'block';
   bar.innerHTML = '';
   const el = document.createElement('div');
   el.className = 'sk-cur';
-  el.innerHTML = `<span>技能：<b>${esc(name)}</b></span><button type="button" class="x" aria-label="改回自动匹配">✕</button>`;
-  el.querySelector('.x').onclick = () => { curSkill = ''; renderSkillBar(); renderSkillList(); };
+  if (skillMode !== 'manual' || !selectedSkills.length){
+    el.innerHTML = '<span>技能：<b>自动（推荐）</b></span>';
+    btn.title = '选技能：自动（推荐）/ 手动多选';
+    btn.setAttribute('aria-label', '选择技能，当前自动（推荐）');
+  } else {
+    const names = selectedSkills.map(skillName).join(' · ');
+    el.innerHTML = `<span>技能：<b>${esc(names)}</b></span><button type="button" class="x" aria-label="改回自动匹配">✕</button>`;
+    el.querySelector('.x').onclick = () => {
+      const before = selectedSkills.slice();
+      skillMode = 'auto';
+      selectedSkills = [];
+      SKILL_DRAFT = {mode: 'auto', ids: []};
+      renderSkillBar();
+      if ($('#skillPanel').classList.contains('show')) renderSkillList();
+      if (SID && PREP && !sameSkillSet(before, selectedSkills)
+          && (PREP.body_written || PREP.status === 'awaiting_confirm')){
+        requestSkillSwitch();
+      }
+    };
+    btn.title = '本轮手动指定：' + names;
+    btn.setAttribute('aria-label', '选择技能，当前：' + names);
+  }
   bar.appendChild(el);
-  btn.title = '本轮指定技能：' + name;
-  btn.setAttribute('aria-label', '选择技能，当前：' + name);
 }
 
 async function loadSkills(){
@@ -1513,51 +2052,163 @@ async function loadSkills(){
     const r = await fetch('/api/skills');
     const d = await r.json();
     SKILLS = (d && d.ok && Array.isArray(d.skills) ? d.skills : [])
-      .filter(x => x && x.enabled !== false && x.kind !== 'interview');
+      .filter(x => x && x.kind !== 'interview');
   } catch(e) { SKILLS = []; }
-  if (curSkill && !SKILLS.some(x => x.id === curSkill)) curSkill = '';
   renderSkillBar();
+}
+
+async function loadSkillOptions(){
+  try {
+    const r = await fetch('/api/chat/prep/route/options');
+    const d = await r.json();
+    if (!d || !d.ok) throw new Error((d && d.error) || '读取技能目录失败');
+    SKILL_OPTIONS = Array.isArray(d.options) ? d.options : [];
+    SKILL_OPTIONS_ERROR = '';
+  } catch(e) {
+    SKILL_OPTIONS = [];
+    SKILL_OPTIONS_ERROR = String(e && e.message ? e.message : '读取技能目录失败');
+  }
+  renderSkillBar();
+  const box = $('#skillPanel');
+  if (box && box.classList.contains('show')) renderSkillList();
+}
+
+function beginSkillDraft(){
+  SKILL_DRAFT = {
+    mode: (skillMode === 'manual' && selectedSkills.length) ? 'manual' : 'auto',
+    ids: selectedSkills.slice(),
+  };
+}
+
+function applySkillDraft(){
+  const before = Array.isArray(selectedSkills) ? selectedSkills.slice() : [];
+  const ids = Array.isArray(SKILL_DRAFT.ids) ? SKILL_DRAFT.ids.slice() : [];
+  skillMode = SKILL_DRAFT.mode === 'manual' && ids.length ? 'manual' : 'auto';
+  selectedSkills = skillMode === 'manual' ? ids : [];
+  renderSkillBar();
+  closeSheet('sk');
+  if (SID && PREP && !sameSkillSet(before, selectedSkills)
+      && (PREP.body_written || PREP.status === 'awaiting_confirm')){
+    requestSkillSwitch();
+  }
+}
+
+function toggleSkillDraft(skillId){
+  const id = String(skillId || '');
+  if (!id) return;
+  const ids = SKILL_DRAFT.ids.slice();
+  const at = ids.indexOf(id);
+  if (at >= 0){
+    ids.splice(at, 1);
+    SKILL_DRAFT.ids = ids;
+    renderSkillList();
+    return;
+  }
+  const role = skillRole(id);
+  const kept = role ? ids.filter(x => skillRole(x) !== role) : ids;
+  if (role) kept.push(id);
+  SKILL_DRAFT.ids = kept;
   renderSkillList();
 }
 
 function renderSkillList(){
   const list = $('#skList');
   if (!list) return;
-  const rows = [
-    `<button class="sk-row${curSkill === '' ? ' on' : ''}" data-id="" type="button">
-      <span class="ico">✦</span>
-      <span class="sk-txt"><b>自动匹配</b><em>不指定时，按你说的话挑最合适的一个</em></span>
-      <span class="sk-radio"></span>
-    </button>`
-  ];
-  SKILLS.forEach(s => {
-    const tri = (s.triggers || []).slice(0, 5).join('、');
-    rows.push(`<button class="sk-row${curSkill === s.id ? ' on' : ''}" data-id="${esc(s.id)}" type="button">
-      <span class="ico">◈</span>
-      <span class="sk-txt"><b>${esc(s.name || s.id)}</b>
-        <em>${esc(s.summary || '没写简介')}</em>
-        ${tri ? `<i>触发：${esc(tri)}</i>` : ''}
-      </span>
-      <span class="sk-radio"></span>
-    </button>`);
-  });
-  if (!SKILLS.length){
-    rows.push(`<div class="sk-row" style="cursor:default">
-      <span class="ico">!</span>
-      <span class="sk-txt"><b>技能库是空的</b><em>可在系统设置 → 智能写作 → 插件与技能中安装或启用</em></span>
-    </div>`);
+  const top = list.scrollTop || 0;
+  const rows = [];
+  const draft = SKILL_DRAFT && typeof SKILL_DRAFT === 'object' ? SKILL_DRAFT : {mode: 'auto', ids: []};
+  const manual = draft.mode === 'manual';
+  rows.push(`<button class="sk-row sk-mode${manual ? '' : ' on'}" data-mode="auto" type="button">
+    <span class="ico">✦</span>
+    <span class="sk-txt"><b>自动（推荐）</b><em>按需求和内容自动选；确认前还能在卡片里改</em></span>
+    <span class="sk-radio"></span>
+  </button>`);
+  rows.push(`<button class="sk-row sk-mode${manual ? ' on' : ''}" data-mode="manual" type="button">
+    <span class="ico">◈</span>
+    <span class="sk-txt"><b>手动多选</b><em>自己挑文体、领域、任务；最多 1 + 1 + 1 个</em></span>
+    <span class="sk-radio"></span>
+  </button>`);
+
+  const chosen = new Set((draft.ids || []).map(x => String(x || '')).filter(Boolean));
+  if (manual){
+    if (!Array.isArray(SKILL_OPTIONS)){
+      rows.push('<div class="sk-note">正在读取技能目录…</div>');
+    } else if (SKILL_OPTIONS_ERROR && !SKILL_OPTIONS.length){
+      rows.push(`<div class="sk-note warn">读取技能目录失败：${esc(SKILL_OPTIONS_ERROR)}</div>`);
+    } else {
+      const unknown = Array.from(chosen).filter(id => !SKILL_OPTIONS.some(o => o && o.id === id));
+      if (unknown.length){
+        rows.push(`<div class="sk-note warn">这些已选技能不在当前目录：${esc(unknown.join('、'))}；发送时会给出不可用提示。</div>`);
+      }
+      const off = Array.from(chosen).filter(id => {
+        const row = SKILL_OPTIONS.find(o => o && o.id === id);
+        return row && row.enabled === false;
+      });
+      if (off.length){
+        rows.push(`<div class="sk-note warn">已选停用包：${esc(off.map(skillName).join('、'))}；发送前请先在设置里启用。</div>`);
+      }
+      SKILL_ROLE_ORDER.forEach(role => {
+        const group = SKILL_OPTIONS.filter(o => o && o.role === role);
+        if (!group.length) return;
+        rows.push(`<div class="sk-sec"><b>${esc(SKILL_ROLE_LABELS[role])}</b><span>最多 1 个</span></div>`);
+        group.forEach(o => {
+          const id = String(o.id || '');
+          const on = chosen.has(id);
+          const disabled = o.enabled === false;
+          const summary = String(o.summary || '') || (disabled ? '已停用，发送前请先启用' : '没写简介');
+          const tri = (Array.isArray(o.triggers) ? o.triggers : []).slice(0, 4).join('、');
+          rows.push(`<button class="sk-row${on ? ' on' : ''}" data-pick="${esc(id)}" type="button">
+            <span class="ico">${disabled ? '⊘' : '◈'}</span>
+            <span class="sk-txt"><b>${esc(o.name || id)}${disabled ? '（已停用）' : ''}</b>
+              <em>${esc(summary)}</em>
+              ${tri ? `<i>触发：${esc(tri)}</i>` : ''}
+            </span>
+            <span class="sk-radio"></span>
+          </button>`);
+        });
+      });
+      unknown.forEach(id => {
+        rows.push(`<button class="sk-row on" data-pick="${esc(id)}" type="button">
+          <span class="ico">!</span>
+          <span class="sk-txt"><b>${esc(id)}（不在当前目录）</b><em>点一下可移除；也可以先保留，发送时会让后端给出明确提示</em></span>
+          <span class="sk-radio"></span>
+        </button>`);
+      });
+      if (!SKILL_OPTIONS.length){
+        rows.push(`<div class="sk-note">目录里还没有可选的文体 / 领域 / 任务包，可在 系统设置 → 插件与技能 安装或启用。</div>`);
+      }
+    }
   }
   list.innerHTML = rows.join('');
-  list.querySelectorAll('.sk-row[data-id]').forEach(el => {
-    el.onclick = () => {
-      curSkill = el.dataset.id || '';
-      renderSkillBar();
+  list.scrollTop = top;
+  list.querySelectorAll('[data-mode]').forEach(el => {
+    el.onclick = (ev) => {
+      ev.stopPropagation();
+      SKILL_DRAFT.mode = el.dataset.mode === 'manual' ? 'manual' : 'auto';
       renderSkillList();
-      closeSheet('sk');
+    };
+  });
+  list.querySelectorAll('[data-pick]').forEach(el => {
+    el.onclick = (ev) => {
+      ev.stopPropagation();
+      toggleSkillDraft(el.dataset.pick || '');
     };
   });
   const n = $('#skCount');
-  if (n) n.textContent = SKILLS.length ? `${SKILLS.length} 个可用技能` : '';
+  if (n){
+    if (!manual){
+      n.textContent = '自动（推荐）';
+    } else {
+      const counts = {writing: 0, domain: 0, task: 0};
+      Array.from(chosen).forEach(id => {
+        const role = skillRole(id);
+        if (role && Object.prototype.hasOwnProperty.call(counts, role)) counts[role] += 1;
+      });
+      n.textContent = `已选 ${chosen.size} 个` + (chosen.size
+        ? `（文体 ${counts.writing} · 领域 ${counts.domain} · 任务 ${counts.task}）`
+        : '，发送时按自动匹配');
+    }
+  }
 }
 
 // ---- 素材浮层 ----
@@ -1572,7 +2223,7 @@ function openSheet(name){
     if (m) m.classList.toggle('on', on);
   });
   document.body.classList.add('sheet-open');
-  if (name === 'sk'){ renderSkillList(); positionSkillPanel(); }
+  if (name === 'sk'){ beginSkillDraft(); renderSkillList(); positionSkillPanel(); }
   if (name === 'mat'){ matLoad(); positionMatPanel(); }
   setTimeout(() => {
     const x = document.querySelector(SHEETS[name][0] + ' .sk-x');
@@ -1700,12 +2351,14 @@ async function loadSessions(){
 
 async function openSession(sid){
   SID = sid;
+  HISTORY_OPEN = false;
   modelTask = loadModels(sid);
   const r = await fetch('/api/chat/history?session_id=' + encodeURIComponent(sid));
   const d = await r.json();
   if (!d.ok) return;
   $('#msgs').innerHTML = '';
   $('#topTitle').textContent = d.session.title || ('会话 ' + sid.slice(-6));
+  resetSkillSelection();
   setPrep(d.prep || null);
   setPipeline(d.pipeline || null);
   if (!d.pipeline || !(d.pipeline.outputs || []).length) renderOutputs(d.outputs || []);
@@ -1938,6 +2591,16 @@ async function send(){
   const input = $('#input');
   const text = input.value.trim();
   if (!text || busy) return;
+  if (PREP && PREP.body_written){
+    if (PREP.switch){
+      renderSwitchBox();
+      return;
+    }
+    if (!sameSkillSet(currentRequestedSkills(), PREP.requested_skills || [])){
+      await requestSkillSwitch();
+      return;
+    }
+  }
   busy = true; $('#sendBtn').disabled = true; renderPrepBar();
   streamStarted = false; streamEnded = false; streamErrored = false;
   curBubble = null; window._tools = null; window._roles = null; window._raw = '';
@@ -1947,14 +2610,17 @@ async function send(){
 
   const atts = attachments.slice();
   attachments = []; renderAttachments();
-  const chosenSkill = curSkill;
+  const skillChoice = skillChoicePayload();
 
   try {
     await modelTask;
     await ensureSession(text);
     await matAdopt();                 // 先加素材、后建会话时，把素材搬进这个会话
     if ($('#topTitle').textContent === '新对话') $('#topTitle').textContent = text.slice(0, 30);
-    const payload = {session_id: SID, text, attachments: atts, skill: chosenSkill || ''};
+    const payload = {
+      session_id: SID, text, attachments: atts,
+      skills: skillChoice.skills, skill: skillChoice.skill,
+    };
     if (modelReady) {
       payload.model_uuid = modelChoice;
       payload.writing_model_uuid = modelChoice;
@@ -1963,7 +2629,12 @@ async function send(){
       method:'POST', headers:{'Content-Type':'application/json'},
       body: JSON.stringify(payload)
     });
-    if (!r.ok || !r.body) throw new Error('HTTP ' + r.status);
+    if (!r.ok){
+      let message = 'HTTP ' + r.status;
+      try { const e = await r.json(); if (e && e.error) message = String(e.error); } catch(_) {}
+      throw new Error(message);
+    }
+    if (!r.body) throw new Error('HTTP ' + r.status);
     streamStarted = true;
     const reader = r.body.getReader();
     const dec = new TextDecoder();
@@ -1988,14 +2659,20 @@ async function send(){
   }
 }
 
-async function confirmPrep(){
+async function confirmPrep(userText){
   if (busy || !SID) return;
   if (!PREP || !(PREP.status === 'awaiting_confirm' || PREP.plan_ready)) return;
+  const label = typeof userText === 'string' && userText.trim()
+    ? userText.trim() : '确认并开始写作';
   busy = true; $('#sendBtn').disabled = true; renderPrepBar();
   streamStarted = false; streamEnded = false; streamErrored = false;
   curBubble = null; window._tools = null; window._roles = null; window._raw = '';
-  addMsg('user', esc('确认并开始写作'));
-  const payload = {session_id: SID, text: '确认并开始写作', prep_action: 'confirm', skill: curSkill || ''};
+  addMsg('user', esc(label));
+  const skillChoice = skillChoicePayload();
+  const payload = {
+    session_id: SID, text: label, prep_action: 'confirm',
+    skills: skillChoice.skills, skill: skillChoice.skill,
+  };
   try {
     await modelTask;
     if (modelReady) {
@@ -2006,7 +2683,12 @@ async function confirmPrep(){
       method:'POST', headers:{'Content-Type':'application/json'},
       body: JSON.stringify(payload)
     });
-    if (!r.ok || !r.body) throw new Error('HTTP ' + r.status);
+    if (!r.ok){
+      let message = 'HTTP ' + r.status;
+      try { const e = await r.json(); if (e && e.error) message = String(e.error); } catch(_) {}
+      throw new Error(message);
+    }
+    if (!r.body) throw new Error('HTTP ' + r.status);
     streamStarted = true;
     const reader = r.body.getReader();
     const dec = new TextDecoder();
@@ -2031,12 +2713,81 @@ async function confirmPrep(){
   }
 }
 
+async function requestSkillSwitch(){
+  if (!SID || busy || !PREP) return;
+  busy = true; $('#sendBtn').disabled = true; renderPrepBar();
+  HISTORY_OPEN = false;
+  try {
+    const r = await fetch('/api/chat/prep/switch', {
+      method:'POST', headers:{'Content-Type':'application/json'},
+      body: JSON.stringify({session_id: SID, skills: currentRequestedSkills()})
+    });
+    const d = await r.json();
+    if (!r.ok || !d.ok) throw new Error((d && d.error) || ('HTTP ' + r.status));
+    setPrep(d.prep);
+  } catch(e) {
+    syncSkillSelectionFromPrep(PREP);
+    addMsg('error', fmt('换技能失败：' + (e && e.message ? e.message : '未知错误')));
+  } finally {
+    busy = false; $('#sendBtn').disabled = false; renderPrepBar();
+  }
+}
+
+async function decideSwitch(action){
+  if (!SID || busy || !PREP || !PREP.switch) return;
+  busy = true; $('#sendBtn').disabled = true; renderPrepBar();
+  let start = false;
+  try {
+    const r = await fetch('/api/chat/prep/switch/decide', {
+      method:'POST', headers:{'Content-Type':'application/json'},
+      body: JSON.stringify({session_id: SID, action: action})
+    });
+    const d = await r.json();
+    if (!r.ok || !d.ok) throw new Error((d && d.error) || ('HTTP ' + r.status));
+    setPrep(d.prep);
+    HISTORY_OPEN = false;
+    if (action !== 'cancel' && d.start) start = true;
+  } catch(e) {
+    addMsg('error', fmt('确认换技能失败：' + (e && e.message ? e.message : '未知错误')));
+  } finally {
+    busy = false; $('#sendBtn').disabled = false; renderPrepBar();
+  }
+  if (start){
+    await confirmPrep(action === 'keep' ? '保留已写继续' : '按新包重写');
+  }
+}
+
+async function acceptPrep(){
+  if (busy || !SID) return;
+  const input = $('#input');
+  if (!input) return;
+  input.value = '是，就按推荐';
+  await send();
+}
+
 // 事件绑定
 $('#sendBtn').onclick = send;
+const _prepAccept = $('#prepAccept');
+if (_prepAccept) _prepAccept.onclick = acceptPrep;
 const _prepConfirm = $('#prepConfirm');
 if (_prepConfirm) _prepConfirm.onclick = confirmPrep;
+const _prepAdjust = $('#prepAdjust');
+if (_prepAdjust) _prepAdjust.onclick = () => {
+  if (ROUTE_EDITING) cancelRouteEdit();
+  else openRouteEditor();
+};
 const _prepEdit = $('#prepEdit');
 if (_prepEdit) _prepEdit.onclick = () => { const i = $('#input'); if (i) { i.focus(); i.placeholder = '直接说要改哪一条，例如：把篇幅改短；不要写培训安排'; } };
+const _prepSwitch = $('#prepSwitch');
+if (_prepSwitch) _prepSwitch.onclick = () => { if (!busy) openSheet('sk'); };
+const _prepHistory = $('#prepHistory');
+if (_prepHistory) _prepHistory.onclick = () => { HISTORY_OPEN = !HISTORY_OPEN; renderSwitchBox(); };
+const _switchBox = $('#switchBox');
+if (_switchBox) _switchBox.onclick = (ev) => {
+  const target = ev.target.closest ? ev.target.closest('[data-switch]') : null;
+  if (!target || busy) return;
+  decideSwitch(String(target.dataset.switch || ''));
+};
 $('#menuBtn').onclick = () => (mqNarrow.matches ? openSide() : sideToggle());
 $('#topNewBtn').onclick = () => $('#newBtn').click();
 $('#sideClose').onclick = closeSide;
@@ -2058,6 +2809,8 @@ if (sideOpenBtn) sideOpenBtn.onclick = () => {
 $('#mask').onclick = closeSide;
 $('#newBtn').onclick = () => {
   SID = null; $('#msgs').innerHTML = ''; window._roles = null; setPrep(null); setPipeline(null);
+  HISTORY_OPEN = false;
+  resetSkillSelection();
   $('#topTitle').textContent = '新对话';
   $('#topSub').textContent = '知识中枢 · 智能写作';
   modelChoice = '';
@@ -2089,6 +2842,8 @@ $('#skillBtn').onclick = (e) => {
   if (box.classList.contains('show')) return closeSheet('sk');
   openSheet('sk');
 };
+const skApplyBtn = $('#skApply');
+if (skApplyBtn) skApplyBtn.onclick = applySkillDraft;
 $('#mtDrop').onclick = () => $('#matFile').click();
 $('#matFile').onchange = e => { matUpload(e.target.files); e.target.value = ''; };
 $('#mtAddText').onclick = matAddText;
@@ -2192,6 +2947,7 @@ modelTask = loadModels('');
 loadSessions();
 matLoad();
 loadSkills();
+loadSkillOptions();
 loadReadiness();
 // 检索页「发给智能写作」：把来源与片段带过来，停在输入框里等用户确认后再发送。
 (function(){

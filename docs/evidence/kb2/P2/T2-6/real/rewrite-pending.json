@@ -1,0 +1,53 @@
+{
+  "ok": true,
+  "prep": {
+    "body_written": true,
+    "max_rounds": 3,
+    "min_rounds": 1,
+    "need_brief": {},
+    "plan_ready": false,
+    "prep_id": "4ccf9bb0d3dc40e8b82cbc8865a0a3f4",
+    "requested_skills": [],
+    "round": 2,
+    "route_plan": null,
+    "route_version": "",
+    "skills": [],
+    "status": "completed",
+    "switch": {
+      "actions": [
+        {
+          "id": "rewrite",
+          "label": "按新包重写"
+        },
+        {
+          "id": "keep",
+          "label": "保留已写继续"
+        },
+        {
+          "id": "cancel",
+          "label": "取消"
+        }
+      ],
+      "asked_at": "2026-12-24 21:35:23",
+      "from_skill_names": [],
+      "from_skills": [],
+      "from_version": 1,
+      "message": "这篇稿已有正文，换技能前请确认：按新包重写，或保留已写继续。旧版本会保留。",
+      "route_version": "route-v2",
+      "status": "pending",
+      "to_skill_names": [
+        "公文写作",
+        "安全环保专家",
+        "写作"
+      ],
+      "to_skills": [
+        "gongwen",
+        "ehs-expert",
+        "writing-task"
+      ]
+    },
+    "task_type": "",
+    "version_no": 1,
+    "versions": []
+  }
+}

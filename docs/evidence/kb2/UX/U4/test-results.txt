@@ -1,0 +1,33 @@
+UX/U4 测试结果（2026-12-24 16:57 CST）
+
+1) 定向测试与静态检查
+   cd kb-next
+   .venv/bin/python -m pytest tests/product/test_writing.py tests/product/test_writing_prep.py tests/product/test_webchat.py tests/product/test_writing_pipeline.py -q
+   -> 77 passed
+   .venv/bin/ruff check src/langbot/pkg/product src/kb_core tests tools
+   -> All checks passed!
+
+2) 全量 check.sh
+   ./scripts/check.sh
+   -> 917 passed, 2 failed（仅 tests/product/test_version_records.py 两项，存量 S-474，退出码 1）
+   .venv/bin/python -m pytest tests/kb_core tests/legacy -q
+   -> 102 passed
+
+3) 新增覆盖
+   - 快速图：只含 draft/review_final 两个 agent；无 A5/A6/A7；终审输入含待终审稿与自检/起草门禁；完整 writing.json 对比仍通过
+   - 快速图防篡改：缺 selfcheck、关闭 ignore_reviews、塞回 review_initial 均被拒；正式图校验拒绝快速图
+   - 快速流水线：begin_writing(fast=True) 标记 initial/detailed/revise=skipped；起草重置后仍保持 skipped；run_end 可判 completed
+   - WebChat：确认后用 fast pipeline 跑完并标记 skipped
+   - 上游名清洗：LangBot/朗布特 -> 现有平台/现有账号；promo 自检稿、brief、plan 均清洗；终审确定性门禁兜底
+   - 交付话术：fast 时“起草与独立终审（短稿快速通道）”；非 fast 仍为“初审、详审、终审门禁”
+
+4) UI 与手机
+   venv/bin/python kb-next/tools/ui/check_writing_round2.py --url http://127.0.0.1:8765 --out docs/evidence/kb2/UX/U4/ui
+   -> cases=72, failures=0, == FAIL: 0 ==
+   venv/bin/python tools/ui/audit.py --profiles 390x844,320x568
+   -> 8 页×2 档，FAIL: 0；已复制 mobile-audit.json 与 390/320 写作页截图
+
+5) 真实复跑
+   - 首跑：会话 c70ef439…，确认→成稿 79024ms，fast=true，终审通过；发现 LangBot×5、交付话术错写初审/详审（已修，S-476）
+   - 最终：会话 79789c8b…，确认→成稿 75251ms（服务端 75083ms），终审 round 1 all_pass，定稿 1574 字、五节 Heading 1、LangBot/朗布特 0
+   - 定稿版式核对：check_u4_docx.py -> layout-check.txt，全部 checks=true

@@ -1,0 +1,56 @@
+2026-12-24 14:31:49 CST
+--- gateway process after restart ---
+448924
+
+cwd=/vol2/@appdata/trim.knowledgehub/rag-stack/kb-next
+/vol2/@appdata/trim.knowledgehub/kb-next/.venv/bin/python /vol2/@appdata/trim.knowledgehub/rag-stack/kb-next/gateway/kb_gateway.py 
+--- old 2.0 gateway code had redirected /agent and /writing to /home/writing; gateway restarted at 14:30 ---
+## http://192.0.2.18:8765/agent?embed=1
+HTTP/1.1 200 
+content-type: text/html; charset=utf-8
+content-length: 101901
+cache-control: no-cache, must-revalidate
+x-content-type-options: nosniff
+referrer-policy: same-origin
+x-frame-options: SAMEORIGIN
+permissions-policy: camera=(), microphone=(), geolocation=()
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,init
+## http://192.0.2.18:8765/writing
+HTTP/1.1 200 
+content-type: text/html; charset=utf-8
+content-length: 101901
+cache-control: no-cache, must-revalidate
+x-content-type-options: nosniff
+referrer-policy: same-origin
+x-frame-options: SAMEORIGIN
+permissions-policy: camera=(), microphone=(), geolocation=()
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,init
+## http://192.0.2.18:8765/home/writing
+HTTP/1.1 404 NOT FOUND
+Server: Werkzeug/3.1.9 Python/3.11.2
+Date: Thu, 24 Dec 2026 06:31:49 GMT
+Content-Type: text/html; charset=utf-8
+Content-Length: 207
+X-Content-Type-Options: nosniff
+X-Frame-Options: SAMEORIGIN
+Referrer-Policy: same-origin
+<!doctype html>
+<html lang=en>
+<title>404 Not Found</title>
+<h1>Not Found</h1>
+<p>The requested URL was not found on the
+--- current browser-visible page (Playwright, 390x844) ---
+title=知识中枢; welcome_passkey_or_login=False; footer=知识中枢 v1.6.6; screenshot=current-gateway-390.png
+--- services ---
+active
+active
+active
+active

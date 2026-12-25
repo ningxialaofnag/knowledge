@@ -1,0 +1,30 @@
+== cron line (daily 06:00 restart)
+38:0 6 * * * kevin /vol2/@appdata/trim.knowledgehub/kb-next/scripts/restart_app.sh daily-cron >> /vol2/@appdata/trim.knowledgehub/kb-next/logs/restart.log 2>&1
+
+== restart.log 2026-12-25
+2026-12-25 06:00:01 [START] 原因=daily-cron
+2026-12-25 06:00:22 [OK] kb-next 重启完成 原因=daily-cron
+2026-12-25 06:00:28 [OK] App Center 状态 running 原因=daily-cron
+
+== systemd journal: restart command
+Dec 25 06:00:01 KFNAS sudo[1341740]:    kevin : PWD=/home/kevin ; USER=root ; COMMAND=/usr/bin/systemctl restart kb-next
+
+== kb-next startup 06:00
+Dec 25 06:00:19 KFNAS python[1342177]: [2026-12-25 06:00:19.910049+08:00] INFO  [CORE.SKILL] reload_skills (manager.py:77) [1342177][MainThread/Task-1][ws=-][-] Loaded 22 skills for Workspace 6f0f0085-5f0a-43a4-9ce1-73771e3bb48b
+Dec 25 06:00:20 KFNAS python[1342177]: [2026-12-25 06:00:20.782145+08:00] INFO  [CORE.SKILL] reload_skills (manager.py:77) [1342177][MainThread/Task-1][ws=-][-] Loaded 24 skills for Workspace 6f0f0085-5f0a-43a4-9ce1-73771e3bb48b
+Dec 25 06:00:22 KFNAS python[1342177]: [2026-12-25 06:00:22.011566+08:00] INFO  [CORE.STAGES] ayield_note (show_notes.py:31) [1342177][MainThread/launch-note-PrintVersion][ws=-][-] Current Version: v2.0.0
+Dec 25 06:00:22 KFNAS python[1342177]: [2026-12-25 06:00:22.756178+08:00] INFO  [CORE.STARTUP_TIMING] _emit (startup_timing.py:72) [1342177][MainThread/plugin-runtime-initialization][ws=-][-] Startup milestone plugin_runtime_ready at t+9.2s
+
+== health guard 06:00
+2026-12-24 05:28:01 [WARN] kb-next 健康检查失败(第1次)，启动中(3s)，本轮不重启
+2026-12-24 07:24:11 [WARN] App Center 状态未恢复 running（桌面图标可能不显示）
+2026-12-25 06:00:01 [WARN] kb-next 健康检查失败(第1次)，下一轮仍失败才重启
+
+== kb-app-legacy restart 07:34
+Dec 25 07:34:09 KFNAS bash[240016]: 127.0.0.1 - - [25/Dec/2026 07:34:09] "GET /api/version HTTP/1.1" 200 -
+Dec 25 07:34:10 KFNAS bash[240016]: 127.0.0.1 - - [25/Dec/2026 07:34:10] "GET /api/version HTTP/1.1" 200 -
+Dec 25 07:34:13 KFNAS bash[1416051]:  * Running on http://127.0.0.1:8770
+Dec 25 07:34:15 KFNAS bash[1416051]: 127.0.0.1 - - [25/Dec/2026 07:34:15] "GET /api/version HTTP/1.1" 200 -
+Dec 25 07:34:17 KFNAS bash[1416051]: 127.0.0.1 - - [25/Dec/2026 07:34:17] "GET /api/version HTTP/1.1" 200 -
+Dec 25 07:34:20 KFNAS bash[1416051]: 127.0.0.1 - - [25/Dec/2026 07:34:20] "GET /api/version HTTP/1.1" 200 -
+Dec 25 07:34:20 KFNAS bash[1416051]: 127.0.0.1 - - [25/Dec/2026 07:34:20] "GET /api/version HTTP/1.1" 200 -

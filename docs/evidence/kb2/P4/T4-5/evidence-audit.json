@@ -1,0 +1,639 @@
+{
+  "generated_at": "2026-12-25T02:12:35+08:00",
+  "ok": true,
+  "checks_total": 122,
+  "checks_passed": 122,
+  "task_stats": {
+    "T4-1": {
+      "files": 151,
+      "attempt_dirs": 6
+    },
+    "T4-2": {
+      "files": 173,
+      "attempt_dirs": 5
+    },
+    "T4-3": {
+      "files": 42,
+      "attempt_dirs": 0
+    },
+    "T4-4": {
+      "files": 112,
+      "attempt_dirs": 4
+    }
+  },
+  "p4_files": 488,
+  "attempt_dirs": 15,
+  "failures": [],
+  "checks": [
+    {
+      "ok": true,
+      "scope": "T4-1/OPENING-CARD.md",
+      "detail": "exists"
+    },
+    {
+      "ok": true,
+      "scope": "T4-1/ACCEPTANCE.md",
+      "detail": "exists"
+    },
+    {
+      "ok": true,
+      "scope": "T4-1/commands.txt",
+      "detail": "exists"
+    },
+    {
+      "ok": true,
+      "scope": "T4-1/matrix.json",
+      "detail": "exists"
+    },
+    {
+      "ok": true,
+      "scope": "T4-1/verify_matrix.py",
+      "detail": "exists"
+    },
+    {
+      "ok": true,
+      "scope": "T4-1/tests-focused.txt",
+      "detail": "exists"
+    },
+    {
+      "ok": true,
+      "scope": "T4-1/check-full.txt",
+      "detail": "exists"
+    },
+    {
+      "ok": true,
+      "scope": "T4-1/materials",
+      "detail": "directory exists"
+    },
+    {
+      "ok": true,
+      "scope": "T4-1/exports",
+      "detail": "directory exists"
+    },
+    {
+      "ok": true,
+      "scope": "T4-1/shots",
+      "detail": "directory exists"
+    },
+    {
+      "ok": true,
+      "scope": "T4-1/runs/ehs_notice",
+      "detail": "directory exists"
+    },
+    {
+      "ok": true,
+      "scope": "T4-1/runs/computer_paper",
+      "detail": "directory exists"
+    },
+    {
+      "ok": true,
+      "scope": "T4-1/runs/tech_spec",
+      "detail": "directory exists"
+    },
+    {
+      "ok": true,
+      "scope": "T4-1/runs/ehs_notice/summary.json",
+      "detail": "exists"
+    },
+    {
+      "ok": true,
+      "scope": "T4-1/runs/ehs_notice/case.json",
+      "detail": "exists"
+    },
+    {
+      "ok": true,
+      "scope": "T4-1/runs/ehs_notice/route.json",
+      "detail": "exists"
+    },
+    {
+      "ok": true,
+      "scope": "T4-1/runs/computer_paper/summary.json",
+      "detail": "exists"
+    },
+    {
+      "ok": true,
+      "scope": "T4-1/runs/computer_paper/case.json",
+      "detail": "exists"
+    },
+    {
+      "ok": true,
+      "scope": "T4-1/runs/computer_paper/route.json",
+      "detail": "exists"
+    },
+    {
+      "ok": true,
+      "scope": "T4-1/runs/tech_spec/summary.json",
+      "detail": "exists"
+    },
+    {
+      "ok": true,
+      "scope": "T4-1/runs/tech_spec/case.json",
+      "detail": "exists"
+    },
+    {
+      "ok": true,
+      "scope": "T4-1/runs/tech_spec/route.json",
+      "detail": "exists"
+    },
+    {
+      "ok": true,
+      "scope": "T4-1/ACCEPTANCE.md",
+      "detail": "contains PASS verdict"
+    },
+    {
+      "ok": true,
+      "scope": "T4-1/ACCEPTANCE.md",
+      "detail": "has structured sections"
+    },
+    {
+      "ok": true,
+      "scope": "T4-1/runs/attempt-*",
+      "detail": "6 retained (minimum 6)"
+    },
+    {
+      "ok": true,
+      "scope": "T4-1/runs/attempt-*",
+      "detail": "no empty attempt directories"
+    },
+    {
+      "ok": true,
+      "scope": "T4-1/matrix.json",
+      "detail": "ok=true"
+    },
+    {
+      "ok": true,
+      "scope": "T4-1/check-full.txt",
+      "detail": "ends with EXIT=0"
+    },
+    {
+      "ok": true,
+      "scope": "T4-2/OPENING-CARD.md",
+      "detail": "exists"
+    },
+    {
+      "ok": true,
+      "scope": "T4-2/ACCEPTANCE.md",
+      "detail": "exists"
+    },
+    {
+      "ok": true,
+      "scope": "T4-2/commands.txt",
+      "detail": "exists"
+    },
+    {
+      "ok": true,
+      "scope": "T4-2/matrix.json",
+      "detail": "exists"
+    },
+    {
+      "ok": true,
+      "scope": "T4-2/verify_matrix.py",
+      "detail": "exists"
+    },
+    {
+      "ok": true,
+      "scope": "T4-2/tests-focused.txt",
+      "detail": "exists"
+    },
+    {
+      "ok": true,
+      "scope": "T4-2/writing-tests.txt",
+      "detail": "exists"
+    },
+    {
+      "ok": true,
+      "scope": "T4-2/check-full.txt",
+      "detail": "exists"
+    },
+    {
+      "ok": true,
+      "scope": "T4-2/runs",
+      "detail": "directory exists"
+    },
+    {
+      "ok": true,
+      "scope": "T4-2/runs/revise",
+      "detail": "directory exists"
+    },
+    {
+      "ok": true,
+      "scope": "T4-2/runs/review",
+      "detail": "directory exists"
+    },
+    {
+      "ok": true,
+      "scope": "T4-2/runs/review_revise",
+      "detail": "directory exists"
+    },
+    {
+      "ok": true,
+      "scope": "T4-2/runs/polish",
+      "detail": "directory exists"
+    },
+    {
+      "ok": true,
+      "scope": "T4-2/runs/revise/summary.json",
+      "detail": "exists"
+    },
+    {
+      "ok": true,
+      "scope": "T4-2/runs/revise/case.json",
+      "detail": "exists"
+    },
+    {
+      "ok": true,
+      "scope": "T4-2/runs/review/summary.json",
+      "detail": "exists"
+    },
+    {
+      "ok": true,
+      "scope": "T4-2/runs/review/case.json",
+      "detail": "exists"
+    },
+    {
+      "ok": true,
+      "scope": "T4-2/runs/review_revise/summary.json",
+      "detail": "exists"
+    },
+    {
+      "ok": true,
+      "scope": "T4-2/runs/review_revise/case.json",
+      "detail": "exists"
+    },
+    {
+      "ok": true,
+      "scope": "T4-2/runs/polish/summary.json",
+      "detail": "exists"
+    },
+    {
+      "ok": true,
+      "scope": "T4-2/runs/polish/case.json",
+      "detail": "exists"
+    },
+    {
+      "ok": true,
+      "scope": "T4-2/ACCEPTANCE.md",
+      "detail": "contains PASS verdict"
+    },
+    {
+      "ok": true,
+      "scope": "T4-2/ACCEPTANCE.md",
+      "detail": "has structured sections"
+    },
+    {
+      "ok": true,
+      "scope": "T4-2/runs/attempt-*",
+      "detail": "5 retained (minimum 5)"
+    },
+    {
+      "ok": true,
+      "scope": "T4-2/runs/attempt-*",
+      "detail": "no empty attempt directories"
+    },
+    {
+      "ok": true,
+      "scope": "T4-2/matrix.json",
+      "detail": "all checks true"
+    },
+    {
+      "ok": true,
+      "scope": "T4-2/matrix.json",
+      "detail": "all tests ok"
+    },
+    {
+      "ok": true,
+      "scope": "T4-2/check-full.txt",
+      "detail": "ends with EXIT=0"
+    },
+    {
+      "ok": true,
+      "scope": "T4-3/OPENING-CARD.md",
+      "detail": "exists"
+    },
+    {
+      "ok": true,
+      "scope": "T4-3/ACCEPTANCE.md",
+      "detail": "exists"
+    },
+    {
+      "ok": true,
+      "scope": "T4-3/commands.txt",
+      "detail": "exists"
+    },
+    {
+      "ok": true,
+      "scope": "T4-3/regression.json",
+      "detail": "exists"
+    },
+    {
+      "ok": true,
+      "scope": "T4-3/regression_probe.py",
+      "detail": "exists"
+    },
+    {
+      "ok": true,
+      "scope": "T4-3/regression.txt",
+      "detail": "exists"
+    },
+    {
+      "ok": true,
+      "scope": "T4-3/ui_probe.py",
+      "detail": "exists"
+    },
+    {
+      "ok": true,
+      "scope": "T4-3/ui-probe.json",
+      "detail": "exists"
+    },
+    {
+      "ok": true,
+      "scope": "T4-3/ui-probe.txt",
+      "detail": "exists"
+    },
+    {
+      "ok": true,
+      "scope": "T4-3/ui-audit.txt",
+      "detail": "exists"
+    },
+    {
+      "ok": true,
+      "scope": "T4-3/ui-matrix.txt",
+      "detail": "exists"
+    },
+    {
+      "ok": true,
+      "scope": "T4-3/static-checks.txt",
+      "detail": "exists"
+    },
+    {
+      "ok": true,
+      "scope": "T4-3/tests-focused.txt",
+      "detail": "exists"
+    },
+    {
+      "ok": true,
+      "scope": "T4-3/check-full.txt",
+      "detail": "exists"
+    },
+    {
+      "ok": true,
+      "scope": "T4-3/shots",
+      "detail": "directory exists"
+    },
+    {
+      "ok": true,
+      "scope": "T4-3/artifacts",
+      "detail": "directory exists"
+    },
+    {
+      "ok": true,
+      "scope": "T4-3/artifacts/templates",
+      "detail": "directory exists"
+    },
+    {
+      "ok": true,
+      "scope": "T4-3/ACCEPTANCE.md",
+      "detail": "contains PASS verdict"
+    },
+    {
+      "ok": true,
+      "scope": "T4-3/ACCEPTANCE.md",
+      "detail": "has structured sections"
+    },
+    {
+      "ok": true,
+      "scope": "T4-3/runs/attempt-*",
+      "detail": "0 retained (minimum 0)"
+    },
+    {
+      "ok": true,
+      "scope": "T4-3/runs/attempt-*",
+      "detail": "no empty attempt directories"
+    },
+    {
+      "ok": true,
+      "scope": "T4-3/regression.json",
+      "detail": "all=true"
+    },
+    {
+      "ok": true,
+      "scope": "T4-3/check-full.txt",
+      "detail": "ends with EXIT=0"
+    },
+    {
+      "ok": true,
+      "scope": "T4-3/ui-audit.txt",
+      "detail": "FAIL: 0 present"
+    },
+    {
+      "ok": true,
+      "scope": "T4-3/ui-matrix.txt",
+      "detail": "有问题的页面/视口: 0 present"
+    },
+    {
+      "ok": true,
+      "scope": "T4-3/artifacts/templates",
+      "detail": "8 docx (expected 8)"
+    },
+    {
+      "ok": true,
+      "scope": "T4-4/OPENING-CARD.md",
+      "detail": "exists"
+    },
+    {
+      "ok": true,
+      "scope": "T4-4/ACCEPTANCE.md",
+      "detail": "exists"
+    },
+    {
+      "ok": true,
+      "scope": "T4-4/commands.txt",
+      "detail": "exists"
+    },
+    {
+      "ok": true,
+      "scope": "T4-4/quality.json",
+      "detail": "exists"
+    },
+    {
+      "ok": true,
+      "scope": "T4-4/quality.md",
+      "detail": "exists"
+    },
+    {
+      "ok": true,
+      "scope": "T4-4/quality_audit.py",
+      "detail": "exists"
+    },
+    {
+      "ok": true,
+      "scope": "T4-4/quality-audit.txt",
+      "detail": "exists"
+    },
+    {
+      "ok": true,
+      "scope": "T4-4/run_write.py",
+      "detail": "exists"
+    },
+    {
+      "ok": true,
+      "scope": "T4-4/run_revise.py",
+      "detail": "exists"
+    },
+    {
+      "ok": true,
+      "scope": "T4-4/tests-focused.txt",
+      "detail": "exists"
+    },
+    {
+      "ok": true,
+      "scope": "T4-4/writing-tests.txt",
+      "detail": "exists"
+    },
+    {
+      "ok": true,
+      "scope": "T4-4/check-full.txt",
+      "detail": "exists"
+    },
+    {
+      "ok": true,
+      "scope": "T4-4/runs/computer_paper",
+      "detail": "directory exists"
+    },
+    {
+      "ok": true,
+      "scope": "T4-4/runs/revise",
+      "detail": "directory exists"
+    },
+    {
+      "ok": true,
+      "scope": "T4-4/production",
+      "detail": "directory exists"
+    },
+    {
+      "ok": true,
+      "scope": "T4-4/runs/computer_paper/summary.json",
+      "detail": "exists"
+    },
+    {
+      "ok": true,
+      "scope": "T4-4/runs/computer_paper/case.json",
+      "detail": "exists"
+    },
+    {
+      "ok": true,
+      "scope": "T4-4/runs/revise/summary.json",
+      "detail": "exists"
+    },
+    {
+      "ok": true,
+      "scope": "T4-4/runs/revise/case.json",
+      "detail": "exists"
+    },
+    {
+      "ok": true,
+      "scope": "T4-4/ACCEPTANCE.md",
+      "detail": "contains PASS verdict"
+    },
+    {
+      "ok": true,
+      "scope": "T4-4/ACCEPTANCE.md",
+      "detail": "has structured sections"
+    },
+    {
+      "ok": true,
+      "scope": "T4-4/runs/attempt-*",
+      "detail": "4 retained (minimum 4)"
+    },
+    {
+      "ok": true,
+      "scope": "T4-4/runs/attempt-*",
+      "detail": "no empty attempt directories"
+    },
+    {
+      "ok": true,
+      "scope": "T4-4/quality.json",
+      "detail": "ok=true"
+    },
+    {
+      "ok": true,
+      "scope": "T4-4/quality.json",
+      "detail": "all checks true"
+    },
+    {
+      "ok": true,
+      "scope": "T4-4/check-full.txt",
+      "detail": "ends with EXIT=0"
+    },
+    {
+      "ok": true,
+      "scope": "T4-5/OPENING-CARD.md",
+      "detail": "exists"
+    },
+    {
+      "ok": true,
+      "scope": "T4-5/ACCEPTANCE.md",
+      "detail": "exists"
+    },
+    {
+      "ok": true,
+      "scope": "T4-5/commands.txt",
+      "detail": "exists"
+    },
+    {
+      "ok": true,
+      "scope": "T4-5/ARCHIVE.md",
+      "detail": "exists"
+    },
+    {
+      "ok": true,
+      "scope": "T4-5/production/state.txt",
+      "detail": "exists"
+    },
+    {
+      "ok": true,
+      "scope": "T4-5/ACCEPTANCE.md",
+      "detail": "contains PASS verdict"
+    },
+    {
+      "ok": true,
+      "scope": "T4-5/check-full.txt",
+      "detail": "ends with EXIT=0"
+    },
+    {
+      "ok": true,
+      "scope": "P4/STAGE-GATE.md",
+      "detail": "contains PASS"
+    },
+    {
+      "ok": true,
+      "scope": "P4/STAGE-GATE.md",
+      "detail": "mentions T4-1"
+    },
+    {
+      "ok": true,
+      "scope": "P4/STAGE-GATE.md",
+      "detail": "mentions T4-2"
+    },
+    {
+      "ok": true,
+      "scope": "P4/STAGE-GATE.md",
+      "detail": "mentions T4-3"
+    },
+    {
+      "ok": true,
+      "scope": "P4/STAGE-GATE.md",
+      "detail": "mentions T4-4"
+    },
+    {
+      "ok": true,
+      "scope": "P4/STAGE-GATE.md",
+      "detail": "mentions T4-5"
+    },
+    {
+      "ok": true,
+      "scope": "P4/STAGE-GATE.md",
+      "detail": "mentions S-483"
+    }
+  ]
+}

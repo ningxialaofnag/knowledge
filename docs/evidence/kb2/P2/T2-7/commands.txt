@@ -1,0 +1,60 @@
+# T2-7 关键验证命令（2026-12-24，CST）
+
+cd /vol2/@appdata/trim.knowledgehub/rag-stack
+
+# 只读目录基线（生产 API + kbx_skill_meta）
+kb-next/.venv/bin/python docs/evidence/kb2/P2/T2-7/capture_catalog.py --output docs/evidence/kb2/P2/T2-7/catalog-p2-22.json
+kb-next/.venv/bin/python docs/evidence/kb2/P2/T2-7/capture_catalog.py --output kb-next/tests/product/fixtures/route_catalog_p2.json
+# 两个文件 sha256 必须一致
+sha256sum docs/evidence/kb2/P2/T2-7/catalog-p2-22.json kb-next/tests/product/fixtures/route_catalog_p2.json
+
+# 8 类样例 JSON（脚本直接写 samples.json，不写生产）
+kb-next/.venv/bin/python docs/evidence/kb2/P2/T2-7/route_samples.py
+
+# 确认卡截图（拦截历史/模型/素材接口，读取生产静态页）
+venv/bin/python docs/evidence/kb2/P2/T2-7/ui_probe.py > docs/evidence/kb2/P2/T2-7/ui-probe.txt
+
+cd /vol2/@appdata/trim.knowledgehub/rag-stack/kb-next
+.venv/bin/python -m pytest -q tests/product/test_writing_route_regression.py > ../docs/evidence/kb2/P2/T2-7/test-t2-7.txt 2>&1
+.venv/bin/python -m pytest -q \
+  tests/product/test_writing_route_regression.py \
+  tests/product/test_writing_route.py \
+  tests/product/test_writing_route_compose.py \
+  tests/product/test_writing_prep.py \
+  tests/product/test_writing_prep_route.py \
+  tests/product/test_need_brief.py \
+  tests/product/test_webchat.py \
+  tests/product/test_writing_switch.py \
+  tests/product/test_writing_prompt_contract.py \
+  > ../docs/evidence/kb2/P2/T2-7/test-p2-chain.txt 2>&1
+
+# 静态与边界检查
+.venv/bin/python -m ruff check src/langbot/pkg/product tests/product
+.venv/bin/python -m compileall -q src/langbot/pkg/product tests/product
+.venv/bin/python tools/check_no_flask.py
+.venv/bin/python tools/check_no_cloud.py
+python3 - <<'PY'
+import re
+from pathlib import Path
+text = Path('src/langbot/templates_user/writing.html').read_text()
+scripts = re.findall(r'<script(?![^>]*\bsrc=)[^>]*>(.*?)</script>', text, re.S)
+for i, s in enumerate(scripts, 1):
+    Path(f'/tmp/t2-7-inline-scripts/s{i}.js').write_text(s)
+PY
+for f in /tmp/t2-7-inline-scripts/s*.js; do node --check "$f"; done
+
+# 全量测试
+./scripts/check.sh > ../docs/evidence/kb2/P2/T2-7/check-full.txt 2>&1
+
+# 整站多档 UI 巡检
+cd /vol2/@appdata/trim.knowledgehub/rag-stack
+venv/bin/python tools/ui/audit.py > docs/evidence/kb2/P2/T2-7/ui-audit.txt 2>&1
+
+# 生产只读快照：before 拷贝 T2-6 验收后 production-after；after 为本轮全部检查后
+cp docs/evidence/kb2/P2/T2-6/production/production-after.json docs/evidence/kb2/P2/T2-7/production/production-before.json
+kb-next/.venv/bin/python docs/evidence/kb2/P2/T2-4/production/snapshot_production.py > docs/evidence/kb2/P2/T2-7/production/production-after.json
+
+# 本轮只新增测试与证据，未改运行代码，因此不重启服务、不部署。
+systemctl is-active kb-next kb-next-gw kb-app-legacy kb-api
+curl -sS http://127.0.0.1:8765/api/version
+curl -sS http://127.0.0.1:8765/healthz

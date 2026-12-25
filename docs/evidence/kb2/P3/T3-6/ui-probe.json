@@ -1,0 +1,130 @@
+{
+  "readiness": [
+    {
+      "width": 320,
+      "card": {
+        "x": 30,
+        "y": 91.390625,
+        "width": 260,
+        "height": 303.203125
+      },
+      "links": [
+        "/?page=settings#agent_flow",
+        "/?page=settings#agent_ext"
+      ],
+      "page_overflow_px": 0,
+      "fails": []
+    },
+    {
+      "width": 390,
+      "card": {
+        "x": 30,
+        "y": 91.390625,
+        "width": 330,
+        "height": 260.484375
+      },
+      "links": [
+        "/?page=settings#agent_flow",
+        "/?page=settings#agent_ext"
+      ],
+      "page_overflow_px": 0,
+      "fails": []
+    },
+    {
+      "width": 768,
+      "card": {
+        "x": 30,
+        "y": 91.390625,
+        "width": 708,
+        "height": 216.296875
+      },
+      "links": [
+        "/?page=settings#agent_flow",
+        "/?page=settings#agent_ext"
+      ],
+      "page_overflow_px": 0,
+      "fails": []
+    },
+    {
+      "width": 1024,
+      "card": {
+        "x": 305,
+        "y": 97.390625,
+        "width": 687,
+        "height": 216.296875
+      },
+      "links": [
+        "/?page=settings#agent_flow",
+        "/?page=settings#agent_ext"
+      ],
+      "page_overflow_px": 0,
+      "fails": []
+    },
+    {
+      "width": 1440,
+      "card": {
+        "x": 476.5,
+        "y": 101.390625,
+        "width": 760,
+        "height": 216.296875
+      },
+      "links": [
+        "/?page=settings#agent_flow",
+        "/?page=settings#agent_ext"
+      ],
+      "page_overflow_px": 0,
+      "fails": []
+    },
+    {
+      "width": 1920,
+      "card": {
+        "x": 716.5,
+        "y": 101.390625,
+        "width": 760,
+        "height": 216.296875
+      },
+      "links": [
+        "/?page=settings#agent_flow",
+        "/?page=settings#agent_ext"
+      ],
+      "page_overflow_px": 0,
+      "fails": []
+    }
+  ],
+  "route": [
+    {
+      "width": 390,
+      "install_href": "/?page=settings#agent_ext",
+      "route_box": {
+        "x": 25,
+        "y": 552.6875,
+        "width": 340,
+        "height": 177.3125
+      },
+      "page_overflow_px": 0,
+      "fails": []
+    },
+    {
+      "width": 1440,
+      "install_href": "/?page=settings#agent_ext",
+      "route_box": {
+        "x": 473.5,
+        "y": 575.890625,
+        "width": 766,
+        "height": 177.3125
+      },
+      "page_overflow_px": 0,
+      "fails": []
+    }
+  ],
+  "shots": [
+    "shots/390-readiness.png",
+    "shots/1440-readiness.png",
+    "shots/390-route-missing.png",
+    "shots/1440-route-missing.png"
+  ],
+  "captured_at": "2026-12-24 23:38:21",
+  "fails": [],
+  "pass": true,
+  "note": "本地模板组件探针；依赖后端的数据与整站巡检由部署后的 T6-3 复跑。"
+}

@@ -1,0 +1,25 @@
+{
+  "package": "lunwen",
+  "kind": "writing",
+  "doctype": "lunwen",
+  "samples": [
+    {
+      "input": "写一篇关于工业互联网安全的论文，先问清要求再动笔。",
+      "expected": {
+        "kind": "writing",
+        "doctype": "lunwen",
+        "task": "write",
+        "trigger": "论文"
+      }
+    },
+    {
+      "input": "审校这段论文摘要，检查问题、方法、结果和结论是否齐全。",
+      "expected": {
+        "kind": "writing",
+        "doctype": "lunwen",
+        "task": "review",
+        "trigger": "摘要"
+      }
+    }
+  ]
+}

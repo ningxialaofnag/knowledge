@@ -1,0 +1,170 @@
+{
+  "ok": true,
+  "prep": {
+    "body_written": false,
+    "max_rounds": 3,
+    "min_rounds": 1,
+    "need_brief": {},
+    "plan_ready": true,
+    "prep_id": "55a5f6f443114bf19f8605df349b993a",
+    "requested_skills": [
+      "gongwen",
+      "ehs-expert",
+      "writing-task"
+    ],
+    "round": 2,
+    "route_plan": {
+      "catalog_size": 20,
+      "catalog_snapshot": "snap-d75066808d371d46",
+      "confidence": 1.0,
+      "conflicts": [],
+      "edited_at": "2026-12-24 21:35:23",
+      "edited_by_user": true,
+      "fallback": {
+        "kind": "default_profile",
+        "name": "现有默认写作档案",
+        "profile_id": "default",
+        "reason": "",
+        "role": "writing",
+        "used": false
+      },
+      "fallback_reason": "",
+      "frozen": false,
+      "missing": [],
+      "model": {
+        "attempts": 0,
+        "elapsed_ms": 0,
+        "failures": [],
+        "name": "",
+        "reason": "确认前手动调整，未调用模型",
+        "status": "not_called",
+        "uuid": ""
+      },
+      "needs_clarification": false,
+      "path": "manual",
+      "route_ms": 330,
+      "route_version": "route-v2",
+      "skills": [
+        {
+          "confidence": 1.0,
+          "digest": "",
+          "enabled": true,
+          "id": "gongwen",
+          "name": "公文写作",
+          "reason": "用户指定",
+          "revision": "sha256:757076e2f11a7064c9df47819af2c829e64f2d913521a14055fc1576ff296a03",
+          "role": "writing",
+          "source": "user"
+        },
+        {
+          "confidence": 1.0,
+          "digest": "",
+          "enabled": true,
+          "id": "ehs-expert",
+          "name": "安全环保专家",
+          "reason": "用户指定",
+          "revision": "sha256:275e464750f7726799fe237107423fa06dfbfe80805f30ee5a748ba0db61f890",
+          "role": "domain",
+          "source": "user"
+        },
+        {
+          "confidence": 1.0,
+          "digest": "",
+          "enabled": true,
+          "id": "writing-task",
+          "name": "写作",
+          "reason": "用户指定",
+          "revision": "sha256:5d20c0271a44e525ba5a499454966b9c13ebf154da1720d1c428cbdb5b7e4cff",
+          "role": "task",
+          "source": "user"
+        }
+      ],
+      "source": "user",
+      "tools_needed": [
+        "kb_search",
+        "web_search"
+      ],
+      "unbound": []
+    },
+    "route_version": "route-v2",
+    "skills": [
+      "gongwen",
+      "ehs-expert",
+      "writing-task"
+    ],
+    "status": "awaiting_confirm",
+    "switch": null,
+    "task_type": "",
+    "version_no": 2,
+    "versions": [
+      {
+        "archived_at": "2026-12-24 21:35:23",
+        "archived_reason": "switch_rewrite",
+        "body_chars": 1391,
+        "body_excerpt": "知识中枢企业版：让知识在企业里分权可用、写作有据可查\n\n【小节】是什么\n\n知识中枢是一套局域网私有部署的知识与写作工具：你给材料，它出成稿，还告诉你每句话的根据在哪。它读的是企业自己的资料，每句都能点回原文。\n\n它已经在一个可核对的基线上运行：8,957 份文档、14.7 万知识块、13,219 个图谱节点、819 页知识页；其中 7,888 份已解析入库，失败 0 份，这些数字每日自动更新。\n\n企业版不是另造一套系统。它建立在现有知识中枢和现有平台体系之上，为身份信息补上组",
+        "case_id": "74a84c6af8bd4a3a9ba1f184ee4d7122",
+        "created_at": "2026-12-24 17:02:19",
+        "outputs": [
+          {
+            "artifact_id": "art_2cd16bcef3db46bdab4ea32e77cad163",
+            "key": "docx",
+            "kind": "docx",
+            "label": "定稿（Word）",
+            "name": "知识中枢企业版_让知识在企业里分权可用、写作有据可查_定稿.docx",
+            "path": "/vol2/1000/输出文件/知识中枢输出文件/writing_v2/74a84c6af8bd4a3a9ba1f184ee4d7122/知识中枢企业版_让知识在企业里分权可用、写作有据可查_定稿.docx",
+            "sha256": "004ca451e8b5c7a35c79acfa4d1fdb388ffcd3e2b803ece22f8fd4f4606ca8ad",
+            "size": 39892
+          },
+          {
+            "artifact_id": "art_783f15fda3cb44f88a6d68e3ccb0cd84",
+            "key": "audit_xlsx",
+            "kind": "xlsx",
+            "label": "合规差异核查表（Excel）",
+            "name": "合规差异核查表.xlsx",
+            "path": "/vol2/1000/输出文件/知识中枢输出文件/writing_v2/74a84c6af8bd4a3a9ba1f184ee4d7122/合规差异核查表.xlsx",
+            "sha256": "6cf3cafdaecc18e9018e5f3953d9bbb15948811d8048d9884e30a6025f396223",
+            "size": 5493
+          },
+          {
+            "artifact_id": "art_974f03c9c43646928785f8b8ada2718b",
+            "key": "pending_md",
+            "kind": "md",
+            "label": "待人工确认清单（Markdown）",
+            "name": "待人工确认疑点清单.md",
+            "path": "/vol2/1000/输出文件/知识中枢输出文件/writing_v2/74a84c6af8bd4a3a9ba1f184ee4d7122/待人工确认疑点清单.md",
+            "sha256": "221e7c8da0f6942286d7264ae280da0bb8472721e4f26011c3272d2a3b19548d",
+            "size": 571
+          },
+          {
+            "artifact_id": "art_404cbd2a60464bc091e4a3472dd203ab",
+            "key": "materials_md",
+            "kind": "md",
+            "label": "素材索引清单（Markdown）",
+            "name": "素材索引清单.md",
+            "path": "/vol2/1000/输出文件/知识中枢输出文件/writing_v2/74a84c6af8bd4a3a9ba1f184ee4d7122/素材索引清单.md",
+            "sha256": "02ccbfec0cd8bc459ba6218799648765aca2d6acd1a82c906e9b10f76ade77d0",
+            "size": 5379
+          },
+          {
+            "artifact_id": "art_3a19de39d990429d979f96af6c76fb48",
+            "key": "history_md",
+            "kind": "md",
+            "label": "修订历史（Markdown）",
+            "name": "修订历史.md",
+            "path": "/vol2/1000/输出文件/知识中枢输出文件/writing_v2/74a84c6af8bd4a3a9ba1f184ee4d7122/修订历史.md",
+            "sha256": "89506c24931375c39580935de88e266a94e626df9218863ff2b0ed7949b419a3",
+            "size": 4312
+          }
+        ],
+        "requested_skills": [],
+        "route_plan": null,
+        "route_version": "",
+        "skill_names": [],
+        "skills": [],
+        "status": "completed",
+        "version": 1
+      }
+    ]
+  },
+  "start": true
+}

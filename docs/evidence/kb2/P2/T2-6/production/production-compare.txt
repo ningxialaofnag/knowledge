@@ -1,0 +1,30 @@
+T2-6 生产只读快照对比（2026-12-24 21:58 CST）
+
+[一] 技能七表
+kbx_skill_meta: count 22 -> 22; hash same
+kbx_skill_install: count 22 -> 22; hash same
+kbx_skill_version: count 22 -> 22; hash same
+kbx_skill_alias: count 22 -> 22; hash same
+kbx_skill_settings: count 0 -> 0; hash same
+kbx_audit_log: count 52 -> 52; hash same
+kbx_writing_state: count 5 -> 5; hash same
+install license nonempty: 8 -> 8
+max audit id: 52 -> 52
+
+[二] 写前角色提示词
+prep_agents same: yes
+
+[三] writing_prep 会话（快照字段）
+conversation rows: 29 -> 29
+statuses before: {"awaiting_confirm": 4, "completed": 18, "failed": 4, "interviewing": 3}
+statuses after:  {"awaiting_confirm": 5, "completed": 17, "failed": 4, "interviewing": 3}
+snapshot-visible changed rows: 1
+- ed26f76c-5660-42a5-b026-bf32aed29e63: {'uuid': 'ed26f76c-5660-42a5-b026-bf32aed29e63', 'status': 'completed', 'has_route_plan': False, 'route_skills': [], 'route_frozen': False, 'route_snapshot': ''} -> {'uuid': 'ed26f76c-5660-42a5-b026-bf32aed29e63', 'status': 'awaiting_confirm', 'has_route_plan': True, 'route_skills': ['gongwen', 'ehs-expert', 'writing-task'], 'route_frozen': False, 'route_snapshot': 'snap-d75066808d371d46'}
+
+[四] T2-6 测试会话定向变化（快照摘要未覆盖 versions/base_draft，按 real/ 链路留证）
+- f1bb43e9-42c8-445b-b495-5b17f5048c24: 写前直接切到 gongwen/ehs-expert/writing-task；真实确认后终审未通过（未通过稿 933 字，body_written=true）；随后保留已写继续：版本 2、versions=1（旧版 route_plan 三包、正文 933 字、case b4f177e8…）、base_draft 933 字。
+- ed26f76c-5660-42a5-b026-bf32aed29e63: 旧成功稿（1391 字）按新包重写：版本 2、versions=1、旧版正文 1391 字与 5 个旧产物保留。
+- 5f4053e5-4ca8-49f3-8ff7-2a11931d3997: 真实 UI 写后换技能弹确认、刷新后仍在、取消后回到 completed；未写库换路线、未启动写作。
+
+[五] 结论
+技能七表、写前提示词、未参与 T2-6 的其他写作准备会话均未变；未新建会话；仅测试会话按 T2-6 链路变化。

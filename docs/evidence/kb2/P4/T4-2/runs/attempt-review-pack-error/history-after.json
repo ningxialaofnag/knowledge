@@ -1,0 +1,807 @@
+{
+  "messages": [
+    {
+      "attachments": [],
+      "content": "写一份关于2026年冬季安全生产培训的通知，依据所给材料，不要编造。正文第一行写标题「关于开展2026年冬季安全生产培训的通知」，第二行写主送机关「各生产单位：」，文末写落款「安全环保部」、成文日期「2026年12月19日」；通知缘由、有关事项、工作要求、联系方式四节齐全。有关事项按「培训时间地点、参训人员、名单报送、培训后隐患排查、培训内容」五个主题逐条写，每条只写一个主题，不要合并或拆分；参训人员一条只写「各生产单位安全员、班组长」；通知缘由写「根据年度培训计划和《2026年冬季安全生产培训安排》（安全环保部会议材料）」，不要编造文号。工作要求直接写明报送对象（安全环保部）、两个时限（2026年12月20日前、2026年12月29日前）和报送方式（报名邮箱safe@example.com），不要只写「按上述」或回指条款。",
+      "content_json": null,
+      "created": 1798128432,
+      "created_at": 1798128432,
+      "created_at_iso": "2026-12-24T16:07:12.877895+00:00",
+      "id": "e9bcfd4d-bf26-48ed-a76a-555b047e40c5",
+      "item_type": "message",
+      "role": "user",
+      "run_id": null,
+      "runner_id": null,
+      "seq": 1968,
+      "tokens": null,
+      "tool_call_id": null,
+      "tool_calls": null
+    },
+    {
+      "attachments": [],
+      "content": "我已核对材料中的时间、地点、人员范围、两个报送时限和邮箱，以下三点请你确认后即可定稿：\n\nQ1. 有关事项的五个主题条目，是否沿用材料中的“责任单位、责任人”标注？建议：照材料标注，写在各条末尾，例如“责任单位：安全环保部；责任人：李主任”。\n\nQ2. “联系方式”一节是否照材料列出联系人张工、联系电话020-12345678、报名邮箱safe@example.com？建议：三项全部照列，不新增材料外内容。\n\nQ3. 建议全文控制在一页内，并在正文结尾单独写“特此通知。”。是否照此办理？\n\n回复“都按推荐”即可定稿。",
+      "content_json": null,
+      "created": 1798128443,
+      "created_at": 1798128443,
+      "created_at_iso": "2026-12-24T16:07:23.767638+00:00",
+      "id": "a233eaac-fd17-4a7e-80e3-f99096d6e34c",
+      "item_type": "message",
+      "role": "assistant",
+      "run_id": null,
+      "runner_id": null,
+      "seq": 1970,
+      "tokens": null,
+      "tool_call_id": null,
+      "tool_calls": null
+    },
+    {
+      "attachments": [],
+      "content": "都按推荐，继续。日期、数字、单位、联系方式和引用均以材料原文为准；材料没有的不编造。",
+      "content_json": null,
+      "created": 1798128443,
+      "created_at": 1798128443,
+      "created_at_iso": "2026-12-24T16:07:23.825283+00:00",
+      "id": "b7393c98-31c7-412c-bbbb-b78d66f5ac34",
+      "item_type": "message",
+      "role": "user",
+      "run_id": null,
+      "runner_id": null,
+      "seq": 1971,
+      "tokens": null,
+      "tool_call_id": null,
+      "tool_calls": null
+    },
+    {
+      "attachments": [],
+      "content": "【方案已备好，确认后写正文】\n写什么：写一份关于2026年冬季安全生产培训的通知\n文种：通知；给谁看：各生产单位（安全员、班组长）\n要达到：告知2026年冬季安全生产培训的时间地点、参训人员、名单报送、培训后隐患排查和培训内容，并落实工作…\n拟定标题：关于开展2026年冬季安全生产培训的通知\n结构：1. 通知缘由；2. 有关事项；3. 工作要求；4. 联系方式\n必须写：章节骨架（逐字）：通知缘由、有关事项、工作要求、联系方式；标题：关于开展2026年冬季安全生产培训的通知；主送机关：各生产单位：；落款：安全环保部；成文日期：2026年12月19日\n不写：编造文号、单位全称、联系人全名或其他材料外事实；用“按上述”“见第一条”等回指条款代替具体时限和对象\n证据：已找到 9 条，缺口 4 条\n点下方「确认并开始写作」开始；要改直接回复。",
+      "content_json": null,
+      "created": 1798128459,
+      "created_at": 1798128459,
+      "created_at_iso": "2026-12-24T16:07:39.735018+00:00",
+      "id": "2f9b34dd-e896-4ed9-a07e-504ade62ef51",
+      "item_type": "message",
+      "role": "assistant",
+      "run_id": null,
+      "runner_id": null,
+      "seq": 1975,
+      "tokens": null,
+      "tool_call_id": null,
+      "tool_calls": null
+    },
+    {
+      "attachments": [],
+      "content": "确认并开始写作",
+      "content_json": null,
+      "created": 1798128460,
+      "created_at": 1798128460,
+      "created_at_iso": "2026-12-24T16:07:40.439997+00:00",
+      "id": "d68033b6-f1b6-44a1-b8e6-fc0f8c098840",
+      "item_type": "message",
+      "role": "user",
+      "run_id": null,
+      "runner_id": null,
+      "seq": 1976,
+      "tokens": null,
+      "tool_call_id": null,
+      "tool_calls": null
+    },
+    {
+      "attachments": [],
+      "content": "《关于开展2026年冬季安全生产培训的通知》已通过起草、初审、详审、终审门禁并完成交付；附定稿、合规差异核查表、待人工确认清单、本次素材索引和修订历史。",
+      "content_json": null,
+      "created": 1798128519,
+      "created_at": 1798128519,
+      "created_at_iso": "2026-12-24T16:08:39.037999+00:00",
+      "id": "090502ae-fbab-48c8-83de-3c362ead385a",
+      "item_type": "message",
+      "role": "assistant",
+      "run_id": "6924d42d-319f-4788-9b33-c044f09018e0",
+      "runner_id": null,
+      "seq": 1977,
+      "tokens": null,
+      "tool_call_id": null,
+      "tool_calls": null
+    },
+    {
+      "attachments": [],
+      "content": "保留已写继续，确认并开始审校",
+      "content_json": null,
+      "created": 1798130559,
+      "created_at": 1798130559,
+      "created_at_iso": "2026-12-24T16:42:39.923029+00:00",
+      "id": "d16db103-625a-4349-b94a-d9764ead428d",
+      "item_type": "message",
+      "role": "user",
+      "run_id": null,
+      "runner_id": null,
+      "seq": 2011,
+      "tokens": null,
+      "tool_call_id": null,
+      "tool_calls": null
+    }
+  ],
+  "ok": true,
+  "outputs": [
+    {
+      "artifact_id": "art_f0cd2b2a7b2444f1ba28aa7e5a6a032f",
+      "key": "",
+      "kind": "docx",
+      "label": "",
+      "name": "关于开展2026年冬季安全生产培训的通知_定稿.docx",
+      "path": "/vol2/@appdata/trim.knowledgehub/rag-stack/kb-next-dev/outputs/writing_v2/6678659ed0074f30b1c4043874b96732/关于开展2026年冬季安全生产培训的通知_定稿.docx",
+      "sha256": "2c176c3d2349c955c3e81b9c59f65e35ded72ceabd88d5bba98728b214743a54",
+      "size": 38463
+    },
+    {
+      "artifact_id": "art_a943cb42e3a4492f88d5556153861567",
+      "key": "",
+      "kind": "xlsx",
+      "label": "",
+      "name": "合规差异核查表.xlsx",
+      "path": "/vol2/@appdata/trim.knowledgehub/rag-stack/kb-next-dev/outputs/writing_v2/6678659ed0074f30b1c4043874b96732/合规差异核查表.xlsx",
+      "sha256": "16889842272926765beef9946f4fb2a8a067fdaddae20935c353768fc1196fed",
+      "size": 6210
+    },
+    {
+      "artifact_id": "art_2f3c32c826d549e3bb98445e5d8ecf2c",
+      "key": "",
+      "kind": "md",
+      "label": "",
+      "name": "待人工确认疑点清单.md",
+      "path": "/vol2/@appdata/trim.knowledgehub/rag-stack/kb-next-dev/outputs/writing_v2/6678659ed0074f30b1c4043874b96732/待人工确认疑点清单.md",
+      "sha256": "c8e893bf670a48981cb076dd77d728ec3dfcecd24b8af8d4fb1cd76bf5a1d38f",
+      "size": 1303
+    },
+    {
+      "artifact_id": "art_de6498adb04f4445a1eec60b447ee099",
+      "key": "",
+      "kind": "md",
+      "label": "",
+      "name": "素材索引清单.md",
+      "path": "/vol2/@appdata/trim.knowledgehub/rag-stack/kb-next-dev/outputs/writing_v2/6678659ed0074f30b1c4043874b96732/素材索引清单.md",
+      "sha256": "45b72cf1eef2eb218a491f1f630b7f4c6ff1f1f5905d4cd251169f928412f91a",
+      "size": 5303
+    },
+    {
+      "artifact_id": "art_196a5127c8a74e01ab2bb351f280b633",
+      "key": "",
+      "kind": "md",
+      "label": "",
+      "name": "修订历史.md",
+      "path": "/vol2/@appdata/trim.knowledgehub/rag-stack/kb-next-dev/outputs/writing_v2/6678659ed0074f30b1c4043874b96732/修订历史.md",
+      "sha256": "00b6cdae9ef6d0f6c1b8c219ef18695d5b4622343f1c7191c7c91e7752920f2e",
+      "size": 4870
+    }
+  ],
+  "pipeline": {
+    "case_id": "",
+    "fast": false,
+    "outputs": [
+      {
+        "artifact_id": "art_f0cd2b2a7b2444f1ba28aa7e5a6a032f",
+        "key": "",
+        "kind": "docx",
+        "label": "",
+        "name": "关于开展2026年冬季安全生产培训的通知_定稿.docx",
+        "path": "/vol2/@appdata/trim.knowledgehub/rag-stack/kb-next-dev/outputs/writing_v2/6678659ed0074f30b1c4043874b96732/关于开展2026年冬季安全生产培训的通知_定稿.docx",
+        "sha256": "2c176c3d2349c955c3e81b9c59f65e35ded72ceabd88d5bba98728b214743a54",
+        "size": 38463
+      },
+      {
+        "artifact_id": "art_a943cb42e3a4492f88d5556153861567",
+        "key": "",
+        "kind": "xlsx",
+        "label": "",
+        "name": "合规差异核查表.xlsx",
+        "path": "/vol2/@appdata/trim.knowledgehub/rag-stack/kb-next-dev/outputs/writing_v2/6678659ed0074f30b1c4043874b96732/合规差异核查表.xlsx",
+        "sha256": "16889842272926765beef9946f4fb2a8a067fdaddae20935c353768fc1196fed",
+        "size": 6210
+      },
+      {
+        "artifact_id": "art_2f3c32c826d549e3bb98445e5d8ecf2c",
+        "key": "",
+        "kind": "md",
+        "label": "",
+        "name": "待人工确认疑点清单.md",
+        "path": "/vol2/@appdata/trim.knowledgehub/rag-stack/kb-next-dev/outputs/writing_v2/6678659ed0074f30b1c4043874b96732/待人工确认疑点清单.md",
+        "sha256": "c8e893bf670a48981cb076dd77d728ec3dfcecd24b8af8d4fb1cd76bf5a1d38f",
+        "size": 1303
+      },
+      {
+        "artifact_id": "art_de6498adb04f4445a1eec60b447ee099",
+        "key": "",
+        "kind": "md",
+        "label": "",
+        "name": "素材索引清单.md",
+        "path": "/vol2/@appdata/trim.knowledgehub/rag-stack/kb-next-dev/outputs/writing_v2/6678659ed0074f30b1c4043874b96732/素材索引清单.md",
+        "sha256": "45b72cf1eef2eb218a491f1f630b7f4c6ff1f1f5905d4cd251169f928412f91a",
+        "size": 5303
+      },
+      {
+        "artifact_id": "art_196a5127c8a74e01ab2bb351f280b633",
+        "key": "",
+        "kind": "md",
+        "label": "",
+        "name": "修订历史.md",
+        "path": "/vol2/@appdata/trim.knowledgehub/rag-stack/kb-next-dev/outputs/writing_v2/6678659ed0074f30b1c4043874b96732/修订历史.md",
+        "sha256": "00b6cdae9ef6d0f6c1b8c219ef18695d5b4622343f1c7191c7c91e7752920f2e",
+        "size": 4870
+      }
+    ],
+    "roles": [
+      {
+        "elapsed_ms": 4994,
+        "error": "",
+        "id": "A1",
+        "label": "需求访谈官",
+        "role": "interview",
+        "round": 0,
+        "short": "访谈",
+        "state": "completed"
+      },
+      {
+        "elapsed_ms": 10394,
+        "error": "",
+        "id": "A2",
+        "label": "方案架构师",
+        "role": "plan",
+        "round": 1,
+        "short": "方案",
+        "state": "skipped"
+      },
+      {
+        "elapsed_ms": 10394,
+        "error": "",
+        "id": "A3",
+        "label": "证据资料官",
+        "role": "evidence",
+        "round": 1,
+        "short": "证据",
+        "state": "skipped"
+      },
+      {
+        "elapsed_ms": 15850,
+        "error": "",
+        "id": "A4",
+        "label": "起草",
+        "role": "draft",
+        "round": 1,
+        "short": "起草",
+        "state": "skipped"
+      },
+      {
+        "elapsed_ms": 8349,
+        "error": "",
+        "id": "A5",
+        "label": "结构审",
+        "role": "initial",
+        "round": 0,
+        "short": "结构审",
+        "state": "pending"
+      },
+      {
+        "elapsed_ms": 6196,
+        "error": "",
+        "id": "A6",
+        "label": "事实审",
+        "role": "detailed",
+        "round": 0,
+        "short": "事实审",
+        "state": "pending"
+      },
+      {
+        "elapsed_ms": 6363,
+        "error": "",
+        "id": "A7",
+        "label": "修订润色",
+        "role": "revise",
+        "round": 1,
+        "short": "修订",
+        "state": "skipped"
+      },
+      {
+        "elapsed_ms": 17961,
+        "error": "",
+        "id": "A8",
+        "label": "终审",
+        "role": "final",
+        "round": 1,
+        "short": "终审",
+        "state": "completed"
+      }
+    ],
+    "round": 1,
+    "started_at": "2026-12-25 00:07:10",
+    "status": "failed",
+    "task": "review",
+    "updated_at": "2026-12-25 00:43:16",
+    "version": 1
+  },
+  "prep": {
+    "body_written": true,
+    "max_rounds": 3,
+    "min_rounds": 1,
+    "need_brief": {
+      "audience": "各生产单位（安全员、班组长）",
+      "constraints": [
+        "参训人员限各生产单位安全员、班组长",
+        "参训人员名单于2026年12月20日前报送至报名邮箱safe@example.com",
+        "培训结束后一周内（2026年12月29日前）完成现场隐患排查并将整改台账报送至报名邮箱safe@example.com",
+        "培训时间2026年12月22日（星期二）上午9:00，地点办公楼三楼会议室",
+        "培训期间遵守会场纪律"
+      ],
+      "domains": [
+        {
+          "id": "ehs-expert",
+          "name": "安全环保"
+        }
+      ],
+      "format": "docx",
+      "genre": {
+        "confidence": 0.95,
+        "id": "gongwen",
+        "name": "通知"
+      },
+      "task": {
+        "id": "review",
+        "name": "审校"
+      }
+    },
+    "plan_ready": false,
+    "prep_id": "c8150b20a39e4ab3ac26a025d6972ae5",
+    "requested_skills": [
+      "gongwen",
+      "ehs-expert",
+      "review-task"
+    ],
+    "round": 1,
+    "route_plan": {
+      "catalog_size": 20,
+      "catalog_snapshot": "snap-bde1111078ba7eaf",
+      "confidence": 1.0,
+      "conflicts": [],
+      "edited_at": "2026-12-25 00:42:39",
+      "edited_by_user": true,
+      "fallback": {
+        "kind": "default_profile",
+        "name": "现有默认写作档案",
+        "profile_id": "default",
+        "reason": "",
+        "role": "writing",
+        "used": false
+      },
+      "fallback_reason": "",
+      "frozen": true,
+      "frozen_at": "2026-12-25 00:42:39",
+      "missing": [],
+      "model": {
+        "attempts": 0,
+        "elapsed_ms": 0,
+        "failures": [],
+        "name": "",
+        "reason": "确认前手动调整，未调用模型",
+        "status": "not_called",
+        "uuid": ""
+      },
+      "needs_clarification": false,
+      "path": "manual",
+      "route_ms": 531,
+      "route_version": "route-v2",
+      "skills": [
+        {
+          "confidence": 1.0,
+          "deliverable": "docx",
+          "digest": "sha256:c696eeec0f27d01d15bbec542ed9531ee6436bd96536c7c46c0939f1330c0ee3",
+          "enabled": true,
+          "id": "gongwen",
+          "kb_scope": "",
+          "name": "公文写作",
+          "preferred_sources": "",
+          "reason": "用户指定",
+          "requires_tools": [],
+          "review_profile": "",
+          "revision": "sha256:757076e2f11a7064c9df47819af2c829e64f2d913521a14055fc1576ff296a03",
+          "role": "writing",
+          "roles": [],
+          "source": "user",
+          "task": [
+            "write",
+            "revise",
+            "review",
+            "polish"
+          ]
+        },
+        {
+          "confidence": 1.0,
+          "deliverable": "",
+          "digest": "sha256:76cce467f3b4af676baed9472cb3fda025229a72c971399895702163b5fa631e",
+          "enabled": true,
+          "id": "ehs-expert",
+          "kb_scope": "安全环保类知识库;法规标准库",
+          "name": "安全环保专家",
+          "preferred_sources": "知识中枢知识库;公开法规与标准",
+          "reason": "用户指定",
+          "requires_tools": [
+            "kb_search",
+            "web_search"
+          ],
+          "review_profile": "ehs",
+          "revision": "sha256:275e464750f7726799fe237107423fa06dfbfe80805f30ee5a748ba0db61f890",
+          "role": "domain",
+          "roles": [
+            "A2",
+            "A5",
+            "A6",
+            "A7"
+          ],
+          "source": "user",
+          "task": [
+            "write",
+            "revise",
+            "review"
+          ]
+        },
+        {
+          "confidence": 1.0,
+          "deliverable": "审校意见",
+          "digest": "sha256:51f5a48ff4a0a887f441dbdafe0a9981abb745231a8d5bb06a26c3f087c1eb2d",
+          "enabled": true,
+          "id": "review-task",
+          "kb_scope": "",
+          "name": "审校",
+          "preferred_sources": "",
+          "reason": "用户指定",
+          "requires_tools": [],
+          "review_profile": "",
+          "revision": "sha256:f14093e6822728b30ab2b5af311e64bf670d6ec4b4a09c6d32ec21fc0fbe7faf",
+          "role": "task",
+          "roles": [
+            "A1",
+            "A5",
+            "A6",
+            "A8"
+          ],
+          "source": "user",
+          "task": [
+            "review"
+          ]
+        }
+      ],
+      "source": "user",
+      "tools_needed": [
+        "kb_search",
+        "web_search"
+      ],
+      "unbound": []
+    },
+    "route_version": "route-v2",
+    "skills": [
+      "gongwen",
+      "ehs-expert",
+      "review-task"
+    ],
+    "status": "failed",
+    "switch": null,
+    "task_package": "review-task",
+    "task_roles": [
+      "A1",
+      "A5",
+      "A6",
+      "A8"
+    ],
+    "task_type": "review",
+    "version_no": 2,
+    "versions": [
+      {
+        "archived_at": "2026-12-25 00:42:39",
+        "archived_reason": "switch_keep",
+        "body_chars": 693,
+        "body_excerpt": "关于开展2026年冬季安全生产培训的通知\n各生产单位：\n\n通知缘由\n为做好2026年冬季安全生产工作，依据《2026年冬季安全生产培训安排》（安全环保部会议材料）和年度培训计划，我部举办本次冬季安全生产培训。现将有关事项通知如下：\n\n有关事项\n一、培训时间地点。2026年12月22日（星期二）上午9:00，办公楼三楼会议室。责任单位：安全环保部；责任人：李主任。\n\n二、参训人员。各生产单位安全员、班组长。责任单位：各生产单位；责任人：各单位安全员。\n\n三、名单报送。各生产单位",
+        "case_id": "6678659ed0074f30b1c4043874b96732",
+        "created_at": "2026-12-25 00:07:12",
+        "outputs": [
+          {
+            "artifact_id": "art_f0cd2b2a7b2444f1ba28aa7e5a6a032f",
+            "key": "docx",
+            "kind": "docx",
+            "label": "定稿（Word）",
+            "name": "关于开展2026年冬季安全生产培训的通知_定稿.docx",
+            "path": "/vol2/@appdata/trim.knowledgehub/rag-stack/kb-next-dev/outputs/writing_v2/6678659ed0074f30b1c4043874b96732/关于开展2026年冬季安全生产培训的通知_定稿.docx",
+            "sha256": "2c176c3d2349c955c3e81b9c59f65e35ded72ceabd88d5bba98728b214743a54",
+            "size": 38463
+          },
+          {
+            "artifact_id": "art_a943cb42e3a4492f88d5556153861567",
+            "key": "audit_xlsx",
+            "kind": "xlsx",
+            "label": "合规差异核查表（Excel）",
+            "name": "合规差异核查表.xlsx",
+            "path": "/vol2/@appdata/trim.knowledgehub/rag-stack/kb-next-dev/outputs/writing_v2/6678659ed0074f30b1c4043874b96732/合规差异核查表.xlsx",
+            "sha256": "16889842272926765beef9946f4fb2a8a067fdaddae20935c353768fc1196fed",
+            "size": 6210
+          },
+          {
+            "artifact_id": "art_2f3c32c826d549e3bb98445e5d8ecf2c",
+            "key": "pending_md",
+            "kind": "md",
+            "label": "待人工确认清单（Markdown）",
+            "name": "待人工确认疑点清单.md",
+            "path": "/vol2/@appdata/trim.knowledgehub/rag-stack/kb-next-dev/outputs/writing_v2/6678659ed0074f30b1c4043874b96732/待人工确认疑点清单.md",
+            "sha256": "c8e893bf670a48981cb076dd77d728ec3dfcecd24b8af8d4fb1cd76bf5a1d38f",
+            "size": 1303
+          },
+          {
+            "artifact_id": "art_de6498adb04f4445a1eec60b447ee099",
+            "key": "materials_md",
+            "kind": "md",
+            "label": "素材索引清单（Markdown）",
+            "name": "素材索引清单.md",
+            "path": "/vol2/@appdata/trim.knowledgehub/rag-stack/kb-next-dev/outputs/writing_v2/6678659ed0074f30b1c4043874b96732/素材索引清单.md",
+            "sha256": "45b72cf1eef2eb218a491f1f630b7f4c6ff1f1f5905d4cd251169f928412f91a",
+            "size": 5303
+          },
+          {
+            "artifact_id": "art_196a5127c8a74e01ab2bb351f280b633",
+            "key": "history_md",
+            "kind": "md",
+            "label": "修订历史（Markdown）",
+            "name": "修订历史.md",
+            "path": "/vol2/@appdata/trim.knowledgehub/rag-stack/kb-next-dev/outputs/writing_v2/6678659ed0074f30b1c4043874b96732/修订历史.md",
+            "sha256": "00b6cdae9ef6d0f6c1b8c219ef18695d5b4622343f1c7191c7c91e7752920f2e",
+            "size": 4870
+          }
+        ],
+        "requested_skills": [],
+        "route_plan": {
+          "catalog_size": 20,
+          "catalog_snapshot": "snap-bde1111078ba7eaf",
+          "confidence": 0.95,
+          "conflicts": [],
+          "fallback": {
+            "kind": "default_profile",
+            "name": "现有默认写作档案",
+            "profile_id": "default",
+            "reason": "",
+            "role": "writing",
+            "used": false
+          },
+          "fallback_reason": "",
+          "frozen": true,
+          "frozen_at": "2026-12-25 00:07:40",
+          "missing": [],
+          "model": {
+            "attempts": 0,
+            "elapsed_ms": 0,
+            "failures": [],
+            "name": "",
+            "reason": "规则快路径命中",
+            "status": "not_called",
+            "uuid": ""
+          },
+          "needs_clarification": false,
+          "path": "fast_rule",
+          "route_ms": 455,
+          "route_version": "route-v2",
+          "skills": [
+            {
+              "confidence": 1.0,
+              "deliverable": "docx",
+              "digest": "sha256:c696eeec0f27d01d15bbec542ed9531ee6436bd96536c7c46c0939f1330c0ee3",
+              "enabled": true,
+              "id": "gongwen",
+              "kb_scope": "",
+              "name": "公文写作",
+              "preferred_sources": "",
+              "reason": "文体 id 命中：gongwen；文体名命中：通知；触发词命中：通知",
+              "requires_tools": [],
+              "review_profile": "",
+              "revision": "sha256:757076e2f11a7064c9df47819af2c829e64f2d913521a14055fc1576ff296a03",
+              "role": "writing",
+              "roles": [],
+              "source": "rule",
+              "task": [
+                "write",
+                "revise",
+                "review",
+                "polish"
+              ]
+            },
+            {
+              "confidence": 1.0,
+              "deliverable": "",
+              "digest": "sha256:76cce467f3b4af676baed9472cb3fda025229a72c971399895702163b5fa631e",
+              "enabled": true,
+              "id": "ehs-expert",
+              "kb_scope": "安全环保类知识库;法规标准库",
+              "name": "安全环保专家",
+              "preferred_sources": "知识中枢知识库;公开法规与标准",
+              "reason": "领域 id 命中：ehs-expert；领域命中：安全环保；触发词命中：安全环保、安全生产",
+              "requires_tools": [
+                "kb_search",
+                "web_search"
+              ],
+              "review_profile": "ehs",
+              "revision": "sha256:275e464750f7726799fe237107423fa06dfbfe80805f30ee5a748ba0db61f890",
+              "role": "domain",
+              "roles": [
+                "A2",
+                "A5",
+                "A6",
+                "A7"
+              ],
+              "source": "rule",
+              "task": [
+                "write",
+                "revise",
+                "review"
+              ]
+            },
+            {
+              "confidence": 0.95,
+              "deliverable": "docx",
+              "digest": "sha256:f7ec32ac79387909fb3365d5b67b7aa3b14f4c89a445b8ef1b9c7689bb41ab17",
+              "enabled": true,
+              "id": "writing-task",
+              "kb_scope": "",
+              "name": "写作",
+              "preferred_sources": "",
+              "reason": "任务匹配：write；触发词命中：写一份",
+              "requires_tools": [],
+              "review_profile": "",
+              "revision": "sha256:5d20c0271a44e525ba5a499454966b9c13ebf154da1720d1c428cbdb5b7e4cff",
+              "role": "task",
+              "roles": [
+                "A1",
+                "A2",
+                "A3",
+                "A4",
+                "A5",
+                "A6",
+                "A7",
+                "A8"
+              ],
+              "source": "rule",
+              "task": [
+                "write"
+              ]
+            }
+          ],
+          "source": "rule",
+          "tools_needed": [
+            "kb_search",
+            "web_search"
+          ],
+          "unbound": []
+        },
+        "route_version": "route-v2",
+        "skill_names": [
+          "公文写作",
+          "安全环保专家",
+          "写作"
+        ],
+        "skills": [
+          "gongwen",
+          "ehs-expert",
+          "writing-task"
+        ],
+        "status": "completed",
+        "version": 1
+      }
+    ]
+  },
+  "session": {
+    "agent_uuid": null,
+    "archived": false,
+    "channel": "web",
+    "created_at": 1798128428,
+    "created_at_iso": "2026-12-24T16:07:08.371357+00:00",
+    "id": "cdbb47f2-e4aa-4f62-99bd-410cddddfd12",
+    "kind": "writing",
+    "legacy": false,
+    "material_sid": "cdbb47f2-e4aa-4f62-99bd-410cddddfd12",
+    "meta": {
+      "writing_pipeline": {
+        "case_id": "",
+        "fast": false,
+        "outputs": [],
+        "roles": [
+          {
+            "elapsed_ms": 4994,
+            "error": "",
+            "id": "A1",
+            "label": "需求访谈官",
+            "role": "interview",
+            "round": 0,
+            "short": "访谈",
+            "state": "completed"
+          },
+          {
+            "elapsed_ms": 10394,
+            "error": "",
+            "id": "A2",
+            "label": "方案架构师",
+            "role": "plan",
+            "round": 1,
+            "short": "方案",
+            "state": "skipped"
+          },
+          {
+            "elapsed_ms": 10394,
+            "error": "",
+            "id": "A3",
+            "label": "证据资料官",
+            "role": "evidence",
+            "round": 1,
+            "short": "证据",
+            "state": "skipped"
+          },
+          {
+            "elapsed_ms": 15850,
+            "error": "",
+            "id": "A4",
+            "label": "起草",
+            "role": "draft",
+            "round": 1,
+            "short": "起草",
+            "state": "skipped"
+          },
+          {
+            "elapsed_ms": 8349,
+            "error": "",
+            "id": "A5",
+            "label": "结构审",
+            "role": "initial",
+            "round": 0,
+            "short": "结构审",
+            "state": "pending"
+          },
+          {
+            "elapsed_ms": 6196,
+            "error": "",
+            "id": "A6",
+            "label": "事实审",
+            "role": "detailed",
+            "round": 0,
+            "short": "事实审",
+            "state": "pending"
+          },
+          {
+            "elapsed_ms": 6363,
+            "error": "",
+            "id": "A7",
+            "label": "修订润色",
+            "role": "revise",
+            "round": 1,
+            "short": "修订",
+            "state": "skipped"
+          },
+          {
+            "elapsed_ms": 17961,
+            "error": "",
+            "id": "A8",
+            "label": "终审",
+            "role": "final",
+            "round": 1,
+            "short": "终审",
+            "state": "completed"
+          }
+        ],
+        "round": 1,
+        "started_at": "2026-12-25 00:07:10",
+        "status": "failed",
+        "task": "review",
+        "updated_at": "2026-12-25 00:43:16",
+        "version": 1
+      }
+    },
+    "model_uuid": null,
+    "read_only": false,
+    "source": "web",
+    "title": "T4-1 安全环保公文：冬季安全生产培训通知",
+    "updated": 1798130596,
+    "updated_at": 1798130596,
+    "updated_at_iso": "2026-12-24T16:43:16.256074+00:00",
+    "uuid": "cdbb47f2-e4aa-4f62-99bd-410cddddfd12",
+    "workspace_uuid": "6f0f0085-5f0a-43a4-9ce1-73771e3bb48b"
+  }
+}

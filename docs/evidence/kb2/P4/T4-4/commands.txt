@@ -1,0 +1,54 @@
+# T4-4 命令与证据（2026-12-25）
+
+## 1. 隔离 dev（18765）
+cd /vol2/@appdata/trim.knowledgehub/rag-stack/kb-next
+export KB_PROFILE=dev
+export KB_DEV_ROOT=/vol2/@appdata/trim.knowledgehub/rag-stack/kb-next-dev
+export KB_ROOT=$KB_DEV_ROOT/kb-root
+export KB_DATA_DIR=$KB_ROOT/data
+export KB_SOURCES_DIR=$KB_ROOT/sources
+export KB_OUTPUT_DIR=$KB_DEV_ROOT/outputs
+export LANGBOT_DATA_ROOT=$KB_ROOT/data/product
+export PLUGIN__DISPLAY_PLUGIN_DEBUG_URL=ws://localhost:5402/plugin/debug/ws
+./scripts/kbp.sh up
+
+## 2. 真实复验（不触碰生产 8765）
+BASE=http://127.0.0.1:18765
+ROOT=/vol2/@appdata/trim.knowledgehub/rag-stack
+PRODROOT=$ROOT/kb-next-dev/kb-root/data/product
+KB_BASE=$BASE KB_PRODUCT_ROOT=$PRODROOT python3 docs/evidence/kb2/P4/T4-4/run_write.py computer_paper
+KB_BASE=$BASE KB_PRODUCT_ROOT=$PRODROOT python3 docs/evidence/kb2/P4/T4-4/run_write.py tech_spec
+KB_BASE=$BASE KB_PRODUCT_ROOT=$PRODROOT python3 docs/evidence/kb2/P4/T4-4/run_revise.py revise
+
+# 失败尝试保留：
+#   runs/attempt-revise-unchanged-notes/       第一轮修改，A8 通过但对照混入未改说明
+#   runs/attempt-revise-netdiff-missing/       第二轮修改，A8 因对照漏真实改动打回
+#   runs/attempt-tech-spec-a4-process-leak/    规范第一次重跑，A8 拦截内部过程文本
+#   runs/attempt-tech-spec-a8-open-loop/       规范第二次重跑，A8 拦截 1 条未闭环高风险
+# 最终修改在 runs/revise/，论文在 runs/computer_paper/；规范抽查使用 T4-1 已交付样本。
+
+## 3. 质量抽查与指标
+cd /vol2/@appdata/trim.knowledgehub/rag-stack
+kb-next/.venv/bin/python docs/evidence/kb2/P4/T4-4/quality_audit.py
+
+## 4. 定向/写作/全量检查
+cd /vol2/@appdata/trim.knowledgehub/rag-stack/kb-next
+.venv/bin/python -m pytest -q tests/product/test_writing_quality.py tests/product/test_writing_tasks.py tests/product/test_writing_prompt_contract.py tests/product/test_writing_prep_route.py tests/kb_core/test_writing_core.py > ../docs/evidence/kb2/P4/T4-4/tests-focused.txt 2>&1
+.venv/bin/python -m pytest -q tests/product/test_writing*.py tests/kb_core/test_writing_core.py > ../docs/evidence/kb2/P4/T4-4/writing-tests.txt 2>&1
+./scripts/check.sh > ../docs/evidence/kb2/P4/T4-4/check-full.txt 2>&1
+
+## 5. 生产只读快照
+systemctl show kb-next -p MainPID -p ActiveEnterTimestamp -p ActiveState
+curl -sS http://127.0.0.1:8765/api/version
+curl -sS http://127.0.0.1:8765/healthz
+# 见 production/state.txt：MainPID 863785，启动 2026-12-24 21:35:07，版本 1.6.6
+
+## 6. 停止隔离 dev
+cd /vol2/@appdata/trim.knowledgehub/rag-stack/kb-next
+./scripts/kbp.sh down
+
+## 7. 代码提交
+dbbec67  T4-4：质量抽查修复 S-494/S-495/S-503
+084e0d4  T4-4：修订对照只列真实改动
+cef57e6  T4-4：任务修改对照按原稿到成稿的真实差异
+ab05e3b  T4-4：arXiv 编号不再被数字审核误判

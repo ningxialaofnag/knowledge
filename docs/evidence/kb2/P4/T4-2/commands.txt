@@ -1,0 +1,38 @@
+# T4-2 命令与证据（2026-12-25）
+
+## 1. 隔离 dev（18765）
+cd /vol2/@appdata/trim.knowledgehub/rag-stack/kb-next
+export KB_PROFILE=dev
+export KB_DEV_ROOT=/vol2/@appdata/trim.knowledgehub/rag-stack/kb-next-dev
+export KB_ROOT=$KB_DEV_ROOT/kb-root
+export KB_DATA_DIR=$KB_ROOT/data
+export KB_SOURCES_DIR=$KB_ROOT/sources
+export KB_OUTPUT_DIR=$KB_DEV_ROOT/outputs
+export LANGBOT_DATA_ROOT=$KB_ROOT/data/product
+export PLUGIN__DISPLAY_PLUGIN_DEBUG_URL=ws://localhost:5402/plugin/debug/ws
+./scripts/kbp.sh up
+
+## 2. 真实四例
+BASE=http://127.0.0.1:18765
+ROOT=/vol2/@appdata/trim.knowledgehub/rag-stack
+PRODROOT=$ROOT/kb-next-dev/kb-root/data/product
+KB_BASE=$BASE KB_PRODUCT_ROOT=$PRODROOT python3 docs/evidence/kb2/P4/T4-2/run_case.py revise
+KB_BASE=$BASE KB_PRODUCT_ROOT=$PRODROOT python3 docs/evidence/kb2/P4/T4-2/run_case.py review
+KB_BASE=$BASE KB_PRODUCT_ROOT=$PRODROOT python3 docs/evidence/kb2/P4/T4-2/run_case.py review_revise
+KB_BASE=$BASE KB_PRODUCT_ROOT=$PRODROOT python3 docs/evidence/kb2/P4/T4-2/run_case.py polish
+# 每个目录：prep-before-confirm.json、switch-request/decide.json、confirm-events.json、
+#           history-after.json、case.json、summary.json、artifact-*
+
+## 3. 定向/写作/全量检查
+cd /vol2/@appdata/trim.knowledgehub/rag-stack/kb-next
+.venv/bin/python -m pytest tests/product/test_writing_tasks.py tests/product/test_writing_switch.py tests/product/test_writing_review.py tests/product/test_writing_prompt_contract.py tests/product/test_packaging_resources.py -q > ../docs/evidence/kb2/P4/T4-2/tests-focused.txt 2>&1
+.venv/bin/python -m pytest tests/product/test_writing*.py -q > ../docs/evidence/kb2/P4/T4-2/writing-tests.txt 2>&1
+./scripts/check.sh > ../docs/evidence/kb2/P4/T4-2/check-full.txt 2>&1
+
+## 4. 汇总核对
+cd /vol2/@appdata/trim.knowledgehub/rag-stack
+python3 docs/evidence/kb2/P4/T4-2/verify_matrix.py
+
+## 5. 停止隔离 dev（结束本轮时不保留 dev 进程）
+cd /vol2/@appdata/trim.knowledgehub/rag-stack/kb-next
+./scripts/kbp.sh down

@@ -1,0 +1,41 @@
+{
+  "case": "tech_spec",
+  "session_id": "40f7dc24-77a8-4624-ab51-01fa9d9300d5",
+  "title": "T4-4 技术规范：工业实时数据接入平台",
+  "started_at": 1798134960.3394935,
+  "material": {
+    "name": "实时数据接入传输技术规范书-节选.md",
+    "path": "/vol2/@appdata/trim.knowledgehub/rag-stack/docs/evidence/kb2/P4/T4-1/materials/实时数据接入传输技术规范书-节选.md",
+    "sha256": "48eeebb5c12391ecceeeb8004f68aa03a02a448c9ff15e6927213bc51b696f01",
+    "added": [
+      {
+        "artifact_id": "art_a1d1cf9541fa417f800fa9ee55e5d825",
+        "chars": 4649,
+        "created": "2026-12-25 01:56:00",
+        "enabled": true,
+        "ext": ".md",
+        "id": "m34960368c38c",
+        "kind": "text",
+        "mime": "text/markdown",
+        "name": "实时数据接入传输技术规范书-节选.md"
+      }
+    ],
+    "failed": [],
+    "items": [
+      {
+        "artifact_id": "art_a1d1cf9541fa417f800fa9ee55e5d825",
+        "chars": 4649,
+        "created": "2026-12-25 01:56:00",
+        "enabled": true,
+        "ext": ".md",
+        "id": "m34960368c38c",
+        "kind": "text",
+        "mime": "text/markdown",
+        "name": "实时数据接入传输技术规范书-节选.md"
+      }
+    ]
+  },
+  "confirmed": true,
+  "confirm_elapsed_s": 368.12,
+  "write_started_at": 66913.322882537
+}

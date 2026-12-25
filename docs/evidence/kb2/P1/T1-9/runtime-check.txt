@@ -1,0 +1,12 @@
+=== services ===
+kb-next=active
+kb-next-gw=active
+kb-app-legacy=active
+kb-api=active
+=== version ===
+{"commit":"64327ba","edition":"kb-next","ok":true,"product":"\u77e5\u8bc6\u4e2d\u67a2","profile":"prod","time":"2026-12-24 19:32:59","version":"1.6.6"}
+
+=== healthz ===
+{'status': 'ok', 'version': '1.6.6', 'knowledge_ready': True}
+=== snapshot summary ===
+{'skills': 22, 'skill_settings': {'ask_name': True, 'auto_install': True}, 'keys': ['catalog', 'error', 'invalid_catalog', 'note', 'ok', 'plugin_runtime', 'plugin_runtime_enabled', 'plugins', 'skill_kind_labels', 'skill_settings', 'skill_source_labels', 'skills', 'tool_labels']}

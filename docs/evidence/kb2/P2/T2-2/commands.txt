@@ -1,0 +1,55 @@
+T2-2 命令记录（2026-12-24 19:57–20:07 CST）
+
+1) 开工基线
+   git status --short; git log --oneline -5; 读 T2-1 验收卡
+   结果：HEAD 4e5e177（T2-1 证据与交接），标签 handoff-lead-20261224-1957。
+
+2) 实现
+   新增 kb-next/src/langbot/pkg/product/writing_route.py；
+   webchat.py 装配 ProductWritingRouteService；skills.py 目录记录补 primary；
+   新增 tests/product/test_writing_route.py。
+
+3) 定向与相关测试
+   cd kb-next
+   .venv/bin/python -m pytest -q tests/product/test_writing_route.py
+   结果：10 passed。
+   .venv/bin/python -m pytest -q tests/product/test_writing_route.py \
+     tests/product/test_webchat.py tests/product/test_writing_prep.py \
+     tests/product/test_skills.py tests/product/test_skill_management.py \
+     tests/product/test_skill_naming.py tests/product/test_need_brief.py
+   结果：84 passed。
+   输出：test-writing-route.txt、test-related.txt
+
+4) 静态检查
+   .venv/bin/python -m ruff check src/langbot/pkg/product/writing_route.py \
+     src/langbot/pkg/product/webchat.py src/langbot/pkg/product/skills.py \
+     tests/product/test_writing_route.py
+   .venv/bin/python -m compileall -q src/langbot/pkg/product
+   node --check src/langbot/static_user/ui-v2/settings-agent.js
+   .venv/bin/python tools/check_no_flask.py
+   .venv/bin/python tools/check_no_cloud.py
+   git -C .. diff --check
+   结果：全部通过。输出：static-checks.txt
+
+5) 全量回归
+   cd kb-next
+   ./scripts/check.sh
+   结果：exit 0，product/native 1030 passed；kb_core+legacy 102 passed。
+   输出：check-full.txt、test-kbcore-legacy.txt
+
+6) 提交与部署
+   git add <T2-2 代码/测试>; git commit  # c7fef45（部署时 c2a5431，后续仅 ISSUES 文案）
+   kb-next/scripts/restart_app.sh T2-2
+   kb-next/scripts/restart_app.sh T2-2-final   # primary 过滤修复后重新部署
+   结果：四服务 active，/healthz ok，/api/version 1.6.6。
+
+7) 真实目录探针（只读 API + kbx；不调模型）
+   kb-next/.venv/bin/python docs/evidence/kb2/P2/T2-2/real_catalog_probe.py
+   结果：目录 22 条 / API 22 条；通知、带领域通知、论文、修改 4 个样例
+   均 rule / fast_rule / model=not_called，无 missing。
+   输出：real-catalog-route.json
+
+8) 生产只读
+   python3 docs/evidence/kb2/P2/T2-1/snapshot_production.py > production-after.json
+   结果：技能七表、28 条 writing_prep、A1/方案/证据提示词与 T2-1 after-real 完全一致。
+   输出：production/production-after.json、production-compare.txt

@@ -1,0 +1,30 @@
+T1-4 缺陷注入反例（临时夹具；只调用只读体检）
+夹具根：/tmp/t1-4-defects-4eyu_mwt
+
+[clean] status=clean exit=0 packages=1 errors=0 confirmations=0 warnings=0
+  错误码：无
+
+[warnings] status=warnings exit=0 packages=6 errors=0 confirmations=0 warnings=8
+  错误码：body_over_budget=1、description_too_short=1、display_name_conflict=2、legacy_kind=1、missing_optional_field=1、trigger_conflict=2
+  - warning display_name_conflict(SK-11) conflict-a: 显示名 '重名显示' 与包 conflict-b 重名；建议改名避免混淆
+  - warning trigger_conflict(SK-05) conflict-a: 触发词 '共同触发' 与包 conflict-b 冲突；不自动走快路径，需澄清
+  - warning display_name_conflict(SK-11) conflict-b: 显示名 '重名显示' 与包 conflict-a 重名；建议改名避免混淆
+  - warning trigger_conflict(SK-05) conflict-b: 触发词 '共同触发' 与包 conflict-a 冲突；不自动走快路径，需澄清
+  - warning legacy_kind(SK-04) legacy-kind: kind='office' 为旧值，读取归一为 writing
+  - warning missing_optional_field(SK-03) missing-kind: 缺少 kind；仍可安装/手动选择，但不能自动识别类型
+  - warning body_over_budget(SK-08) over-budget: 正文 24001 字符超过提示线 24000；建议按需加载
+  - warning description_too_short(SK-08) short-desc: description 过短：有效字符 2 < 20
+
+[confirm] status=needs_confirmation exit=2 packages=2 errors=0 confirmations=2 warnings=0
+  错误码：license_missing=1、script_requires_confirm=1
+  - confirm script_requires_confirm(SK-01/SK-06) has-script: 发现脚本/可执行文件：scripts/run.py；不能按纯技能自动安装，请转插件路径或确认
+  - confirm license_missing(SK-07) no-license: 许可未声明；内置种子可按项目 LICENSE 继承，外部/用户包需用户确认本地自用
+
+[errors] status=failed exit=1 packages=6 errors=6 confirmations=0 warnings=0
+  错误码：invalid_package=3、license_invalid=1、path_escape=1、unsupported_archive=1
+  - error unsupported_archive(SK-01) archive: 包内出现压缩包/归档文件：payload.zip；不能按纯技能安装
+  - error license_invalid(SK-07) bad-license: license='Not-A-Real-SPDX' 不是有效 SPDX 标识，且包内无 LICENSE* 文件
+  - error invalid_package(SK-01) binary: 不在允许的随包文件类型中，且不是 UTF-8 纯文本：data.dat
+  - error invalid_package(SK-02) missing-description: 缺少必需的 description
+  - error invalid_package(SK-01) missing-skill: 缺少 SKILL.md（技能包根目录或单层包装目录内必须有一个）
+  - error path_escape(SK-01) symlink: 包内不允许符号链接：link.txt

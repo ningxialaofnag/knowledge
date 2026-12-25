@@ -1,0 +1,69 @@
+{
+  "profiles": {
+    "390x844": {
+      "profile": "phone",
+      "screenshot": "docs/evidence/kb2/P5/T5-4/shots/390x844-new-package-confirm.png",
+      "checks": {
+        "bar_visible": true,
+        "route_visible": true,
+        "new_package_visible": true,
+        "new_package_reason_visible": true,
+        "task_package_visible": true,
+        "list_has_new_package": true,
+        "no_horizontal_overflow": true
+      },
+      "info": {
+        "barOn": true,
+        "routeOn": true,
+        "names": [
+          "星际探险写作",
+          "写作"
+        ],
+        "notes": [],
+        "skills": [
+          "文体\n星际探险写作\n100%\n文体 id 命中：ext-route-demo；文体名命中：星际探险写作；触发词命中：星际探险",
+          "任务\n写作\n95%\n任务匹配：write；触发词命中：写一篇"
+        ],
+        "routeText": "将用技能\n确认后冻结，不再自动改动\n文体\n星际探险写作\n100%\n文体 id 命中：ext-route-demo；文体名命中：星际探险写作；触发词命中：星际探险\n任务\n写作\n95%\n任务匹配：write；触发词命中：写一篇",
+        "horizontalOverflow": 0,
+        "bodyOverflow": 0,
+        "off": []
+      },
+      "console_errors": [],
+      "pass": true
+    },
+    "1440x900": {
+      "profile": "desktop",
+      "screenshot": "docs/evidence/kb2/P5/T5-4/shots/1440x900-new-package-confirm.png",
+      "checks": {
+        "bar_visible": true,
+        "route_visible": true,
+        "new_package_visible": true,
+        "new_package_reason_visible": true,
+        "task_package_visible": true,
+        "list_has_new_package": true,
+        "no_horizontal_overflow": true
+      },
+      "info": {
+        "barOn": true,
+        "routeOn": true,
+        "names": [
+          "星际探险写作",
+          "写作"
+        ],
+        "notes": [],
+        "skills": [
+          "文体\n星际探险写作\n100%\n文体 id 命中：ext-route-demo；文体名命中：星际探险写作；触发词命中：星际探险",
+          "任务\n写作\n95%\n任务匹配：write；触发词命中：写一篇"
+        ],
+        "routeText": "将用技能\n确认后冻结，不再自动改动\n文体\n星际探险写作\n100%\n文体 id 命中：ext-route-demo；文体名命中：星际探险写作；触发词命中：星际探险\n任务\n写作\n95%\n任务匹配：write；触发词命中：写一篇",
+        "horizontalOverflow": 0,
+        "bodyOverflow": 0,
+        "off": []
+      },
+      "console_errors": [],
+      "pass": true
+    }
+  },
+  "pass": true
+}

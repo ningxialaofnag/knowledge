@@ -1,0 +1,25 @@
+{
+  "package": "zhidu",
+  "kind": "writing",
+  "doctype": "zhidu",
+  "samples": [
+    {
+      "input": "起草一份安全生产管理制度，职责和罚则要能落地。",
+      "expected": {
+        "kind": "writing",
+        "doctype": "zhidu",
+        "task": "write",
+        "trigger": "制度"
+      }
+    },
+    {
+      "input": "修订这份管理办法，检查条款冲突和执行主体。",
+      "expected": {
+        "kind": "writing",
+        "doctype": "zhidu",
+        "task": "revise",
+        "trigger": "管理办法"
+      }
+    }
+  ]
+}

@@ -1,0 +1,257 @@
+{
+  "ok": true,
+  "case": "computer_paper",
+  "session_id": "20321c53-84bb-4a6a-b72c-4ed5dbfd8b65",
+  "title": "T4-1 计算机论文：检索增强生成方法",
+  "material": {
+    "name": "RAG-材料.md",
+    "path": "/vol2/@appdata/trim.knowledgehub/rag-stack/docs/evidence/kb2/P4/T4-1/materials/RAG-材料.md",
+    "sha256": "dbef00162284a732417dc29ebd325c03255fc2aa7bf74a6476c4cf5113d90906",
+    "added": [
+      {
+        "artifact_id": "art_ead1d6847d2d4f248eb1474c586def80",
+        "chars": 2946,
+        "created": "2026-12-25 00:19:07",
+        "enabled": true,
+        "ext": ".md",
+        "id": "m291475839e64",
+        "kind": "text",
+        "mime": "text/markdown",
+        "name": "RAG-材料.md"
+      }
+    ],
+    "failed": [],
+    "items": [
+      {
+        "artifact_id": "art_ead1d6847d2d4f248eb1474c586def80",
+        "chars": 2946,
+        "created": "2026-12-25 00:19:07",
+        "enabled": true,
+        "ext": ".md",
+        "id": "m291475839e64",
+        "kind": "text",
+        "mime": "text/markdown",
+        "name": "RAG-材料.md"
+      }
+    ]
+  },
+  "prep_turns": [
+    {
+      "turn": 1,
+      "text": "写一篇计算机方向的学术论文，主题为检索增强生成（RAG）在知识密集型任务中的应用。依据所给论文材料，不编造材料之外的数据、作者、实验结论或引用；论文要有标题、摘要、关键词、引言、相关工作、方法、实验与结果、讨论、结论和参考文献，约3000字。交付 Word。",
+      "elapsed_s": 14.39,
+      "status": "interviewing",
+      "assistant": "这份请求已经很清楚；下面三件事会改变成稿方向，请你确认，其余细节我会按默认处理：\n\nQ1 论文定位：这篇论文基于你提供的 RAG 材料写成解读兼评述型论文，不自行设计新实验？（建议：是；在“实验与结果”部分复述并对照原文表 1 的 EM 数据，不新增实验）\n\nQ2 正文语言：使用中文正文，英文术语首次出现时附上原文？（建议：是；例如 RAG、DPR、BART-large、FAISS）\n\nQ3 读者定位：按通用学术论文格式撰写（不套用特定期刊模板），面向计算机方向同行与学生？（建议：是）\n\n已按默认确定：约 3000 字，10 个章节按你给的顺序排列；正文不出现表格，材料中表 1 的 EM 数据改用条目化文字分条列出；参考文献只引用你提供的这篇论文。回“都按推荐”即按以上全部执行。",
+      "error": ""
+    },
+    {
+      "turn": 2,
+      "text": "都按推荐，继续。日期、数字、单位、联系方式和引用均以材料原文为准；材料没有的不编造。",
+      "elapsed_s": 26.94,
+      "status": "awaiting_confirm",
+      "assistant": "【方案已备好，确认后写正文】\n写什么：写一篇计算机方向学术论文：检索增强生成（RAG）在知识密集型任务中的应用，基于用户提供的 RAG 论文材料写成解读兼评述型论文，不新增实验\n文种：学术论文；给谁看：计算机方向同行与学生\n要达到：依据用户提供的 Lewis 等（NeurIPS 2020，arXiv:2005.11401v4）材…\n拟定标题：检索增强生成：参数化与非参数化记忆的耦合——Lewis 等（NeurIPS 2020）R…\n结构：1. 摘要；2. 关键词；3. 引言；4. 相关工作；5. 方法；6. 实验与结果；7. 讨论；8. 结论\n必须写：标题；摘要；关键词；引言\n不写：编造材料之外的数字、作者、实验结果或文献；虚构除该论文之外的参考文献\n证据：已找到 16 条，缺口 5 条\n点下方「确认并开始写作」开始；要改直接回复。",
+      "error": ""
+    }
+  ],
+  "prep_elapsed_s": 41.33,
+  "confirm_elapsed_s": 165.02,
+  "total_elapsed_s": 210.29,
+  "route": {
+    "skills": [
+      {
+        "id": "lunwen",
+        "role": "writing",
+        "name": "论文与研究报告",
+        "reason": "文体 id 命中：lunwen；文体名部分命中：学术；触发词命中：论文、学术、摘要",
+        "confidence": 1.0,
+        "requires_tools": [],
+        "roles": [],
+        "kb_scope": "",
+        "preferred_sources": ""
+      },
+      {
+        "id": "computer-expert",
+        "role": "domain",
+        "name": "计算机专家",
+        "reason": "领域 id 命中：computer-expert；领域部分命中：计算机；触发词命中：实验",
+        "confidence": 1.0,
+        "requires_tools": [
+          "kb_search",
+          "web_search"
+        ],
+        "roles": [
+          "A2",
+          "A5",
+          "A6",
+          "A7"
+        ],
+        "kb_scope": "计算机类知识库;技术标准与论文",
+        "preferred_sources": "知识中枢知识库;公开技术标准/论文/厂商文档"
+      },
+      {
+        "id": "writing-task",
+        "role": "task",
+        "name": "写作",
+        "reason": "任务匹配：write；触发词命中：写一篇",
+        "confidence": 0.95,
+        "requires_tools": [],
+        "roles": [
+          "A1",
+          "A2",
+          "A3",
+          "A4",
+          "A5",
+          "A6",
+          "A7",
+          "A8"
+        ],
+        "kb_scope": "",
+        "preferred_sources": ""
+      }
+    ],
+    "path": "fast_rule",
+    "model": {
+      "attempts": 0,
+      "elapsed_ms": 0,
+      "failures": [],
+      "name": "",
+      "reason": "规则快路径命中",
+      "status": "not_called",
+      "uuid": ""
+    },
+    "conflicts": [],
+    "missing": [],
+    "unbound": [],
+    "frozen": null,
+    "catalog_snapshot": "snap-bde1111078ba7eaf",
+    "route_ms": 545,
+    "need_brief": {
+      "audience": "计算机方向同行与学生",
+      "constraints": [
+        "仅使用用户提供的 Lewis 等（NeurIPS 2020，arXiv:2005.11401v4）材料中的事实、数字、作者、会议与链接",
+        "不编造材料之外的数字、作者、实验结果或文献，不虚构其他参考文献",
+        "正文不使用表格、代码块、图片或 Markdown 表格",
+        "约3000字，交付 Word"
+      ],
+      "domains": [
+        {
+          "id": "computer-expert",
+          "name": "计算机"
+        }
+      ],
+      "format": "docx",
+      "genre": {
+        "confidence": 0.95,
+        "id": "lunwen",
+        "name": "学术论文"
+      },
+      "task": {
+        "id": "write",
+        "name": "写作"
+      }
+    },
+    "status": "awaiting_confirm",
+    "frozen_at": null
+  },
+  "final": {
+    "status": "completed",
+    "body_written": true,
+    "version_no": 1,
+    "case_id": "55a8d1a3366b4da4a257d3de11c99deb",
+    "failure_stage": null,
+    "pipeline_status": "completed",
+    "pipeline_round": 1,
+    "role_states": {
+      "A1": "completed",
+      "A2": "completed",
+      "A3": "completed",
+      "A4": "completed",
+      "A5": "completed",
+      "A6": "completed",
+      "A7": "completed",
+      "A8": "completed"
+    }
+  },
+  "deliverables": [
+    "audit_xlsx",
+    "docx",
+    "history_md",
+    "materials_md",
+    "pending_md"
+  ],
+  "outputs": [
+    {
+      "key": "docx",
+      "name": "检索增强生成_参数化与非参数化记忆的耦合——Lewis_等（NeurIPS_20_定稿.docx",
+      "path": "/vol2/@appdata/trim.knowledgehub/rag-stack/docs/evidence/kb2/P4/T4-1/runs/computer_paper/artifact-检索增强生成_参数化与非参数化记忆的耦合——Lewis_等（NeurIPS_20_定稿.docx",
+      "sha256": "24df86462d22ef37ec7c2b06108582cadcb1c0037ad6d4c2a4c84e8a0c36381e",
+      "size": 42508
+    },
+    {
+      "key": "audit_xlsx",
+      "name": "合规差异核查表.xlsx",
+      "path": "/vol2/@appdata/trim.knowledgehub/rag-stack/docs/evidence/kb2/P4/T4-1/runs/computer_paper/artifact-合规差异核查表.xlsx",
+      "sha256": "4bb339fbf29c3d8fe35729dde474a8f63fa6cd800267a5a5dd16caf2fc9a8d4a",
+      "size": 5767
+    },
+    {
+      "key": "pending_md",
+      "name": "待人工确认疑点清单.md",
+      "path": "/vol2/@appdata/trim.knowledgehub/rag-stack/docs/evidence/kb2/P4/T4-1/runs/computer_paper/artifact-待人工确认疑点清单.md",
+      "sha256": "7dd203d45e7318a38f6b8536644cffa6a101b6979b5cde0e436ffb48c18e6f80",
+      "size": 633
+    },
+    {
+      "key": "materials_md",
+      "name": "素材索引清单.md",
+      "path": "/vol2/@appdata/trim.knowledgehub/rag-stack/docs/evidence/kb2/P4/T4-1/runs/computer_paper/artifact-素材索引清单.md",
+      "sha256": "618bd4a8f75db2d3f62db001b7b3039d1f18492552746ecf1abf58b66f5784b5",
+      "size": 5121
+    },
+    {
+      "key": "history_md",
+      "name": "修订历史.md",
+      "path": "/vol2/@appdata/trim.knowledgehub/rag-stack/docs/evidence/kb2/P4/T4-1/runs/computer_paper/artifact-修订历史.md",
+      "sha256": "a7fdc6c3aa232be6c27fd902aeef30a8477ddcb720f831d82c5907813faa9cfe",
+      "size": 15754
+    }
+  ],
+  "checks": {
+    "route_plan_present": true,
+    "route_expected_ids": true,
+    "route_has_reason": true,
+    "route_has_confidence": true,
+    "route_model_call_or_fast_rule": true,
+    "prep_status_awaiting_before_confirm": true,
+    "case_present": true,
+    "case_has_route": false,
+    "final_status_delivered_or_not_passed": true,
+    "has_deliverables": true,
+    "roles_seen": {
+      "A1": "completed",
+      "A2": "completed",
+      "A3": "completed",
+      "A4": "completed",
+      "A5": "completed",
+      "A6": "completed",
+      "A7": "completed",
+      "A8": "completed"
+    },
+    "tool_roles_configured": {
+      "initial": [
+        "kb_search",
+        "web_search"
+      ],
+      "detailed": [
+        "kb_search",
+        "web_search"
+      ],
+      "revise": [
+        "kb_search",
+        "web_search"
+      ]
+    },
+    "target_tool_roles_have_kb_search": true,
+    "target_tool_roles_have_web_search": true
+  }
+}

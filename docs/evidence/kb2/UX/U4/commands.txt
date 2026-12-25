@@ -1,0 +1,38 @@
+2026-12-24 16:39–16:58 CST；UX/U4 实现、部署、真实复跑与验收。
+
+1) 实现与提交
+   278a139 UX/U4：对外介绍短稿快速通道（起草→独立终审）
+     - promo fast=true；build_fast_writing_graph / validate_writing_fast_skeleton
+     - 快速图只保留 prepare→draft→selfcheck→gate_draft→review_final→gate_final→pack
+     - pipeline fast/skipped；webchat 确认时传 fast；写作页只渲染实际角色
+   05b662a UX/U4：对外稿去上游产品名、短稿交付话术不冒充初审详审
+     - clean_public_product_names 清洗访谈可见文字/brief/plan/自检稿
+     - promo must_avoid/draft_extra/final_checks 增上游名禁令；终审门禁确定性检查
+     - _pack_summary fast 分支；UI 快速态摘要截断修正
+   最终证据提交见本目录 ACCEPTANCE.md 所在提交。
+
+2) 测试
+   见 test-results.txt：定向 77 passed、ruff All checks passed；全量 product/native 917 passed、仅 S-474 两项失败；kb_core+legacy 102 passed。
+
+3) 部署
+   ./kb-next/scripts/restart_app.sh "UX/U4 ..." -> exit 0
+   curl http://127.0.0.1:8765/api/version -> commit 05b662a, version 1.6.6
+   systemctl is-active kb-next kb-next-gw kb-app-legacy -> active/active/active
+   未新增服务、端口、进程或数据表。
+
+4) 手机/桌面写作页
+   venv/bin/python kb-next/tools/ui/check_writing_round2.py --url http://127.0.0.1:8765 --out docs/evidence/kb2/UX/U4/ui
+   -> 72 例、0 失败；新增 fast 完成态：5 个角色、标题“写作流水线 · 短稿快速通道”、摘要“全部完成 · 5/5”。
+   venv/bin/python tools/ui/audit.py --profiles 390x844,320x568
+   -> 8 页×2 档，FAIL: 0；见 mobile-audit.json、mobile-writing-390/320.png。
+
+5) 真实复跑
+   kb-next/.venv/bin/python docs/evidence/kb2/UX/U4/real-run/run_real_u4.py
+   - 首跑：会话 c70ef439-3e5f-4d9a-a4ec-be8dacfbc933，案 bf9c3e3cefd547f0a863734a615c89c5，
+     确认→成稿 79024ms，fast=true；LangBot×5，交付话术仍写初审/详审 → 留证 real-run-1-brand-leak.json、
+     failed-brand-leak-check.txt、failed-brand-leak-case.json；登记 S-476。
+   - 最终：会话 79789c8b-bac4-402c-b6e9-3020e3066bb9，案 9afe392b32744e7c9c0e55ee35636745，
+     确认→成稿 75251ms（服务端 75083ms），A5/A6/A7=skipped，A4=45832ms、A8=15702ms；
+     终审 round 1 all_pass；定稿 1574 字，五节 Heading 1，LangBot/朗布特/DSH/内部五节/待定/占位均 0；
+     最终回复“已通过起草与独立终审（短稿快速通道）并完成交付”。
+   见 real-run-2-passed.json、passed-case-9afe392b.json、state-evidence.json、知识中枢企业版_定稿.docx、layout-check.txt。

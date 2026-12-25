@@ -14,7 +14,30 @@ source: builtin
 legacy_id: grilling
 license: MIT
 upstream: https://github.com/mattpocock/skills/tree/main/skills/productivity/grilling
+task: write
+domain: 写作,需求
+deliverable: 需求单
+version: 1.0.0
+roles:
+- A1
+primary: 'false'
+compatible_with:
+- gongwen
+- lunwen
+- jishu-wendang
+- guifan
+- zhaobiao
+- biaoshu
+- fangan
+- zhidu
+- ppt
+- excel
+- capital-21c
+aliases:
+- Grill Me
+- grill-me
 ---
+
 # 写作需求访谈（Grill Me）
 
 把用户的写作请求拆成一棵**决策树**：每个决定都会长出依赖它的后续决定。

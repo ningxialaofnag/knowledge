@@ -1,0 +1,7 @@
+$ git diff --exit-code -- kb-next/builtin/skills kb-next/builtin/user_skills
+skill_diff_exit=0
+$ git status --short -- kb-next/builtin
+$ git status --short
+?? docs/evidence/kb2/P1/T1-4/
+?? kb-next/tests/product/test_skill_catalog_check.py
+?? kb-next/tools/skill_catalog_check.py

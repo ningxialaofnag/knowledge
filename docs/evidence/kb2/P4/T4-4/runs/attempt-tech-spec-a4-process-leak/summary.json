@@ -1,0 +1,244 @@
+{
+  "ok": true,
+  "case": "tech_spec",
+  "session_id": "1768c7d9-6800-46ae-90a5-6515fdedc6c0",
+  "title": "T4-4 技术规范：工业实时数据接入平台",
+  "material": {
+    "name": "实时数据接入传输技术规范书-节选.md",
+    "path": "/vol2/@appdata/trim.knowledgehub/rag-stack/docs/evidence/kb2/P4/T4-1/materials/实时数据接入传输技术规范书-节选.md",
+    "sha256": "48eeebb5c12391ecceeeb8004f68aa03a02a448c9ff15e6927213bc51b696f01",
+    "added": [
+      {
+        "artifact_id": "art_1b73644451df49e286036e7d0dc88925",
+        "chars": 4649,
+        "created": "2026-12-25 01:50:02",
+        "enabled": true,
+        "ext": ".md",
+        "id": "m3460269572b6",
+        "kind": "text",
+        "mime": "text/markdown",
+        "name": "实时数据接入传输技术规范书-节选.md"
+      }
+    ],
+    "failed": [],
+    "items": [
+      {
+        "artifact_id": "art_1b73644451df49e286036e7d0dc88925",
+        "chars": 4649,
+        "created": "2026-12-25 01:50:02",
+        "enabled": true,
+        "ext": ".md",
+        "id": "m3460269572b6",
+        "kind": "text",
+        "mime": "text/markdown",
+        "name": "实时数据接入传输技术规范书-节选.md"
+      }
+    ]
+  },
+  "prep_turns": [
+    {
+      "turn": 1,
+      "text": "写一份计算机软件领域的《工业实时数据接入平台技术规范书》，依据所给《实时数据接入、传输、存储及接口项目技术规范书》节选的真实项目背景、范围和指标，不编造来源之外的数字或标准；写明范围、规范性引用文件、术语和定义、总体要求、数据接入要求、传输与存储要求、接口与验收要求，约4000字。交付 Word。",
+      "elapsed_s": 19.24,
+      "status": "interviewing",
+      "assistant": "先核对两件事。知识库里**能找到**《实时数据接入传输技术规范书.docx》完整原件，其中包括 3.6 接口要求、4.2 验收方案、到货验收、安装调试与验收和 3.8 产品清单；你给的节选未包含这几节。另外我联网核验了 GB/T 1.1-2020、GB/T 22239-2019、GB/T 36572-2018，三个标准号均现行有效。\n\nQ1 规范性引用文件怎么处理？建议：该章节只列上述核实为现行有效的标准号，并配完整名称和年份；其余领域不作硬性引用，只写“参照现行有效的××类标准”，全篇不出现未核实号。\n\nQ2 文本视角按哪个定？建议：按原文档的采购、招标技术规范书视角，以“应/宜/可”三档向投标人提出要求，保留国电电力背景及原文数据：16 家试点单位、24 台火电机组、8 个水电站、约 1000 万测点、300GB/天、平均带宽约 30Mbps、PB 级存储；不做脱敏。\n\nQ3 验收与接口部分可以依据什么写？建议：允许我以知识库中的完整原件依据 3.6 接口要求和 4.2 验收要求条款来写，仍只用原文数字、不补造；若不同意，该章只写定性条款，不写试运行天数、抽样比例等数值。\n\n回“都按推荐”即按以上三项执行。",
+      "error": ""
+    },
+    {
+      "turn": 2,
+      "text": "都按推荐，继续。日期、数字、单位、联系方式和引用均以材料原文为准；材料没有的不编造。",
+      "elapsed_s": 34.69,
+      "status": "awaiting_confirm",
+      "assistant": "【方案已备好，确认后写正文】\n写什么：写一份计算机软件领域的《工业实时数据接入平台技术规范书》，依据所给《实时数据接入、传输、存储及接口项目技术规范书》节选的真实项目背景、范围和指标，不编造来源之外的数字或标准，约4…\n文种：技术规范书；给谁看：投标人（供货方）\n要达到：作为实时数据接入、传输、存储及接口项目的采购技术要求，供投标人逐条应答\n拟定标题：工业实时数据接入平台技术规范书\n结构：1. 1 范围；2. 2 规范性引用文件；3. 3 术语和定义；4. 4 总体要求；5. 5 数据接入要求；6. 6 传输与存储要求；7. 7 接口与验收要求\n必须写：章节逐字采用用户指定结构：1 范围；2 规范性引用文件…；文本视角为招标技术规范书，面向投标人提出要求，全篇只用…；规范性引用文件仅列经核实为现行有效的 GB/T 1.1…；项目背景：国电电力智慧企业以数据为核心的生态系统，实时…\n不写：不得编造来源之外的数字、日期、标准号、单位名称，原文没…；不使用表格、对比表、对应表等非文字化呈现，需对照的信息…\n证据：已找到 8 条，缺口 5 条\n点下方「确认并开始写作」开始；要改直接回复。",
+      "error": ""
+    }
+  ],
+  "prep_elapsed_s": 53.93,
+  "confirm_elapsed_s": 271.62,
+  "total_elapsed_s": 329.5,
+  "route": {
+    "skills": [
+      {
+        "id": "guifan",
+        "role": "writing",
+        "name": "技术规范编制",
+        "reason": "文体 id 命中：guifan；文体名命中：技术规范书；触发词命中：技术规范、技术规范书、规范书",
+        "confidence": 1.0,
+        "requires_tools": [],
+        "roles": [],
+        "kb_scope": "",
+        "preferred_sources": ""
+      },
+      {
+        "id": "computer-expert",
+        "role": "domain",
+        "name": "计算机专家",
+        "reason": "领域 id 命中：computer-expert；领域部分命中：计算机",
+        "confidence": 1.0,
+        "requires_tools": [
+          "kb_search",
+          "web_search"
+        ],
+        "roles": [
+          "A2",
+          "A5",
+          "A6",
+          "A7"
+        ],
+        "kb_scope": "计算机类知识库;技术标准与论文",
+        "preferred_sources": "知识中枢知识库;公开技术标准/论文/厂商文档"
+      },
+      {
+        "id": "writing-task",
+        "role": "task",
+        "name": "写作",
+        "reason": "任务匹配：write；触发词命中：写一份",
+        "confidence": 0.95,
+        "requires_tools": [],
+        "roles": [
+          "A1",
+          "A2",
+          "A3",
+          "A4",
+          "A5",
+          "A6",
+          "A7",
+          "A8"
+        ],
+        "kb_scope": "",
+        "preferred_sources": ""
+      }
+    ],
+    "path": "fast_rule",
+    "model": {
+      "attempts": 0,
+      "elapsed_ms": 0,
+      "failures": [],
+      "name": "",
+      "reason": "规则快路径命中",
+      "status": "not_called",
+      "uuid": ""
+    },
+    "conflicts": [],
+    "missing": [],
+    "unbound": [],
+    "frozen": null,
+    "catalog_snapshot": "snap-bde1111078ba7eaf",
+    "route_ms": 466,
+    "need_brief": {
+      "audience": "投标人（供货方）",
+      "constraints": [
+        "投标人须为依照中国法律注册成立并有效存续的公司法人",
+        "所采购产品须为纯国产一线品牌",
+        "投标人须完成16家试点单位全量生产实时数据的接入并可靠传输至本部实时数据库集群",
+        "通道正常中断恢复须达到秒级，接入程序须由守护程序守护并可自动重连",
+        "网络恢复后上传达100%数据完整性，不允许丢失数据，实时数据优先于续传数据",
+        "实时数据库须连续7*24小时运行并随系统自动启停",
+        "存储量须达到PB级，查询须支持毫秒级时间戳与固定检索条件秒级响应"
+      ],
+      "domains": [
+        {
+          "id": "computer-expert",
+          "name": "计算机"
+        }
+      ],
+      "format": "docx",
+      "genre": {
+        "confidence": 0.92,
+        "id": "guifan",
+        "name": "技术规范书"
+      },
+      "task": {
+        "id": "write",
+        "name": "写作"
+      }
+    },
+    "status": "awaiting_confirm",
+    "frozen_at": null
+  },
+  "final": {
+    "status": "failed",
+    "body_written": true,
+    "version_no": 1,
+    "case_id": "e0c907e895bb4b5d90fd38f94d5edef6",
+    "failure_stage": "final",
+    "pipeline_status": "failed",
+    "pipeline_round": 2,
+    "role_states": {
+      "A1": "completed",
+      "A2": "completed",
+      "A3": "completed",
+      "A4": "completed",
+      "A5": "completed",
+      "A6": "completed",
+      "A7": "completed",
+      "A8": "completed"
+    }
+  },
+  "deliverables": [
+    "audit_xlsx",
+    "draft",
+    "notice"
+  ],
+  "outputs": [
+    {
+      "key": "notice",
+      "name": "未通过说明.md",
+      "path": "/vol2/@appdata/trim.knowledgehub/rag-stack/docs/evidence/kb2/P4/T4-4/runs/tech_spec/artifact-未通过说明.md",
+      "sha256": "7a3bb32a4c18722ec9284a7dc2cb75a815b1e26e9a0a422336b66b271dc1ba8d",
+      "size": 16871
+    },
+    {
+      "key": "draft",
+      "name": "未通过稿.md",
+      "path": "/vol2/@appdata/trim.knowledgehub/rag-stack/docs/evidence/kb2/P4/T4-4/runs/tech_spec/artifact-未通过稿.md",
+      "sha256": "e90d9afb5fd4912f39f1b01be976e2d9a66498a914be2cf318a004c3b048ae98",
+      "size": 14850
+    },
+    {
+      "key": "audit_xlsx",
+      "name": "合规差异核查表.xlsx",
+      "path": "/vol2/@appdata/trim.knowledgehub/rag-stack/docs/evidence/kb2/P4/T4-4/runs/tech_spec/artifact-合规差异核查表.xlsx",
+      "sha256": "59d7d80edee3417469408bfad1e06a97cf11f086fae80df45e37ccb6a78a5f01",
+      "size": 8609
+    }
+  ],
+  "checks": {
+    "route_plan_present": true,
+    "route_expected_ids": true,
+    "route_has_reason": true,
+    "route_has_confidence": true,
+    "route_model_call_or_fast_rule": true,
+    "prep_status_awaiting_before_confirm": true,
+    "case_present": true,
+    "case_has_route": false,
+    "final_status_delivered_or_not_passed": true,
+    "has_deliverables": true,
+    "roles_seen": {
+      "A1": "completed",
+      "A2": "completed",
+      "A3": "completed",
+      "A4": "completed",
+      "A5": "completed",
+      "A6": "completed",
+      "A7": "completed",
+      "A8": "completed"
+    },
+    "tool_roles_configured": {
+      "initial": [
+        "kb_search",
+        "web_search"
+      ],
+      "detailed": [
+        "kb_search",
+        "web_search"
+      ],
+      "revise": [
+        "kb_search",
+        "web_search"
+      ]
+    },
+    "target_tool_roles_have_kb_search": true,
+    "target_tool_roles_have_web_search": true
+  }
+}

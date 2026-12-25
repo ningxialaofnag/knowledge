@@ -1,0 +1,12 @@
+{
+  "mode": "switch_keep_then_route_adjust",
+  "narrow_skills": [
+    "guifan",
+    "polish-task"
+  ],
+  "target_skills": [
+    "guifan",
+    "computer-expert",
+    "polish-task"
+  ]
+}

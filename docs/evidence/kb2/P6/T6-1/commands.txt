@@ -1,0 +1,107 @@
+# T6-1 命令与证据（2026-12-25 04:00–04:4x CST）
+
+## 1. 隔离 dev（18765；数据副本 kb-next-dev/kb-root；生产只读）
+
+```bash
+cd /vol2/@appdata/trim.knowledgehub/rag-stack/kb-next
+export KB_PROFILE=dev
+export KB_DEV_ROOT=/vol2/@appdata/trim.knowledgehub/rag-stack/kb-next-dev
+export KB_ROOT=$KB_DEV_ROOT/kb-root
+export KB_DATA_DIR=$KB_ROOT/data
+export KB_SOURCES_DIR=$KB_ROOT/sources
+export KB_OUTPUT_DIR=$KB_DEV_ROOT/outputs
+export LANGBOT_DATA_ROOT=$KB_ROOT/data/product
+export KB_KDOCS_HOME=/home/kevin          # 只读查看 WPS 授权/文档状态；dev 不起 WPS 调度
+export PLUGIN__DISPLAY_PLUGIN_DEBUG_URL=ws://localhost:5402/plugin/debug/ws  # 避让生产 5401
+./scripts/kbp.sh up
+# up pid=1248077 http://127.0.0.1:18765/healthz（WPS 状态可用、插件运行时 connected）
+```
+
+说明：dev 的 `KB_DATA_DIR` 是生产数据副本；`LANGBOT_DATA_ROOT` 指到同一副本的 `data/product`，与 T4/T5-3 会话、技能数据一致。`KB_KDOCS_HOME=/home/kevin` 只让 `/api/wps/status` 读到既有 WPS 授权（dev profile 不启动 WPS 调度、不执行同步）。插件运行时使用既有 5402，避让生产 5401，不是新增服务/端口。
+
+清理 T5 遗留的外部测试包（仅隔离 dev，让目录回到 2.0 核心 24 条）：
+
+```bash
+curl -sS -X DELETE http://127.0.0.1:18765/api/product/settings/extensions/skills/skill-creator
+# ok / removed / metadata_cleanup: meta/install/alias 各 -1，version 历史保留
+curl -sS -X DELETE http://127.0.0.1:18765/api/product/settings/extensions/skills/find-skills
+# 另：T5-4 用的旁路 dev 根 kb-next-dev/langbot-data 中的测试包也做了同样清理（仅 dev）
+```
+
+## 2. 数据与整座中枢探针（只读 dev）
+
+```bash
+cd /vol2/@appdata/trim.knowledgehub/rag-stack
+KB_BASE=http://127.0.0.1:18765 \
+KB_DATA_DIR=/vol2/@appdata/trim.knowledgehub/rag-stack/kb-next-dev/kb-root/data \
+./venv/bin/python docs/evidence/kb2/P6/T6-1/acceptance_probe.py \
+  > docs/evidence/kb2/P6/T6-1/acceptance.txt 2>&1
+# system/data/search/knowledge_views/settings/prewrite/templates 均 PASS
+```
+
+探针覆盖：
+- 系统：/healthz、/api/health、/api/about、/api/version、/api/product/status、四服务 active、8765/8770/8766 与 dev 18765 监听；
+- 数据：/api/stats、/api/knowledge/overview、/api/docs、/api/search（3 条真实材料查询）、BM25 meta/文件、graph.json 节点/边、knowledge_pages 文件数、lancedb、产品库 kbx_* 与 bots；
+- 知识页/图谱：/api/kpages（列表+详情）、/api/nebula/meta、/api/nebula/search、/api/topics、/api/eval、/api/classify/status + health；
+- WPS：/api/wps/status（authorized、sync counts）；
+- 设置/技能：/api/settings/status、/api/config、/api/skills（24 = writing 13 + task 6 + domain 5）、/api/product/settings/extensions（plugin_runtime connected、skills 24）；
+- 写前状态：T4 真实会话 `d3b89b75…`（修改）与 `20321c53…`（审校/润色）的 prep/pipeline/outputs 恢复；
+- 模板：8 套模板 docx 生成 + 公文版式（与 T4-3 同口径）。
+
+## 3. 文档管理四分区 UI（dev）
+
+```bash
+./venv/bin/python docs/evidence/kb2/P6/T6-1/ui_docs_sections.py \
+  > docs/evidence/kb2/P6/T6-1/ui-docs-sections.txt 2>&1
+# 1440x900 / 390x844：四个 tab 可见、各面板有数据、WPS 状态已出、无溢出、0 console error
+```
+
+## 4. UI 多档巡检（均指向 dev 18765）
+
+```bash
+# 4.1 2.0 外壳全页巡检（含 12 个设置页）
+./venv/bin/python kb-next/tools/ui/audit.py --url http://127.0.0.1:18765/ \
+  --out docs/evidence/kb2/P6/T6-1/ui-shots \
+  > docs/evidence/kb2/P6/T6-1/ui-audit-kbnext.txt 2>&1
+# 5 档 × 20 页 = 100 项；末行 == FAIL: 0 ==
+
+# 4.2 历史/用户壳全档巡检
+KB_WEB_BASE=http://127.0.0.1:18765/ ./venv/bin/python tools/ui/audit.py \
+  > docs/evidence/kb2/P6/T6-1/ui-audit-root.txt 2>&1
+# 17 档 × 8 页 = 136 项 ok；末行 == FAIL: 0 ==
+
+# 4.3 越界矩阵（含设置各页签）
+KB_WEB_BASE=http://127.0.0.1:18765 ./venv/bin/python tools/ui/matrix.py \
+  > docs/evidence/kb2/P6/T6-1/ui-matrix.txt 2>&1
+# 5 宽度 × 8 页 + 设置各页签 + agent-side；末行“有问题的页面/视口: 0”
+```
+
+S-507 修复：`kb-next/tools/ui/audit.py` 的 `docs` 期望标题改为“文档管理”；技能选项先切“手动多选”再数 `#skList .sk-row[data-pick]`。不改页面/模板/样式。
+
+## 5. 生产只读前后对照
+
+```bash
+./venv/bin/python docs/evidence/kb2/P6/T6-1/production_snapshot.py \
+  docs/evidence/kb2/P6/T6-1/production-before/snapshot.json \
+  > docs/evidence/kb2/P6/T6-1/production-before/snapshot.txt 2>&1
+# 结束前同命令写 production-after/snapshot.json
+```
+
+- `production-before` / `production-after`：/healthz、/api/about/version、/api/stats、overview、docs、search、kpages、nebula、classify、wps、skills、四服务、监听端口、产品库计数、bots；凭据不落盘。
+- 只读；生产 `kb-next` 未重启、未部署、未改数据。
+- 生产库 T6-1 期间自然增长（只读观测）：`production-live-growth.txt`（chunks 153186→153207，BM25 自动重建 153186→153203）。
+
+## 6. 全量测试
+
+```bash
+cd /vol2/@appdata/trim.knowledgehub/rag-stack/kb-next
+UV_NO_SYNC=1 ./scripts/check.sh > ../docs/evidence/kb2/P6/T6-1/check-full.txt 2>&1
+echo EXIT=$? >> ../docs/evidence/kb2/P6/T6-1/check-full.txt
+# product/native 1185 passed；kb_core/legacy 103 passed；EXIT=0
+```
+
+## 7. 收尾
+
+```bash
+cd /vol2/@appdata/trim.knowledgehub/rag-stack/kb-next && ./scripts/kbp.sh down
+# 18765 停止；生产四服务保持 active

@@ -1,0 +1,25 @@
+{
+  "package": "jishu-wendang",
+  "kind": "writing",
+  "doctype": "jishu",
+  "samples": [
+    {
+      "input": "编写系统接口文档，写清认证、字段、错误码和调用示例。",
+      "expected": {
+        "kind": "writing",
+        "doctype": "jishu",
+        "task": "write",
+        "trigger": "接口文档"
+      }
+    },
+    {
+      "input": "修订这份运维手册，补全故障定位和回滚步骤。",
+      "expected": {
+        "kind": "writing",
+        "doctype": "jishu",
+        "task": "revise",
+        "trigger": "运维手册"
+      }
+    }
+  ]
+}

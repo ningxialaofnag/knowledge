@@ -1,0 +1,94 @@
+{
+  "temp_repo": true,
+  "production_written": false,
+  "seeded": 20,
+  "old_revision": "sha256:4f5f888bf3cee0c4f3080b563f0f410e8ea57ec3f8b84cf1d6bb455e5a6bcf6c",
+  "updated_revision": "sha256:8d26bb21460a4d3ab0a391009217e46ccac6402e0c49be76c8b126792325ba23",
+  "updated_body_changed": true,
+  "multi_skill": {
+    "ids": [
+      "gongwen",
+      "ehs-expert",
+      "writing-task"
+    ],
+    "roles": [
+      "writing",
+      "domain",
+      "task"
+    ],
+    "revisions": [
+      "sha256:4f5f888bf3cee0c4f3080b563f0f410e8ea57ec3f8b84cf1d6bb455e5a6bcf6c",
+      "sha256:8af54319e6fc8bdfadfb1f07a02a1b14059cd49c52d9f4ffb24af8058aff7879",
+      "sha256:08a2ae8f1a594c79f43d120509af3137b23367b0ff23f529bf94b8f119e10a37"
+    ],
+    "digests": [
+      "sha256:05c1bd5d5c744c3f2f1e7e68c7c5982108a22e3c0b823a85bd3e2badab5085ef",
+      "sha256:1cbf958822a92a301562afc6219eec7e31e996762d757dbf018f21aa60130fe4",
+      "sha256:3288d968995c233948ac7e0559bf586081000e09a7a32310e36435cd17ec41e6"
+    ],
+    "revision_matched": [
+      true,
+      true,
+      true
+    ],
+    "block_count": 3,
+    "text_chars": 3813,
+    "brief_has_three_blocks": true,
+    "catalog_size": 20,
+    "catalog_snapshot": "snap-5724a3bb3a2dfdcc",
+    "route_catalog_snapshot": "snap-evidence-route",
+    "authoritative": true,
+    "missing": []
+  },
+  "same_plan_after_update": {
+    "ids": [
+      "gongwen",
+      "ehs-expert",
+      "writing-task"
+    ],
+    "roles": [
+      "writing",
+      "domain",
+      "task"
+    ],
+    "revisions": [
+      "sha256:4f5f888bf3cee0c4f3080b563f0f410e8ea57ec3f8b84cf1d6bb455e5a6bcf6c",
+      "sha256:8af54319e6fc8bdfadfb1f07a02a1b14059cd49c52d9f4ffb24af8058aff7879",
+      "sha256:08a2ae8f1a594c79f43d120509af3137b23367b0ff23f529bf94b8f119e10a37"
+    ],
+    "digests": [
+      "sha256:05c1bd5d5c744c3f2f1e7e68c7c5982108a22e3c0b823a85bd3e2badab5085ef",
+      "sha256:1cbf958822a92a301562afc6219eec7e31e996762d757dbf018f21aa60130fe4",
+      "sha256:3288d968995c233948ac7e0559bf586081000e09a7a32310e36435cd17ec41e6"
+    ],
+    "revision_matched": [
+      true,
+      true,
+      true
+    ],
+    "block_count": 3,
+    "text_chars": 3813,
+    "brief_has_three_blocks": true,
+    "catalog_size": 20,
+    "catalog_snapshot": "snap-5724a3bb3a2dfdcc",
+    "route_catalog_snapshot": "snap-evidence-route",
+    "authoritative": true,
+    "missing": []
+  },
+  "legacy_single_skill": {
+    "id": "gongwen",
+    "block_count": 1,
+    "authoritative": false
+  },
+  "new_plan_uses_new_revision": {
+    "revision": "sha256:8d26bb21460a4d3ab0a391009217e46ccac6402e0c49be76c8b126792325ba23",
+    "is_new": true
+  },
+  "checks": {
+    "multi_injected_three_packages": true,
+    "frozen_old_revision_after_catalog_update": true,
+    "route_plan_empty_is_respected": true,
+    "legacy_single_skill_still_works": true,
+    "new_plan_gets_new_revision": true
+  }
+}

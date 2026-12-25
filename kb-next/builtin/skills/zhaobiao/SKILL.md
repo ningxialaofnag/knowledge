@@ -15,6 +15,12 @@ triggers:
 source: builtin
 legacy_id: zhaobiao
 doctype: zhaobiao
+license: MIT
+task: write,revise,review,polish
+domain: 采购,招标
+deliverable: docx
+version: 1.0.0
+tests: tests
 ---
 
 # 招标文件编制（采购方视角）

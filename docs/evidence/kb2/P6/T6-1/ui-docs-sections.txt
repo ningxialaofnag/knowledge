@@ -1,0 +1,17 @@
+{
+  "1440x900_four_tabs_visible": true,
+  "1440x900_files_pane": true,
+  "1440x900_dirs_pane": true,
+  "1440x900_wps_pane": true,
+  "1440x900_upload_pane": true,
+  "1440x900_no_overflow": true,
+  "1440x900_no_console_errors": true,
+  "390x844_four_tabs_visible": true,
+  "390x844_files_pane": true,
+  "390x844_dirs_pane": true,
+  "390x844_wps_pane": true,
+  "390x844_upload_pane": true,
+  "390x844_no_overflow": true,
+  "390x844_no_console_errors": true
+}
+RESULT: PASS -> /vol2/@appdata/trim.knowledgehub/rag-stack/docs/evidence/kb2/P6/T6-1/ui-docs-sections.json

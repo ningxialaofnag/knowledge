@@ -1,0 +1,7 @@
+core_version http=200 version=2.0.0 commit=cf57bed stage=None
+lan_gateway_version http=200 version=2.0.0 commit=cf57bed7371d66ddc8a61f49c61f176579c32b72 stage=None
+legacy_8770_version http=200 version=2.0.0 commit=cf57bed7371d66ddc8a61f49c61f176579c32b72 stage=None
+core_about http=200 version=2.0.0 commit=cf57bed stage=None
+lan_gateway_about http=200 version=2.0.0 commit=cf57bed7371d66ddc8a61f49c61f176579c32b72 stage=None
+legacy_8770_about http=200 version=2.0.0 commit=cf57bed7371d66ddc8a61f49c61f176579c32b72 stage=None
+lan_gateway_product_status http=200 version=2.0.0 commit=None stage=step-16-user-shell

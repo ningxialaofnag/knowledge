@@ -739,7 +739,12 @@ def injection_block(sel: dict, *, limit: int = BODY_INJECT_LIMIT) -> str:
         return ''
     if len(body) > limit:
         body = body[:limit] + '\n…（技能过长已截断，剩余部分用 skill_load 读）'
-    how = '用户指定' if sel.get('reason') == 'explicit' else '按你这句话命中'
+    if sel.get('reason') == 'explicit':
+        how = '用户指定'
+    elif sel.get('reason') == 'route':
+        how = '由技能路由选中'
+    else:
+        how = '按你这句话命中'
     return (f"【本轮已加载技能：{sel['name']}（{sel['id']}），{how}】\n"
             f'下面的骨架、条款写法、禁令和自检清单是硬要求，照它做，不要自己发明结构。\n\n'
             f'{body}')

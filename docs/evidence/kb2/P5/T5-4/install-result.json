@@ -1,0 +1,50 @@
+{
+  "ok": true,
+  "installed": true,
+  "decision": "installed",
+  "restart_required": false,
+  "skill": {
+    "name": "ext-route-demo",
+    "display_name": "星际探险写作",
+    "version": "1.0.0",
+    "source": "external",
+    "source_kind": "url",
+    "source_url": "https://example.com/ext-route-demo.zip",
+    "final_url": "https://example.com/ext-route-demo.zip",
+    "license": "MIT",
+    "license_declared": true,
+    "license_confirmed_local_use": false,
+    "sha256": "fcef88ce10c7ca3d1b5616f258545829745bf8c46fe756e1b5fedb2150db16c1",
+    "revision": "sha256:0bd2f3cc6639fba8bcdf2776ea7fa6b433c9df95c6a4c8804245d599aa51ae47",
+    "audit_id": 1,
+    "name_confirmed": false,
+    "suggested_name": "星际探险写作"
+  },
+  "naming": {
+    "suggested_name": "星际探险写作",
+    "alternatives": [
+      "星际探险写作（2）",
+      "星际探险写作（3）"
+    ],
+    "purpose": "星际探险故事的设定、人物与场景推进",
+    "applicable": "用于星际探险写作相关文稿的起草、改写、审校与交付。",
+    "not_applicable": "不负责其他文种的格式与独立审校，也不授予插件或工具权限。",
+    "name_confirmed": false
+  },
+  "acceptance": {
+    "audit_id": 2,
+    "warnings": [
+      "未声明 tests/样例；外部包仍可安装，核心包应补样例。"
+    ],
+    "sample": {
+      "declared": false,
+      "locatable": null,
+      "declared_paths": [],
+      "found_paths": [],
+      "files": 0,
+      "warning": "未声明 tests/样例；外部包仍可安装，核心包应补样例。"
+    }
+  },
+  "stale_metadata_cleanup": null,
+  "catalog_refreshed": true
+}

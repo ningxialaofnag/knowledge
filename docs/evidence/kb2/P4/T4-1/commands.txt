@@ -1,0 +1,66 @@
+# T4-1 命令与证据（2026-12-24 23:47 – 2026-12-25）
+
+## 1. 隔离 dev 数据副本（不写 rag-stack/data）
+cd /vol2/@appdata/trim.knowledgehub/rag-stack
+mkdir -p kb-next-dev/kb-root
+# 先复制不含活库的 data，再用 sqlite backup 取一致性快照
+cp -a --reflink=auto data/. kb-next-dev/kb-root/data/
+python3 - <<'PY'
+import sqlite3
+src=sqlite3.connect('file:data/product/langbot.db?mode=ro',uri=True)
+dst=sqlite3.connect('kb-next-dev/kb-root/data/product/langbot.db.tmp')
+src.backup(dst)
+PY
+mv kb-next-dev/kb-root/data/product/langbot.db.tmp kb-next-dev/kb-root/data/product/langbot.db
+rm -f kb-next-dev/kb-root/data/product/langbot.db-wal kb-next-dev/kb-root/data/product/langbot.db-shm
+ln -sfn /vol2/@appdata/trim.knowledgehub/rag-stack/sources kb-next-dev/kb-root/sources
+
+## 2. 起 dev（18765；插件运行时避让生产 5401，用 5402）
+cd kb-next
+export KB_PROFILE=dev KB_DEV_ROOT=/vol2/@appdata/trim.knowledgehub/rag-stack/kb-next-dev
+export KB_ROOT=$KB_DEV_ROOT/kb-root KB_DATA_DIR=$KB_ROOT/data
+export KB_SOURCES_DIR=$KB_ROOT/sources KB_OUTPUT_DIR=$KB_DEV_ROOT/outputs
+export LANGBOT_DATA_ROOT=$KB_ROOT/data/product
+export PLUGIN__DISPLAY_PLUGIN_DEBUG_URL=ws://localhost:5402/plugin/debug/ws
+./scripts/kbp.sh up
+# 实测：up pid=... http://127.0.0.1:18765/healthz；listen 5402 由 dev runtime 占用
+
+## 3. 按 T3-6 的前提给 A5/A6/A7 开只读工具（只写 dev 数据副本）
+KB_BASE=http://127.0.0.1:18765 \
+  python3 docs/evidence/kb2/P4/T4-1/configure_tools.py
+# 结果：review_initial/review_detailed/revise1 由 [] -> ["kb_search","web_search"]
+
+## 4. 真实材料三例（真实模型 deepseek-v4-flash；每例 A1 访谈 → 确认 → A1–A8）
+BASE=http://127.0.0.1:18765
+ROOT=/vol2/@appdata/trim.knowledgehub/rag-stack
+PRODROOT=$ROOT/kb-next-dev/kb-root/data/product
+KB_BASE=$BASE KB_PRODUCT_ROOT=$PRODROOT python3 \
+  docs/evidence/kb2/P4/T4-1/run_case.py ehs_notice --fresh
+KB_BASE=$BASE KB_PRODUCT_ROOT=$PRODROOT python3 \
+  docs/evidence/kb2/P4/T4-1/run_case.py computer_paper --fresh
+KB_BASE=$BASE KB_PRODUCT_ROOT=$PRODROOT python3 \
+  docs/evidence/kb2/P4/T4-1/run_case.py tech_spec --fresh
+# 每例输出：runs/<case>/prep-turn-*.sse|.events.json、prep-before-confirm.json、
+#          route.json、confirm*.json、history-after.json、case.json、
+#          summary.json、artifact-*.docx|.xlsx|.md
+
+## 5. 汇总核对（路由/工具/八角色/交付物/耗时）
+kb-next/.venv/bin/python docs/evidence/kb2/P4/T4-1/verify_matrix.py
+
+## 6. 缺陷定向测试
+cd kb-next
+.venv/bin/python -m pytest tests/product/test_writing_review.py -q
+.venv/bin/python -m pytest tests/product/test_skills.py -q
+.venv/bin/python -m pytest tests/product/test_need_brief.py -q
+.venv/bin/python -m pytest tests/product/test_writing_multi_skill.py -q
+
+## 7. 全量检查
+./scripts/check.sh > ../docs/evidence/kb2/P4/T4-1/check-full.txt 2>&1
+# EXIT 结果见 check-full.txt 末行（成功时 EXIT=0）
+
+## 8. 停止隔离 dev（结束本轮时不保留 dev 进程）
+cd kb-next && ./scripts/kbp.sh down
+
+## 附：生产 1.6.6 前缀冒烟（不属验收；启动前发现生产代码未含 P3，改走 dev）
+# 生产未部署 2.0 代码、未重启；曾临时给生产角色开 kb_search/web_search 后恢复为空。
+# 该次会话/用例归档在 prod-prefix-probe/，只用于说明版本核对过程。

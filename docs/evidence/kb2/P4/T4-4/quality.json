@@ -1,0 +1,379 @@
+{
+  "samples": [
+    {
+      "key": "ehs_notice",
+      "label": "安全环保通知（起草）",
+      "task": "write",
+      "material": "2026年冬季安全生产培训安排.md",
+      "material_family": "2026年冬季安全生产培训安排.md",
+      "session_id": "cdbb47f2-e4aa-4f62-99bd-410cddddfd12",
+      "case_id": "6678659ed0074f30b1c4043874b96732",
+      "route_ids": [
+        "gongwen",
+        "ehs-expert",
+        "writing-task"
+      ],
+      "route_expected": [
+        "gongwen",
+        "ehs-expert",
+        "writing-task"
+      ],
+      "route_hit": true,
+      "route_path": "fast_rule",
+      "route_confidences": [
+        1.0,
+        1.0,
+        0.95
+      ],
+      "needs_clarification": false,
+      "route_missing": [],
+      "low_confidence_inquiry": false,
+      "prep_elapsed_s": 29.58,
+      "confirm_elapsed_s": 58.66,
+      "total_elapsed_s": 90.83,
+      "a5_issues": 4,
+      "a5_high": 0,
+      "a6_issues": 2,
+      "a6_high": 0,
+      "a8_all_pass": true,
+      "a8_fails": [],
+      "a8_warns": [
+        "通知缘由表述顺序与连接词",
+        "补证性行业标准要求未采纳"
+      ],
+      "evidence_items": 9,
+      "evidence_gaps": 4,
+      "changes_count": 9,
+      "has_effective_changes": true,
+      "deliverables": [
+        "audit_xlsx",
+        "docx",
+        "history_md",
+        "materials_md",
+        "pending_md"
+      ],
+      "docx": {
+        "ok": true,
+        "paragraphs": 19,
+        "first": "关于开展2026年冬季安全生产培训的通知"
+      },
+      "pending_genre": "通知",
+      "task_original_chars": 0,
+      "task_final_chars": 693
+    },
+    {
+      "key": "computer_paper",
+      "label": "计算机论文（起草，T4-4 复验）",
+      "task": "write",
+      "material": "RAG-材料.md",
+      "material_family": "RAG-材料.md",
+      "session_id": "e37649bc-3741-4029-be39-0e9bce091327",
+      "case_id": "14c33d01aa7846339bd21b8090d8ee23",
+      "route_ids": [
+        "lunwen",
+        "computer-expert",
+        "writing-task"
+      ],
+      "route_expected": [
+        "lunwen",
+        "computer-expert",
+        "writing-task"
+      ],
+      "route_hit": true,
+      "route_path": "fast_rule",
+      "route_confidences": [
+        1.0,
+        1.0,
+        0.95
+      ],
+      "needs_clarification": false,
+      "route_missing": [],
+      "low_confidence_inquiry": false,
+      "prep_elapsed_s": 47.5,
+      "confirm_elapsed_s": 180.75,
+      "total_elapsed_s": 229.97,
+      "a5_issues": 15,
+      "a5_high": 4,
+      "a6_issues": 3,
+      "a6_high": 0,
+      "a8_all_pass": true,
+      "a8_fails": [],
+      "a8_warns": [
+        "篇幅与目标字数",
+        "术语首现附英文原名",
+        "元话语性表述重复"
+      ],
+      "evidence_items": 8,
+      "evidence_gaps": 5,
+      "changes_count": 16,
+      "has_effective_changes": true,
+      "deliverables": [
+        "audit_xlsx",
+        "docx",
+        "history_md",
+        "materials_md",
+        "pending_md"
+      ],
+      "docx": {
+        "ok": true,
+        "paragraphs": 37,
+        "first": "检索增强生成（RAG）的方法设计与适用边界——基于 Lewis 等（NeurIPS 2020）的述评"
+      },
+      "pending_genre": "学术论文",
+      "task_original_chars": 0,
+      "task_final_chars": 4995,
+      "a6_arxiv_conflict": false,
+      "audit_rows": 0
+    },
+    {
+      "key": "tech_spec",
+      "label": "技术规范（起草）",
+      "task": "write",
+      "material": "实时数据接入传输技术规范书-节选.md",
+      "material_family": "实时数据接入传输技术规范书-节选.md",
+      "session_id": "3ff921b6-dd47-47a9-9e12-3c82ed50858b",
+      "case_id": "63cc6399581b48739b01055c7583cd4b",
+      "route_ids": [
+        "guifan",
+        "computer-expert",
+        "writing-task"
+      ],
+      "route_expected": [
+        "guifan",
+        "computer-expert",
+        "writing-task"
+      ],
+      "route_hit": true,
+      "route_path": "fast_rule",
+      "route_confidences": [
+        1.0,
+        1.0,
+        0.95
+      ],
+      "needs_clarification": false,
+      "route_missing": [],
+      "low_confidence_inquiry": false,
+      "prep_elapsed_s": 56.16,
+      "confirm_elapsed_s": 135.57,
+      "total_elapsed_s": 195.79,
+      "a5_issues": 15,
+      "a5_high": 2,
+      "a6_issues": 7,
+      "a6_high": 0,
+      "a8_all_pass": true,
+      "a8_fails": [],
+      "a8_warns": [
+        "缩略语写法规范",
+        "指标可验证性（数值+单位+测试条件）",
+        "章节重复",
+        "无依据句打标",
+        "试运行口径与验收条件衔接"
+      ],
+      "evidence_items": 8,
+      "evidence_gaps": 5,
+      "changes_count": 25,
+      "has_effective_changes": true,
+      "deliverables": [
+        "audit_xlsx",
+        "docx",
+        "history_md",
+        "materials_md",
+        "pending_md"
+      ],
+      "docx": {
+        "ok": true,
+        "paragraphs": 104,
+        "first": "工业实时数据接入平台技术规范书"
+      },
+      "pending_genre": "其他",
+      "task_original_chars": 0,
+      "task_final_chars": 4423
+    },
+    {
+      "key": "revise",
+      "label": "通知修改（T4-4 复验）",
+      "task": "revise",
+      "material": "关于开展2026年冬季安全生产培训的通知-原稿.md",
+      "material_family": "2026年冬季安全生产培训安排.md",
+      "session_id": "1b254172-7112-4892-8410-5be8841687b3",
+      "case_id": "549fe004a9224c13aefd465e92ab5436",
+      "route_ids": [
+        "gongwen",
+        "ehs-expert",
+        "revise-task"
+      ],
+      "route_expected": [
+        "gongwen",
+        "ehs-expert",
+        "revise-task"
+      ],
+      "route_hit": true,
+      "route_path": "fast_rule",
+      "route_confidences": [
+        1.0,
+        1.0,
+        1.0
+      ],
+      "needs_clarification": false,
+      "route_missing": [],
+      "low_confidence_inquiry": false,
+      "prep_elapsed_s": null,
+      "confirm_elapsed_s": 28.2,
+      "total_elapsed_s": null,
+      "a5_issues": 4,
+      "a5_high": 2,
+      "a6_issues": 6,
+      "a6_high": 0,
+      "a8_all_pass": true,
+      "a8_fails": [],
+      "a8_warns": [
+        "格式一致性（细微）"
+      ],
+      "evidence_items": 0,
+      "evidence_gaps": 0,
+      "changes_count": 2,
+      "has_effective_changes": true,
+      "deliverables": [
+        "diff_md",
+        "original_md",
+        "revised_docx",
+        "task_history_md"
+      ],
+      "docx": {
+        "ok": true,
+        "paragraphs": 21,
+        "first": "《关于开展2026年冬季安全生产培训的通知》修改方案"
+      },
+      "pending_genre": "",
+      "task_original_chars": 693,
+      "task_final_chars": 740,
+      "original_clean": true,
+      "diff_task_line_clean": true
+    },
+    {
+      "key": "polish",
+      "label": "论文润色",
+      "task": "polish",
+      "material": "T4-1 论文成稿",
+      "material_family": "RAG-材料.md",
+      "session_id": "20321c53-84bb-4a6a-b72c-4ed5dbfd8b65",
+      "case_id": "4bac3fdc8b614993897933d0715bcc20",
+      "route_ids": [
+        "lunwen",
+        "computer-expert",
+        "polish-task"
+      ],
+      "route_expected": [
+        "lunwen",
+        "computer-expert",
+        "polish-task"
+      ],
+      "route_hit": true,
+      "route_path": "manual",
+      "route_confidences": [
+        1.0,
+        1.0,
+        1.0
+      ],
+      "needs_clarification": false,
+      "route_missing": [],
+      "low_confidence_inquiry": false,
+      "prep_elapsed_s": null,
+      "confirm_elapsed_s": 32.97,
+      "total_elapsed_s": null,
+      "a5_issues": 0,
+      "a5_high": 0,
+      "a6_issues": 0,
+      "a6_high": 0,
+      "a8_all_pass": true,
+      "a8_fails": [],
+      "a8_warns": [
+        "表述统一的可选项（非复签要件）"
+      ],
+      "evidence_items": 0,
+      "evidence_gaps": 0,
+      "changes_count": 11,
+      "has_effective_changes": true,
+      "deliverables": [
+        "diff_md",
+        "original_md",
+        "polished_docx",
+        "task_history_md"
+      ],
+      "docx": {
+        "ok": true,
+        "paragraphs": 52,
+        "first": "润色稿"
+      },
+      "pending_genre": "",
+      "task_original_chars": 5730,
+      "task_final_chars": 5740
+    }
+  ],
+  "metrics": {
+    "sample_count": 5,
+    "input_documents": 5,
+    "distinct_source_materials": 3,
+    "route_hit_rate": 1.0,
+    "changed_sample_rate_before_delivery": 1.0,
+    "user_post_delivery_edit_rate": null,
+    "user_post_delivery_edit_note": "样本均为测试会话，没有真实用户交付后改动记录；不编造，按交付前 A7/修改/润色实际改动样本率记录。",
+    "low_confidence_inquiry_rate": 0.0,
+    "low_confidence_rule": "路由 needs_clarification=true、关键角色 missing 或有未解决冲突时计为低置信问询",
+    "a8_pass_rate": 1.0,
+    "avg_confirm_elapsed_s": 87.23,
+    "elapsed_note": "耗时统一取确认→成稿；不含写前访谈，写前耗时见各例 summary。",
+    "format_ok": true
+  },
+  "defects": {
+    "s494_header": {
+      "paper_pending_genre": "学术论文",
+      "spec_recheck": {
+        "legacy_header": "- 类型：起草 ｜ 体裁：其他",
+        "rechecked_header": "- 类型：起草 ｜ 体裁：技术规范书",
+        "current_spec_genre": "技术规范书",
+        "current_need_genre": {
+          "id": "guifan",
+          "name": "技术规范书",
+          "confidence": 0.9
+        }
+      }
+    },
+    "s495_identifier_numbers": {
+      "legacy_conflict_rows": 1,
+      "legacy_example": {
+        "原文片段": "该论文为 NeurIPS 2020 接收论文，arXiv:2005.11401v4（2021-04-12 修订），代码在 HuggingFace Transformers 中开源。",
+        "规范原文": "- 论文是 NeurIPS 2020 接收论文；代码在 HuggingFace Transformers 中开源。",
+        "不符合点": "草稿数值（2005.11401）与规范/素材原文（2020）不一致，同一指标「—」口径需核对",
+        "修改建议": "按素材原文核对后改写；无法核对则标注待确认",
+        "来源库": "内部私有库",
+        "严重程度": "中"
+      },
+      "recheck_conflict_rows": 0,
+      "recheck_a6_arxiv_mentions": 0,
+      "recheck_audit_rows": 0,
+      "recheck_a8_all_pass": true
+    },
+    "s503_pasted_revision": {
+      "original_clean": true,
+      "changes_count": 2,
+      "diff_task_line_clean": true,
+      "a8_all_pass": true
+    }
+  },
+  "checks": {
+    "route_hit_100": true,
+    "low_confidence_inquiry_recorded": true,
+    "a8_pass_100": true,
+    "format_ok": true,
+    "s494_paper_header": true,
+    "s494_spec_header": true,
+    "s495_no_arxiv_conflict": true,
+    "s495_no_a6_arxiv_flag": true,
+    "s503_original_clean": true,
+    "s503_changes_only_real": true,
+    "s503_diff_task_line_clean": true,
+    "s503_a8_pass": true
+  },
+  "ok": true
+}

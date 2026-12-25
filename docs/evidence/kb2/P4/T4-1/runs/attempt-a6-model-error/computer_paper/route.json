@@ -1,0 +1,97 @@
+{
+  "skills": [
+    {
+      "id": "lunwen",
+      "role": "writing",
+      "name": "论文与研究报告",
+      "reason": "文体 id 命中：lunwen；文体名部分命中：学术；触发词命中：论文、学术、摘要",
+      "confidence": 1.0,
+      "requires_tools": [],
+      "roles": [],
+      "kb_scope": "",
+      "preferred_sources": ""
+    },
+    {
+      "id": "computer-expert",
+      "role": "domain",
+      "name": "计算机专家",
+      "reason": "领域 id 命中：computer-expert；领域部分命中：计算机；触发词命中：实验",
+      "confidence": 1.0,
+      "requires_tools": [
+        "kb_search",
+        "web_search"
+      ],
+      "roles": [
+        "A2",
+        "A5",
+        "A6",
+        "A7"
+      ],
+      "kb_scope": "计算机类知识库;技术标准与论文",
+      "preferred_sources": "知识中枢知识库;公开技术标准/论文/厂商文档"
+    },
+    {
+      "id": "writing-task",
+      "role": "task",
+      "name": "写作",
+      "reason": "任务匹配：write；触发词命中：写一篇",
+      "confidence": 0.95,
+      "requires_tools": [],
+      "roles": [
+        "A1",
+        "A2",
+        "A3",
+        "A4",
+        "A5",
+        "A6",
+        "A7",
+        "A8"
+      ],
+      "kb_scope": "",
+      "preferred_sources": ""
+    }
+  ],
+  "path": "fast_rule",
+  "model": {
+    "attempts": 0,
+    "elapsed_ms": 0,
+    "failures": [],
+    "name": "",
+    "reason": "规则快路径命中",
+    "status": "not_called",
+    "uuid": ""
+  },
+  "conflicts": [],
+  "missing": [],
+  "unbound": [],
+  "frozen": null,
+  "catalog_snapshot": "snap-bde1111078ba7eaf",
+  "route_ms": 434,
+  "need_brief": {
+    "audience": "计算机方向同行读者与审稿人",
+    "constraints": [
+      "正文中文撰写，保留英文术语与模型名",
+      "参考文献只列 Lewis 等 arXiv:2005.11401v4 一篇，不引入材料外文献",
+      "所有数字、作者、会议、链接以《RAG-材料.md》原文为准，材料未给出的不编造",
+      "表 1 的 EM 数值以条目化文字写入正文，不使用表格、Markdown、代码块或图片"
+    ],
+    "domains": [
+      {
+        "id": "computer-expert",
+        "name": "计算机"
+      }
+    ],
+    "format": "docx",
+    "genre": {
+      "confidence": 0.9,
+      "id": "lunwen",
+      "name": "学术论文"
+    },
+    "task": {
+      "id": "write",
+      "name": "写作"
+    }
+  },
+  "status": "awaiting_confirm",
+  "frozen_at": null
+}

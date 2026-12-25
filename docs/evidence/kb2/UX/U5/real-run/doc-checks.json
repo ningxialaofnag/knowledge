@@ -1,0 +1,183 @@
+{
+  "promo_api_real_run": {
+    "label": "U5 API 真实复跑（同一需求）",
+    "docx": "/vol2/@appdata/trim.knowledgehub/rag-stack/docs/evidence/kb2/UX/U5/real-run/知识中枢企业版_定稿.docx",
+    "chars_no_space": 1398,
+    "headings": [
+      "是什么",
+      "解决什么问题",
+      "能带来什么",
+      "怎么做到",
+      "怎么开始"
+    ],
+    "title": "知识中枢企业版：让企业知识能被找到、被用上",
+    "title_style": {
+      "font": "微软雅黑",
+      "size": 24.0,
+      "bold": true,
+      "color": "1F3A5F"
+    },
+    "heading_style": {
+      "font": "微软雅黑",
+      "size": 15.0,
+      "bold": true,
+      "color": "1F3A5F"
+    },
+    "forbidden_counts": {
+      "LangBot": 0,
+      "朗布特": 0,
+      "DSH": 0,
+      "工作概况": 0,
+      "主要做法": 0,
+      "成效与数据": 0,
+      "存在问题": 0,
+      "下一年度打算": 0,
+      "待确认": 0,
+      "待定": 0,
+      "待补": 0,
+      "占位": 0,
+      "还需要补齐": 0,
+      "尚未具备": 0,
+      "【": 0
+    },
+    "margins_cm": {
+      "top": 2.6,
+      "bottom": 2.6,
+      "left": 2.8,
+      "right": 2.8
+    },
+    "checks": {
+      "five_customer_headings": true,
+      "length_1200_1600": true,
+      "no_forbidden_terms": true,
+      "title_24pt_blue_bold": true,
+      "heading_15pt_blue_bold": true,
+      "promo_margins": true,
+      "body_line_1_7_no_indent": true
+    },
+    "pass": true
+  },
+  "promo_mobile_390_real_run": {
+    "label": "U5 390 手机真实操作定稿",
+    "docx": "/vol2/@appdata/trim.knowledgehub/rag-stack/docs/evidence/kb2/UX/U5/mobile/ux-u5-390-download-知识中枢企业版_把企业散落的文档变成可查、可用的知识_定稿.docx",
+    "chars_no_space": 1379,
+    "headings": [
+      "是什么",
+      "解决什么问题",
+      "能带来什么",
+      "怎么做到",
+      "怎么开始"
+    ],
+    "title": "知识中枢企业版：把企业散落的文档变成可查、可用的知识",
+    "title_style": {
+      "font": "微软雅黑",
+      "size": 24.0,
+      "bold": true,
+      "color": "1F3A5F"
+    },
+    "heading_style": {
+      "font": "微软雅黑",
+      "size": 15.0,
+      "bold": true,
+      "color": "1F3A5F"
+    },
+    "forbidden_counts": {
+      "LangBot": 0,
+      "朗布特": 0,
+      "DSH": 0,
+      "工作概况": 0,
+      "主要做法": 0,
+      "成效与数据": 0,
+      "存在问题": 0,
+      "下一年度打算": 0,
+      "待确认": 0,
+      "待定": 0,
+      "待补": 0,
+      "占位": 0,
+      "还需要补齐": 0,
+      "尚未具备": 0,
+      "【": 0
+    },
+    "margins_cm": {
+      "top": 2.6,
+      "bottom": 2.6,
+      "left": 2.8,
+      "right": 2.8
+    },
+    "checks": {
+      "five_customer_headings": true,
+      "length_1200_1600": true,
+      "no_forbidden_terms": true,
+      "title_24pt_blue_bold": true,
+      "heading_15pt_blue_bold": true,
+      "promo_margins": true,
+      "body_line_1_7_no_indent": true
+    },
+    "pass": true
+  },
+  "formal_notice_real_run": {
+    "label": "U5 正式通知真实回归",
+    "docx": "/vol2/@appdata/trim.knowledgehub/rag-stack/docs/evidence/kb2/UX/U5/real-run/冬季安全生产培训通知_定稿.docx",
+    "chars_no_space": 633,
+    "headings": [
+      "通知缘由",
+      "有关事项",
+      "工作要求",
+      "联系方式"
+    ],
+    "title": "关于开展2026年冬季安全生产培训的通知",
+    "title_style": {
+      "font": "方正小标宋简体",
+      "size": 22.0,
+      "bold": false,
+      "color": null
+    },
+    "body_style": {
+      "font": "仿宋_GB2312",
+      "size": 16.0,
+      "bold": null,
+      "color": null
+    },
+    "forbidden_counts": {
+      "待确认": 0,
+      "待定": 0,
+      "待补": 0,
+      "占位": 0,
+      "【": 0,
+      "无检索依据": 0
+    },
+    "margins_cm": {
+      "top": 3.7,
+      "left": 2.8
+    },
+    "checks": {
+      "title_first": true,
+      "recipient_second": true,
+      "four_sections": true,
+      "author_and_date_last": true,
+      "length_ge_480": true,
+      "no_forbidden_terms": true,
+      "title_gongwen_font": true,
+      "body_gongwen_font": true,
+      "heading_gongwen_font": true,
+      "gongwen_margins": true,
+      "body_line_28pt_exact": true
+    },
+    "pass": true
+  },
+  "formal_pack": {
+    "doc_style": "gongwen",
+    "title": "关于开展2026年冬季安全生产培训的通知",
+    "doc_recipient": "各生产单位：",
+    "doc_author": "安全环保部",
+    "doc_date": "2026年12月19日",
+    "format_audit": {
+      "pass": true,
+      "issues": []
+    }
+  },
+  "formal_pack_checks": {
+    "doc_style_gongwen": true,
+    "format_audit_pass": true
+  }
+}

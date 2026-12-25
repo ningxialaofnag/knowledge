@@ -1,0 +1,72 @@
+{
+  "schema": "kb.skill-catalog-check/v1",
+  "ok": false,
+  "status": "needs_confirmation",
+  "exit_code": 2,
+  "targets": [
+    "/vol2/@appdata/trim.knowledgehub/rag-stack/kb-next/builtin/user_skills"
+  ],
+  "summary": {
+    "packages": 1,
+    "errors": 0,
+    "confirmations": 1,
+    "warnings": 0,
+    "by_code": {
+      "license_missing": 1
+    }
+  },
+  "packages": [
+    {
+      "name": "capital-21c",
+      "display_name": "21世纪资本论",
+      "description_chars": 31,
+      "body_chars": 2457,
+      "kind": "writing",
+      "kind_raw": "writing",
+      "triggers": [
+        "资本",
+        "不平等",
+        "分配",
+        "财富",
+        "皮凯蒂"
+      ],
+      "source": "user",
+      "license": null,
+      "license_source": "none",
+      "name_valid": true,
+      "path": "/vol2/@appdata/trim.knowledgehub/rag-stack/kb-next/builtin/user_skills/capital-21c",
+      "skill_file": "/vol2/@appdata/trim.knowledgehub/rag-stack/kb-next/builtin/user_skills/capital-21c/SKILL.md",
+      "file_count": 11,
+      "total_bytes": 22472,
+      "script_files": [],
+      "status": "needs_confirmation",
+      "counts": {
+        "errors": 0,
+        "confirmations": 1,
+        "warnings": 0
+      },
+      "issues": [
+        {
+          "level": "confirm",
+          "code": "license_missing",
+          "rule": "SK-07",
+          "path": "/vol2/@appdata/trim.knowledgehub/rag-stack/kb-next/builtin/user_skills/capital-21c/SKILL.md",
+          "message": "许可未声明；内置种子可按项目 LICENSE 继承，外部/用户包需用户确认本地自用",
+          "package": "capital-21c",
+          "field": "license"
+        }
+      ]
+    }
+  ],
+  "issues": [
+    {
+      "level": "confirm",
+      "code": "license_missing",
+      "rule": "SK-07",
+      "path": "/vol2/@appdata/trim.knowledgehub/rag-stack/kb-next/builtin/user_skills/capital-21c/SKILL.md",
+      "message": "许可未声明；内置种子可按项目 LICENSE 继承，外部/用户包需用户确认本地自用",
+      "package": "capital-21c",
+      "field": "license"
+    }
+  ]
+}

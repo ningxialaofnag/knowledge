@@ -1,0 +1,229 @@
+{
+  "ok": true,
+  "case": "review",
+  "session_id": "20321c53-84bb-4a6a-b72c-4ed5dbfd8b65",
+  "task_type": "review",
+  "task_package": "review-task",
+  "task_roles": [
+    "A1",
+    "A5",
+    "A6",
+    "A8"
+  ],
+  "route": {
+    "skills": [
+      {
+        "id": "lunwen",
+        "role": "writing",
+        "name": "论文与研究报告",
+        "task": [
+          "write",
+          "revise",
+          "review",
+          "polish"
+        ],
+        "roles": [],
+        "reason": "用户指定",
+        "confidence": 1.0,
+        "deliverable": "docx"
+      },
+      {
+        "id": "computer-expert",
+        "role": "domain",
+        "name": "计算机专家",
+        "task": [
+          "write",
+          "revise",
+          "review"
+        ],
+        "roles": [
+          "A2",
+          "A5",
+          "A6",
+          "A7"
+        ],
+        "reason": "用户指定",
+        "confidence": 1.0,
+        "deliverable": ""
+      },
+      {
+        "id": "review-task",
+        "role": "task",
+        "name": "审校",
+        "task": [
+          "review"
+        ],
+        "roles": [
+          "A1",
+          "A5",
+          "A6",
+          "A8"
+        ],
+        "reason": "用户指定",
+        "confidence": 1.0,
+        "deliverable": "审校意见"
+      }
+    ],
+    "path": "manual",
+    "model": {
+      "attempts": 0,
+      "elapsed_ms": 0,
+      "failures": [],
+      "name": "",
+      "reason": "确认前手动调整，未调用模型",
+      "status": "not_called",
+      "uuid": ""
+    },
+    "conflicts": [],
+    "missing": [],
+    "frozen": false,
+    "frozen_at": null,
+    "task_type": "review",
+    "task_package": "review-task",
+    "task_roles": [
+      "A1",
+      "A5",
+      "A6",
+      "A8"
+    ],
+    "base_draft_chars": 0,
+    "plan": null,
+    "plan_text": null,
+    "review_context": null,
+    "status": "awaiting_confirm"
+  },
+  "confirm_elapsed_s": 96.17,
+  "case_status": "not_passed",
+  "original_chars": 4848,
+  "final_chars": 4848,
+  "final": {
+    "all_pass": false,
+    "verdict": null,
+    "items": [
+      {
+        "id": "llm-1",
+        "name": "必含章节与篇幅",
+        "verdict": "pass",
+        "note": "稿件含「摘要」「关键词」「1 引言」「2 相关工作」「3 方法」「4 实验与结果」「5 讨论」「6 结论」「参考文献」，章节齐全且顺序符合方案（沿用任务要求），篇幅约三千余字，满足「约3000字」与配置「至少450字」。"
+      },
+      {
+        "id": "llm-2",
+        "name": "必含事实要素齐全",
+        "verdict": "pass",
+        "note": "3.1「参数化记忆为预训练的 BART-large，约 400M 参数」「2018 年 12 月维基百科快照……2100 万段文档，每段 100 词，使用 FAISS 建索引」；3.2「DPR 双编码器，查询编码器与文档编码器均基于 BERT-base……最大内积搜索」；3.3「RAG-Sequence」「RAG-Token」；3.4「固定文档编码器和索引，只微调查询编码器与 BART 生成器」；4 节四数据集与 EM 及表 1 六条数值；6 节「NeurIPS 2020 接"
+      },
+      {
+        "id": "llm-3",
+        "name": "英文术语首次出现附原文",
+        "verdict": "fail",
+        "note": "需求单 must_include 要求「RAG、DPR、BART-large、FAISS 等英文术语首次出现附原文」。稿中仅摘要处「检索增强生成（Retrieval-Augmented Generation，RAG）」附原文；3.1 的「BART-large」「FAISS 建索引」、3.2 的「检索器为 DPR 双编码器」首次出现均未给英文全称或说明（A5 第9条、A6 第9条亦指出），属必含要素未落实。"
+      },
+      {
+        "id": "llm-4",
+        "name": "参考文献要素完整与可核对",
+        "verdict": "fail",
+        "note": "参考文献[1]为「LEWIS P, et al.（完整作者名单待核实）. Retrieval-Augmented Generation for Knowledge-Intensive NLP Tasks[C]//NeurIPS 2020...」，作者名单缺失、无出版项、中英「等/et al.」混用；终审检查项要求「引用与依据可核对」，该条目无法据以核对（A5 第1条 high、A6 第4条 medium），且「参考文献」属必含要素，当前状态要素不全。"
+      },
+      {
+        "id": "llm-5",
+        "name": "正文残留审校内部标记",
+        "verdict": "fail",
+        "note": "参考文献正文含「（完整作者名单待核实）」，2 章含「相关细节待核实」（A5 第1、2条）。此类为审校流程内部批注而非打包标记「【小节】」，成稿状态不成立，A5 第2条明确「审校流程内部的标记残留，成稿状态下不成立」。"
+      },
+      {
+        "id": "llm-6",
+        "name": "数字与口径前后一致",
+        "verdict": "pass",
+        "note": "44.5 见于摘要、4 节条目（6）、6 节；「RAG-Token 的 45.5 高于 RAG-Sequence 的 45.2」与条目（5）（6）一致；「DPR 的 57.9 高于 RAG-Token 的 55.2 与 RAG-Sequence 的 56.8」与条目（4）（5）（6）一致；「4.3% 以内」4 节 5 章 6 节一致；5 章「RAG-Sequence 在 NQ、TQA 标准集、TQA-Wiki、CT 四列高于 RAG-Token」经表 1 六条数值核验无误。"
+      },
+      {
+        "id": "llm-7",
+        "name": "无依据句是否如实打标",
+        "verdict": "warn",
+        "note": "「原文未给出检索文档数（top-k）、向量维度」「原文未给出两种形式的概率分解公式」「原文未给出训练轮数、学习率、批大小」「原文未给出上述判断对应的量化指标」「原文未给出 REALM 与 DPR 的检索器结构」「未给各数据的划分与训练规模」等否定性断言超出所给摘录范围，且均未加「待核实」或「本文所据材料摘录未见」标记（A6 第1、2、3、6、7、8、10条）；按打标项判 warn，不判 fail。"
+      },
+      {
+        "id": "llm-8",
+        "name": "结构审校与事实审校阻断问题是否处理",
+        "verdict": "fail",
+        "note": "A5 列 high 2 条（参考文献占位语「（完整作者名单待核实）」；「本文不作补写」句式约7次反复）、A6 列 high 3 条（「原文未给出两种形式的概率分解公式」「原文未给出检索文档数（top-k）」「原文未给出训练轮数、学习率、批大小」），待终审稿与审校前原稿文本一致，均未关闭，属未处理的阻断问题。"
+      },
+      {
+        "id": "llm-9",
+        "name": "章节层级与体例统一",
+        "verdict": "warn",
+        "note": "3 章用「3.1 记忆构成」「3.4 训练分工」编号小节，4、5 章改用行内引导词「设置。」「结果归纳。」「两种形式的差异。」「边界与局限。」，同级层级写法不统一（A5 第14条）。"
+      },
+      {
+        "id": "llm-10",
+        "name": "重复与套话",
+        "verdict": "warn",
+        "note": "「原文未给出××，本文不作补写／不作补充／不补造数字／不作推断」在 1、2、3.2、3.3、3.4、4、5 章重复约7次；2 章对表1的 T5-11B、T5-11B+SSM 叙述与引言第2段近乎逐句重复；5 章第1段复述 4 节数值比较，未给出超出 4 节的新信息（A5 第3、4、5条）。"
+      },
+      {
+        "id": "llm-11",
+        "name": "引注与依据逐处可回溯",
+        "verdict": "warn",
+        "note": "全文引注 [1] 仅在 6 章出现（「本文依据该论文原文解读了 Lewis 等[1]的 RAG 论文」），摘要与 1–5 章无出处指向，表 1 数值未标注「文献[1]，原文表 1」（A5 第12条、A6 第14条）。"
+      },
+      {
+        "id": "llm-12",
+        "name": "标准号时效与写法",
+        "verdict": "pass",
+        "note": "全文未引用任何标准号，不存在标准号失效或年代号写法问题；亦无「按有关规定执行」式空泛条款。"
+      },
+      {
+        "id": "llm-13",
+        "name": "禁止项与素材边界",
+        "verdict": "pass",
+        "note": "表 1 数值以「（1）T5-11B：NQ 34.5……」至「（6）RAG-Sequence……」条目化文字列出，无 Markdown 表格、对照表、代码块与图片；参考文献仅列 [1] 一条，未虚构其他文献；摘要与 1 章均声明「本文依据该论文原文作解读评述，不含新实验」，未声称新实验或新数据。"
+      },
+      {
+        "id": "llm-14",
+        "name": "标题、摘要与结论的受众适配",
+        "verdict": "warn",
+        "note": "摘要四要素齐（问题／方法／结果 44.5／结论），但「Natural Questions（NQ）」全称到 4 节才展开、摘要中「NQ」直接裸用；标题未含可验证的效果指向（A5 第7条）；6 章「主要发现」复述摘要中的 44.5、「更具体更多样」「FEVER 4.3%」等表述（A5 第8条）；5 章未说明检索未命中的失败模式（A5 第13条）。"
+      },
+      {
+        "id": "llm-15",
+        "name": "A5、A6 意见本身的可签性",
+        "verdict": "pass",
+        "note": "两条审校意见均逐条给出位置（如「参考文献」「3.3 生成与两种形式」「4 实验与结果」）、问题描述、依据、严重度与建议，待核实项单列（「回原文第 2—3 节核对概率分解」「回原文核对 top-k 与训练超参数」「补齐作者名单」），结论为「通过：initial／detailed（第 1 轮）」并须保留未关闭问题，符合 A8 对《审校意见》的签字要求。"
+      }
+    ],
+    "findings": null
+  },
+  "gate_final": null,
+  "deliverables": [
+    "draft_md",
+    "task_notice_md"
+  ],
+  "outputs": [
+    {
+      "key": "task_notice_md",
+      "name": "任务未通过说明.md",
+      "path": "/vol2/@appdata/trim.knowledgehub/rag-stack/docs/evidence/kb2/P4/T4-2/runs/review/artifact-任务未通过说明.md",
+      "sha256": "e312544346cc7595e0a3a731bacbf8adcb3accd9f3cc0f83c9f76c89e182689e",
+      "size": 1860
+    },
+    {
+      "key": "draft_md",
+      "name": "当前稿.md",
+      "path": "/vol2/@appdata/trim.knowledgehub/rag-stack/docs/evidence/kb2/P4/T4-2/runs/review/artifact-当前稿.md",
+      "sha256": "8870848e4881e637311122ccd672fd874f37f3838c37250daff6f1880ba2902b",
+      "size": 11238
+    }
+  ],
+  "pipeline_status": null,
+  "checks": {
+    "only_review_md": false,
+    "no_docx": true,
+    "a8_pass": false,
+    "draft_unchanged": true,
+    "mentions_no_rewrite": false
+  },
+  "error": "",
+  "history_status": "failed",
+  "history_task_type": "review",
+  "history_base_draft_chars": 0
+}

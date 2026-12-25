@@ -13,6 +13,7 @@ from langbot.pkg.product import webchat as webchat_module
 from langbot.pkg.product.conversations import ProductConversationError
 from langbot.pkg.product.router import ProductRouter
 from langbot.pkg.product.webchat import ProductChatError, ProductWebChatService, sse
+from langbot.pkg.product.writing import ProductWritingReadinessError
 
 
 class _Workspace:
@@ -436,6 +437,70 @@ async def test_stream_events_forwards_explicit_skill_to_writing_runner():
     assert captured.get('skill') == 'ppt'
 
 
+async def test_confirm_promo_starts_from_confirmed_brief_task():
+    service, conversations = _service()
+    captured: dict[str, Any] = {}
+
+    async def fake_writing(request, emit):
+        captured.update(request)
+        return {'final_text': 'ok', 'run_id': 'promo'}
+
+    service.writing_runner = fake_writing
+    _armed_writing(conversations, 'conv-promo', '帮我写个企业版总结')
+    prep = conversations.rows['conv-promo']['meta']['writing_prep']
+    prep['profile_id'] = 'promo'
+    prep['brief'] = {'task': '给客户介绍知识中枢企业版：是什么、解决什么问题、能带来什么'}
+
+    await _collect(service, '确认并开始写作', session_id='conv-promo', prep_action='confirm')
+    assert captured['text'] == '给客户介绍知识中枢企业版：是什么、解决什么问题、能带来什么'
+    assert captured['profile'] == 'promo'
+
+
+async def test_promo_writing_uses_fast_pipeline_and_marks_skipped_roles():
+    service, conversations = _service()
+
+    async def fake_writing(request, emit):
+        for role in ('draft', 'final'):
+            await emit(
+                {
+                    'type': 'role_progress',
+                    'role': role,
+                    'state': 'started',
+                    'round': 1,
+                    'label': '起草' if role == 'draft' else '终审',
+                    'elapsed_ms': None,
+                }
+            )
+            await emit(
+                {
+                    'type': 'role_progress',
+                    'role': role,
+                    'state': 'completed',
+                    'round': 1,
+                    'label': '起草' if role == 'draft' else '终审',
+                    'elapsed_ms': 10,
+                }
+            )
+        return {'final_text': 'ok', 'run_id': 'promo-fast'}
+
+    service.writing_runner = fake_writing
+    _armed_writing(conversations, 'conv-fast', '帮我写个企业版总结')
+    prep = conversations.rows['conv-fast']['meta']['writing_prep']
+    prep['profile_id'] = 'promo'
+    prep['brief'] = {'task': '给客户介绍知识中枢企业版'}
+
+    await _collect(service, '确认并开始写作', session_id='conv-fast', prep_action='confirm')
+    pipeline = conversations.rows['conv-fast']['meta']['writing_pipeline']
+    roles = {item['role']: item['state'] for item in pipeline['roles']}
+    assert pipeline['fast'] is True
+    assert pipeline['status'] == 'completed'
+    assert roles['initial'] == 'skipped'
+    assert roles['detailed'] == 'skipped'
+    assert roles['revise'] == 'skipped'
+    assert roles['draft'] == 'completed'
+    assert roles['final'] == 'completed'
+
+
 async def test_command_does_not_enter_chat_or_writing():
     service, _ = _service()
     called = False
@@ -697,6 +762,7 @@ async def test_default_chat_runner_passes_conversation_prompt_and_artifacts():
     assert calls[0]['agent_uuid'] == 'agent-1'
     assert calls[0]['payload']['conversation_id'] == conversation['uuid']
     assert calls[0]['payload']['artifact_ids'] == ['art-1']
+    assert calls[0]['payload']['mock'] == {'unsupported_apis': ['send_message']}
     assert calls[0]['prompt_extra'] == '技能正文'
     assert calls[0]['on_result'] is on_result
 
@@ -779,6 +845,235 @@ async def test_writing_request_enters_interview_and_does_not_start_writer():
     assert any(event['type'] == 'writing_prep' and event['prep']['status'] == 'interviewing' for event in events)
     assert types[-1] == 'run_end' and events[-1]['status'] == 'completed'
     assert not writer_called
+
+
+async def test_chat_stream_forwards_route_plan_event():
+    service, _ = _service()
+    plan = {
+        'skills': [
+            {'id': 'gongwen', 'role': 'writing', 'name': '公文写作', 'reason': '通知', 'confidence': 0.9}
+        ],
+        'missing': [],
+        'unbound': [],
+        'conflicts': [],
+    }
+
+    async def fake_prep(conversation, text, **kwargs):
+        yield {'type': 'route_plan', 'route_plan': plan}
+        yield {'type': 'writing_prep', 'prep': {'status': 'planning', 'route_plan': plan}}
+        yield {
+            'type': 'result',
+            'text': '方案已备好',
+            'prep': {'status': 'awaiting_confirm', 'plan_ready': True, 'route_plan': plan},
+        }
+
+    service.prep.run_message = fake_prep  # type: ignore[method-assign]
+    events = await _collect(service, '写一份通知')
+    route_events = [event for event in events if event['type'] == 'route_plan']
+    assert len(route_events) == 1
+    assert route_events[0]['route_plan']['skills'][0]['id'] == 'gongwen'
+    assert events[-1]['status'] == 'completed'
+
+
+async def test_history_restores_route_plan_for_refresh():
+    service, conversations = _service()
+    _armed_writing(conversations, 'sid-history-route', '写一份通知')
+    state = conversations.rows['sid-history-route']['meta']['writing_prep']
+    plan = {
+        'skills': [
+            {'id': 'gongwen', 'role': 'writing', 'name': '公文写作', 'reason': '通知', 'confidence': 0.9}
+        ],
+        'source': 'rule',
+    }
+    state['route_plan'] = plan
+    state['skills'] = ['gongwen']
+    state['route_version'] = 'route-v2'
+    history = await service.history('sid-history-route')
+    assert 'writing_prep' not in (history['session'].get('meta') or {})
+    assert history['prep']['route_plan'] == plan
+    assert history['prep']['skills'] == ['gongwen']
+    assert history['prep']['route_version'] == 'route-v2'
+
+
+async def test_prep_route_api_adjusts_before_confirm_and_lists_options():
+    service, conversations = _service()
+    _armed_writing(conversations, 'sid-route', '写一份通知')
+    state = conversations.rows['sid-route']['meta']['writing_prep']
+    state['need_brief'] = {
+        'genre': {'id': 'gongwen', 'name': '通知'},
+        'domains': [],
+        'task': {'id': 'write', 'name': '写作'},
+    }
+    state['route_plan'] = {
+        'skills': [
+            {'id': 'gongwen', 'role': 'writing', 'name': '公文写作', 'reason': '通知', 'confidence': 0.9},
+            {'id': 'writing-task', 'role': 'task', 'name': '写作', 'reason': '新写', 'confidence': 0.9},
+        ]
+    }
+    calls: list[dict] = []
+
+    class _Route:
+        async def route(self, need_brief, **kwargs):
+            calls.append({'need_brief': need_brief, **kwargs})
+            return {
+                'route_version': 'route-v2',
+                'skills': [
+                    {
+                        'id': 'gongwen',
+                        'role': 'writing',
+                        'name': '公文写作',
+                        'reason': '用户指定',
+                        'confidence': 1.0,
+                        'source': 'user',
+                    }
+                ],
+                'source': 'user',
+                'path': 'manual',
+                'missing': [],
+                'unbound': [],
+                'conflicts': [],
+                'needs_clarification': False,
+                'fallback': {'used': False, 'reason': ''},
+            }
+
+        async def options(self):
+            return [
+                {'id': 'gongwen', 'role': 'writing', 'name': '公文写作', 'enabled': True},
+                {'id': 'shige', 'role': 'writing', 'name': '诗歌', 'enabled': False},
+            ]
+
+    service.route = _Route()
+    app = Quart(__name__)
+    service.register_routes(app)
+    client = app.test_client()
+
+    options = await client.get('/api/chat/prep/route/options?session_id=sid-route')
+    odata = await options.get_json()
+    assert options.status_code == 200
+    assert odata['options'][1]['enabled'] is False
+
+    adjusted = await client.post(
+        '/api/chat/prep/route',
+        json={'session_id': 'sid-route', 'skills': ['gongwen']},
+    )
+    data = await adjusted.get_json()
+    assert adjusted.status_code == 200
+    assert data['prep']['route_plan']['source'] == 'user'
+    assert data['prep']['skills'] == ['gongwen']
+    assert calls[0]['allow_auto'] is False
+    assert calls[0]['explicit'] == ['gongwen']
+    assert conversations.rows['sid-route']['meta']['writing_prep']['route_plan']['path'] == 'manual'
+
+    bad = await client.post(
+        '/api/chat/prep/route',
+        json={'session_id': 'sid-route', 'skills': 'gongwen'},
+    )
+    assert bad.status_code == 400
+    missing = await client.post('/api/chat/prep/route', json={'skills': ['gongwen']})
+    assert missing.status_code == 400
+
+
+async def test_chat_stream_endpoint_accepts_skills_and_maps_legacy_skill():
+    service, _ = _service()
+    seen: list[dict[str, Any]] = []
+
+    async def fake_events(*args, **kwargs):
+        seen.append(dict(kwargs))
+        yield {
+            'type': 'run_end', 'run_id': '', 'status': 'completed',
+            'reason': '', 'steps': 0, 'elapsed_ms': 0,
+        }
+
+    class _Route:
+        def __init__(self):
+            self.checked: list[list[str]] = []
+            self.problems: list[str] = []
+
+        async def validate_explicit(self, skills):
+            self.checked.append(list(skills))
+            return list(self.problems)
+
+    service.stream_events = fake_events
+    route = _Route()
+    service.route = route
+    app = Quart(__name__)
+    service.register_routes(app)
+    client = app.test_client()
+
+    both = await client.post(
+        '/api/chat/stream',
+        json={'text': '写一份通知', 'skills': ['gongwen', 'writing-task'], 'skill': 'lunwen'},
+    )
+    assert both.status_code == 200
+    await both.get_data()
+    assert seen[-1]['skills'] == ['gongwen', 'writing-task']
+    assert seen[-1]['skill'] == 'lunwen'
+    assert route.checked == [['gongwen', 'writing-task']]
+
+    legacy = await client.post('/api/chat/stream', json={'text': '写一份通知', 'skill': 'ppt'})
+    assert legacy.status_code == 200
+    await legacy.get_data()
+    assert seen[-1]['skills'] is None
+    assert seen[-1]['skill'] == 'ppt'
+    assert route.checked == [['gongwen', 'writing-task']]
+
+    defaulted = await client.post('/api/chat/stream', json={'text': '你好'})
+    assert defaulted.status_code == 200
+    await defaulted.get_data()
+    assert seen[-1]['skills'] is None
+    assert seen[-1]['skill'] == ''
+
+    auto = await client.post(
+        '/api/chat/stream', json={'text': '写一份通知', 'skills': [], 'skill': 'ppt'}
+    )
+    assert auto.status_code == 200
+    await auto.get_data()
+    assert seen[-1]['skills'] == []
+
+    route.problems = ['用户指定的「ghost」不在当次可用于路由的绑定目录中']
+    bad = await client.post('/api/chat/stream', json={'text': '写一份通知', 'skills': ['ghost']})
+    assert bad.status_code == 400
+    bad_data = await bad.get_json()
+    assert 'ghost' in bad_data['error']
+    assert len(seen) == 4
+
+    wrong_type = await client.post('/api/chat/stream', json={'text': '写一份通知', 'skills': 'gongwen'})
+    assert wrong_type.status_code == 400
+
+
+async def test_stream_events_forwards_skills_to_prep_and_empty_means_auto():
+    service, _ = _service()
+
+    class _Route:
+        async def validate_explicit(self, skills):
+            return []
+
+    service.route = _Route()
+    captured: list[dict[str, Any]] = []
+
+    async def fake_prep(conversation, text, **kwargs):
+        captured.append(dict(kwargs))
+        yield {
+            'type': 'result',
+            'text': '方案已备好',
+            'prep': {
+                'status': 'awaiting_confirm',
+                'plan_ready': True,
+                'requested_skills': kwargs.get('skills') or [],
+            },
+        }
+
+    service.prep.run_message = fake_prep  # type: ignore[method-assign]
+    await _collect(service, '写一份通知', skill='lunwen', skills=['gongwen', 'writing-task'])
+    assert captured[-1]['skills'] == ['gongwen', 'writing-task']
+    assert captured[-1]['skill'] == 'lunwen'
+
+    await _collect(service, '写一份通知', skill='ppt')
+    assert captured[-1]['skills'] is None
+    assert captured[-1]['skill'] == 'ppt'
+
+    await _collect(service, '写一份通知', skill='ppt', skills=[])
+    assert captured[-1]['skills'] == []
 
 
 async def test_writing_pipeline_persists_roles_and_outputs_for_history():
@@ -964,3 +1259,172 @@ async def test_writing_run_end_reports_error_outcome():
     )
     assert events[-1]['type'] == 'run_end'
     assert events[-1]['status'] == 'error'
+
+
+async def test_writing_readiness_failure_reopens_confirm_without_marking_written():
+    service, conversations = _service()
+    readiness = {
+        'blocking': True,
+        'title': '还不能开始写作',
+        'summary': '缺写作工具',
+        'issues': [
+            {
+                'kind': 'tool',
+                'tool': 'demo_search',
+                'message': '插件未启用',
+                'fix': '去启用插件',
+                'action': {
+                    'label': '去插件与技能',
+                    'url': '/?page=settings#agent_ext',
+                    'target': '_top',
+                },
+            }
+        ],
+    }
+
+    async def fake_writing(request, emit):
+        raise ProductWritingReadinessError('缺写作工具', readiness)
+
+    service.writing_runner = fake_writing
+    _armed_writing(conversations, 'conv-readiness', '写一份通知')
+    events = await _collect(
+        service, '确认并开始写作', session_id='conv-readiness', prep_action='confirm'
+    )
+    errors = [event for event in events if event['type'] == 'error']
+    assert errors[-1]['code'] == 'writing_readiness'
+    assert errors[-1]['readiness'] == readiness
+    final_prep = [event for event in events if event['type'] == 'writing_prep'][-1]['prep']
+    assert final_prep['status'] == 'awaiting_confirm'
+    assert final_prep['plan_ready'] is True
+    state = conversations.rows['conv-readiness']['meta']['writing_prep']
+    assert state['status'] == 'awaiting_confirm'
+    assert state['body_written'] is False
+    assert '_confirm_retry' not in state
+    latest = [event for event in events if event['type'] == 'pipeline'][-1]['pipeline']
+    assert latest['status'] == 'awaiting_confirm'
+    assert events[-1]['type'] == 'run_end'
+    assert events[-1]['status'] == 'error'
+
+
+async def test_history_restores_need_brief_and_task_type_for_refresh():
+    service, conversations = _service()
+    _armed_writing(conversations, 'sid-need', '写一份通知')
+    state = conversations.rows['sid-need']['meta']['writing_prep']
+    state['task_type'] = 'revise'
+    state['need_brief'] = {
+        'genre': {'id': 'gongwen', 'name': '通知', 'confidence': 0.9},
+        'domains': [{'id': 'ehs-expert', 'name': '安全环保'}],
+        'task': {'id': 'revise', 'name': '修改'},
+        'audience': '各生产单位',
+        'format': 'docx',
+        'constraints': ['引用安全生产法'],
+    }
+    history = await service.history('sid-need')
+    assert history['prep']['task_type'] == 'revise'
+    assert history['prep']['need_brief'] == state['need_brief']
+    # 公开会话仍不暴露整份 writing_prep。
+    assert 'writing_prep' not in (history['session'].get('meta') or {})
+
+
+async def test_writing_confirm_emits_final_prep_before_run_end_and_remembers_body():
+    service, conversations = _service()
+
+    async def fake_writing(request, emit):
+        await emit({'type': 'text', 'text': '成稿正文。'})
+        return {'final_text': '成稿正文。', 'run_id': 'write-final', 'case_id': 'case-final'}
+
+    service.writing_runner = fake_writing
+    _armed_writing(conversations, 'conv-final-prep', '写一份通知')
+    events = await _collect(
+        service, '确认并开始写作', session_id='conv-final-prep', prep_action='confirm'
+    )
+    assert events[-1]['type'] == 'run_end'
+    assert events[-2]['type'] == 'writing_prep'
+    final_prep = events[-2]['prep']
+    assert final_prep['status'] == 'completed'
+    assert final_prep['body_written'] is True
+    assert final_prep['version_no'] == 1
+    meta = conversations.rows['conv-final-prep']['meta']
+    assert meta['writing_prep']['last_body'] == '成稿正文。'
+    assert meta['writing_prep']['case_id'] == 'case-final'
+
+
+async def test_stream_blocks_postwrite_skill_switch_until_confirmed():
+    service, conversations = _service()
+    sid = 'conv-switch-guard'
+    _armed_writing(conversations, sid, '写一份通知')
+    conversations.rows[sid]['meta'] = {
+        'writing_prep': {
+            'prep_id': 'prep-guard',
+            'status': 'completed',
+            'confirmed_at': '2026-12-24 20:30:00',
+            'body_written': True,
+            'original_text': '写一份通知',
+            'route_plan': {'route_version': 'route-v2', 'skills': []},
+            'skills': ['gongwen', 'writing-task'],
+            'requested_skills': ['gongwen', 'writing-task'],
+            'version_no': 1,
+            'versions': [],
+            'switch_pending': None,
+        }
+    }
+    with pytest.raises(ProductChatError, match='换技能'):
+        await _collect(
+            service,
+            '再写一份通知',
+            session_id=sid,
+            skill='lunwen',
+        )
+
+
+async def test_chat_stream_returns_409_for_postwrite_skill_switch():
+    service, conversations = _service()
+    sid = 'conv-switch-http'
+    _armed_writing(conversations, sid, '写一份通知')
+    conversations.rows[sid]['meta'] = {
+        'writing_prep': {
+            'prep_id': 'prep-guard-http',
+            'status': 'completed',
+            'confirmed_at': '2026-12-24 20:30:00',
+            'body_written': True,
+            'original_text': '写一份通知',
+            'route_plan': {'route_version': 'route-v2', 'skills': []},
+            'skills': ['gongwen', 'writing-task'],
+            'requested_skills': ['gongwen', 'writing-task'],
+            'version_no': 1,
+            'versions': [],
+            'switch_pending': None,
+        }
+    }
+    app = Quart(__name__)
+    service.register_routes(app)
+    client = app.test_client()
+    response = await client.post(
+        '/api/chat/stream',
+        json={'session_id': sid, 'text': '再写一份通知', 'skill': 'lunwen'},
+    )
+    data = await response.get_json()
+    assert response.status_code == 409
+    assert data['code'] == 'switch_required'
+    assert '换技能' in data['error']
+
+
+async def test_confirm_passes_kept_draft_to_writing_runner():
+    service, conversations = _service()
+    captured: dict[str, Any] = {}
+
+    async def fake_writing(request, emit):
+        captured.update(request.get('prep') or {})
+        await emit({'type': 'text', 'text': '新版正文。'})
+        return {'final_text': '新版正文。', 'run_id': 'write-keep', 'case_id': 'case-keep'}
+
+    service.writing_runner = fake_writing
+    _armed_writing(conversations, 'conv-keep', '写一份通知')
+    state = conversations.rows['conv-keep']['meta']['writing_prep']
+    state['base_draft'] = '用户要求保留的已写内容。'
+    state['base_draft_version'] = 1
+    events = await _collect(
+        service, '保留已写继续', session_id='conv-keep', prep_action='confirm'
+    )
+    assert events[-1]['type'] == 'run_end'
+    assert captured['base_draft'] == '用户要求保留的已写内容。'

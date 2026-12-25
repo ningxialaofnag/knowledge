@@ -1,0 +1,576 @@
+{
+  "status": 200,
+  "body": {
+    "ok": true,
+    "prep": {
+      "body_written": true,
+      "max_rounds": 3,
+      "min_rounds": 1,
+      "need_brief": {
+        "audience": "平台选型与实施相关的技术、采购与验收人员",
+        "constraints": [
+          "所有数值、单位、日期以来源节选原文为准，不得新增来源之外的数字、标准号、厂家或型号",
+          "全文条目化文字，不使用表格或对照表",
+          "用语只用应/宜/可三档，不混用必须/需要/应该/最好",
+          "每条技术指标须可验证（数值+单位+测试条件）"
+        ],
+        "domains": [
+          {
+            "id": "computer-expert",
+            "name": "计算机"
+          }
+        ],
+        "format": "docx",
+        "genre": {
+          "confidence": 0.9,
+          "id": "guifan",
+          "name": "技术规范书"
+        },
+        "task": {
+          "id": "revise",
+          "name": "修改"
+        }
+      },
+      "plan_ready": false,
+      "prep_id": "ef3b41a683984237817cfcc982462ee2",
+      "requested_skills": [
+        "guifan",
+        "computer-expert",
+        "revise-task"
+      ],
+      "round": 1,
+      "route_plan": {
+        "catalog_size": 20,
+        "catalog_snapshot": "snap-bde1111078ba7eaf",
+        "confidence": 1.0,
+        "conflicts": [],
+        "edited_at": "2026-12-25 00:48:44",
+        "edited_by_user": true,
+        "fallback": {
+          "kind": "default_profile",
+          "name": "现有默认写作档案",
+          "profile_id": "default",
+          "reason": "",
+          "role": "writing",
+          "used": false
+        },
+        "fallback_reason": "",
+        "frozen": true,
+        "frozen_at": "2026-12-25 00:48:44",
+        "missing": [],
+        "model": {
+          "attempts": 0,
+          "elapsed_ms": 0,
+          "failures": [],
+          "name": "",
+          "reason": "确认前手动调整，未调用模型",
+          "status": "not_called",
+          "uuid": ""
+        },
+        "needs_clarification": false,
+        "path": "manual",
+        "route_ms": 459,
+        "route_version": "route-v2",
+        "skills": [
+          {
+            "confidence": 1.0,
+            "deliverable": "docx",
+            "digest": "sha256:d73bf63449ba6a3988230e162117f47daf9ea837db4bf595fb82aec53e00186f",
+            "enabled": true,
+            "id": "guifan",
+            "kb_scope": "",
+            "name": "技术规范编制",
+            "preferred_sources": "",
+            "reason": "用户指定",
+            "requires_tools": [],
+            "review_profile": "",
+            "revision": "sha256:91aca7edde889c6a41f1fd4f60142d066570c3b6f47b3921c4fb7ecb4720d00b",
+            "role": "writing",
+            "roles": [],
+            "source": "user",
+            "task": [
+              "write",
+              "revise",
+              "review",
+              "polish"
+            ]
+          },
+          {
+            "confidence": 1.0,
+            "deliverable": "",
+            "digest": "sha256:8f281d318e005d843b16ac3918563d8e0e8414c41ed1fc09b301c48b355f92fe",
+            "enabled": true,
+            "id": "computer-expert",
+            "kb_scope": "计算机类知识库;技术标准与论文",
+            "name": "计算机专家",
+            "preferred_sources": "知识中枢知识库;公开技术标准/论文/厂商文档",
+            "reason": "用户指定",
+            "requires_tools": [
+              "kb_search",
+              "web_search"
+            ],
+            "review_profile": "computer",
+            "revision": "sha256:1a7820b63ef776d74d47126eded4487e7dce9622341646512a4f7ac2889a51ae",
+            "role": "domain",
+            "roles": [
+              "A2",
+              "A5",
+              "A6",
+              "A7"
+            ],
+            "source": "user",
+            "task": [
+              "write",
+              "revise",
+              "review"
+            ]
+          },
+          {
+            "confidence": 1.0,
+            "deliverable": "修改稿+改动对照",
+            "digest": "sha256:87b7753a8d51fcd2ea1ac38d14dbe27fb03caaf5890040e9945574ae21b9ab64",
+            "enabled": true,
+            "id": "revise-task",
+            "kb_scope": "",
+            "name": "修改",
+            "preferred_sources": "",
+            "reason": "用户指定",
+            "requires_tools": [],
+            "review_profile": "",
+            "revision": "sha256:96a3e4f645274ea2535a08ca663d9d5a706096674ac4632dbc739f1f76f12c82",
+            "role": "task",
+            "roles": [
+              "A1",
+              "A2",
+              "A4",
+              "A7",
+              "A8"
+            ],
+            "source": "user",
+            "task": [
+              "revise"
+            ]
+          }
+        ],
+        "source": "user",
+        "tools_needed": [
+          "kb_search",
+          "web_search"
+        ],
+        "unbound": []
+      },
+      "route_version": "route-v2",
+      "skills": [
+        "guifan",
+        "computer-expert",
+        "revise-task"
+      ],
+      "status": "completed",
+      "switch": {
+        "actions": [
+          {
+            "id": "rewrite",
+            "label": "按新包重写"
+          },
+          {
+            "id": "keep",
+            "label": "保留已写继续"
+          },
+          {
+            "id": "cancel",
+            "label": "取消"
+          }
+        ],
+        "asked_at": "2026-12-25 00:55:39",
+        "from_skill_names": [
+          "技术规范编制",
+          "计算机专家",
+          "修改"
+        ],
+        "from_skills": [
+          "guifan",
+          "computer-expert",
+          "revise-task"
+        ],
+        "from_version": 3,
+        "message": "这篇稿已有正文，换技能前请确认：按新包重写，或保留已写继续。旧版本会保留。",
+        "route_version": "route-v2",
+        "status": "pending",
+        "to_skill_names": [
+          "技术规范编制",
+          "计算机专家",
+          "润色"
+        ],
+        "to_skills": [
+          "guifan",
+          "computer-expert",
+          "polish-task"
+        ]
+      },
+      "task_package": "revise-task",
+      "task_roles": [
+        "A1",
+        "A2",
+        "A4",
+        "A7",
+        "A8"
+      ],
+      "task_type": "revise",
+      "version_no": 3,
+      "versions": [
+        {
+          "archived_at": "2026-12-25 00:47:45",
+          "archived_reason": "switch_keep",
+          "body_chars": 4423,
+          "body_excerpt": "工业实时数据接入平台技术规范书\n\n1 范围\n\n1.1 项目背景\n\n本项目的数据链路为：实时数据由各种运营设备产生，经过生产现场采集机进行采集并写入生产现场实时数据库，由厂级实时数据库层层汇聚到国电电力本部智能管控大数据中心的实时数据库集群中，再由实时数据库集群推送到Hadoop大数据平台中进行存储、分析，为机器学习、应用开发提供数据基础。智慧企业建设的关键是对数据进行融合、整理、分析、挖掘，国电电力智慧企业建设规划了以数据为核心的生态系统，该生态系统融合结构化数据（实时数据、",
+          "case_id": "63cc6399581b48739b01055c7583cd4b",
+          "created_at": "2026-12-25 00:27:25",
+          "outputs": [
+            {
+              "artifact_id": "art_cf4ebf9689dc4862862dc8356f452f3a",
+              "key": "docx",
+              "kind": "docx",
+              "label": "定稿（Word）",
+              "name": "工业实时数据接入平台技术规范书_定稿.docx",
+              "path": "/vol2/@appdata/trim.knowledgehub/rag-stack/kb-next-dev/outputs/writing_v2/63cc6399581b48739b01055c7583cd4b/工业实时数据接入平台技术规范书_定稿.docx",
+              "sha256": "84bb7db12d83bbeebc96e9d8f86fffdcb4a95fbc6df227bc70d5a202ec7e9836",
+              "size": 43485
+            },
+            {
+              "artifact_id": "art_3301d2e5cc1d4021a6eb21228076ff94",
+              "key": "audit_xlsx",
+              "kind": "xlsx",
+              "label": "合规差异核查表（Excel）",
+              "name": "合规差异核查表.xlsx",
+              "path": "/vol2/@appdata/trim.knowledgehub/rag-stack/kb-next-dev/outputs/writing_v2/63cc6399581b48739b01055c7583cd4b/合规差异核查表.xlsx",
+              "sha256": "48bf4407d9f01f527303f3a381e05bf4f22ef28ad4f3e8416a5ed76f12be5f3d",
+              "size": 8894
+            },
+            {
+              "artifact_id": "art_b94b0dc4cb2d405993269ead8fda6ec6",
+              "key": "pending_md",
+              "kind": "md",
+              "label": "待人工确认清单（Markdown）",
+              "name": "待人工确认疑点清单.md",
+              "path": "/vol2/@appdata/trim.knowledgehub/rag-stack/kb-next-dev/outputs/writing_v2/63cc6399581b48739b01055c7583cd4b/待人工确认疑点清单.md",
+              "sha256": "65a97f7e1cddfcd51ce688ec9ea5ff5c9822cfd4eb8ec371e71dcf2c60bd6a48",
+              "size": 700
+            },
+            {
+              "artifact_id": "art_81ffb3f2cee3445fbdf88b302c337410",
+              "key": "materials_md",
+              "kind": "md",
+              "label": "素材索引清单（Markdown）",
+              "name": "素材索引清单.md",
+              "path": "/vol2/@appdata/trim.knowledgehub/rag-stack/kb-next-dev/outputs/writing_v2/63cc6399581b48739b01055c7583cd4b/素材索引清单.md",
+              "sha256": "e71fdf17cf77c0b3dfd5ecf17e4f17557a1b7318d3568175f3acd45d9b76315c",
+              "size": 5642
+            },
+            {
+              "artifact_id": "art_738159fb69ca4b4e93bf5dfdae7f3c00",
+              "key": "history_md",
+              "kind": "md",
+              "label": "修订历史（Markdown）",
+              "name": "修订历史.md",
+              "path": "/vol2/@appdata/trim.knowledgehub/rag-stack/kb-next-dev/outputs/writing_v2/63cc6399581b48739b01055c7583cd4b/修订历史.md",
+              "sha256": "9fea964b52cb1a4a62e836410a911d1e9f22751318839e00c011d33f84414463",
+              "size": 22959
+            }
+          ],
+          "requested_skills": [],
+          "route_plan": {
+            "catalog_size": 20,
+            "catalog_snapshot": "snap-bde1111078ba7eaf",
+            "confidence": 0.95,
+            "conflicts": [],
+            "fallback": {
+              "kind": "default_profile",
+              "name": "现有默认写作档案",
+              "profile_id": "default",
+              "reason": "",
+              "role": "writing",
+              "used": false
+            },
+            "fallback_reason": "",
+            "frozen": true,
+            "frozen_at": "2026-12-25 00:28:19",
+            "missing": [],
+            "model": {
+              "attempts": 0,
+              "elapsed_ms": 0,
+              "failures": [],
+              "name": "",
+              "reason": "规则快路径命中",
+              "status": "not_called",
+              "uuid": ""
+            },
+            "needs_clarification": false,
+            "path": "fast_rule",
+            "route_ms": 566,
+            "route_version": "route-v2",
+            "skills": [
+              {
+                "confidence": 1.0,
+                "deliverable": "docx",
+                "digest": "sha256:d73bf63449ba6a3988230e162117f47daf9ea837db4bf595fb82aec53e00186f",
+                "enabled": true,
+                "id": "guifan",
+                "kb_scope": "",
+                "name": "技术规范编制",
+                "preferred_sources": "",
+                "reason": "文体 id 命中：guifan；文体名命中：技术规范书；触发词命中：技术规范、技术规范书、规范书",
+                "requires_tools": [],
+                "review_profile": "",
+                "revision": "sha256:91aca7edde889c6a41f1fd4f60142d066570c3b6f47b3921c4fb7ecb4720d00b",
+                "role": "writing",
+                "roles": [],
+                "source": "rule",
+                "task": [
+                  "write",
+                  "revise",
+                  "review",
+                  "polish"
+                ]
+              },
+              {
+                "confidence": 1.0,
+                "deliverable": "",
+                "digest": "sha256:8f281d318e005d843b16ac3918563d8e0e8414c41ed1fc09b301c48b355f92fe",
+                "enabled": true,
+                "id": "computer-expert",
+                "kb_scope": "计算机类知识库;技术标准与论文",
+                "name": "计算机专家",
+                "preferred_sources": "知识中枢知识库;公开技术标准/论文/厂商文档",
+                "reason": "领域 id 命中：computer-expert；领域部分命中：计算机",
+                "requires_tools": [
+                  "kb_search",
+                  "web_search"
+                ],
+                "review_profile": "computer",
+                "revision": "sha256:1a7820b63ef776d74d47126eded4487e7dce9622341646512a4f7ac2889a51ae",
+                "role": "domain",
+                "roles": [
+                  "A2",
+                  "A5",
+                  "A6",
+                  "A7"
+                ],
+                "source": "rule",
+                "task": [
+                  "write",
+                  "revise",
+                  "review"
+                ]
+              },
+              {
+                "confidence": 0.95,
+                "deliverable": "docx",
+                "digest": "sha256:f7ec32ac79387909fb3365d5b67b7aa3b14f4c89a445b8ef1b9c7689bb41ab17",
+                "enabled": true,
+                "id": "writing-task",
+                "kb_scope": "",
+                "name": "写作",
+                "preferred_sources": "",
+                "reason": "任务匹配：write；触发词命中：写一份",
+                "requires_tools": [],
+                "review_profile": "",
+                "revision": "sha256:5d20c0271a44e525ba5a499454966b9c13ebf154da1720d1c428cbdb5b7e4cff",
+                "role": "task",
+                "roles": [
+                  "A1",
+                  "A2",
+                  "A3",
+                  "A4",
+                  "A5",
+                  "A6",
+                  "A7",
+                  "A8"
+                ],
+                "source": "rule",
+                "task": [
+                  "write"
+                ]
+              }
+            ],
+            "source": "rule",
+            "tools_needed": [
+              "kb_search",
+              "web_search"
+            ],
+            "unbound": []
+          },
+          "route_version": "route-v2",
+          "skill_names": [
+            "技术规范编制",
+            "计算机专家",
+            "写作"
+          ],
+          "skills": [
+            "guifan",
+            "computer-expert",
+            "writing-task"
+          ],
+          "status": "completed",
+          "version": 1
+        },
+        {
+          "archived_at": "2026-12-25 00:48:44",
+          "archived_reason": "switch_keep",
+          "body_chars": 4423,
+          "body_excerpt": "工业实时数据接入平台技术规范书\n\n1 范围\n\n1.1 项目背景\n\n本项目的数据链路为：实时数据由各种运营设备产生，经过生产现场采集机进行采集并写入生产现场实时数据库，由厂级实时数据库层层汇聚到国电电力本部智能管控大数据中心的实时数据库集群中，再由实时数据库集群推送到Hadoop大数据平台中进行存储、分析，为机器学习、应用开发提供数据基础。智慧企业建设的关键是对数据进行融合、整理、分析、挖掘，国电电力智慧企业建设规划了以数据为核心的生态系统，该生态系统融合结构化数据（实时数据、",
+          "case_id": "384ec99f09b44a33966d9e88c2d80c98",
+          "created_at": "2026-12-25 00:27:25",
+          "outputs": [
+            {
+              "artifact_id": "art_f50db3cdef4049279cde2c6a076f8f19",
+              "key": "review_md",
+              "kind": "md",
+              "label": "审校意见（Markdown）",
+              "name": "审校意见.md",
+              "path": "/vol2/@appdata/trim.knowledgehub/rag-stack/kb-next-dev/kb-root/data/product/writing/runs/384ec99f09b44a33966d9e88c2d80c98/review/审校意见.md",
+              "sha256": "1a9320f1489d70b629561ffee1c0180c7ed14da73200fb880a3488245a1dadef",
+              "size": 11312
+            }
+          ],
+          "requested_skills": [
+            "guifan",
+            "computer-expert",
+            "review-task"
+          ],
+          "route_plan": {
+            "catalog_size": 20,
+            "catalog_snapshot": "snap-bde1111078ba7eaf",
+            "confidence": 1.0,
+            "conflicts": [],
+            "edited_at": "2026-12-25 00:47:45",
+            "edited_by_user": true,
+            "fallback": {
+              "kind": "default_profile",
+              "name": "现有默认写作档案",
+              "profile_id": "default",
+              "reason": "",
+              "role": "writing",
+              "used": false
+            },
+            "fallback_reason": "",
+            "frozen": true,
+            "frozen_at": "2026-12-25 00:47:45",
+            "missing": [],
+            "model": {
+              "attempts": 0,
+              "elapsed_ms": 0,
+              "failures": [],
+              "name": "",
+              "reason": "确认前手动调整，未调用模型",
+              "status": "not_called",
+              "uuid": ""
+            },
+            "needs_clarification": false,
+            "path": "manual",
+            "route_ms": 450,
+            "route_version": "route-v2",
+            "skills": [
+              {
+                "confidence": 1.0,
+                "deliverable": "docx",
+                "digest": "sha256:d73bf63449ba6a3988230e162117f47daf9ea837db4bf595fb82aec53e00186f",
+                "enabled": true,
+                "id": "guifan",
+                "kb_scope": "",
+                "name": "技术规范编制",
+                "preferred_sources": "",
+                "reason": "用户指定",
+                "requires_tools": [],
+                "review_profile": "",
+                "revision": "sha256:91aca7edde889c6a41f1fd4f60142d066570c3b6f47b3921c4fb7ecb4720d00b",
+                "role": "writing",
+                "roles": [],
+                "source": "user",
+                "task": [
+                  "write",
+                  "revise",
+                  "review",
+                  "polish"
+                ]
+              },
+              {
+                "confidence": 1.0,
+                "deliverable": "",
+                "digest": "sha256:8f281d318e005d843b16ac3918563d8e0e8414c41ed1fc09b301c48b355f92fe",
+                "enabled": true,
+                "id": "computer-expert",
+                "kb_scope": "计算机类知识库;技术标准与论文",
+                "name": "计算机专家",
+                "preferred_sources": "知识中枢知识库;公开技术标准/论文/厂商文档",
+                "reason": "用户指定",
+                "requires_tools": [
+                  "kb_search",
+                  "web_search"
+                ],
+                "review_profile": "computer",
+                "revision": "sha256:1a7820b63ef776d74d47126eded4487e7dce9622341646512a4f7ac2889a51ae",
+                "role": "domain",
+                "roles": [
+                  "A2",
+                  "A5",
+                  "A6",
+                  "A7"
+                ],
+                "source": "user",
+                "task": [
+                  "write",
+                  "revise",
+                  "review"
+                ]
+              },
+              {
+                "confidence": 1.0,
+                "deliverable": "审校意见",
+                "digest": "sha256:51f5a48ff4a0a887f441dbdafe0a9981abb745231a8d5bb06a26c3f087c1eb2d",
+                "enabled": true,
+                "id": "review-task",
+                "kb_scope": "",
+                "name": "审校",
+                "preferred_sources": "",
+                "reason": "用户指定",
+                "requires_tools": [],
+                "review_profile": "",
+                "revision": "sha256:f14093e6822728b30ab2b5af311e64bf670d6ec4b4a09c6d32ec21fc0fbe7faf",
+                "role": "task",
+                "roles": [
+                  "A1",
+                  "A5",
+                  "A6",
+                  "A8"
+                ],
+                "source": "user",
+                "task": [
+                  "review"
+                ]
+              }
+            ],
+            "source": "user",
+            "tools_needed": [
+              "kb_search",
+              "web_search"
+            ],
+            "unbound": []
+          },
+          "route_version": "route-v2",
+          "skill_names": [
+            "技术规范编制",
+            "计算机专家",
+            "审校"
+          ],
+          "skills": [
+            "guifan",
+            "computer-expert",
+            "review-task"
+          ],
+          "status": "completed",
+          "version": 2
+        }
+      ]
+    }
+  }
+}

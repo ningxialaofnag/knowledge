@@ -1,0 +1,514 @@
+{
+ "360/dash": {
+  "off": [],
+  "docOverflow": 0
+ },
+ "360/agent": {
+  "off": [],
+  "docOverflow": 0
+ },
+ "360/agent-embed": {
+  "off": [],
+  "docOverflow": 0,
+  "W": 330,
+  "H": 762,
+  "sideOn": false,
+  "embed": true
+ },
+ "360/agent-side": {
+  "off": [],
+  "docOverflow": 0,
+  "W": 330,
+  "H": 762,
+  "sideOn": true,
+  "embed": true
+ },
+ "360/search": {
+  "off": [],
+  "docOverflow": 0
+ },
+ "360/docs": {
+  "off": [],
+  "docOverflow": 0
+ },
+ "360/wiki": {
+  "off": [],
+  "docOverflow": 0
+ },
+ "360/nebula": {
+  "off": [],
+  "docOverflow": 0
+ },
+ "360/eval": {
+  "off": [],
+  "docOverflow": 0
+ },
+ "360/settings": {
+  "off": [],
+  "docOverflow": 0
+ },
+ "360/settings:general": {
+  "off": [],
+  "docOverflow": 0
+ },
+ "360/settings:gen": {
+  "off": [],
+  "docOverflow": 0
+ },
+ "360/settings:graph": {
+  "off": [],
+  "docOverflow": 0
+ },
+ "360/settings:task": {
+  "off": [],
+  "docOverflow": 0
+ },
+ "360/settings:dirsync": {
+  "off": [],
+  "docOverflow": 0
+ },
+ "360/settings:wps": {
+  "off": [],
+  "docOverflow": 0
+ },
+ "360/settings:classify": {
+  "off": [],
+  "docOverflow": 0
+ },
+ "360/settings:agent_model": {
+  "off": [],
+  "docOverflow": 0
+ },
+ "360/settings:agent_chat": {
+  "off": [],
+  "docOverflow": 0
+ },
+ "360/settings:agent_channels": {
+  "off": [],
+  "docOverflow": 0
+ },
+ "360/settings:agent_flow": {
+  "off": [],
+  "docOverflow": 0
+ },
+ "360/settings:agent_ext": {
+  "off": [],
+  "docOverflow": 0
+ },
+ "360/settings:agent_policy": {
+  "off": [],
+  "docOverflow": 0
+ },
+ "360/settings:about": {
+  "off": [],
+  "docOverflow": 0
+ },
+ "390/dash": {
+  "off": [],
+  "docOverflow": 0
+ },
+ "390/agent": {
+  "off": [],
+  "docOverflow": 0
+ },
+ "390/agent-embed": {
+  "off": [],
+  "docOverflow": 0,
+  "W": 360,
+  "H": 762,
+  "sideOn": false,
+  "embed": true
+ },
+ "390/agent-side": {
+  "off": [],
+  "docOverflow": 0,
+  "W": 360,
+  "H": 762,
+  "sideOn": true,
+  "embed": true
+ },
+ "390/search": {
+  "off": [],
+  "docOverflow": 0
+ },
+ "390/docs": {
+  "off": [],
+  "docOverflow": 0
+ },
+ "390/wiki": {
+  "off": [],
+  "docOverflow": 0
+ },
+ "390/nebula": {
+  "off": [],
+  "docOverflow": 0
+ },
+ "390/eval": {
+  "off": [],
+  "docOverflow": 0
+ },
+ "390/settings": {
+  "off": [],
+  "docOverflow": 0
+ },
+ "390/settings:general": {
+  "off": [],
+  "docOverflow": 0
+ },
+ "390/settings:gen": {
+  "off": [],
+  "docOverflow": 0
+ },
+ "390/settings:graph": {
+  "off": [],
+  "docOverflow": 0
+ },
+ "390/settings:task": {
+  "off": [],
+  "docOverflow": 0
+ },
+ "390/settings:dirsync": {
+  "off": [],
+  "docOverflow": 0
+ },
+ "390/settings:wps": {
+  "off": [],
+  "docOverflow": 0
+ },
+ "390/settings:classify": {
+  "off": [],
+  "docOverflow": 0
+ },
+ "390/settings:agent_model": {
+  "off": [],
+  "docOverflow": 0
+ },
+ "390/settings:agent_chat": {
+  "off": [],
+  "docOverflow": 0
+ },
+ "390/settings:agent_channels": {
+  "off": [],
+  "docOverflow": 0
+ },
+ "390/settings:agent_flow": {
+  "off": [],
+  "docOverflow": 0
+ },
+ "390/settings:agent_ext": {
+  "off": [],
+  "docOverflow": 0
+ },
+ "390/settings:agent_policy": {
+  "off": [],
+  "docOverflow": 0
+ },
+ "390/settings:about": {
+  "off": [],
+  "docOverflow": 0
+ },
+ "768/dash": {
+  "off": [],
+  "docOverflow": 0
+ },
+ "768/agent": {
+  "off": [],
+  "docOverflow": 0
+ },
+ "768/agent-embed": {
+  "off": [],
+  "docOverflow": 0,
+  "W": 738,
+  "H": 942,
+  "sideOn": false,
+  "embed": true
+ },
+ "768/agent-side": {
+  "off": [],
+  "docOverflow": 0,
+  "W": 738,
+  "H": 942,
+  "sideOn": true,
+  "embed": true
+ },
+ "768/search": {
+  "off": [],
+  "docOverflow": 0
+ },
+ "768/docs": {
+  "off": [],
+  "docOverflow": 0
+ },
+ "768/wiki": {
+  "off": [],
+  "docOverflow": 0
+ },
+ "768/nebula": {
+  "off": [],
+  "docOverflow": 0
+ },
+ "768/eval": {
+  "off": [],
+  "docOverflow": 0
+ },
+ "768/settings": {
+  "off": [],
+  "docOverflow": 0
+ },
+ "768/settings:general": {
+  "off": [],
+  "docOverflow": 0
+ },
+ "768/settings:gen": {
+  "off": [],
+  "docOverflow": 0
+ },
+ "768/settings:graph": {
+  "off": [],
+  "docOverflow": 0
+ },
+ "768/settings:task": {
+  "off": [],
+  "docOverflow": 0
+ },
+ "768/settings:dirsync": {
+  "off": [],
+  "docOverflow": 0
+ },
+ "768/settings:wps": {
+  "off": [],
+  "docOverflow": 0
+ },
+ "768/settings:classify": {
+  "off": [],
+  "docOverflow": 0
+ },
+ "768/settings:agent_model": {
+  "off": [],
+  "docOverflow": 0
+ },
+ "768/settings:agent_chat": {
+  "off": [],
+  "docOverflow": 0
+ },
+ "768/settings:agent_channels": {
+  "off": [],
+  "docOverflow": 0
+ },
+ "768/settings:agent_flow": {
+  "off": [],
+  "docOverflow": 0
+ },
+ "768/settings:agent_ext": {
+  "off": [],
+  "docOverflow": 0
+ },
+ "768/settings:agent_policy": {
+  "off": [],
+  "docOverflow": 0
+ },
+ "768/settings:about": {
+  "off": [],
+  "docOverflow": 0
+ },
+ "1024/dash": {
+  "off": [],
+  "docOverflow": 0
+ },
+ "1024/agent": {
+  "off": [],
+  "docOverflow": 0
+ },
+ "1024/agent-embed": {
+  "off": [],
+  "docOverflow": 0,
+  "W": 898,
+  "H": 786,
+  "sideOn": false,
+  "embed": true
+ },
+ "1024/agent-side": {
+  "off": [],
+  "docOverflow": 0,
+  "W": 898,
+  "H": 786,
+  "sideOn": true,
+  "embed": true
+ },
+ "1024/search": {
+  "off": [],
+  "docOverflow": 0
+ },
+ "1024/docs": {
+  "off": [],
+  "docOverflow": 0
+ },
+ "1024/wiki": {
+  "off": [],
+  "docOverflow": 0
+ },
+ "1024/nebula": {
+  "off": [],
+  "docOverflow": 0
+ },
+ "1024/eval": {
+  "off": [],
+  "docOverflow": 0
+ },
+ "1024/settings": {
+  "off": [],
+  "docOverflow": 0
+ },
+ "1024/settings:general": {
+  "off": [],
+  "docOverflow": 0
+ },
+ "1024/settings:gen": {
+  "off": [],
+  "docOverflow": 0
+ },
+ "1024/settings:graph": {
+  "off": [],
+  "docOverflow": 0
+ },
+ "1024/settings:task": {
+  "off": [],
+  "docOverflow": 0
+ },
+ "1024/settings:dirsync": {
+  "off": [],
+  "docOverflow": 0
+ },
+ "1024/settings:wps": {
+  "off": [],
+  "docOverflow": 0
+ },
+ "1024/settings:classify": {
+  "off": [],
+  "docOverflow": 0
+ },
+ "1024/settings:agent_model": {
+  "off": [],
+  "docOverflow": 0
+ },
+ "1024/settings:agent_chat": {
+  "off": [],
+  "docOverflow": 0
+ },
+ "1024/settings:agent_channels": {
+  "off": [],
+  "docOverflow": 0
+ },
+ "1024/settings:agent_flow": {
+  "off": [],
+  "docOverflow": 0
+ },
+ "1024/settings:agent_ext": {
+  "off": [],
+  "docOverflow": 0
+ },
+ "1024/settings:agent_policy": {
+  "off": [],
+  "docOverflow": 0
+ },
+ "1024/settings:about": {
+  "off": [],
+  "docOverflow": 0
+ },
+ "1440/dash": {
+  "off": [],
+  "docOverflow": 0
+ },
+ "1440/agent": {
+  "off": [],
+  "docOverflow": 0
+ },
+ "1440/agent-embed": {
+  "off": [],
+  "docOverflow": 0,
+  "W": 1138,
+  "H": 786,
+  "sideOn": false,
+  "embed": true
+ },
+ "1440/search": {
+  "off": [],
+  "docOverflow": 0
+ },
+ "1440/docs": {
+  "off": [],
+  "docOverflow": 0
+ },
+ "1440/wiki": {
+  "off": [],
+  "docOverflow": 0
+ },
+ "1440/nebula": {
+  "off": [],
+  "docOverflow": 0
+ },
+ "1440/eval": {
+  "off": [],
+  "docOverflow": 0
+ },
+ "1440/settings": {
+  "off": [],
+  "docOverflow": 0
+ },
+ "1440/settings:general": {
+  "off": [],
+  "docOverflow": 0
+ },
+ "1440/settings:gen": {
+  "off": [],
+  "docOverflow": 0
+ },
+ "1440/settings:graph": {
+  "off": [],
+  "docOverflow": 0
+ },
+ "1440/settings:task": {
+  "off": [],
+  "docOverflow": 0
+ },
+ "1440/settings:dirsync": {
+  "off": [],
+  "docOverflow": 0
+ },
+ "1440/settings:wps": {
+  "off": [],
+  "docOverflow": 0
+ },
+ "1440/settings:classify": {
+  "off": [],
+  "docOverflow": 0
+ },
+ "1440/settings:agent_model": {
+  "off": [],
+  "docOverflow": 0
+ },
+ "1440/settings:agent_chat": {
+  "off": [],
+  "docOverflow": 0
+ },
+ "1440/settings:agent_channels": {
+  "off": [],
+  "docOverflow": 0
+ },
+ "1440/settings:agent_flow": {
+  "off": [],
+  "docOverflow": 0
+ },
+ "1440/settings:agent_ext": {
+  "off": [],
+  "docOverflow": 0
+ },
+ "1440/settings:agent_policy": {
+  "off": [],
+  "docOverflow": 0
+ },
+ "1440/settings:about": {
+  "off": [],
+  "docOverflow": 0
+ }
+}

@@ -1,0 +1,39 @@
+{
+  "task": "write",
+  "samples": [
+    {
+      "input": "帮我写一篇关于工业互联网安全的论文，先问清要求再动笔。",
+      "expected": {
+        "task": "write",
+        "primary": true,
+        "roles": [
+          "A1",
+          "A2",
+          "A3",
+          "A4",
+          "A5",
+          "A6",
+          "A7",
+          "A8"
+        ]
+      }
+    },
+    {
+      "input": "起草一份设备更新实施方案，交付 Word。",
+      "expected": {
+        "task": "write",
+        "primary": true,
+        "roles": [
+          "A1",
+          "A2",
+          "A3",
+          "A4",
+          "A5",
+          "A6",
+          "A7",
+          "A8"
+        ]
+      }
+    }
+  ]
+}

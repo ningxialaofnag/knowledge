@@ -1,0 +1,9 @@
+system: PASS
+data: PASS
+search: PASS
+knowledge_views: PASS
+settings: PASS
+prewrite: PASS
+templates: PASS
+RESULT: PASS -> /vol2/@appdata/trim.knowledgehub/rag-stack/docs/evidence/kb2/P6/T6-1/acceptance.json
+EXIT=0

@@ -1,0 +1,6 @@
+head= 0081_restore_workflow_is_enabled
+before= 0080_merge_product_branch
+after= 0081_restore_workflow_is_enabled
+workflows_has_is_enabled= True
+workflows_rows= 2
+kbx_skill_meta_rows= 22

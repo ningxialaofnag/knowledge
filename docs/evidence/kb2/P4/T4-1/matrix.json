@@ -1,0 +1,728 @@
+{
+  "ok": true,
+  "environment": "dev 18765 · 数据副本 kb-next-dev/kb-root/data · 未部署生产",
+  "cases": {
+    "ehs_notice": {
+      "passed": true,
+      "checks": {
+        "route_ids": true,
+        "route_reasons": true,
+        "awaiting_confirm_seen": true,
+        "all_eight_roles_completed": true,
+        "delivered": true,
+        "five_deliverables": true,
+        "docx_valid": true,
+        "domain_tools_ready": true,
+        "tool_roles_have_search_tools": true
+      },
+      "session_id": "cdbb47f2-e4aa-4f62-99bd-410cddddfd12",
+      "case_id": "6678659ed0074f30b1c4043874b96732",
+      "material": "2026年冬季安全生产培训安排.md",
+      "route": {
+        "ids": [
+          "gongwen",
+          "ehs-expert",
+          "writing-task"
+        ],
+        "path": "fast_rule",
+        "model": {
+          "attempts": 0,
+          "elapsed_ms": 0,
+          "failures": [],
+          "name": "",
+          "reason": "规则快路径命中",
+          "status": "not_called",
+          "uuid": ""
+        },
+        "skills": [
+          {
+            "id": "gongwen",
+            "role": "writing",
+            "name": "公文写作",
+            "reason": "文体 id 命中：gongwen；文体名命中：通知；触发词命中：通知",
+            "confidence": 1.0,
+            "requires_tools": [],
+            "roles": [],
+            "kb_scope": "",
+            "preferred_sources": ""
+          },
+          {
+            "id": "ehs-expert",
+            "role": "domain",
+            "name": "安全环保专家",
+            "reason": "领域 id 命中：ehs-expert；领域命中：安全环保；触发词命中：安全环保、安全生产",
+            "confidence": 1.0,
+            "requires_tools": [
+              "kb_search",
+              "web_search"
+            ],
+            "roles": [
+              "A2",
+              "A5",
+              "A6",
+              "A7"
+            ],
+            "kb_scope": "安全环保类知识库;法规标准库",
+            "preferred_sources": "知识中枢知识库;公开法规与标准"
+          },
+          {
+            "id": "writing-task",
+            "role": "task",
+            "name": "写作",
+            "reason": "任务匹配：write；触发词命中：写一份",
+            "confidence": 0.95,
+            "requires_tools": [],
+            "roles": [
+              "A1",
+              "A2",
+              "A3",
+              "A4",
+              "A5",
+              "A6",
+              "A7",
+              "A8"
+            ],
+            "kb_scope": "",
+            "preferred_sources": ""
+          }
+        ]
+      },
+      "skill_injection": [
+        "gongwen",
+        "ehs-expert",
+        "writing-task"
+      ],
+      "review_checklist_sources": {
+        "writing": {
+          "id": "gongwen",
+          "name": "公文写作",
+          "package_found": true,
+          "checklist_source": "gongwen:SKILL.md"
+        },
+        "domain": {
+          "id": "ehs-expert",
+          "name": "安全环保专家",
+          "package_found": true,
+          "checklist_source": "ehs-expert:references/checklist.md",
+          "review_profile": "ehs"
+        }
+      },
+      "tool_roles": {
+        "initial": {
+          "allowed": [
+            "kb_search",
+            "web_search"
+          ],
+          "satisfied": [
+            {
+              "tool": "kb_search",
+              "source": "base"
+            },
+            {
+              "tool": "web_search",
+              "source": "base"
+            }
+          ],
+          "denied": []
+        },
+        "detailed": {
+          "allowed": [
+            "kb_search",
+            "web_search"
+          ],
+          "satisfied": [
+            {
+              "tool": "kb_search",
+              "source": "base"
+            },
+            {
+              "tool": "web_search",
+              "source": "base"
+            }
+          ],
+          "denied": []
+        },
+        "revise": {
+          "allowed": [
+            "kb_search",
+            "web_search"
+          ],
+          "satisfied": [
+            {
+              "tool": "kb_search",
+              "source": "base"
+            },
+            {
+              "tool": "web_search",
+              "source": "base"
+            }
+          ],
+          "denied": []
+        }
+      },
+      "final": {
+        "status": "completed",
+        "body_written": true,
+        "version_no": 1,
+        "case_id": "6678659ed0074f30b1c4043874b96732",
+        "failure_stage": null,
+        "pipeline_status": "completed",
+        "pipeline_round": 1,
+        "role_states": {
+          "A1": "completed",
+          "A2": "completed",
+          "A3": "completed",
+          "A4": "completed",
+          "A5": "completed",
+          "A6": "completed",
+          "A7": "completed",
+          "A8": "completed"
+        }
+      },
+      "case_status": "delivered",
+      "elapsed_s": {
+        "prep": 29.58,
+        "confirm": 58.66,
+        "total": 90.83
+      },
+      "outputs": [
+        {
+          "key": "docx",
+          "name": "关于开展2026年冬季安全生产培训的通知_定稿.docx",
+          "path": "/vol2/@appdata/trim.knowledgehub/rag-stack/docs/evidence/kb2/P4/T4-1/runs/ehs_notice/artifact-关于开展2026年冬季安全生产培训的通知_定稿.docx",
+          "sha256": "2c176c3d2349c955c3e81b9c59f65e35ded72ceabd88d5bba98728b214743a54",
+          "size": 38463
+        },
+        {
+          "key": "audit_xlsx",
+          "name": "合规差异核查表.xlsx",
+          "path": "/vol2/@appdata/trim.knowledgehub/rag-stack/docs/evidence/kb2/P4/T4-1/runs/ehs_notice/artifact-合规差异核查表.xlsx",
+          "sha256": "16889842272926765beef9946f4fb2a8a067fdaddae20935c353768fc1196fed",
+          "size": 6210
+        },
+        {
+          "key": "pending_md",
+          "name": "待人工确认疑点清单.md",
+          "path": "/vol2/@appdata/trim.knowledgehub/rag-stack/docs/evidence/kb2/P4/T4-1/runs/ehs_notice/artifact-待人工确认疑点清单.md",
+          "sha256": "c8e893bf670a48981cb076dd77d728ec3dfcecd24b8af8d4fb1cd76bf5a1d38f",
+          "size": 1303
+        },
+        {
+          "key": "materials_md",
+          "name": "素材索引清单.md",
+          "path": "/vol2/@appdata/trim.knowledgehub/rag-stack/docs/evidence/kb2/P4/T4-1/runs/ehs_notice/artifact-素材索引清单.md",
+          "sha256": "45b72cf1eef2eb218a491f1f630b7f4c6ff1f1f5905d4cd251169f928412f91a",
+          "size": 5303
+        },
+        {
+          "key": "history_md",
+          "name": "修订历史.md",
+          "path": "/vol2/@appdata/trim.knowledgehub/rag-stack/docs/evidence/kb2/P4/T4-1/runs/ehs_notice/artifact-修订历史.md",
+          "sha256": "00b6cdae9ef6d0f6c1b8c219ef18695d5b4622343f1c7191c7c91e7752920f2e",
+          "size": 4870
+        }
+      ],
+      "docx": {
+        "paragraphs": 19,
+        "tables": 0,
+        "opening": [
+          "关于开展2026年冬季安全生产培训的通知",
+          "各生产单位：",
+          "通知缘由",
+          "为做好2026年冬季安全生产工作，依据《2026年冬季安全生产培训安排》（安全环保部会议材料）和年度培训计划，我部举办本次冬季安全生产培训。现将有关事项通知如下：",
+          "有关事项",
+          "一、培训时间地点。2026年12月22日（星期二）上午9:00，办公楼三楼会议室。责任单位：安全环保部；责任人：李主任。"
+        ]
+      },
+      "prep_evidence_summary": "本次共做 4 次检索：用户提供的《2026年冬季安全生产培训安排》是唯一覆盖培训时间地点、参训人员、名单报送、隐患排查、培训内容、工作要求与联系方式的直接依据，且被知识库中的同名文件（多份内容一致）交叉验证；知识库另有 2026-12-20 对话记录的定稿样张线索与隐患排查治理的行业标准条文，可作为补充印证。没有检索到该会议材料的独立原件、年度培训计划原文和通知文号，也未检索到冬季防火、用电安全、有限空间与高处作业的现行标准号原文，相关处列为 gaps。",
+      "route_materials": 10,
+      "libs_used": [
+        "用户提供资料"
+      ],
+      "audit_row_count": 2
+    },
+    "computer_paper": {
+      "passed": true,
+      "checks": {
+        "route_ids": true,
+        "route_reasons": true,
+        "awaiting_confirm_seen": true,
+        "all_eight_roles_completed": true,
+        "delivered": true,
+        "five_deliverables": true,
+        "docx_valid": true,
+        "domain_tools_ready": true,
+        "tool_roles_have_search_tools": true
+      },
+      "session_id": "20321c53-84bb-4a6a-b72c-4ed5dbfd8b65",
+      "case_id": "55a8d1a3366b4da4a257d3de11c99deb",
+      "material": "RAG-材料.md",
+      "route": {
+        "ids": [
+          "lunwen",
+          "computer-expert",
+          "writing-task"
+        ],
+        "path": "fast_rule",
+        "model": {
+          "attempts": 0,
+          "elapsed_ms": 0,
+          "failures": [],
+          "name": "",
+          "reason": "规则快路径命中",
+          "status": "not_called",
+          "uuid": ""
+        },
+        "skills": [
+          {
+            "id": "lunwen",
+            "role": "writing",
+            "name": "论文与研究报告",
+            "reason": "文体 id 命中：lunwen；文体名部分命中：学术；触发词命中：论文、学术、摘要",
+            "confidence": 1.0,
+            "requires_tools": [],
+            "roles": [],
+            "kb_scope": "",
+            "preferred_sources": ""
+          },
+          {
+            "id": "computer-expert",
+            "role": "domain",
+            "name": "计算机专家",
+            "reason": "领域 id 命中：computer-expert；领域部分命中：计算机；触发词命中：实验",
+            "confidence": 1.0,
+            "requires_tools": [
+              "kb_search",
+              "web_search"
+            ],
+            "roles": [
+              "A2",
+              "A5",
+              "A6",
+              "A7"
+            ],
+            "kb_scope": "计算机类知识库;技术标准与论文",
+            "preferred_sources": "知识中枢知识库;公开技术标准/论文/厂商文档"
+          },
+          {
+            "id": "writing-task",
+            "role": "task",
+            "name": "写作",
+            "reason": "任务匹配：write；触发词命中：写一篇",
+            "confidence": 0.95,
+            "requires_tools": [],
+            "roles": [
+              "A1",
+              "A2",
+              "A3",
+              "A4",
+              "A5",
+              "A6",
+              "A7",
+              "A8"
+            ],
+            "kb_scope": "",
+            "preferred_sources": ""
+          }
+        ]
+      },
+      "skill_injection": [
+        "lunwen",
+        "computer-expert",
+        "writing-task"
+      ],
+      "review_checklist_sources": {
+        "writing": {
+          "id": "lunwen",
+          "name": "论文与研究报告",
+          "package_found": true,
+          "checklist_source": "lunwen:SKILL.md"
+        },
+        "domain": {
+          "id": "computer-expert",
+          "name": "计算机专家",
+          "package_found": true,
+          "checklist_source": "computer-expert:references/checklist.md",
+          "review_profile": "computer"
+        }
+      },
+      "tool_roles": {
+        "initial": {
+          "allowed": [
+            "kb_search",
+            "web_search"
+          ],
+          "satisfied": [
+            {
+              "tool": "kb_search",
+              "source": "base"
+            },
+            {
+              "tool": "web_search",
+              "source": "base"
+            }
+          ],
+          "denied": []
+        },
+        "detailed": {
+          "allowed": [
+            "kb_search",
+            "web_search"
+          ],
+          "satisfied": [
+            {
+              "tool": "kb_search",
+              "source": "base"
+            },
+            {
+              "tool": "web_search",
+              "source": "base"
+            }
+          ],
+          "denied": []
+        },
+        "revise": {
+          "allowed": [
+            "kb_search",
+            "web_search"
+          ],
+          "satisfied": [
+            {
+              "tool": "kb_search",
+              "source": "base"
+            },
+            {
+              "tool": "web_search",
+              "source": "base"
+            }
+          ],
+          "denied": []
+        }
+      },
+      "final": {
+        "status": "completed",
+        "body_written": true,
+        "version_no": 1,
+        "case_id": "55a8d1a3366b4da4a257d3de11c99deb",
+        "failure_stage": null,
+        "pipeline_status": "completed",
+        "pipeline_round": 1,
+        "role_states": {
+          "A1": "completed",
+          "A2": "completed",
+          "A3": "completed",
+          "A4": "completed",
+          "A5": "completed",
+          "A6": "completed",
+          "A7": "completed",
+          "A8": "completed"
+        }
+      },
+      "case_status": "delivered",
+      "elapsed_s": {
+        "prep": 41.33,
+        "confirm": 165.02,
+        "total": 210.29
+      },
+      "outputs": [
+        {
+          "key": "docx",
+          "name": "检索增强生成_参数化与非参数化记忆的耦合——Lewis_等（NeurIPS_20_定稿.docx",
+          "path": "/vol2/@appdata/trim.knowledgehub/rag-stack/docs/evidence/kb2/P4/T4-1/runs/computer_paper/artifact-检索增强生成_参数化与非参数化记忆的耦合——Lewis_等（NeurIPS_20_定稿.docx",
+          "sha256": "24df86462d22ef37ec7c2b06108582cadcb1c0037ad6d4c2a4c84e8a0c36381e",
+          "size": 42508
+        },
+        {
+          "key": "audit_xlsx",
+          "name": "合规差异核查表.xlsx",
+          "path": "/vol2/@appdata/trim.knowledgehub/rag-stack/docs/evidence/kb2/P4/T4-1/runs/computer_paper/artifact-合规差异核查表.xlsx",
+          "sha256": "4bb339fbf29c3d8fe35729dde474a8f63fa6cd800267a5a5dd16caf2fc9a8d4a",
+          "size": 5767
+        },
+        {
+          "key": "pending_md",
+          "name": "待人工确认疑点清单.md",
+          "path": "/vol2/@appdata/trim.knowledgehub/rag-stack/docs/evidence/kb2/P4/T4-1/runs/computer_paper/artifact-待人工确认疑点清单.md",
+          "sha256": "7dd203d45e7318a38f6b8536644cffa6a101b6979b5cde0e436ffb48c18e6f80",
+          "size": 633
+        },
+        {
+          "key": "materials_md",
+          "name": "素材索引清单.md",
+          "path": "/vol2/@appdata/trim.knowledgehub/rag-stack/docs/evidence/kb2/P4/T4-1/runs/computer_paper/artifact-素材索引清单.md",
+          "sha256": "618bd4a8f75db2d3f62db001b7b3039d1f18492552746ecf1abf58b66f5784b5",
+          "size": 5121
+        },
+        {
+          "key": "history_md",
+          "name": "修订历史.md",
+          "path": "/vol2/@appdata/trim.knowledgehub/rag-stack/docs/evidence/kb2/P4/T4-1/runs/computer_paper/artifact-修订历史.md",
+          "sha256": "a7fdc6c3aa232be6c27fd902aeef30a8477ddcb720f831d82c5907813faa9cfe",
+          "size": 15754
+        }
+      ],
+      "docx": {
+        "paragraphs": 43,
+        "tables": 0,
+        "opening": [
+          "检索增强生成：参数化与非参数化记忆的耦合——Lewis 等（NeurIPS 2020）RAG 论文解读与评述",
+          "摘要",
+          "仅参数化预训练语言模型把知识存于参数，在知识密集型任务上存取与精确操作知识的能力有限，且缺少出处（provenance）、难以及时更新世界知识。Lewis 等提出的检索增强生成（Retrieval-Augmented Generation，RAG）以预训练 seq2seq 为参数化记忆、以维基百科稠密向量索引为可检索的非参数化记忆，比较整段输出共用同一批文档的 RAG-Sequence 与逐 token 边缘化的 RAG-Token 两种形式。在 NQ、TriviaQA、WebQuestions、CuratedTrec 四个开放域问答数据集上以 Exact Match（EM）评测，RAG-Sequence 在 NQ 取得 44.5，原文称其在三个开放域问答任务上达到当时最新水平。本文依据该论文原文作解读评述，不含新实验。",
+          "关键词",
+          "检索增强生成；参数化记忆；非参数化记忆；开放域问答；稠密向量检索",
+          "1 引言"
+        ]
+      },
+      "prep_evidence_summary": "知识库四次检索均未命中检索增强生成（RAG）、DPR 或 arXiv:2005.11401 的相关条目（返回的只是可行性研究报告、开发手册等无关片段，相关性低），也没有找到计算机类知识库或技术标准与论文类来源。因此，本次证据全部来自你提供的《RAG-材料.md》，该材料覆盖标题、作者、会议、修订日期、两种 RAG 形式的定义、参数化与非参数化记忆设置、检索器、训练方式、问答数据集与指标、表 1 全部 EM 数值，以及四条结论要点；相关知识库补证和历史文献仍留空。",
+      "route_materials": 12,
+      "libs_used": [
+        "用户提供资料"
+      ],
+      "audit_row_count": 1
+    },
+    "tech_spec": {
+      "passed": true,
+      "checks": {
+        "route_ids": true,
+        "route_reasons": true,
+        "awaiting_confirm_seen": true,
+        "all_eight_roles_completed": true,
+        "delivered": true,
+        "five_deliverables": true,
+        "docx_valid": true,
+        "domain_tools_ready": true,
+        "tool_roles_have_search_tools": true
+      },
+      "session_id": "3ff921b6-dd47-47a9-9e12-3c82ed50858b",
+      "case_id": "63cc6399581b48739b01055c7583cd4b",
+      "material": "实时数据接入传输技术规范书-节选.md",
+      "route": {
+        "ids": [
+          "guifan",
+          "computer-expert",
+          "writing-task"
+        ],
+        "path": "fast_rule",
+        "model": {
+          "attempts": 0,
+          "elapsed_ms": 0,
+          "failures": [],
+          "name": "",
+          "reason": "规则快路径命中",
+          "status": "not_called",
+          "uuid": ""
+        },
+        "skills": [
+          {
+            "id": "guifan",
+            "role": "writing",
+            "name": "技术规范编制",
+            "reason": "文体 id 命中：guifan；文体名命中：技术规范书；触发词命中：技术规范、技术规范书、规范书",
+            "confidence": 1.0,
+            "requires_tools": [],
+            "roles": [],
+            "kb_scope": "",
+            "preferred_sources": ""
+          },
+          {
+            "id": "computer-expert",
+            "role": "domain",
+            "name": "计算机专家",
+            "reason": "领域 id 命中：computer-expert；领域部分命中：计算机",
+            "confidence": 1.0,
+            "requires_tools": [
+              "kb_search",
+              "web_search"
+            ],
+            "roles": [
+              "A2",
+              "A5",
+              "A6",
+              "A7"
+            ],
+            "kb_scope": "计算机类知识库;技术标准与论文",
+            "preferred_sources": "知识中枢知识库;公开技术标准/论文/厂商文档"
+          },
+          {
+            "id": "writing-task",
+            "role": "task",
+            "name": "写作",
+            "reason": "任务匹配：write；触发词命中：写一份",
+            "confidence": 0.95,
+            "requires_tools": [],
+            "roles": [
+              "A1",
+              "A2",
+              "A3",
+              "A4",
+              "A5",
+              "A6",
+              "A7",
+              "A8"
+            ],
+            "kb_scope": "",
+            "preferred_sources": ""
+          }
+        ]
+      },
+      "skill_injection": [
+        "guifan",
+        "computer-expert",
+        "writing-task"
+      ],
+      "review_checklist_sources": {
+        "writing": {
+          "id": "guifan",
+          "name": "技术规范编制",
+          "package_found": true,
+          "checklist_source": "guifan:SKILL.md"
+        },
+        "domain": {
+          "id": "computer-expert",
+          "name": "计算机专家",
+          "package_found": true,
+          "checklist_source": "computer-expert:references/checklist.md",
+          "review_profile": "computer"
+        }
+      },
+      "tool_roles": {
+        "initial": {
+          "allowed": [
+            "kb_search",
+            "web_search"
+          ],
+          "satisfied": [
+            {
+              "tool": "kb_search",
+              "source": "base"
+            },
+            {
+              "tool": "web_search",
+              "source": "base"
+            }
+          ],
+          "denied": []
+        },
+        "detailed": {
+          "allowed": [
+            "kb_search",
+            "web_search"
+          ],
+          "satisfied": [
+            {
+              "tool": "kb_search",
+              "source": "base"
+            },
+            {
+              "tool": "web_search",
+              "source": "base"
+            }
+          ],
+          "denied": []
+        },
+        "revise": {
+          "allowed": [
+            "kb_search",
+            "web_search"
+          ],
+          "satisfied": [
+            {
+              "tool": "kb_search",
+              "source": "base"
+            },
+            {
+              "tool": "web_search",
+              "source": "base"
+            }
+          ],
+          "denied": []
+        }
+      },
+      "final": {
+        "status": "completed",
+        "body_written": true,
+        "version_no": 1,
+        "case_id": "63cc6399581b48739b01055c7583cd4b",
+        "failure_stage": null,
+        "pipeline_status": "completed",
+        "pipeline_round": 1,
+        "role_states": {
+          "A1": "completed",
+          "A2": "completed",
+          "A3": "completed",
+          "A4": "completed",
+          "A5": "completed",
+          "A6": "completed",
+          "A7": "completed",
+          "A8": "completed"
+        }
+      },
+      "case_status": "delivered",
+      "elapsed_s": {
+        "prep": 56.16,
+        "confirm": 135.57,
+        "total": 195.79
+      },
+      "outputs": [
+        {
+          "key": "docx",
+          "name": "工业实时数据接入平台技术规范书_定稿.docx",
+          "path": "/vol2/@appdata/trim.knowledgehub/rag-stack/docs/evidence/kb2/P4/T4-1/runs/tech_spec/artifact-工业实时数据接入平台技术规范书_定稿.docx",
+          "sha256": "84bb7db12d83bbeebc96e9d8f86fffdcb4a95fbc6df227bc70d5a202ec7e9836",
+          "size": 43485
+        },
+        {
+          "key": "audit_xlsx",
+          "name": "合规差异核查表.xlsx",
+          "path": "/vol2/@appdata/trim.knowledgehub/rag-stack/docs/evidence/kb2/P4/T4-1/runs/tech_spec/artifact-合规差异核查表.xlsx",
+          "sha256": "48bf4407d9f01f527303f3a381e05bf4f22ef28ad4f3e8416a5ed76f12be5f3d",
+          "size": 8894
+        },
+        {
+          "key": "pending_md",
+          "name": "待人工确认疑点清单.md",
+          "path": "/vol2/@appdata/trim.knowledgehub/rag-stack/docs/evidence/kb2/P4/T4-1/runs/tech_spec/artifact-待人工确认疑点清单.md",
+          "sha256": "65a97f7e1cddfcd51ce688ec9ea5ff5c9822cfd4eb8ec371e71dcf2c60bd6a48",
+          "size": 700
+        },
+        {
+          "key": "materials_md",
+          "name": "素材索引清单.md",
+          "path": "/vol2/@appdata/trim.knowledgehub/rag-stack/docs/evidence/kb2/P4/T4-1/runs/tech_spec/artifact-素材索引清单.md",
+          "sha256": "e71fdf17cf77c0b3dfd5ecf17e4f17557a1b7318d3568175f3acd45d9b76315c",
+          "size": 5642
+        },
+        {
+          "key": "history_md",
+          "name": "修订历史.md",
+          "path": "/vol2/@appdata/trim.knowledgehub/rag-stack/docs/evidence/kb2/P4/T4-1/runs/tech_spec/artifact-修订历史.md",
+          "sha256": "9fea964b52cb1a4a62e836410a911d1e9f22751318839e00c011d33f84414463",
+          "size": 22959
+        }
+      ],
+      "docx": {
+        "paragraphs": 104,
+        "tables": 0,
+        "opening": [
+          "工业实时数据接入平台技术规范书",
+          "1 范围",
+          "1. 1 项目背景",
+          "本项目的数据链路为：实时数据由各种运营设备产生，经过生产现场采集机进行采集并写入生产现场实时数据库，由厂级实时数据库层层汇聚到国电电力本部智能管控大数据中心的实时数据库集群中，再由实时数据库集群推送到Hadoop大数据平台中进行存储、分析，为机器学习、应用开发提供数据基础。智慧企业建设的关键是对数据进行融合、整理、分析、挖掘，国电电力智慧企业建设规划了以数据为核心的生态系统，该生态系统融合结构化数据（实时数据、关系数据）、半结构化数据与非结构化数据。本规范书所称工业实时数据接入平台，即为该生态系统中承担实时数据接入、传输、存储及对外接口的软件平台。",
+          "1. 2 建设范围",
+          "建设范围覆盖16家试点单位的全量生产实时数据接入，包括：大同、大连、北仑、东胜、布连、上海庙、方家庄7家火电厂的SIS系统；和禹、吉林台、开都河3家水电厂的SIS系统；和风、河北、宁夏、舟山海上风电、山东5家新能源公司的区域集控系统；察哈素煤矿的生产系统。上述范围涉及24个火电机组、8个水电站、5个新能源区域公司、1个煤矿。"
+        ]
+      },
+      "prep_evidence_summary": "本次围绕【证据问题】的4个问题各检索1次知识库，并同时以用户提供的《实时数据接入传输技术规范书（节选）》作为第一优先证据来源。用户素材可直接支持：试点单位与数据量、纯国产一线品牌、断点续传与100%完整性、时间一致性、存储与查询、配套工具、总体要求全部条款；知识库方面，《实时数据接入传输技术规范书.docx》命中同项目条款，补充了远程序列、正向隔离、性能约束和配套工具功能细节；《05智慧企业智能化系统平台标准规范.doc》给出的测点处理能力和节点规模指标与本项目口径不同，列为冲突项；还需注意“Kafka 推送数据格式”“跨平台标准访问接口的协议形式”“验收条件与验收文档清单”无对应证据，列为缺口。",
+      "route_materials": 9,
+      "libs_used": [
+        "用户提供资料"
+      ],
+      "audit_row_count": 12
+    }
+  },
+  "totals": {
+    "cases": 3,
+    "passed": 3,
+    "actual_model_seconds": 496.91
+  }
+}

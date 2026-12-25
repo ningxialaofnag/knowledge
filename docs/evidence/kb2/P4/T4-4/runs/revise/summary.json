@@ -1,0 +1,238 @@
+{
+  "ok": true,
+  "case": "revise",
+  "session_id": "1b254172-7112-4892-8410-5be8841687b3",
+  "task_type": "revise",
+  "task_package": "revise-task",
+  "task_roles": [
+    "A1",
+    "A2",
+    "A4",
+    "A7",
+    "A8"
+  ],
+  "route": {
+    "skills": [
+      {
+        "id": "gongwen",
+        "role": "writing",
+        "name": "公文写作",
+        "task": [
+          "write",
+          "revise",
+          "review",
+          "polish"
+        ],
+        "roles": [],
+        "reason": "文体 id 命中：gongwen；文体名命中：通知；触发词命中：通知",
+        "confidence": 1.0,
+        "deliverable": "docx"
+      },
+      {
+        "id": "ehs-expert",
+        "role": "domain",
+        "name": "安全环保专家",
+        "task": [
+          "write",
+          "revise",
+          "review"
+        ],
+        "roles": [
+          "A2",
+          "A5",
+          "A6",
+          "A7"
+        ],
+        "reason": "领域 id 命中：ehs-expert；领域命中：安全环保；触发词命中：安全环保、安全生产",
+        "confidence": 1.0,
+        "deliverable": ""
+      },
+      {
+        "id": "revise-task",
+        "role": "task",
+        "name": "修改",
+        "task": [
+          "revise"
+        ],
+        "roles": [
+          "A1",
+          "A2",
+          "A4",
+          "A7",
+          "A8"
+        ],
+        "reason": "任务匹配：revise；触发词命中：修改、修订",
+        "confidence": 1.0,
+        "deliverable": "修改稿+改动对照"
+      }
+    ],
+    "path": "fast_rule",
+    "model": {
+      "attempts": 0,
+      "elapsed_ms": 0,
+      "failures": [],
+      "name": "",
+      "reason": "规则快路径命中",
+      "status": "not_called",
+      "uuid": ""
+    },
+    "conflicts": [],
+    "missing": [],
+    "frozen": null,
+    "frozen_at": null,
+    "task_type": "revise",
+    "task_package": "revise-task",
+    "task_roles": [
+      "A1",
+      "A2",
+      "A4",
+      "A7",
+      "A8"
+    ],
+    "base_draft_chars": 0,
+    "plan": null,
+    "plan_text": null,
+    "review_context": null,
+    "status": "awaiting_confirm"
+  },
+  "confirm_elapsed_s": 28.2,
+  "case_status": "delivered",
+  "original_chars": 693,
+  "final_chars": 740,
+  "final": {
+    "all_pass": true,
+    "verdict": null,
+    "items": [
+      {
+        "id": "llm-1",
+        "name": "修改是否实际应用、修改稿是否完整",
+        "verdict": "pass",
+        "note": "修改稿包含标题、主送机关、通知缘由、有关事项（五条）、工作要求（四条）、联系方式、结尾语、落款与成文日期，全文完整，可以直接阅读和交付。"
+      },
+      {
+        "id": "llm-2",
+        "name": "应改项一：培训内容补充“急救常识与应急疏散演练”",
+        "verdict": "pass",
+        "note": "有关事项第五条已在原四项之后补入该项，以顿号衔接；原四项“冬季防火、用电安全、有限空间作业和高处作业风险辨识”的表述与顺序未变；该条仍标注责任单位为安全环保部、责任人为李主任，符合需求单与方案。"
+      },
+      {
+        "id": "llm-3",
+        "name": "应改项二：工作要求新增请假报备条款",
+        "verdict": "pass",
+        "note": "新增的第四条是“培训期间原则上不得请假，确需请假的须提前向安全环保部报备”，这一条与需求原文逐字一致，排在第三条“遵守会场纪律”之后，且未与第三条合并或改写第三条。"
+      },
+      {
+        "id": "llm-4",
+        "name": "A5/A6 前轮意见是否闭环",
+        "verdict": "pass",
+        "note": "A5问题1（多余“包括”）已删除；A5问题2/A6问题1（四、培训后隐患排查段多加“本次”“应”）已恢复原稿字面“培训结束后一周内（2026年12月29日前），各单位组织一次现场隐患排查……”；A5问题3（分号与“的”字）已改回需求原句；A5问题4/A6问题6（“【小节】”内部标记）在修改稿中已全部清除，四处章节名纯保留。"
+      },
+      {
+        "id": "llm-5",
+        "name": "未纳入的待核实项处理",
+        "verdict": "pass",
+        "note": "A6问题3（新增科目在素材中无记载）、问题4（依据无文号）、问题5（“提前”未明确时点与方式）均属待核实或无依据补齐事项；本轮按需求单口径落笔、未编造文号或时限细节，成稿中未残留“待核实”批注或内部提示，符合规则。"
+      },
+      {
+        "id": "llm-6",
+        "name": "改动是否逐条对照、原稿是否保留",
+        "verdict": "pass",
+        "note": "《改动对照》列出两条改动，均含改前、改后文字及对应审校问题编号；【修改前原稿】完整在案，旧版本由系统保留，复签三要素中“修改稿、改动对照、未关闭问题”齐备。"
+      },
+      {
+        "id": "llm-7",
+        "name": "是否保留原意、事实、数字、结构与未改动部分",
+        "verdict": "pass",
+        "note": "标题、主送、“通知缘由”整段、“有关事项”一至四条、“工作要求”一至三条原文、联系方式三项、结尾“特此通知。”、落款与成文日期（2026年12月19日）均逐字未变；“2026年12月22日（星期二）上午9:00”“12月20日前”“12月29日前”、邮箱safe@example.com、电话020-12345678、责任单位与责任人口径全部与原稿一致；2026年12月22日确为星期二，日期与星期自洽。"
+      },
+      {
+        "id": "llm-8",
+        "name": "有无引入新错误或内部矛盾",
+        "verdict": "pass",
+        "note": "新增条款与第三条会场纪律、正文两条报送时限均无冲突；培训内容条目未改变责任分工；时间先后（名单12月20日、培训12月22日、台账12月29日）自洽。四条工作要求与五条有关事项的条序编号连续，无跳号或重号。"
+      },
+      {
+        "id": "llm-9",
+        "name": "格式一致性（细微）",
+        "verdict": "warn",
+        "note": "修改稿在标题与“各生产单位：”之间、以及落款“安全环保部”与成文日期之间各多出一个空行，原稿为紧排。这属于排版空行，不涉及事实、数字或结构，正式出稿时按公文格式统一收拢即可，不构成退回理由。"
+      }
+    ],
+    "findings": null
+  },
+  "gate_final": null,
+  "deliverables": [
+    "diff_md",
+    "original_md",
+    "revised_docx",
+    "task_history_md"
+  ],
+  "outputs": [
+    {
+      "key": "revised_docx",
+      "name": "549fe004a9224c13aefd465e92ab5436_修改稿.docx",
+      "path": "/vol2/@appdata/trim.knowledgehub/rag-stack/docs/evidence/kb2/P4/T4-4/runs/revise/artifact-549fe004a9224c13aefd465e92ab5436_修改稿.docx",
+      "sha256": "ced4c85268666504774a552375df05e48f972aed4b18efe2dce2dd1562cabec7",
+      "size": 38423
+    },
+    {
+      "key": "diff_md",
+      "name": "修改对照.md",
+      "path": "/vol2/@appdata/trim.knowledgehub/rag-stack/docs/evidence/kb2/P4/T4-4/runs/revise/artifact-修改对照.md",
+      "sha256": "89caad7565126ffb61c7d7055dd5610a4f836b0d44e28f3f99ef7b05f3e95631",
+      "size": 2777
+    },
+    {
+      "key": "original_md",
+      "name": "原稿.md",
+      "path": "/vol2/@appdata/trim.knowledgehub/rag-stack/docs/evidence/kb2/P4/T4-4/runs/revise/artifact-原稿.md",
+      "sha256": "c6fc19c150d03b2ff7a999c413de70176ea334765e92b00070c3d6004c0476ee",
+      "size": 1718
+    },
+    {
+      "key": "task_history_md",
+      "name": "修订历史.md",
+      "path": "/vol2/@appdata/trim.knowledgehub/rag-stack/docs/evidence/kb2/P4/T4-4/runs/revise/artifact-修订历史.md",
+      "sha256": "33fa3bb244de418994efd7bc170cb524622abe4745477ef5ea69070e5dbdfd26",
+      "size": 9063
+    }
+  ],
+  "pipeline_status": null,
+  "checks": {
+    "has_revised_docx": true,
+    "has_diff": true,
+    "has_original": true,
+    "has_history": true,
+    "a8_pass": true,
+    "kept_original": true,
+    "changed": true,
+    "requested_change_1": true,
+    "requested_change_2": true,
+    "no_rewrite_prompt": true,
+    "original_clean": true,
+    "original_chars_clean": true,
+    "unchanged_changes_filtered": true,
+    "diff_task_line_clean": true
+  },
+  "error": "",
+  "prep_turns": [
+    {
+      "turn": 1,
+      "elapsed_s": 12.36,
+      "status": "interviewing",
+      "assistant": "这份修改需求已经清楚，我只确认三处，其余照原稿不动：\n\nQ1. 新增的请假条款，我建议列为“工作要求”第四条，排在“培训期间遵守会场纪律”之后；这样安排可以吗？\nQ2. “有关事项”第五条“培训内容”中补充“急救常识与应急疏散演练”后，责任单位仍为安全环保部、责任人仍为李主任；是否按原稿该条一并处理？\nQ3. 除这两处改动外，原稿其余文字（章节标记、人称“我部”、各条内容、日期、联系方式、落款）一律不作字面校正或调整？“培训期间遵守会场纪律”这一条也不改写、不并入新增条款。\n\n回“都按推荐”即可，届时我直接交付修改方案与修订稿。",
+      "error": ""
+    },
+    {
+      "turn": 2,
+      "elapsed_s": 21.14,
+      "status": "awaiting_confirm",
+      "assistant": "【方案已备好，确认后执行修改】\n写什么：在既有原稿基础上修订《关于开展2026年冬季安全生产培训的通知》，先出修改方案再按方案修订，仅落实两处改动。\n文种：通知；给谁看：各生产单位（安全员、班组长）\n要达到：做好2026年冬季安全生产工作，组织冬季安全生产培训并明确报送与培训后隐患排查要求。\n拟定标题：《关于开展2026年冬季安全生产培训的通知》修改方案\n结构：1. 通知缘由；2. 有关事项；3. 工作要求；4. 联系方式\n必须写：章节骨架逐字保留：通知缘由、有关事项、工作要求、联系方式；有关事项第五条“培训内容”补充“急救常识与应急疏散演练…；工作要求新增一条（列为第四条，排在“培训期间遵守会场纪…；培训时间地点：2026年12月22日（星期二）上午9:…\n不写：不得改动原稿其余事实、数字、日期、联系方式、章节结构；不得对原稿其他文字作字面校正或调整，人称“我部”“各单…\n原文：已读取，确认后按原稿处理。\n点下方「确认并开始修改」开始；要改直接回复。",
+      "error": ""
+    }
+  ],
+  "history_status": "completed",
+  "history_task_type": "revise",
+  "original_draft_chars": 693,
+  "changes_count": 2
+}

@@ -1,0 +1,602 @@
+[
+  {
+    "type": "session",
+    "ts": 1798134362533,
+    "session_id": "e37649bc-3741-4029-be39-0e9bce091327",
+    "conversation": {
+      "id": "e37649bc-3741-4029-be39-0e9bce091327",
+      "uuid": "e37649bc-3741-4029-be39-0e9bce091327",
+      "workspace_uuid": "6f0f0085-5f0a-43a4-9ce1-73771e3bb48b",
+      "title": "T4-4 计算机论文：检索增强生成方法",
+      "kind": "writing",
+      "source": "web",
+      "channel": "web",
+      "agent_uuid": null,
+      "model_uuid": null,
+      "material_sid": "e37649bc-3741-4029-be39-0e9bce091327",
+      "legacy": false,
+      "read_only": false,
+      "archived": false,
+      "created_at": 1798134360,
+      "updated_at": 1798134360,
+      "updated": 1798134360,
+      "created_at_iso": "2026-12-24T17:46:00.985120+00:00",
+      "updated_at_iso": "2026-12-24T17:46:00.985120+00:00",
+      "meta": null
+    },
+    "prep": null,
+    "pipeline": {
+      "version": 1,
+      "fast": false,
+      "task": "write",
+      "status": "prepping",
+      "round": 0,
+      "started_at": "2026-12-25 01:46:02",
+      "updated_at": "2026-12-25 01:46:02",
+      "roles": [
+        {
+          "id": "A1",
+          "role": "interview",
+          "label": "需求访谈官",
+          "short": "访谈",
+          "state": "running",
+          "round": 0,
+          "elapsed_ms": null,
+          "error": ""
+        },
+        {
+          "id": "A2",
+          "role": "plan",
+          "label": "方案架构师",
+          "short": "方案",
+          "state": "pending",
+          "round": 0,
+          "elapsed_ms": null,
+          "error": ""
+        },
+        {
+          "id": "A3",
+          "role": "evidence",
+          "label": "证据资料官",
+          "short": "证据",
+          "state": "pending",
+          "round": 0,
+          "elapsed_ms": null,
+          "error": ""
+        },
+        {
+          "id": "A4",
+          "role": "draft",
+          "label": "起草",
+          "short": "起草",
+          "state": "pending",
+          "round": 0,
+          "elapsed_ms": null,
+          "error": ""
+        },
+        {
+          "id": "A5",
+          "role": "initial",
+          "label": "结构审",
+          "short": "结构审",
+          "state": "pending",
+          "round": 0,
+          "elapsed_ms": null,
+          "error": ""
+        },
+        {
+          "id": "A6",
+          "role": "detailed",
+          "label": "事实审",
+          "short": "事实审",
+          "state": "pending",
+          "round": 0,
+          "elapsed_ms": null,
+          "error": ""
+        },
+        {
+          "id": "A7",
+          "role": "revise",
+          "label": "修订润色",
+          "short": "修订",
+          "state": "pending",
+          "round": 0,
+          "elapsed_ms": null,
+          "error": ""
+        },
+        {
+          "id": "A8",
+          "role": "final",
+          "label": "终审",
+          "short": "终审",
+          "state": "pending",
+          "round": 0,
+          "elapsed_ms": null,
+          "error": ""
+        }
+      ],
+      "outputs": [],
+      "case_id": ""
+    }
+  },
+  {
+    "type": "route",
+    "ts": 1798134362533,
+    "kind": "writing",
+    "is_task": true,
+    "task_type": "",
+    "genre": "",
+    "reason": "写作需求访谈",
+    "hint": ""
+  },
+  {
+    "type": "pipeline",
+    "ts": 1798134362533,
+    "pipeline": {
+      "version": 1,
+      "fast": false,
+      "task": "write",
+      "status": "prepping",
+      "round": 0,
+      "started_at": "2026-12-25 01:46:02",
+      "updated_at": "2026-12-25 01:46:02",
+      "roles": [
+        {
+          "id": "A1",
+          "role": "interview",
+          "label": "需求访谈官",
+          "short": "访谈",
+          "state": "running",
+          "round": 0,
+          "elapsed_ms": null,
+          "error": ""
+        },
+        {
+          "id": "A2",
+          "role": "plan",
+          "label": "方案架构师",
+          "short": "方案",
+          "state": "pending",
+          "round": 0,
+          "elapsed_ms": null,
+          "error": ""
+        },
+        {
+          "id": "A3",
+          "role": "evidence",
+          "label": "证据资料官",
+          "short": "证据",
+          "state": "pending",
+          "round": 0,
+          "elapsed_ms": null,
+          "error": ""
+        },
+        {
+          "id": "A4",
+          "role": "draft",
+          "label": "起草",
+          "short": "起草",
+          "state": "pending",
+          "round": 0,
+          "elapsed_ms": null,
+          "error": ""
+        },
+        {
+          "id": "A5",
+          "role": "initial",
+          "label": "结构审",
+          "short": "结构审",
+          "state": "pending",
+          "round": 0,
+          "elapsed_ms": null,
+          "error": ""
+        },
+        {
+          "id": "A6",
+          "role": "detailed",
+          "label": "事实审",
+          "short": "事实审",
+          "state": "pending",
+          "round": 0,
+          "elapsed_ms": null,
+          "error": ""
+        },
+        {
+          "id": "A7",
+          "role": "revise",
+          "label": "修订润色",
+          "short": "修订",
+          "state": "pending",
+          "round": 0,
+          "elapsed_ms": null,
+          "error": ""
+        },
+        {
+          "id": "A8",
+          "role": "final",
+          "label": "终审",
+          "short": "终审",
+          "state": "pending",
+          "round": 0,
+          "elapsed_ms": null,
+          "error": ""
+        }
+      ],
+      "outputs": [],
+      "case_id": ""
+    }
+  },
+  {
+    "type": "progress",
+    "ts": 1798134363672,
+    "text": "需求访谈官正在整理本轮问题…"
+  },
+  {
+    "type": "role_progress",
+    "ts": 1798134363683,
+    "role": "interview",
+    "label": "需求访谈官",
+    "state": "started"
+  },
+  {
+    "type": "pipeline",
+    "ts": 1798134363684,
+    "pipeline": {
+      "version": 1,
+      "fast": false,
+      "task": "write",
+      "status": "prepping",
+      "round": 0,
+      "started_at": "2026-12-25 01:46:02",
+      "updated_at": "2026-12-25 01:46:02",
+      "roles": [
+        {
+          "id": "A1",
+          "role": "interview",
+          "label": "需求访谈官",
+          "short": "访谈",
+          "state": "running",
+          "round": 0,
+          "elapsed_ms": null,
+          "error": ""
+        },
+        {
+          "id": "A2",
+          "role": "plan",
+          "label": "方案架构师",
+          "short": "方案",
+          "state": "pending",
+          "round": 0,
+          "elapsed_ms": null,
+          "error": ""
+        },
+        {
+          "id": "A3",
+          "role": "evidence",
+          "label": "证据资料官",
+          "short": "证据",
+          "state": "pending",
+          "round": 0,
+          "elapsed_ms": null,
+          "error": ""
+        },
+        {
+          "id": "A4",
+          "role": "draft",
+          "label": "起草",
+          "short": "起草",
+          "state": "pending",
+          "round": 0,
+          "elapsed_ms": null,
+          "error": ""
+        },
+        {
+          "id": "A5",
+          "role": "initial",
+          "label": "结构审",
+          "short": "结构审",
+          "state": "pending",
+          "round": 0,
+          "elapsed_ms": null,
+          "error": ""
+        },
+        {
+          "id": "A6",
+          "role": "detailed",
+          "label": "事实审",
+          "short": "事实审",
+          "state": "pending",
+          "round": 0,
+          "elapsed_ms": null,
+          "error": ""
+        },
+        {
+          "id": "A7",
+          "role": "revise",
+          "label": "修订润色",
+          "short": "修订",
+          "state": "pending",
+          "round": 0,
+          "elapsed_ms": null,
+          "error": ""
+        },
+        {
+          "id": "A8",
+          "role": "final",
+          "label": "终审",
+          "short": "终审",
+          "state": "pending",
+          "round": 0,
+          "elapsed_ms": null,
+          "error": ""
+        }
+      ],
+      "outputs": [],
+      "case_id": ""
+    }
+  },
+  {
+    "type": "role_progress",
+    "ts": 1798134374752,
+    "role": "interview",
+    "label": "需求访谈官",
+    "state": "waiting",
+    "elapsed_ms": 11060
+  },
+  {
+    "type": "pipeline",
+    "ts": 1798134374752,
+    "pipeline": {
+      "version": 1,
+      "fast": false,
+      "task": "write",
+      "status": "prepping",
+      "round": 0,
+      "started_at": "2026-12-25 01:46:02",
+      "updated_at": "2026-12-25 01:46:14",
+      "roles": [
+        {
+          "id": "A1",
+          "role": "interview",
+          "label": "需求访谈官",
+          "short": "访谈",
+          "state": "waiting",
+          "round": 0,
+          "elapsed_ms": 11060,
+          "error": ""
+        },
+        {
+          "id": "A2",
+          "role": "plan",
+          "label": "方案架构师",
+          "short": "方案",
+          "state": "pending",
+          "round": 0,
+          "elapsed_ms": null,
+          "error": ""
+        },
+        {
+          "id": "A3",
+          "role": "evidence",
+          "label": "证据资料官",
+          "short": "证据",
+          "state": "pending",
+          "round": 0,
+          "elapsed_ms": null,
+          "error": ""
+        },
+        {
+          "id": "A4",
+          "role": "draft",
+          "label": "起草",
+          "short": "起草",
+          "state": "pending",
+          "round": 0,
+          "elapsed_ms": null,
+          "error": ""
+        },
+        {
+          "id": "A5",
+          "role": "initial",
+          "label": "结构审",
+          "short": "结构审",
+          "state": "pending",
+          "round": 0,
+          "elapsed_ms": null,
+          "error": ""
+        },
+        {
+          "id": "A6",
+          "role": "detailed",
+          "label": "事实审",
+          "short": "事实审",
+          "state": "pending",
+          "round": 0,
+          "elapsed_ms": null,
+          "error": ""
+        },
+        {
+          "id": "A7",
+          "role": "revise",
+          "label": "修订润色",
+          "short": "修订",
+          "state": "pending",
+          "round": 0,
+          "elapsed_ms": null,
+          "error": ""
+        },
+        {
+          "id": "A8",
+          "role": "final",
+          "label": "终审",
+          "short": "终审",
+          "state": "pending",
+          "round": 0,
+          "elapsed_ms": null,
+          "error": ""
+        }
+      ],
+      "outputs": [],
+      "case_id": ""
+    }
+  },
+  {
+    "type": "text",
+    "ts": 1798134374768,
+    "text": "根据你提供的《RAG-材料.md》，这篇论文可以从以下三个方向来写。请核对（回复“都按推荐”即表示接受下面的推荐答案）：\n\nQ1 正文语言：建议用中文撰写；模型名和术语首次出现时附英文原名（如检索增强生成 RAG、BART-large、DPR）。这样处理可以吗？\nQ2 论文定位：材料中只有一篇论文，也没有自行开展的实验，因此建议把论文定位为“技术述评型论文”——方法一章复述原文的参数化记忆、非参数化记忆、检索器及 RAG-Sequence/RAG-Token 两种形式；实验与结果一章用原文表 1 的 EM 数据做对比分析，并标明数据出自原文，不声称这些实验是本文自行开展的。是否按这个方案来写？\nQ3 参考文献：建议参考文献列表只列 Lewis 等《Retrieval-Augmented Generation for Knowledge-Intensive NLP Tasks》（NeurIPS 2020，arXiv:2005.11401v4）这一篇，文中的每个数字都标注出处，不补充材料之外的文献。是否按这个方案处理？\n\n另外说明一点：原文表 1 的数据会按条目化文字写入正文，不使用表格形式；全文约 3000 字，交付 Word。"
+  },
+  {
+    "type": "writing_prep",
+    "ts": 1798134374768,
+    "prep": {
+      "status": "interviewing",
+      "round": 1,
+      "min_rounds": 1,
+      "max_rounds": 3,
+      "plan_ready": false,
+      "prep_id": "962a8e7e623a48ceba5a5f6fe4d17ed3",
+      "task_type": "write",
+      "task_package": "",
+      "task_roles": [],
+      "need_brief": {
+        "genre": {
+          "id": "lunwen",
+          "name": "学术论文",
+          "confidence": 0.95
+        },
+        "domains": [
+          {
+            "id": "computer-expert",
+            "name": "计算机"
+          }
+        ],
+        "task": {
+          "id": "write",
+          "name": "写作"
+        },
+        "audience": "计算机方向期刊读者与研究者",
+        "format": "docx",
+        "constraints": [
+          "只用所给论文材料明确给出的事实、数字、作者、会议与链接，不得编造材料之外的数据、作者、实验结果或引用",
+          "篇幅约3000字",
+          "交付 Word",
+          "须含标题、摘要、关键词、引言、相关工作、方法、实验与结果、讨论、结论、参考文献"
+        ]
+      },
+      "route_plan": null,
+      "skills": [],
+      "requested_skills": [],
+      "route_version": "",
+      "body_written": false,
+      "version_no": 1,
+      "versions": [],
+      "switch": null
+    }
+  },
+  {
+    "type": "pipeline",
+    "ts": 1798134374777,
+    "pipeline": {
+      "version": 1,
+      "fast": false,
+      "task": "write",
+      "status": "prepping",
+      "round": 0,
+      "started_at": "2026-12-25 01:46:02",
+      "updated_at": "2026-12-25 01:46:14",
+      "roles": [
+        {
+          "id": "A1",
+          "role": "interview",
+          "label": "需求访谈官",
+          "short": "访谈",
+          "state": "waiting",
+          "round": 0,
+          "elapsed_ms": 11060,
+          "error": ""
+        },
+        {
+          "id": "A2",
+          "role": "plan",
+          "label": "方案架构师",
+          "short": "方案",
+          "state": "pending",
+          "round": 0,
+          "elapsed_ms": null,
+          "error": ""
+        },
+        {
+          "id": "A3",
+          "role": "evidence",
+          "label": "证据资料官",
+          "short": "证据",
+          "state": "pending",
+          "round": 0,
+          "elapsed_ms": null,
+          "error": ""
+        },
+        {
+          "id": "A4",
+          "role": "draft",
+          "label": "起草",
+          "short": "起草",
+          "state": "pending",
+          "round": 0,
+          "elapsed_ms": null,
+          "error": ""
+        },
+        {
+          "id": "A5",
+          "role": "initial",
+          "label": "结构审",
+          "short": "结构审",
+          "state": "pending",
+          "round": 0,
+          "elapsed_ms": null,
+          "error": ""
+        },
+        {
+          "id": "A6",
+          "role": "detailed",
+          "label": "事实审",
+          "short": "事实审",
+          "state": "pending",
+          "round": 0,
+          "elapsed_ms": null,
+          "error": ""
+        },
+        {
+          "id": "A7",
+          "role": "revise",
+          "label": "修订润色",
+          "short": "修订",
+          "state": "pending",
+          "round": 0,
+          "elapsed_ms": null,
+          "error": ""
+        },
+        {
+          "id": "A8",
+          "role": "final",
+          "label": "终审",
+          "short": "终审",
+          "state": "pending",
+          "round": 0,
+          "elapsed_ms": null,
+          "error": ""
+        }
+      ],
+      "outputs": [],
+      "case_id": ""
+    }
+  },
+  {
+    "type": "run_end",
+    "ts": 1798134374777,
+    "run_id": "",
+    "status": "completed",
+    "reason": "",
+    "steps": 1,
+    "elapsed_ms": 12243
+  }
+]

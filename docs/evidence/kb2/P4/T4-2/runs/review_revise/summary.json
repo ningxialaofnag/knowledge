@@ -1,0 +1,216 @@
+{
+  "ok": true,
+  "case": "review_revise",
+  "session_id": "20321c53-84bb-4a6a-b72c-4ed5dbfd8b65",
+  "task_type": "revise",
+  "task_package": "revise-task",
+  "task_roles": [
+    "A1",
+    "A2",
+    "A4",
+    "A7",
+    "A8"
+  ],
+  "route": {
+    "skills": [
+      {
+        "id": "lunwen",
+        "role": "writing",
+        "name": "论文与研究报告",
+        "task": [
+          "write",
+          "revise",
+          "review",
+          "polish"
+        ],
+        "roles": [],
+        "reason": "用户指定",
+        "confidence": 1.0,
+        "deliverable": "docx"
+      },
+      {
+        "id": "computer-expert",
+        "role": "domain",
+        "name": "计算机专家",
+        "task": [
+          "write",
+          "revise",
+          "review"
+        ],
+        "roles": [
+          "A2",
+          "A5",
+          "A6",
+          "A7"
+        ],
+        "reason": "用户指定",
+        "confidence": 1.0,
+        "deliverable": ""
+      },
+      {
+        "id": "revise-task",
+        "role": "task",
+        "name": "修改",
+        "task": [
+          "revise"
+        ],
+        "roles": [
+          "A1",
+          "A2",
+          "A4",
+          "A7",
+          "A8"
+        ],
+        "reason": "用户指定",
+        "confidence": 1.0,
+        "deliverable": "修改稿+改动对照"
+      }
+    ],
+    "path": "manual",
+    "model": {
+      "attempts": 0,
+      "elapsed_ms": 0,
+      "failures": [],
+      "name": "",
+      "reason": "确认前手动调整，未调用模型",
+      "status": "not_called",
+      "uuid": ""
+    },
+    "conflicts": [],
+    "missing": [],
+    "frozen": false,
+    "frozen_at": null,
+    "task_type": "revise",
+    "task_package": "revise-task",
+    "task_roles": [
+      "A1",
+      "A2",
+      "A4",
+      "A7",
+      "A8"
+    ],
+    "base_draft_chars": 0,
+    "plan": null,
+    "plan_text": null,
+    "review_context": null,
+    "status": "awaiting_confirm"
+  },
+  "confirm_elapsed_s": 185.44,
+  "case_status": "delivered",
+  "original_chars": 4848,
+  "final_chars": 5730,
+  "final": {
+    "all_pass": true,
+    "verdict": null,
+    "items": [
+      {
+        "id": "llm-1",
+        "name": "修改稿完整性与原稿保留",
+        "verdict": "pass",
+        "note": "修改稿含标题、摘要、关键词、1—6节与参考文献，结构完整；原稿在【修改前原稿】中完整保留，未删除章节，也未无故重构。"
+      },
+      {
+        "id": "llm-2",
+        "name": "改动逐条对照",
+        "verdict": "pass",
+        "note": "改动对照有23条，每条写明『改前→改后→审校依据』，并与正文实际文本对应（如摘要去掉[1]、4.2删去方括号标记、5.1删去逐列数值），可逐项回溯。"
+      },
+      {
+        "id": "llm-3",
+        "name": "高风险应改项落实",
+        "verdict": "pass",
+        "note": "术语全称：RAG、seq2seq、NQ在摘要首现处补全，DPR在2节、BART-large与FAISS在3.1、BERT-base在3.2首现处补全，4.1不再重复NQ全称；三处过程占位符（作者名单待核实括注、相关细节待核实、有待回原文核对）已改为边界说明；『原文未给出概率分解公式』等未经核对断言改为『按原文表述』＋素材未涵盖；A5指出的方括号过程标记已删；结论补回需求单两项结论要点，同时与5.2全程仅各出现一次。"
+      },
+      {
+        "id": "llm-4",
+        "name": "事实、数字与结论保留",
+        "verdict": "pass",
+        "note": "4.2条目化EM数值与原稿逐项一致（34.5/50.1/37.4/36.6/60.5/44.7/40.4/40.7/46.8/41.5/57.9/41.1/50.6/44.1/55.2/66.1/45.5/50.0/44.5/56.8/68.0/45.2/52.2），未四舍五入或改写；记忆规模、快照时点、冻结设置、三任务最新水平、FEVER 4.3%、NeurIPS 2020与开源等要点均在；删除『2021-04-12修订』属于去掉未核实项，非改动事实。"
+      },
+      {
+        "id": "llm-5",
+        "name": "重复与结构体例",
+        "verdict": "pass",
+        "note": "引言删去T5-11B/T5-11B+SSM数值比较，只留类别性不足；2节末补评述段并改为『训练设置见3.4』；4、5节改用4.1/4.2/4.3、5.1—5.3小节标题，体例与1—3节一致；5.1不再复述逐列数值而指向4.3；结论按『发现—适用边界—后续工作』三段收束。"
+      },
+      {
+        "id": "llm-6",
+        "name": "引注与出处对应",
+        "verdict": "pass",
+        "note": "摘要不再出现[1]（A6第12条），[1]自1节起在关键『原文称/原文指出/原文把…列为开放问题』处标注，4.2数值清单标明系据原文表1转录，与参考文献条目对应。"
+      },
+      {
+        "id": "llm-7",
+        "name": "表1呈现与『原文表1』口径",
+        "verdict": "pass",
+        "note": "全文统一为『原文表1』，4.1说明本稿不含表格、以条目化文字代替原表呈现，符合must_avoid『不使用Markdown表格』；『—』单元格均标为待核对而非断言原文未报告。"
+      },
+      {
+        "id": "llm-8",
+        "name": "内部一致性",
+        "verdict": "warn",
+        "note": "5.3『已分别在相应小节注明』与引言『在相应小节注明』一致，未再出现『集中说明』承诺冲突。但结论用『预训练生成模型』，摘要与3.1用『序列到序列/生成』口径，措辞不统一；待核标记混用『待核/待核对/待核实』三种写法；『本次所给素材未涵盖』在3.2、3.3、3.4、4.1、4.2、4.3、5.1—5.3反复出现约十处，虽未构成新错误，但套话感仍重，与初审判定第9条压缩意图只部分达成。"
+      },
+      {
+        "id": "llm-9",
+        "name": "参考文献与待核实处置",
+        "verdict": "warn",
+        "note": "已删『（完整作者名单待核实）』括注，改为末尾待核实说明，未编造作者顺序，符合『不确定处列待核实』；但A6第8条建议的补至前三位作者与GB/T 7714出版项（出版地、出版者、年份）未落实，条目仍为『LEWIS P, 等. …[C]//NeurIPS 2020』。"
+      }
+    ],
+    "findings": null
+  },
+  "gate_final": null,
+  "deliverables": [
+    "diff_md",
+    "original_md",
+    "revised_docx",
+    "task_history_md"
+  ],
+  "outputs": [
+    {
+      "key": "revised_docx",
+      "name": "020c41c884764bffbe364576389f9387_修改稿.docx",
+      "path": "/vol2/@appdata/trim.knowledgehub/rag-stack/docs/evidence/kb2/P4/T4-2/runs/review_revise/artifact-020c41c884764bffbe364576389f9387_修改稿.docx",
+      "sha256": "1f2b939b369ffd49387ef641db917a3ea6e6c037ae452ba28a79add60b226ec7",
+      "size": 43458
+    },
+    {
+      "key": "diff_md",
+      "name": "修改对照.md",
+      "path": "/vol2/@appdata/trim.knowledgehub/rag-stack/docs/evidence/kb2/P4/T4-2/runs/review_revise/artifact-修改对照.md",
+      "sha256": "a0314a31c516162bd55a0403ae81a631eef6efc998ce3b40886c7d5ca13f3385",
+      "size": 35321
+    },
+    {
+      "key": "original_md",
+      "name": "原稿.md",
+      "path": "/vol2/@appdata/trim.knowledgehub/rag-stack/docs/evidence/kb2/P4/T4-2/runs/review_revise/artifact-原稿.md",
+      "sha256": "06e1ae6bae6b2067fa78b20563ffdaa530903126a4aaa4440a903d97cab6ce7b",
+      "size": 11167
+    },
+    {
+      "key": "task_history_md",
+      "name": "修订历史.md",
+      "path": "/vol2/@appdata/trim.knowledgehub/rag-stack/docs/evidence/kb2/P4/T4-2/runs/review_revise/artifact-修订历史.md",
+      "sha256": "0e5b41b6e642df41fd00f37006868c36804c0c0a23997ed9793b127a3f6f9079",
+      "size": 14336
+    }
+  ],
+  "pipeline_status": null,
+  "checks": {
+    "has_revised_docx": true,
+    "has_diff": true,
+    "has_original": true,
+    "has_history": true,
+    "a8_pass": true,
+    "kept_original": true,
+    "changed": true,
+    "review_context_kept": true,
+    "review_findings_count": 25
+  },
+  "error": "",
+  "history_status": "completed",
+  "history_task_type": "revise",
+  "history_base_draft_chars": 0
+}

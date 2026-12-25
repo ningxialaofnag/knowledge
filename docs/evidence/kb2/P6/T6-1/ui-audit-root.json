@@ -1,0 +1,3553 @@
+{
+ "profiles": [
+  "320x568",
+  "360x640",
+  "375x667",
+  "390x844",
+  "414x896",
+  "844x390",
+  "600x960",
+  "768x1024",
+  "820x1180",
+  "1024x768",
+  "1110x834",
+  "1180x820",
+  "1270x825",
+  "1280x800",
+  "1366x768",
+  "1440x900",
+  "1920x1080"
+ ],
+ "fails": [],
+ "report": {
+  "320x568": {
+   "label": "最窄手机",
+   "pages": {
+    "dash": {
+     "off": [],
+     "docOverflow": 0,
+     "vOverflow": 0
+    },
+    "agent": {
+     "off": [],
+     "W": 290,
+     "H": 486,
+     "chatW": 240,
+     "gut": [
+      "none",
+      "none"
+     ],
+     "rail": false,
+     "shell": {
+      "view": "v-agent",
+      "body": "kb-next",
+      "title": "智能写作",
+      "groups": 3,
+      "items": 8,
+      "frame": true
+     },
+     "mat": {
+      "open": true,
+      "left": 0,
+      "right": 290,
+      "top": 87,
+      "bottom": 486,
+      "w": 290,
+      "h": 399,
+      "over": 0,
+      "missing": [],
+      "canScroll": true,
+      "items": 0
+     },
+     "side": {
+      "drawer": {
+       "on": true,
+       "left": 0,
+       "mask": true
+      },
+      "closed": true,
+      "topbar": {
+       "h": 46,
+       "menu": "flex",
+       "newBtn": "flex",
+       "label": "\"最近对话\""
+      },
+      "newChat": {
+       "title": "新对话",
+       "msgs": 0
+      }
+     }
+    },
+    "search": {
+     "off": [],
+     "docOverflow": 0,
+     "vOverflow": 0
+    },
+    "docs": {
+     "off": [],
+     "docOverflow": 0,
+     "vOverflow": 0
+    },
+    "wiki": {
+     "off": [],
+     "docOverflow": 0,
+     "vOverflow": 0
+    },
+    "nebula": {
+     "off": [],
+     "docOverflow": 0,
+     "vOverflow": 0
+    },
+    "eval": {
+     "off": [],
+     "docOverflow": 0,
+     "vOverflow": 0
+    },
+    "settings": {
+     "off": [],
+     "docOverflow": 0,
+     "vOverflow": 0
+    }
+   },
+   "nebulaFrame": {
+    "frame": true,
+    "w": 290,
+    "h": 486,
+    "side": "flex",
+    "src": "/nebula/universe/?embed=1",
+    "universe": true,
+    "live": true,
+    "rel": {
+     "loaded": true,
+     "loading": false,
+     "error": "",
+     "nodes": 1235,
+     "links": 4200,
+     "shownNodes": 1235,
+     "shownLinks": 4200,
+     "selected": null,
+     "hover": null,
+     "typeFocus": null,
+     "edgeFocus": null,
+     "routeCluster": null,
+     "note": "",
+     "search": {
+      "q": "",
+      "done": false,
+      "loading": false,
+      "total": 0,
+      "items": 0,
+      "error": ""
+     },
+     "outside": null,
+     "docs": 0,
+     "mobileLimit": 200,
+     "sig": "f418282bd4cf",
+     "lastSync": 1798144211403,
+     "zoom": 2.087492356573242,
+     "cam": {
+      "cx": 7.575363827113677,
+      "cy": 55.26498099620569,
+      "zoom": 2.087492356573242
+     },
+     "cruise": true,
+     "growth": null,
+     "overview": [
+      {
+       "id": "documents",
+       "nodes": 16,
+       "edges": 18
+      },
+      {
+       "id": "conversations",
+       "nodes": 16,
+       "edges": 15
+      },
+      {
+       "id": "knowledge",
+       "nodes": 9,
+       "edges": 28
+      },
+      {
+       "id": "sources",
+       "nodes": 20,
+       "edges": 48
+      },
+      {
+       "id": "topics",
+       "nodes": 20,
+       "edges": 48
+      }
+     ]
+    },
+    "docs": 6548,
+    "nodes": 31627,
+    "edges": 163153,
+    "docStats": {
+     "source": 140,
+     "sourceTotal": 6548,
+     "limit": 6,
+     "nodes": 6,
+     "aggregated": 6
+    },
+    "metrics": {
+     "nodes": "31,627",
+     "edges": "163,153",
+     "clusters": "5",
+     "topics": "30",
+     "docs": "6,548",
+     "kpages": "6,951",
+     "conversations": "0",
+     "sources": "0"
+    },
+    "innerW": 290,
+    "stage": "none",
+    "mobile": "block",
+    "mobileGraph": {
+     "shown": true,
+     "w": 264,
+     "h": 367,
+     "view": "focus",
+     "selected": "topics",
+     "drawn": 655,
+     "labels": 8,
+     "labelText": "国家能源集团国电电力国电电力发展股份…数字化转型网络安全智慧企业网络安全和信息化…国家能源集团网络…",
+     "clusters": 1
+    },
+    "stageBox": {
+     "w": 0,
+     "h": 0
+    },
+    "mobileTabs": {
+     "focus": {
+      "view": "focus",
+      "selected": "topics",
+      "labels": 8,
+      "labelText": "国家能源集团国电电力国电电力发展股份…数字化转型网络安全智慧企业网络安全和信息化…国家能源集团网络…"
+     },
+     "library": {
+      "view": "library",
+      "selected": "documents",
+      "labels": 7,
+      "labelText": "2022年信息化项目1,745 篇WPSDCS713 篇桌面文件507 篇方志宁318 篇项目314 篇其他 135 类2,951 篇文档库6,548 篇"
+     }
+    }
+   },
+   "consoleErrors": []
+  },
+  "360x640": {
+   "label": "安卓小屏",
+   "pages": {
+    "dash": {
+     "off": [],
+     "docOverflow": 0,
+     "vOverflow": 0
+    },
+    "agent": {
+     "off": [],
+     "W": 330,
+     "H": 558,
+     "chatW": 258,
+     "gut": [
+      "none",
+      "none"
+     ],
+     "rail": false,
+     "shell": {
+      "view": "v-agent",
+      "body": "kb-next",
+      "title": "智能写作",
+      "groups": 3,
+      "items": 8,
+      "frame": true
+     },
+     "mat": {
+      "open": true,
+      "left": 0,
+      "right": 330,
+      "top": 119,
+      "bottom": 558,
+      "w": 330,
+      "h": 439,
+      "over": 0,
+      "missing": [],
+      "canScroll": true,
+      "items": 0
+     },
+     "side": {
+      "drawer": {
+       "on": true,
+       "left": 0,
+       "mask": true
+      },
+      "closed": true,
+      "topbar": {
+       "h": 46,
+       "menu": "flex",
+       "newBtn": "flex",
+       "label": "\"最近对话\""
+      },
+      "newChat": {
+       "title": "新对话",
+       "msgs": 0
+      }
+     }
+    },
+    "search": {
+     "off": [],
+     "docOverflow": 0,
+     "vOverflow": 0
+    },
+    "docs": {
+     "off": [],
+     "docOverflow": 0,
+     "vOverflow": 0
+    },
+    "wiki": {
+     "off": [],
+     "docOverflow": 0,
+     "vOverflow": 0
+    },
+    "nebula": {
+     "off": [],
+     "docOverflow": 0,
+     "vOverflow": 0
+    },
+    "eval": {
+     "off": [],
+     "docOverflow": 0,
+     "vOverflow": 0
+    },
+    "settings": {
+     "off": [],
+     "docOverflow": 0,
+     "vOverflow": 0
+    }
+   },
+   "nebulaFrame": {
+    "frame": true,
+    "w": 330,
+    "h": 558,
+    "side": "flex",
+    "src": "/nebula/universe/?embed=1",
+    "universe": true,
+    "live": true,
+    "rel": {
+     "loaded": true,
+     "loading": false,
+     "error": "",
+     "nodes": 1235,
+     "links": 4200,
+     "shownNodes": 1235,
+     "shownLinks": 4200,
+     "selected": null,
+     "hover": null,
+     "typeFocus": null,
+     "edgeFocus": null,
+     "routeCluster": null,
+     "note": "",
+     "search": {
+      "q": "",
+      "done": false,
+      "loading": false,
+      "total": 0,
+      "items": 0,
+      "error": ""
+     },
+     "outside": null,
+     "docs": 0,
+     "mobileLimit": 200,
+     "sig": "f418282bd4cf",
+     "lastSync": 1798144248088,
+     "zoom": 2.15,
+     "cam": {
+      "cx": 4.600000000000001,
+      "cy": 137.2,
+      "zoom": 2.15
+     },
+     "cruise": true,
+     "growth": null,
+     "overview": [
+      {
+       "id": "documents",
+       "nodes": 16,
+       "edges": 18
+      },
+      {
+       "id": "conversations",
+       "nodes": 16,
+       "edges": 15
+      },
+      {
+       "id": "knowledge",
+       "nodes": 9,
+       "edges": 28
+      },
+      {
+       "id": "sources",
+       "nodes": 20,
+       "edges": 48
+      },
+      {
+       "id": "topics",
+       "nodes": 20,
+       "edges": 48
+      }
+     ]
+    },
+    "docs": 6548,
+    "nodes": 31627,
+    "edges": 163153,
+    "docStats": {
+     "source": 140,
+     "sourceTotal": 6548,
+     "limit": 6,
+     "nodes": 6,
+     "aggregated": 6
+    },
+    "metrics": {
+     "nodes": "31,627",
+     "edges": "163,153",
+     "clusters": "5",
+     "topics": "30",
+     "docs": "6,548",
+     "kpages": "6,951",
+     "conversations": "0",
+     "sources": "0"
+    },
+    "innerW": 330,
+    "stage": "none",
+    "mobile": "block",
+    "mobileGraph": {
+     "shown": true,
+     "w": 304,
+     "h": 423,
+     "view": "focus",
+     "selected": "topics",
+     "drawn": 491,
+     "labels": 10,
+     "labelText": "国家能源集团国电电力国电电力发展股份…智慧企业网络安全和信息化…国家能源集团网络…信息化建设项目总…附件3网络安全和…燃煤电站多污染物…国家能源集团子（…",
+     "clusters": 1
+    },
+    "stageBox": {
+     "w": 0,
+     "h": 0
+    },
+    "mobileTabs": {
+     "focus": {
+      "view": "focus",
+      "selected": "topics",
+      "labels": 10,
+      "labelText": "国家能源集团国电电力国电电力发展股份…智慧企业网络安全和信息化…国家能源集团网络…信息化建设项目总…附件3网络安全和…燃煤电站多污染物…国家能源集团子（…"
+     },
+     "library": {
+      "view": "library",
+      "selected": "documents",
+      "labels": 7,
+      "labelText": "2022年信息化项目1,745 篇WPSDCS713 篇桌面文件507 篇方志宁318 篇项目314 篇其他 135 类2,951 篇文档库6,548 篇"
+     }
+    }
+   },
+   "consoleErrors": []
+  },
+  "375x667": {
+   "label": "iPhone 8",
+   "pages": {
+    "dash": {
+     "off": [],
+     "docOverflow": 0,
+     "vOverflow": 0
+    },
+    "agent": {
+     "off": [],
+     "W": 345,
+     "H": 585,
+     "chatW": 273,
+     "gut": [
+      "none",
+      "none"
+     ],
+     "rail": false,
+     "shell": {
+      "view": "v-agent",
+      "body": "kb-next",
+      "title": "智能写作",
+      "groups": 3,
+      "items": 8,
+      "frame": true
+     },
+     "mat": {
+      "open": true,
+      "left": 0,
+      "right": 345,
+      "top": 147,
+      "bottom": 585,
+      "w": 345,
+      "h": 438,
+      "over": 0,
+      "missing": [],
+      "canScroll": true,
+      "items": 0
+     },
+     "side": {
+      "drawer": {
+       "on": true,
+       "left": 0,
+       "mask": true
+      },
+      "closed": true,
+      "topbar": {
+       "h": 46,
+       "menu": "flex",
+       "newBtn": "flex",
+       "label": "\"最近对话\""
+      },
+      "newChat": {
+       "title": "新对话",
+       "msgs": 0
+      }
+     }
+    },
+    "search": {
+     "off": [],
+     "docOverflow": 0,
+     "vOverflow": 0
+    },
+    "docs": {
+     "off": [],
+     "docOverflow": 0,
+     "vOverflow": 0
+    },
+    "wiki": {
+     "off": [],
+     "docOverflow": 0,
+     "vOverflow": 0
+    },
+    "nebula": {
+     "off": [],
+     "docOverflow": 0,
+     "vOverflow": 0
+    },
+    "eval": {
+     "off": [],
+     "docOverflow": 0,
+     "vOverflow": 0
+    },
+    "settings": {
+     "off": [],
+     "docOverflow": 0,
+     "vOverflow": 0
+    }
+   },
+   "nebulaFrame": {
+    "frame": true,
+    "w": 345,
+    "h": 585,
+    "side": "flex",
+    "src": "/nebula/universe/?embed=1",
+    "universe": true,
+    "live": true,
+    "rel": {
+     "loaded": true,
+     "loading": false,
+     "error": "",
+     "nodes": 1235,
+     "links": 4200,
+     "shownNodes": 1235,
+     "shownLinks": 4200,
+     "selected": null,
+     "hover": null,
+     "typeFocus": null,
+     "edgeFocus": null,
+     "routeCluster": null,
+     "note": "",
+     "search": {
+      "q": "",
+      "done": false,
+      "loading": false,
+      "total": 0,
+      "items": 0,
+      "error": ""
+     },
+     "outside": null,
+     "docs": 0,
+     "mobileLimit": 200,
+     "sig": "f418282bd4cf",
+     "lastSync": 1798144281421,
+     "zoom": 2.15,
+     "cam": {
+      "cx": 4.600000000000001,
+      "cy": 137.2,
+      "zoom": 2.15
+     },
+     "cruise": true,
+     "growth": null,
+     "overview": [
+      {
+       "id": "documents",
+       "nodes": 16,
+       "edges": 18
+      },
+      {
+       "id": "conversations",
+       "nodes": 16,
+       "edges": 15
+      },
+      {
+       "id": "knowledge",
+       "nodes": 9,
+       "edges": 28
+      },
+      {
+       "id": "sources",
+       "nodes": 20,
+       "edges": 48
+      },
+      {
+       "id": "topics",
+       "nodes": 20,
+       "edges": 48
+      }
+     ]
+    },
+    "docs": 6548,
+    "nodes": 31627,
+    "edges": 163153,
+    "docStats": {
+     "source": 140,
+     "sourceTotal": 6548,
+     "limit": 6,
+     "nodes": 6,
+     "aggregated": 6
+    },
+    "metrics": {
+     "nodes": "31,627",
+     "edges": "163,153",
+     "clusters": "5",
+     "topics": "30",
+     "docs": "6,548",
+     "kpages": "6,951",
+     "conversations": "0",
+     "sources": "0"
+    },
+    "innerW": 345,
+    "stage": "none",
+    "mobile": "block",
+    "mobileGraph": {
+     "shown": true,
+     "w": 319,
+     "h": 444,
+     "view": "focus",
+     "selected": "topics",
+     "drawn": 447,
+     "labels": 10,
+     "labelText": "国家能源集团国电电力国电电力发展股份…智慧企业网络安全和信息化…国家能源集团网络…信息化建设项目总…附件3网络安全和…燃煤电站多污染物…国家能源集团子（…",
+     "clusters": 1
+    },
+    "stageBox": {
+     "w": 0,
+     "h": 0
+    },
+    "mobileTabs": {
+     "focus": {
+      "view": "focus",
+      "selected": "topics",
+      "labels": 10,
+      "labelText": "国家能源集团国电电力国电电力发展股份…智慧企业网络安全和信息化…国家能源集团网络…信息化建设项目总…附件3网络安全和…燃煤电站多污染物…国家能源集团子（…"
+     },
+     "library": {
+      "view": "library",
+      "selected": "documents",
+      "labels": 7,
+      "labelText": "2022年信息化项目1,745 篇WPSDCS713 篇桌面文件507 篇方志宁318 篇项目314 篇其他 135 类2,951 篇文档库6,548 篇"
+     }
+    }
+   },
+   "consoleErrors": []
+  },
+  "390x844": {
+   "label": "iPhone 13/14",
+   "pages": {
+    "dash": {
+     "off": [],
+     "docOverflow": 0,
+     "vOverflow": 0
+    },
+    "agent": {
+     "off": [],
+     "W": 360,
+     "H": 762,
+     "chatW": 288,
+     "gut": [
+      "none",
+      "none"
+     ],
+     "rail": false,
+     "shell": {
+      "view": "v-agent",
+      "body": "kb-next",
+      "title": "智能写作",
+      "groups": 3,
+      "items": 8,
+      "frame": true
+     },
+     "mat": {
+      "open": true,
+      "left": 0,
+      "right": 360,
+      "top": 341,
+      "bottom": 762,
+      "w": 360,
+      "h": 421,
+      "over": 0,
+      "missing": [],
+      "canScroll": true,
+      "items": 0
+     },
+     "side": {
+      "drawer": {
+       "on": true,
+       "left": 0,
+       "mask": true
+      },
+      "closed": true,
+      "topbar": {
+       "h": 46,
+       "menu": "flex",
+       "newBtn": "flex",
+       "label": "\"最近对话\""
+      },
+      "newChat": {
+       "title": "新对话",
+       "msgs": 0
+      }
+     }
+    },
+    "search": {
+     "off": [],
+     "docOverflow": 0,
+     "vOverflow": 0
+    },
+    "docs": {
+     "off": [],
+     "docOverflow": 0,
+     "vOverflow": 0
+    },
+    "wiki": {
+     "off": [],
+     "docOverflow": 0,
+     "vOverflow": 0
+    },
+    "nebula": {
+     "off": [],
+     "docOverflow": 0,
+     "vOverflow": 0
+    },
+    "eval": {
+     "off": [],
+     "docOverflow": 0,
+     "vOverflow": 0
+    },
+    "settings": {
+     "off": [],
+     "docOverflow": 0,
+     "vOverflow": 0
+    }
+   },
+   "nebulaFrame": {
+    "frame": true,
+    "w": 360,
+    "h": 762,
+    "side": "flex",
+    "src": "/nebula/universe/?embed=1",
+    "universe": true,
+    "live": true,
+    "rel": {
+     "loaded": true,
+     "loading": false,
+     "error": "",
+     "nodes": 1235,
+     "links": 4200,
+     "shownNodes": 1235,
+     "shownLinks": 4200,
+     "selected": null,
+     "hover": null,
+     "typeFocus": null,
+     "edgeFocus": null,
+     "routeCluster": null,
+     "note": "",
+     "search": {
+      "q": "",
+      "done": false,
+      "loading": false,
+      "total": 0,
+      "items": 0,
+      "error": ""
+     },
+     "outside": null,
+     "docs": 0,
+     "mobileLimit": 200,
+     "sig": "f418282bd4cf",
+     "lastSync": 1798144313783,
+     "zoom": 1.9,
+     "cam": {
+      "cx": 16.5,
+      "cy": -190.5,
+      "zoom": 1.9
+     },
+     "cruise": true,
+     "growth": null,
+     "overview": [
+      {
+       "id": "documents",
+       "nodes": 16,
+       "edges": 18
+      },
+      {
+       "id": "conversations",
+       "nodes": 16,
+       "edges": 15
+      },
+      {
+       "id": "knowledge",
+       "nodes": 9,
+       "edges": 28
+      },
+      {
+       "id": "sources",
+       "nodes": 20,
+       "edges": 48
+      },
+      {
+       "id": "topics",
+       "nodes": 20,
+       "edges": 48
+      }
+     ]
+    },
+    "docs": 6548,
+    "nodes": 31627,
+    "edges": 163153,
+    "docStats": {
+     "source": 140,
+     "sourceTotal": 6548,
+     "limit": 6,
+     "nodes": 6,
+     "aggregated": 6
+    },
+    "metrics": {
+     "nodes": "31,627",
+     "edges": "163,153",
+     "clusters": "5",
+     "topics": "30",
+     "docs": "6,548",
+     "kpages": "6,951",
+     "conversations": "0",
+     "sources": "0"
+    },
+    "innerW": 360,
+    "stage": "none",
+    "mobile": "block",
+    "mobileGraph": {
+     "shown": true,
+     "w": 334,
+     "h": 465,
+     "view": "focus",
+     "selected": "topics",
+     "drawn": 886,
+     "labels": 8,
+     "labelText": "数字化转型网络安全智慧企业国家能源集团网络…信息化建设项目总…项目审批附件3网络安全和…智慧企业示范建设",
+     "clusters": 1
+    },
+    "stageBox": {
+     "w": 0,
+     "h": 0
+    },
+    "mobileTabs": {
+     "focus": {
+      "view": "focus",
+      "selected": "topics",
+      "labels": 8,
+      "labelText": "数字化转型网络安全智慧企业国家能源集团网络…信息化建设项目总…项目审批附件3网络安全和…智慧企业示范建设"
+     },
+     "library": {
+      "view": "library",
+      "selected": "documents",
+      "labels": 7,
+      "labelText": "2022年信息化项目1,745 篇WPSDCS713 篇桌面文件507 篇方志宁318 篇项目314 篇其他 135 类2,951 篇文档库6,548 篇"
+     }
+    }
+   },
+   "consoleErrors": []
+  },
+  "414x896": {
+   "label": "iPhone Plus",
+   "pages": {
+    "dash": {
+     "off": [],
+     "docOverflow": 0,
+     "vOverflow": 0
+    },
+    "agent": {
+     "off": [],
+     "W": 384,
+     "H": 814,
+     "chatW": 312,
+     "gut": [
+      "none",
+      "none"
+     ],
+     "rail": false,
+     "shell": {
+      "view": "v-agent",
+      "body": "kb-next",
+      "title": "智能写作",
+      "groups": 3,
+      "items": 8,
+      "frame": true
+     },
+     "mat": {
+      "open": true,
+      "left": 0,
+      "right": 384,
+      "top": 413,
+      "bottom": 814,
+      "w": 384,
+      "h": 401,
+      "over": 0,
+      "missing": [],
+      "canScroll": true,
+      "items": 0
+     },
+     "side": {
+      "drawer": {
+       "on": true,
+       "left": 0,
+       "mask": true
+      },
+      "closed": true,
+      "topbar": {
+       "h": 46,
+       "menu": "flex",
+       "newBtn": "flex",
+       "label": "\"最近对话\""
+      },
+      "newChat": {
+       "title": "新对话",
+       "msgs": 0
+      }
+     }
+    },
+    "search": {
+     "off": [],
+     "docOverflow": 0,
+     "vOverflow": 0
+    },
+    "docs": {
+     "off": [],
+     "docOverflow": 0,
+     "vOverflow": 0
+    },
+    "wiki": {
+     "off": [],
+     "docOverflow": 0,
+     "vOverflow": 0
+    },
+    "nebula": {
+     "off": [],
+     "docOverflow": 0,
+     "vOverflow": 0
+    },
+    "eval": {
+     "off": [],
+     "docOverflow": 0,
+     "vOverflow": 0
+    },
+    "settings": {
+     "off": [],
+     "docOverflow": 0,
+     "vOverflow": 0
+    }
+   },
+   "nebulaFrame": {
+    "frame": true,
+    "w": 384,
+    "h": 814,
+    "side": "flex",
+    "src": "/nebula/universe/?embed=1",
+    "universe": true,
+    "live": true,
+    "rel": {
+     "loaded": true,
+     "loading": false,
+     "error": "",
+     "nodes": 1235,
+     "links": 4200,
+     "shownNodes": 1235,
+     "shownLinks": 4200,
+     "selected": null,
+     "hover": null,
+     "typeFocus": null,
+     "edgeFocus": null,
+     "routeCluster": null,
+     "note": "",
+     "search": {
+      "q": "",
+      "done": false,
+      "loading": false,
+      "total": 0,
+      "items": 0,
+      "error": ""
+     },
+     "outside": null,
+     "docs": 0,
+     "mobileLimit": 200,
+     "sig": "f418282bd4cf",
+     "lastSync": 1798144354586,
+     "zoom": 1.9,
+     "cam": {
+      "cx": 43.5882805718316,
+      "cy": -159.01725260416666,
+      "zoom": 1.9
+     },
+     "cruise": true,
+     "growth": null,
+     "overview": [
+      {
+       "id": "documents",
+       "nodes": 16,
+       "edges": 18
+      },
+      {
+       "id": "conversations",
+       "nodes": 16,
+       "edges": 15
+      },
+      {
+       "id": "knowledge",
+       "nodes": 9,
+       "edges": 28
+      },
+      {
+       "id": "sources",
+       "nodes": 20,
+       "edges": 48
+      },
+      {
+       "id": "topics",
+       "nodes": 20,
+       "edges": 48
+      }
+     ]
+    },
+    "docs": 6548,
+    "nodes": 31627,
+    "edges": 163153,
+    "docStats": {
+     "source": 140,
+     "sourceTotal": 6548,
+     "limit": 6,
+     "nodes": 6,
+     "aggregated": 6
+    },
+    "metrics": {
+     "nodes": "31,627",
+     "edges": "163,153",
+     "clusters": "5",
+     "topics": "30",
+     "docs": "6,548",
+     "kpages": "6,951",
+     "conversations": "0",
+     "sources": "0"
+    },
+    "innerW": 384,
+    "stage": "none",
+    "mobile": "block",
+    "mobileGraph": {
+     "shown": true,
+     "w": 358,
+     "h": 498,
+     "view": "focus",
+     "selected": "topics",
+     "drawn": 1135,
+     "labels": 8,
+     "labelText": "国家能源集团数字化转型网络安全智慧企业国家能源集团网络…信息化建设项目总…项目审批附件3网络安全和…",
+     "clusters": 1
+    },
+    "stageBox": {
+     "w": 0,
+     "h": 0
+    },
+    "mobileTabs": {
+     "focus": {
+      "view": "focus",
+      "selected": "topics",
+      "labels": 8,
+      "labelText": "国家能源集团国电电力发展股份…数字化转型网络安全智慧企业国家能源集团网络…信息化建设项目总…附件3网络安全和…"
+     },
+     "library": {
+      "view": "library",
+      "selected": "documents",
+      "labels": 7,
+      "labelText": "2022年信息化项目1,745 篇WPSDCS713 篇桌面文件507 篇方志宁318 篇项目314 篇其他 135 类2,951 篇文档库6,548 篇"
+     }
+    }
+   },
+   "consoleErrors": []
+  },
+  "844x390": {
+   "label": "手机横屏",
+   "pages": {
+    "dash": {
+     "off": [],
+     "docOverflow": 0,
+     "vOverflow": 0
+    },
+    "agent": {
+     "off": [],
+     "W": 814,
+     "H": 418,
+     "chatW": 742,
+     "gut": [
+      "none",
+      "none"
+     ],
+     "rail": false,
+     "shell": {
+      "view": "v-agent",
+      "body": "kb-next",
+      "title": "智能写作",
+      "groups": 3,
+      "items": 8,
+      "frame": true
+     },
+     "mat": {
+      "open": true,
+      "left": 0,
+      "right": 814,
+      "top": 75,
+      "bottom": 418,
+      "w": 814,
+      "h": 343,
+      "over": 0,
+      "missing": [],
+      "canScroll": true,
+      "items": 0
+     },
+     "side": {
+      "drawer": {
+       "on": true,
+       "left": 0,
+       "mask": true
+      },
+      "closed": true,
+      "topbar": {
+       "h": 46,
+       "menu": "flex",
+       "newBtn": "flex",
+       "label": "\"最近对话\""
+      },
+      "newChat": {
+       "title": "新对话",
+       "msgs": 0
+      }
+     }
+    },
+    "search": {
+     "off": [],
+     "docOverflow": 0,
+     "vOverflow": 0
+    },
+    "docs": {
+     "off": [],
+     "docOverflow": 0,
+     "vOverflow": 0
+    },
+    "wiki": {
+     "off": [],
+     "docOverflow": 0,
+     "vOverflow": 0
+    },
+    "nebula": {
+     "off": [],
+     "docOverflow": 0,
+     "vOverflow": 0
+    },
+    "eval": {
+     "off": [],
+     "docOverflow": 0,
+     "vOverflow": 0
+    },
+    "settings": {
+     "off": [],
+     "docOverflow": 0,
+     "vOverflow": 0
+    }
+   },
+   "nebulaFrame": {
+    "frame": true,
+    "w": 814,
+    "h": 418,
+    "side": "flex",
+    "src": "/nebula/universe/?embed=1",
+    "universe": true,
+    "live": true,
+    "rel": {
+     "loaded": true,
+     "loading": false,
+     "error": "",
+     "nodes": 1235,
+     "links": 4200,
+     "shownNodes": 1235,
+     "shownLinks": 4200,
+     "selected": null,
+     "hover": null,
+     "typeFocus": null,
+     "edgeFocus": null,
+     "routeCluster": null,
+     "note": "",
+     "search": {
+      "q": "",
+      "done": false,
+      "loading": false,
+      "total": 0,
+      "items": 0,
+      "error": ""
+     },
+     "outside": null,
+     "docs": 0,
+     "mobileLimit": 200,
+     "sig": "f418282bd4cf",
+     "lastSync": 1798144398946,
+     "zoom": 2.15,
+     "cam": {
+      "cx": 4.600000000000001,
+      "cy": 137.2,
+      "zoom": 2.15
+     },
+     "cruise": true,
+     "growth": null,
+     "overview": [
+      {
+       "id": "documents",
+       "nodes": 16,
+       "edges": 18
+      },
+      {
+       "id": "conversations",
+       "nodes": 16,
+       "edges": 15
+      },
+      {
+       "id": "knowledge",
+       "nodes": 9,
+       "edges": 28
+      },
+      {
+       "id": "sources",
+       "nodes": 20,
+       "edges": 48
+      },
+      {
+       "id": "topics",
+       "nodes": 20,
+       "edges": 48
+      }
+     ]
+    },
+    "docs": 6548,
+    "nodes": 31627,
+    "edges": 163153,
+    "docStats": {
+     "source": 140,
+     "sourceTotal": 6548,
+     "limit": 6,
+     "nodes": 6,
+     "aggregated": 6
+    },
+    "metrics": {
+     "nodes": "31,627",
+     "edges": "163,153",
+     "clusters": "5",
+     "topics": "30",
+     "docs": "6,548",
+     "kpages": "6,951",
+     "conversations": "0",
+     "sources": "0"
+    },
+    "innerW": 814,
+    "stage": "none",
+    "mobile": "block",
+    "mobileGraph": {
+     "shown": true,
+     "w": 428,
+     "h": 595,
+     "view": "focus",
+     "selected": "topics",
+     "drawn": 487,
+     "labels": 10,
+     "labelText": "国家能源集团国电电力国电电力发展股份…智慧企业网络安全和信息化…国家能源集团网络…信息化建设项目总…附件3网络安全和…燃煤电站多污染物…国家能源集团子（…",
+     "clusters": 1
+    },
+    "stageBox": {
+     "w": 0,
+     "h": 0
+    },
+    "mobileTabs": {
+     "focus": {
+      "view": "focus",
+      "selected": "topics",
+      "labels": 10,
+      "labelText": "国家能源集团国电电力国电电力发展股份…智慧企业网络安全和信息化…国家能源集团网络…信息化建设项目总…附件3网络安全和…燃煤电站多污染物…国家能源集团子（…"
+     },
+     "library": {
+      "view": "library",
+      "selected": "documents",
+      "labels": 7,
+      "labelText": "2022年信息化项目1,745 篇WPSDCS713 篇桌面文件507 篇方志宁318 篇项目314 篇其他 135 类2,951 篇文档库6,548 篇"
+     }
+    }
+   },
+   "consoleErrors": []
+  },
+  "600x960": {
+   "label": "小平板竖",
+   "pages": {
+    "dash": {
+     "off": [],
+     "docOverflow": 0,
+     "vOverflow": 0
+    },
+    "agent": {
+     "off": [],
+     "W": 570,
+     "H": 878,
+     "chatW": 498,
+     "gut": [
+      "none",
+      "none"
+     ],
+     "rail": false,
+     "shell": {
+      "view": "v-agent",
+      "body": "kb-next",
+      "title": "智能写作",
+      "groups": 3,
+      "items": 8,
+      "frame": true
+     },
+     "mat": {
+      "open": true,
+      "left": 0,
+      "right": 570,
+      "top": 477,
+      "bottom": 878,
+      "w": 570,
+      "h": 401,
+      "over": 0,
+      "missing": [],
+      "canScroll": true,
+      "items": 0
+     },
+     "side": {
+      "drawer": {
+       "on": true,
+       "left": 0,
+       "mask": true
+      },
+      "closed": true,
+      "topbar": {
+       "h": 46,
+       "menu": "flex",
+       "newBtn": "flex",
+       "label": "\"最近对话\""
+      },
+      "newChat": {
+       "title": "新对话",
+       "msgs": 0
+      }
+     }
+    },
+    "search": {
+     "off": [],
+     "docOverflow": 0,
+     "vOverflow": 0
+    },
+    "docs": {
+     "off": [],
+     "docOverflow": 0,
+     "vOverflow": 0
+    },
+    "wiki": {
+     "off": [],
+     "docOverflow": 0,
+     "vOverflow": 0
+    },
+    "nebula": {
+     "off": [],
+     "docOverflow": 0,
+     "vOverflow": 0
+    },
+    "eval": {
+     "off": [],
+     "docOverflow": 0,
+     "vOverflow": 0
+    },
+    "settings": {
+     "off": [],
+     "docOverflow": 0,
+     "vOverflow": 0
+    }
+   },
+   "nebulaFrame": {
+    "frame": true,
+    "w": 570,
+    "h": 878,
+    "side": "flex",
+    "src": "/nebula/universe/?embed=1",
+    "universe": true,
+    "live": true,
+    "rel": {
+     "loaded": true,
+     "loading": false,
+     "error": "",
+     "nodes": 1235,
+     "links": 4200,
+     "shownNodes": 1235,
+     "shownLinks": 4200,
+     "selected": null,
+     "hover": null,
+     "typeFocus": null,
+     "edgeFocus": null,
+     "routeCluster": null,
+     "note": "",
+     "search": {
+      "q": "",
+      "done": false,
+      "loading": false,
+      "total": 0,
+      "items": 0,
+      "error": ""
+     },
+     "outside": null,
+     "docs": 0,
+     "mobileLimit": 200,
+     "sig": "f418282bd4cf",
+     "lastSync": 1798144431633,
+     "zoom": 2.15,
+     "cam": {
+      "cx": 4.600000000000001,
+      "cy": 137.2,
+      "zoom": 2.15
+     },
+     "cruise": true,
+     "growth": null,
+     "overview": [
+      {
+       "id": "documents",
+       "nodes": 16,
+       "edges": 18
+      },
+      {
+       "id": "conversations",
+       "nodes": 16,
+       "edges": 15
+      },
+      {
+       "id": "knowledge",
+       "nodes": 9,
+       "edges": 28
+      },
+      {
+       "id": "sources",
+       "nodes": 20,
+       "edges": 48
+      },
+      {
+       "id": "topics",
+       "nodes": 20,
+       "edges": 48
+      }
+     ]
+    },
+    "docs": 6548,
+    "nodes": 31627,
+    "edges": 163153,
+    "docStats": {
+     "source": 140,
+     "sourceTotal": 6548,
+     "limit": 6,
+     "nodes": 6,
+     "aggregated": 6
+    },
+    "metrics": {
+     "nodes": "31,627",
+     "edges": "163,153",
+     "clusters": "5",
+     "topics": "30",
+     "docs": "6,548",
+     "kpages": "6,951",
+     "conversations": "0",
+     "sources": "0"
+    },
+    "innerW": 570,
+    "stage": "none",
+    "mobile": "block",
+    "mobileGraph": {
+     "shown": true,
+     "w": 428,
+     "h": 595,
+     "view": "focus",
+     "selected": "topics",
+     "drawn": 484,
+     "labels": 10,
+     "labelText": "国家能源集团国电电力国电电力发展股份…智慧企业网络安全和信息化…国家能源集团网络…信息化建设项目总…附件3网络安全和…燃煤电站多污染物…国家能源集团子（…",
+     "clusters": 1
+    },
+    "stageBox": {
+     "w": 0,
+     "h": 0
+    },
+    "mobileTabs": {
+     "focus": {
+      "view": "focus",
+      "selected": "topics",
+      "labels": 10,
+      "labelText": "国家能源集团国电电力国电电力发展股份…智慧企业网络安全和信息化…国家能源集团网络…信息化建设项目总…附件3网络安全和…燃煤电站多污染物…国家能源集团子（…"
+     },
+     "library": {
+      "view": "library",
+      "selected": "documents",
+      "labels": 7,
+      "labelText": "2022年信息化项目1,745 篇WPSDCS713 篇桌面文件507 篇方志宁318 篇项目314 篇其他 135 类2,951 篇文档库6,548 篇"
+     }
+    }
+   },
+   "consoleErrors": []
+  },
+  "768x1024": {
+   "label": "iPad 竖",
+   "pages": {
+    "dash": {
+     "off": [],
+     "docOverflow": 0,
+     "vOverflow": 0
+    },
+    "agent": {
+     "off": [],
+     "W": 738,
+     "H": 942,
+     "chatW": 666,
+     "gut": [
+      "none",
+      "none"
+     ],
+     "rail": false,
+     "shell": {
+      "view": "v-agent",
+      "body": "kb-next",
+      "title": "智能写作",
+      "groups": 3,
+      "items": 8,
+      "frame": true
+     },
+     "mat": {
+      "open": true,
+      "left": 0,
+      "right": 738,
+      "top": 541,
+      "bottom": 942,
+      "w": 738,
+      "h": 401,
+      "over": 0,
+      "missing": [],
+      "canScroll": true,
+      "items": 0
+     },
+     "side": {
+      "drawer": {
+       "on": true,
+       "left": 0,
+       "mask": true
+      },
+      "closed": true,
+      "topbar": {
+       "h": 46,
+       "menu": "flex",
+       "newBtn": "flex",
+       "label": "\"最近对话\""
+      },
+      "newChat": {
+       "title": "新对话",
+       "msgs": 0
+      }
+     }
+    },
+    "search": {
+     "off": [],
+     "docOverflow": 0,
+     "vOverflow": 0
+    },
+    "docs": {
+     "off": [],
+     "docOverflow": 0,
+     "vOverflow": 0
+    },
+    "wiki": {
+     "off": [],
+     "docOverflow": 0,
+     "vOverflow": 0
+    },
+    "nebula": {
+     "off": [],
+     "docOverflow": 0,
+     "vOverflow": 0
+    },
+    "eval": {
+     "off": [],
+     "docOverflow": 0,
+     "vOverflow": 0
+    },
+    "settings": {
+     "off": [],
+     "docOverflow": 0,
+     "vOverflow": 0
+    }
+   },
+   "nebulaFrame": {
+    "frame": true,
+    "w": 738,
+    "h": 942,
+    "side": "flex",
+    "src": "/nebula/universe/?embed=1",
+    "universe": true,
+    "live": true,
+    "rel": {
+     "loaded": true,
+     "loading": false,
+     "error": "",
+     "nodes": 1235,
+     "links": 4200,
+     "shownNodes": 1235,
+     "shownLinks": 4200,
+     "selected": null,
+     "hover": null,
+     "typeFocus": null,
+     "edgeFocus": null,
+     "routeCluster": null,
+     "note": "",
+     "search": {
+      "q": "",
+      "done": false,
+      "loading": false,
+      "total": 0,
+      "items": 0,
+      "error": ""
+     },
+     "outside": null,
+     "docs": 0,
+     "mobileLimit": 200,
+     "sig": "f418282bd4cf",
+     "lastSync": 1798144465161,
+     "zoom": 2.15,
+     "cam": {
+      "cx": 4.600000000000001,
+      "cy": 137.2,
+      "zoom": 2.15
+     },
+     "cruise": true,
+     "growth": null,
+     "overview": [
+      {
+       "id": "documents",
+       "nodes": 16,
+       "edges": 18
+      },
+      {
+       "id": "conversations",
+       "nodes": 16,
+       "edges": 15
+      },
+      {
+       "id": "knowledge",
+       "nodes": 9,
+       "edges": 28
+      },
+      {
+       "id": "sources",
+       "nodes": 20,
+       "edges": 48
+      },
+      {
+       "id": "topics",
+       "nodes": 20,
+       "edges": 48
+      }
+     ]
+    },
+    "docs": 6548,
+    "nodes": 31627,
+    "edges": 163153,
+    "docStats": {
+     "source": 140,
+     "sourceTotal": 6548,
+     "limit": 6,
+     "nodes": 6,
+     "aggregated": 6
+    },
+    "metrics": {
+     "nodes": "31,627",
+     "edges": "163,153",
+     "clusters": "5",
+     "topics": "30",
+     "docs": "6,548",
+     "kpages": "6,951",
+     "conversations": "0",
+     "sources": "0"
+    },
+    "innerW": 738,
+    "stage": "none",
+    "mobile": "block",
+    "mobileGraph": {
+     "shown": true,
+     "w": 428,
+     "h": 595,
+     "view": "focus",
+     "selected": "topics",
+     "drawn": 495,
+     "labels": 10,
+     "labelText": "国家能源集团国电电力国电电力发展股份…智慧企业网络安全和信息化…国家能源集团网络…信息化建设项目总…附件3网络安全和…燃煤电站多污染物…国家能源集团子（…",
+     "clusters": 1
+    },
+    "stageBox": {
+     "w": 0,
+     "h": 0
+    },
+    "mobileTabs": {
+     "focus": {
+      "view": "focus",
+      "selected": "topics",
+      "labels": 10,
+      "labelText": "国家能源集团国电电力国电电力发展股份…智慧企业网络安全和信息化…国家能源集团网络…信息化建设项目总…附件3网络安全和…燃煤电站多污染物…国家能源集团子（…"
+     },
+     "library": {
+      "view": "library",
+      "selected": "documents",
+      "labels": 7,
+      "labelText": "2022年信息化项目1,745 篇WPSDCS713 篇桌面文件507 篇方志宁318 篇项目314 篇其他 135 类2,951 篇文档库6,548 篇"
+     }
+    }
+   },
+   "consoleErrors": []
+  },
+  "820x1180": {
+   "label": "iPad Air 竖",
+   "pages": {
+    "dash": {
+     "off": [],
+     "docOverflow": 0,
+     "vOverflow": 0
+    },
+    "agent": {
+     "off": [],
+     "W": 790,
+     "H": 1098,
+     "chatW": 718,
+     "gut": [
+      "none",
+      "none"
+     ],
+     "rail": false,
+     "shell": {
+      "view": "v-agent",
+      "body": "kb-next",
+      "title": "智能写作",
+      "groups": 3,
+      "items": 8,
+      "frame": true
+     },
+     "mat": {
+      "open": true,
+      "left": 0,
+      "right": 790,
+      "top": 697,
+      "bottom": 1098,
+      "w": 790,
+      "h": 401,
+      "over": 0,
+      "missing": [],
+      "canScroll": true,
+      "items": 0
+     },
+     "side": {
+      "drawer": {
+       "on": true,
+       "left": 0,
+       "mask": true
+      },
+      "closed": true,
+      "topbar": {
+       "h": 46,
+       "menu": "flex",
+       "newBtn": "flex",
+       "label": "\"最近对话\""
+      },
+      "newChat": {
+       "title": "新对话",
+       "msgs": 0
+      }
+     }
+    },
+    "search": {
+     "off": [],
+     "docOverflow": 0,
+     "vOverflow": 0
+    },
+    "docs": {
+     "off": [],
+     "docOverflow": 0,
+     "vOverflow": 0
+    },
+    "wiki": {
+     "off": [],
+     "docOverflow": 0,
+     "vOverflow": 0
+    },
+    "nebula": {
+     "off": [],
+     "docOverflow": 0,
+     "vOverflow": 0
+    },
+    "eval": {
+     "off": [],
+     "docOverflow": 0,
+     "vOverflow": 0
+    },
+    "settings": {
+     "off": [],
+     "docOverflow": 0,
+     "vOverflow": 0
+    }
+   },
+   "nebulaFrame": {
+    "frame": true,
+    "w": 790,
+    "h": 1098,
+    "side": "flex",
+    "src": "/nebula/universe/?embed=1",
+    "universe": true,
+    "live": true,
+    "rel": {
+     "loaded": true,
+     "loading": false,
+     "error": "",
+     "nodes": 1235,
+     "links": 4200,
+     "shownNodes": 1235,
+     "shownLinks": 4200,
+     "selected": null,
+     "hover": null,
+     "typeFocus": null,
+     "edgeFocus": null,
+     "routeCluster": null,
+     "note": "",
+     "search": {
+      "q": "",
+      "done": false,
+      "loading": false,
+      "total": 0,
+      "items": 0,
+      "error": ""
+     },
+     "outside": null,
+     "docs": 0,
+     "mobileLimit": 200,
+     "sig": "f418282bd4cf",
+     "lastSync": 1798144498371,
+     "zoom": 2.15,
+     "cam": {
+      "cx": 4.600000000000001,
+      "cy": 137.2,
+      "zoom": 2.15
+     },
+     "cruise": true,
+     "growth": null,
+     "overview": [
+      {
+       "id": "documents",
+       "nodes": 16,
+       "edges": 18
+      },
+      {
+       "id": "conversations",
+       "nodes": 16,
+       "edges": 15
+      },
+      {
+       "id": "knowledge",
+       "nodes": 9,
+       "edges": 28
+      },
+      {
+       "id": "sources",
+       "nodes": 20,
+       "edges": 48
+      },
+      {
+       "id": "topics",
+       "nodes": 20,
+       "edges": 48
+      }
+     ]
+    },
+    "docs": 6548,
+    "nodes": 31627,
+    "edges": 163153,
+    "docStats": {
+     "source": 140,
+     "sourceTotal": 6548,
+     "limit": 6,
+     "nodes": 6,
+     "aggregated": 6
+    },
+    "metrics": {
+     "nodes": "31,627",
+     "edges": "163,153",
+     "clusters": "5",
+     "topics": "30",
+     "docs": "6,548",
+     "kpages": "6,951",
+     "conversations": "0",
+     "sources": "0"
+    },
+    "innerW": 790,
+    "stage": "none",
+    "mobile": "block",
+    "mobileGraph": {
+     "shown": true,
+     "w": 428,
+     "h": 595,
+     "view": "focus",
+     "selected": "topics",
+     "drawn": 485,
+     "labels": 10,
+     "labelText": "国家能源集团国电电力国电电力发展股份…智慧企业网络安全和信息化…国家能源集团网络…信息化建设项目总…附件3网络安全和…燃煤电站多污染物…国家能源集团子（…",
+     "clusters": 1
+    },
+    "stageBox": {
+     "w": 0,
+     "h": 0
+    },
+    "mobileTabs": {
+     "focus": {
+      "view": "focus",
+      "selected": "topics",
+      "labels": 10,
+      "labelText": "国家能源集团国电电力国电电力发展股份…智慧企业网络安全和信息化…国家能源集团网络…信息化建设项目总…附件3网络安全和…燃煤电站多污染物…国家能源集团子（…"
+     },
+     "library": {
+      "view": "library",
+      "selected": "documents",
+      "labels": 7,
+      "labelText": "2022年信息化项目1,745 篇WPSDCS713 篇桌面文件507 篇方志宁318 篇项目314 篇其他 135 类2,951 篇文档库6,548 篇"
+     }
+    }
+   },
+   "consoleErrors": []
+  },
+  "1024x768": {
+   "label": "iPad 横",
+   "pages": {
+    "dash": {
+     "off": [],
+     "docOverflow": 0,
+     "vOverflow": 0
+    },
+    "agent": {
+     "off": [],
+     "W": 898,
+     "H": 654,
+     "chatW": 760,
+     "gut": [
+      "none",
+      "none"
+     ],
+     "rail": false,
+     "shell": {
+      "view": "v-agent",
+      "body": "kb-next",
+      "title": "智能写作",
+      "groups": 0,
+      "items": 8,
+      "frame": true
+     },
+     "mat": {
+      "open": true,
+      "left": 0,
+      "right": 898,
+      "top": 253,
+      "bottom": 654,
+      "w": 898,
+      "h": 401,
+      "over": 0,
+      "missing": [],
+      "canScroll": true,
+      "items": 0
+     },
+     "side": {
+      "drawer": {
+       "on": true,
+       "left": 0,
+       "mask": true
+      },
+      "closed": true,
+      "topbar": {
+       "h": 46,
+       "menu": "flex",
+       "newBtn": "flex",
+       "label": "\"最近对话\""
+      },
+      "newChat": {
+       "title": "新对话",
+       "msgs": 0
+      }
+     }
+    },
+    "search": {
+     "off": [],
+     "docOverflow": 0,
+     "vOverflow": 0
+    },
+    "docs": {
+     "off": [],
+     "docOverflow": 0,
+     "vOverflow": 0
+    },
+    "wiki": {
+     "off": [],
+     "docOverflow": 0,
+     "vOverflow": 0
+    },
+    "nebula": {
+     "off": [],
+     "docOverflow": 0,
+     "vOverflow": 0
+    },
+    "eval": {
+     "off": [],
+     "docOverflow": 0,
+     "vOverflow": 0
+    },
+    "settings": {
+     "off": [],
+     "docOverflow": 0,
+     "vOverflow": 0
+    }
+   },
+   "nebulaFrame": {
+    "frame": true,
+    "w": 898,
+    "h": 654,
+    "side": "flex",
+    "src": "/nebula/universe/?embed=1",
+    "universe": true,
+    "live": true,
+    "rel": {
+     "loaded": true,
+     "loading": false,
+     "error": "",
+     "nodes": 1235,
+     "links": 4200,
+     "shownNodes": 1235,
+     "shownLinks": 4200,
+     "selected": null,
+     "hover": null,
+     "typeFocus": null,
+     "edgeFocus": null,
+     "routeCluster": null,
+     "note": "",
+     "search": {
+      "q": "",
+      "done": false,
+      "loading": false,
+      "total": 0,
+      "items": 0,
+      "error": ""
+     },
+     "outside": null,
+     "docs": 0,
+     "mobileLimit": 200,
+     "sig": "f418282bd4cf",
+     "lastSync": 1798144531842,
+     "zoom": 2.15,
+     "cam": {
+      "cx": 4.600000000000001,
+      "cy": 137.2,
+      "zoom": 2.15
+     },
+     "cruise": true,
+     "growth": null,
+     "overview": [
+      {
+       "id": "documents",
+       "nodes": 16,
+       "edges": 18
+      },
+      {
+       "id": "conversations",
+       "nodes": 16,
+       "edges": 15
+      },
+      {
+       "id": "knowledge",
+       "nodes": 9,
+       "edges": 28
+      },
+      {
+       "id": "sources",
+       "nodes": 20,
+       "edges": 48
+      },
+      {
+       "id": "topics",
+       "nodes": 20,
+       "edges": 48
+      }
+     ]
+    },
+    "docs": 6548,
+    "nodes": 31627,
+    "edges": 163153,
+    "docStats": {
+     "source": 140,
+     "sourceTotal": 6548,
+     "limit": 6,
+     "nodes": 6,
+     "aggregated": 6
+    },
+    "metrics": {
+     "nodes": "31,627",
+     "edges": "163,153",
+     "clusters": "5",
+     "topics": "30",
+     "docs": "6,548",
+     "kpages": "6,951",
+     "conversations": "0",
+     "sources": "0"
+    },
+    "innerW": 898,
+    "stage": "none",
+    "mobile": "block",
+    "mobileGraph": {
+     "shown": true,
+     "w": 428,
+     "h": 595,
+     "view": "focus",
+     "selected": "topics",
+     "drawn": 543,
+     "labels": 10,
+     "labelText": "国家能源集团国电电力国电电力发展股份…智慧企业网络安全和信息化…国家能源集团网络…信息化建设项目总…附件3网络安全和…燃煤电站多污染物…国家能源集团子（…",
+     "clusters": 1
+    },
+    "stageBox": {
+     "w": 0,
+     "h": 0
+    },
+    "mobileTabs": {
+     "focus": {
+      "view": "focus",
+      "selected": "topics",
+      "labels": 10,
+      "labelText": "国家能源集团国电电力国电电力发展股份…智慧企业网络安全和信息化…国家能源集团网络…信息化建设项目总…附件3网络安全和…燃煤电站多污染物…国家能源集团子（…"
+     },
+     "library": {
+      "view": "library",
+      "selected": "documents",
+      "labels": 7,
+      "labelText": "2022年信息化项目1,745 篇WPSDCS713 篇桌面文件507 篇方志宁318 篇项目314 篇其他 135 类2,951 篇文档库6,548 篇"
+     }
+    }
+   },
+   "consoleErrors": []
+  },
+  "1110x834": {
+   "label": "窄笔记本/平板横",
+   "pages": {
+    "dash": {
+     "off": [],
+     "docOverflow": 0,
+     "vOverflow": 0
+    },
+    "agent": {
+     "off": [],
+     "W": 984,
+     "H": 720,
+     "chatW": 664,
+     "gut": [
+      "block",
+      "block"
+     ],
+     "rail": false,
+     "shell": {
+      "view": "v-agent",
+      "body": "kb-next",
+      "title": "智能写作",
+      "groups": 0,
+      "items": 8,
+      "frame": true
+     },
+     "mat": {
+      "open": true,
+      "left": 321,
+      "right": 781,
+      "top": 272,
+      "bottom": 613,
+      "w": 460,
+      "h": 342,
+      "over": 0,
+      "missing": [],
+      "canScroll": true,
+      "items": 0
+     },
+     "side": {
+      "desktop": {
+       "sw": 248,
+       "disp": "flex",
+       "top": "none",
+       "head": "none",
+       "foot": "none"
+      },
+      "newChat": {
+       "title": "新对话",
+       "msgs": 0,
+       "input": true
+      }
+     }
+    },
+    "search": {
+     "off": [],
+     "docOverflow": 0,
+     "vOverflow": 0
+    },
+    "docs": {
+     "off": [],
+     "docOverflow": 0,
+     "vOverflow": 0
+    },
+    "wiki": {
+     "off": [],
+     "docOverflow": 0,
+     "vOverflow": 0
+    },
+    "nebula": {
+     "off": [],
+     "docOverflow": 0,
+     "vOverflow": 0
+    },
+    "eval": {
+     "off": [],
+     "docOverflow": 0,
+     "vOverflow": 0
+    },
+    "settings": {
+     "off": [],
+     "docOverflow": 0,
+     "vOverflow": 0
+    }
+   },
+   "nebulaFrame": {
+    "frame": true,
+    "w": 984,
+    "h": 720,
+    "side": "flex",
+    "src": "/nebula/universe/?embed=1",
+    "universe": true,
+    "live": true,
+    "rel": {
+     "loaded": true,
+     "loading": false,
+     "error": "",
+     "nodes": 1235,
+     "links": 4200,
+     "shownNodes": 1235,
+     "shownLinks": 4200,
+     "selected": null,
+     "hover": null,
+     "typeFocus": null,
+     "edgeFocus": null,
+     "routeCluster": null,
+     "note": "",
+     "search": {
+      "q": "",
+      "done": false,
+      "loading": false,
+      "total": 0,
+      "items": 0,
+      "error": ""
+     },
+     "outside": null,
+     "docs": 0,
+     "mobileLimit": 200,
+     "sig": "f418282bd4cf",
+     "lastSync": 1798144566367,
+     "zoom": 1.9,
+     "cam": {
+      "cx": 16.5,
+      "cy": -190.5,
+      "zoom": 1.9
+     },
+     "cruise": true,
+     "growth": null,
+     "overview": [
+      {
+       "id": "documents",
+       "nodes": 16,
+       "edges": 18
+      },
+      {
+       "id": "conversations",
+       "nodes": 16,
+       "edges": 15
+      },
+      {
+       "id": "knowledge",
+       "nodes": 9,
+       "edges": 28
+      },
+      {
+       "id": "sources",
+       "nodes": 20,
+       "edges": 48
+      },
+      {
+       "id": "topics",
+       "nodes": 20,
+       "edges": 48
+      }
+     ]
+    },
+    "docs": 6548,
+    "nodes": 31627,
+    "edges": 163153,
+    "docStats": {
+     "source": 140,
+     "sourceTotal": 6548,
+     "limit": 4,
+     "nodes": 4,
+     "aggregated": 4
+    },
+    "metrics": {
+     "nodes": "31,627",
+     "edges": "163,153",
+     "clusters": "5",
+     "topics": "30",
+     "docs": "6,548",
+     "kpages": "6,951",
+     "conversations": "0",
+     "sources": "0"
+    },
+    "innerW": 984,
+    "stage": "block",
+    "mobile": "none",
+    "mobileGraph": {
+     "shown": false,
+     "w": 0,
+     "h": 0,
+     "view": "focus",
+     "selected": "topics",
+     "drawn": 0,
+     "labels": 8,
+     "labelText": "国家能源集团信息部数字化转型网络安全智慧企业国家能源集团网络…信息化建设项目总…项目审批附件3网络安全和…",
+     "clusters": 1
+    },
+    "stageBox": {
+     "w": 984,
+     "h": 615
+    }
+   },
+   "consoleErrors": []
+  },
+  "1180x820": {
+   "label": "小笔记本",
+   "pages": {
+    "dash": {
+     "off": [],
+     "docOverflow": 0,
+     "vOverflow": 0
+    },
+    "agent": {
+     "off": [],
+     "W": 1054,
+     "H": 706,
+     "chatW": 734,
+     "gut": [
+      "block",
+      "block"
+     ],
+     "rail": false,
+     "shell": {
+      "view": "v-agent",
+      "body": "kb-next",
+      "title": "智能写作",
+      "groups": 0,
+      "items": 8,
+      "frame": true
+     },
+     "mat": {
+      "open": true,
+      "left": 321,
+      "right": 781,
+      "top": 258,
+      "bottom": 599,
+      "w": 460,
+      "h": 342,
+      "over": 0,
+      "missing": [],
+      "canScroll": true,
+      "items": 0
+     },
+     "side": {
+      "desktop": {
+       "sw": 248,
+       "disp": "flex",
+       "top": "none",
+       "head": "none",
+       "foot": "none"
+      },
+      "newChat": {
+       "title": "新对话",
+       "msgs": 0,
+       "input": true
+      }
+     }
+    },
+    "search": {
+     "off": [],
+     "docOverflow": 0,
+     "vOverflow": 0
+    },
+    "docs": {
+     "off": [],
+     "docOverflow": 0,
+     "vOverflow": 0
+    },
+    "wiki": {
+     "off": [],
+     "docOverflow": 0,
+     "vOverflow": 0
+    },
+    "nebula": {
+     "off": [],
+     "docOverflow": 0,
+     "vOverflow": 0
+    },
+    "eval": {
+     "off": [],
+     "docOverflow": 0,
+     "vOverflow": 0
+    },
+    "settings": {
+     "off": [],
+     "docOverflow": 0,
+     "vOverflow": 0
+    }
+   },
+   "nebulaFrame": {
+    "frame": true,
+    "w": 1054,
+    "h": 706,
+    "side": "flex",
+    "src": "/nebula/universe/?embed=1",
+    "universe": true,
+    "live": true,
+    "rel": {
+     "loaded": true,
+     "loading": false,
+     "error": "",
+     "nodes": 1235,
+     "links": 4200,
+     "shownNodes": 1235,
+     "shownLinks": 4200,
+     "selected": null,
+     "hover": null,
+     "typeFocus": null,
+     "edgeFocus": null,
+     "routeCluster": null,
+     "note": "",
+     "search": {
+      "q": "",
+      "done": false,
+      "loading": false,
+      "total": 0,
+      "items": 0,
+      "error": ""
+     },
+     "outside": null,
+     "docs": 0,
+     "mobileLimit": 200,
+     "sig": "f418282bd4cf",
+     "lastSync": 1798144605882,
+     "zoom": 2.15,
+     "cam": {
+      "cx": 4.600000000000001,
+      "cy": 137.2,
+      "zoom": 2.15
+     },
+     "cruise": true,
+     "growth": null,
+     "overview": [
+      {
+       "id": "documents",
+       "nodes": 16,
+       "edges": 18
+      },
+      {
+       "id": "conversations",
+       "nodes": 16,
+       "edges": 15
+      },
+      {
+       "id": "knowledge",
+       "nodes": 9,
+       "edges": 28
+      },
+      {
+       "id": "sources",
+       "nodes": 20,
+       "edges": 48
+      },
+      {
+       "id": "topics",
+       "nodes": 20,
+       "edges": 48
+      }
+     ]
+    },
+    "docs": 6548,
+    "nodes": 31627,
+    "edges": 163153,
+    "docStats": {
+     "source": 140,
+     "sourceTotal": 6548,
+     "limit": 4,
+     "nodes": 4,
+     "aggregated": 4
+    },
+    "metrics": {
+     "nodes": "31,627",
+     "edges": "163,153",
+     "clusters": "5",
+     "topics": "30",
+     "docs": "6,548",
+     "kpages": "6,951",
+     "conversations": "0",
+     "sources": "0"
+    },
+    "innerW": 1054,
+    "stage": "block",
+    "mobile": "none",
+    "mobileGraph": {
+     "shown": false,
+     "w": 0,
+     "h": 0,
+     "view": "focus",
+     "selected": "topics",
+     "drawn": 0,
+     "labels": 10,
+     "labelText": "国家能源集团国电电力国电电力发展股份…智慧企业网络安全和信息化…国家能源集团网络…信息化建设项目总…附件3网络安全和…燃煤电站多污染物…国家能源集团子（…",
+     "clusters": 1
+    },
+    "stageBox": {
+     "w": 1054,
+     "h": 659
+    }
+   },
+   "consoleErrors": []
+  },
+  "1270x825": {
+   "label": "MacBook 窗口（用户实测档）",
+   "pages": {
+    "dash": {
+     "off": [],
+     "docOverflow": 0,
+     "vOverflow": 0
+    },
+    "agent": {
+     "off": [],
+     "W": 988,
+     "H": 711,
+     "chatW": 668,
+     "gut": [
+      "block",
+      "block"
+     ],
+     "rail": false,
+     "shell": {
+      "view": "v-agent",
+      "body": "kb-next",
+      "title": "智能写作",
+      "groups": 3,
+      "items": 8,
+      "frame": true
+     },
+     "mat": {
+      "open": true,
+      "left": 321,
+      "right": 781,
+      "top": 263,
+      "bottom": 604,
+      "w": 460,
+      "h": 342,
+      "over": 0,
+      "missing": [],
+      "canScroll": true,
+      "items": 0
+     },
+     "side": {
+      "desktop": {
+       "sw": 248,
+       "disp": "flex",
+       "top": "none",
+       "head": "none",
+       "foot": "none"
+      },
+      "newChat": {
+       "title": "新对话",
+       "msgs": 0,
+       "input": true
+      }
+     }
+    },
+    "search": {
+     "off": [],
+     "docOverflow": 0,
+     "vOverflow": 0
+    },
+    "docs": {
+     "off": [],
+     "docOverflow": 0,
+     "vOverflow": 0
+    },
+    "wiki": {
+     "off": [],
+     "docOverflow": 0,
+     "vOverflow": 0
+    },
+    "nebula": {
+     "off": [],
+     "docOverflow": 0,
+     "vOverflow": 0
+    },
+    "eval": {
+     "off": [],
+     "docOverflow": 0,
+     "vOverflow": 0
+    },
+    "settings": {
+     "off": [],
+     "docOverflow": 0,
+     "vOverflow": 0
+    }
+   },
+   "nebulaFrame": {
+    "frame": true,
+    "w": 988,
+    "h": 711,
+    "side": "flex",
+    "src": "/nebula/universe/?embed=1",
+    "universe": true,
+    "live": true,
+    "rel": {
+     "loaded": true,
+     "loading": false,
+     "error": "",
+     "nodes": 1235,
+     "links": 4200,
+     "shownNodes": 1235,
+     "shownLinks": 4200,
+     "selected": null,
+     "hover": null,
+     "typeFocus": null,
+     "edgeFocus": null,
+     "routeCluster": null,
+     "note": "",
+     "search": {
+      "q": "",
+      "done": false,
+      "loading": false,
+      "total": 0,
+      "items": 0,
+      "error": ""
+     },
+     "outside": null,
+     "docs": 0,
+     "mobileLimit": 200,
+     "sig": "f418282bd4cf",
+     "lastSync": 1798144637703,
+     "zoom": 2.15,
+     "cam": {
+      "cx": 4.600000000000001,
+      "cy": 137.2,
+      "zoom": 2.15
+     },
+     "cruise": true,
+     "growth": null,
+     "overview": [
+      {
+       "id": "documents",
+       "nodes": 16,
+       "edges": 18
+      },
+      {
+       "id": "conversations",
+       "nodes": 16,
+       "edges": 15
+      },
+      {
+       "id": "knowledge",
+       "nodes": 9,
+       "edges": 28
+      },
+      {
+       "id": "sources",
+       "nodes": 20,
+       "edges": 48
+      },
+      {
+       "id": "topics",
+       "nodes": 20,
+       "edges": 48
+      }
+     ]
+    },
+    "docs": 6548,
+    "nodes": 31627,
+    "edges": 163153,
+    "docStats": {
+     "source": 140,
+     "sourceTotal": 6548,
+     "limit": 4,
+     "nodes": 4,
+     "aggregated": 4
+    },
+    "metrics": {
+     "nodes": "31,627",
+     "edges": "163,153",
+     "clusters": "5",
+     "topics": "30",
+     "docs": "6,548",
+     "kpages": "6,951",
+     "conversations": "0",
+     "sources": "0"
+    },
+    "innerW": 988,
+    "stage": "block",
+    "mobile": "none",
+    "mobileGraph": {
+     "shown": false,
+     "w": 0,
+     "h": 0,
+     "view": "focus",
+     "selected": "topics",
+     "drawn": 0,
+     "labels": 10,
+     "labelText": "国家能源集团国电电力国电电力发展股份…智慧企业网络安全和信息化…国家能源集团网络…信息化建设项目总…附件3网络安全和…燃煤电站多污染物…国家能源集团子（…",
+     "clusters": 1
+    },
+    "stageBox": {
+     "w": 988,
+     "h": 618
+    }
+   },
+   "consoleErrors": []
+  },
+  "1280x800": {
+   "label": "笔记本",
+   "pages": {
+    "dash": {
+     "off": [],
+     "docOverflow": 0,
+     "vOverflow": 0
+    },
+    "agent": {
+     "off": [],
+     "W": 998,
+     "H": 686,
+     "chatW": 678,
+     "gut": [
+      "block",
+      "block"
+     ],
+     "rail": false,
+     "shell": {
+      "view": "v-agent",
+      "body": "kb-next",
+      "title": "智能写作",
+      "groups": 3,
+      "items": 8,
+      "frame": true
+     },
+     "mat": {
+      "open": true,
+      "left": 321,
+      "right": 781,
+      "top": 238,
+      "bottom": 579,
+      "w": 460,
+      "h": 342,
+      "over": 0,
+      "missing": [],
+      "canScroll": true,
+      "items": 0
+     },
+     "side": {
+      "desktop": {
+       "sw": 248,
+       "disp": "flex",
+       "top": "none",
+       "head": "none",
+       "foot": "none"
+      },
+      "newChat": {
+       "title": "新对话",
+       "msgs": 0,
+       "input": true
+      }
+     }
+    },
+    "search": {
+     "off": [],
+     "docOverflow": 0,
+     "vOverflow": 0
+    },
+    "docs": {
+     "off": [],
+     "docOverflow": 0,
+     "vOverflow": 0
+    },
+    "wiki": {
+     "off": [],
+     "docOverflow": 0,
+     "vOverflow": 0
+    },
+    "nebula": {
+     "off": [],
+     "docOverflow": 0,
+     "vOverflow": 0
+    },
+    "eval": {
+     "off": [],
+     "docOverflow": 0,
+     "vOverflow": 0
+    },
+    "settings": {
+     "off": [],
+     "docOverflow": 0,
+     "vOverflow": 0
+    }
+   },
+   "nebulaFrame": {
+    "frame": true,
+    "w": 998,
+    "h": 686,
+    "side": "flex",
+    "src": "/nebula/universe/?embed=1",
+    "universe": true,
+    "live": true,
+    "rel": {
+     "loaded": true,
+     "loading": false,
+     "error": "",
+     "nodes": 1235,
+     "links": 4200,
+     "shownNodes": 1235,
+     "shownLinks": 4200,
+     "selected": null,
+     "hover": null,
+     "typeFocus": null,
+     "edgeFocus": null,
+     "routeCluster": null,
+     "note": "",
+     "search": {
+      "q": "",
+      "done": false,
+      "loading": false,
+      "total": 0,
+      "items": 0,
+      "error": ""
+     },
+     "outside": null,
+     "docs": 0,
+     "mobileLimit": 200,
+     "sig": "f418282bd4cf",
+     "lastSync": 1798144671391,
+     "zoom": 1.9,
+     "cam": {
+      "cx": 16.5,
+      "cy": -190.5,
+      "zoom": 1.9
+     },
+     "cruise": true,
+     "growth": null,
+     "overview": [
+      {
+       "id": "documents",
+       "nodes": 16,
+       "edges": 18
+      },
+      {
+       "id": "conversations",
+       "nodes": 16,
+       "edges": 15
+      },
+      {
+       "id": "knowledge",
+       "nodes": 9,
+       "edges": 28
+      },
+      {
+       "id": "sources",
+       "nodes": 20,
+       "edges": 48
+      },
+      {
+       "id": "topics",
+       "nodes": 20,
+       "edges": 48
+      }
+     ]
+    },
+    "docs": 6548,
+    "nodes": 31627,
+    "edges": 163153,
+    "docStats": {
+     "source": 140,
+     "sourceTotal": 6548,
+     "limit": 4,
+     "nodes": 4,
+     "aggregated": 4
+    },
+    "metrics": {
+     "nodes": "31,627",
+     "edges": "163,153",
+     "clusters": "5",
+     "topics": "30",
+     "docs": "6,548",
+     "kpages": "6,951",
+     "conversations": "0",
+     "sources": "0"
+    },
+    "innerW": 998,
+    "stage": "block",
+    "mobile": "none",
+    "mobileGraph": {
+     "shown": false,
+     "w": 0,
+     "h": 0,
+     "view": "focus",
+     "selected": "topics",
+     "drawn": 0,
+     "labels": 8,
+     "labelText": "国家能源集团信息部数字化转型网络安全智慧企业国家能源集团网络…信息化建设项目总…项目审批附件3网络安全和…",
+     "clusters": 1
+    },
+    "stageBox": {
+     "w": 998,
+     "h": 624
+    }
+   },
+   "consoleErrors": []
+  },
+  "1366x768": {
+   "label": "笔记本宽",
+   "pages": {
+    "dash": {
+     "off": [],
+     "docOverflow": 0,
+     "vOverflow": 0
+    },
+    "agent": {
+     "off": [],
+     "W": 1064,
+     "H": 654,
+     "chatW": 744,
+     "gut": [
+      "block",
+      "block"
+     ],
+     "rail": false,
+     "shell": {
+      "view": "v-agent",
+      "body": "kb-next",
+      "title": "智能写作",
+      "groups": 3,
+      "items": 8,
+      "frame": true
+     },
+     "mat": {
+      "open": true,
+      "left": 321,
+      "right": 781,
+      "top": 206,
+      "bottom": 547,
+      "w": 460,
+      "h": 342,
+      "over": 0,
+      "missing": [],
+      "canScroll": true,
+      "items": 0
+     },
+     "side": {
+      "desktop": {
+       "sw": 248,
+       "disp": "flex",
+       "top": "none",
+       "head": "none",
+       "foot": "none"
+      },
+      "newChat": {
+       "title": "新对话",
+       "msgs": 0,
+       "input": true
+      }
+     }
+    },
+    "search": {
+     "off": [],
+     "docOverflow": 0,
+     "vOverflow": 0
+    },
+    "docs": {
+     "off": [],
+     "docOverflow": 0,
+     "vOverflow": 0
+    },
+    "wiki": {
+     "off": [],
+     "docOverflow": 0,
+     "vOverflow": 0
+    },
+    "nebula": {
+     "off": [],
+     "docOverflow": 0,
+     "vOverflow": 0
+    },
+    "eval": {
+     "off": [],
+     "docOverflow": 0,
+     "vOverflow": 0
+    },
+    "settings": {
+     "off": [],
+     "docOverflow": 0,
+     "vOverflow": 0
+    }
+   },
+   "nebulaFrame": {
+    "frame": true,
+    "w": 1064,
+    "h": 654,
+    "side": "flex",
+    "src": "/nebula/universe/?embed=1",
+    "universe": true,
+    "live": true,
+    "rel": {
+     "loaded": true,
+     "loading": false,
+     "error": "",
+     "nodes": 1235,
+     "links": 4200,
+     "shownNodes": 1235,
+     "shownLinks": 4200,
+     "selected": null,
+     "hover": null,
+     "typeFocus": null,
+     "edgeFocus": null,
+     "routeCluster": null,
+     "note": "",
+     "search": {
+      "q": "",
+      "done": false,
+      "loading": false,
+      "total": 0,
+      "items": 0,
+      "error": ""
+     },
+     "outside": null,
+     "docs": 0,
+     "mobileLimit": 200,
+     "sig": "f418282bd4cf",
+     "lastSync": 1798144710953,
+     "zoom": 2.15,
+     "cam": {
+      "cx": 4.600000000000001,
+      "cy": 137.2,
+      "zoom": 2.15
+     },
+     "cruise": true,
+     "growth": null,
+     "overview": [
+      {
+       "id": "documents",
+       "nodes": 16,
+       "edges": 18
+      },
+      {
+       "id": "conversations",
+       "nodes": 16,
+       "edges": 15
+      },
+      {
+       "id": "knowledge",
+       "nodes": 9,
+       "edges": 28
+      },
+      {
+       "id": "sources",
+       "nodes": 20,
+       "edges": 48
+      },
+      {
+       "id": "topics",
+       "nodes": 20,
+       "edges": 48
+      }
+     ]
+    },
+    "docs": 6548,
+    "nodes": 31627,
+    "edges": 163153,
+    "docStats": {
+     "source": 140,
+     "sourceTotal": 6548,
+     "limit": 4,
+     "nodes": 4,
+     "aggregated": 4
+    },
+    "metrics": {
+     "nodes": "31,627",
+     "edges": "163,153",
+     "clusters": "5",
+     "topics": "30",
+     "docs": "6,548",
+     "kpages": "6,951",
+     "conversations": "0",
+     "sources": "0"
+    },
+    "innerW": 1064,
+    "stage": "block",
+    "mobile": "none",
+    "mobileGraph": {
+     "shown": false,
+     "w": 0,
+     "h": 0,
+     "view": "focus",
+     "selected": "topics",
+     "drawn": 0,
+     "labels": 8,
+     "labelText": "国家能源集团国电电力国电电力发展股份…智慧企业网络安全和信息化…国家能源集团网络…信息化建设项目总…附件3网络安全和…",
+     "clusters": 1
+    },
+    "stageBox": {
+     "w": 1046,
+     "h": 654
+    }
+   },
+   "consoleErrors": []
+  },
+  "1440x900": {
+   "label": "桌面",
+   "pages": {
+    "dash": {
+     "off": [],
+     "docOverflow": 0,
+     "vOverflow": 0
+    },
+    "agent": {
+     "off": [],
+     "W": 1138,
+     "H": 786,
+     "chatW": 760,
+     "gut": [
+      "block",
+      "block"
+     ],
+     "rail": false,
+     "shell": {
+      "view": "v-agent",
+      "body": "kb-next",
+      "title": "智能写作",
+      "groups": 3,
+      "items": 8,
+      "frame": true
+     },
+     "mat": {
+      "open": true,
+      "left": 350,
+      "right": 810,
+      "top": 336,
+      "bottom": 677,
+      "w": 460,
+      "h": 342,
+      "over": 0,
+      "missing": [],
+      "canScroll": true,
+      "items": 0
+     },
+     "side": {
+      "desktop": {
+       "sw": 248,
+       "disp": "flex",
+       "top": "none",
+       "head": "none",
+       "foot": "none"
+      },
+      "newChat": {
+       "title": "新对话",
+       "msgs": 0,
+       "input": true
+      }
+     }
+    },
+    "search": {
+     "off": [],
+     "docOverflow": 0,
+     "vOverflow": 0
+    },
+    "docs": {
+     "off": [],
+     "docOverflow": 0,
+     "vOverflow": 0
+    },
+    "wiki": {
+     "off": [],
+     "docOverflow": 0,
+     "vOverflow": 0
+    },
+    "nebula": {
+     "off": [],
+     "docOverflow": 0,
+     "vOverflow": 0
+    },
+    "eval": {
+     "off": [],
+     "docOverflow": 0,
+     "vOverflow": 0
+    },
+    "settings": {
+     "off": [],
+     "docOverflow": 0,
+     "vOverflow": 0
+    }
+   },
+   "nebulaFrame": {
+    "frame": true,
+    "w": 1138,
+    "h": 786,
+    "side": "flex",
+    "src": "/nebula/universe/?embed=1",
+    "universe": true,
+    "live": true,
+    "rel": {
+     "loaded": true,
+     "loading": false,
+     "error": "",
+     "nodes": 1235,
+     "links": 4200,
+     "shownNodes": 1235,
+     "shownLinks": 4200,
+     "selected": null,
+     "hover": null,
+     "typeFocus": null,
+     "edgeFocus": null,
+     "routeCluster": null,
+     "note": "",
+     "search": {
+      "q": "",
+      "done": false,
+      "loading": false,
+      "total": 0,
+      "items": 0,
+      "error": ""
+     },
+     "outside": null,
+     "docs": 0,
+     "mobileLimit": 200,
+     "sig": "f418282bd4cf",
+     "lastSync": 1798144742538,
+     "zoom": 2.15,
+     "cam": {
+      "cx": 4.600000000000001,
+      "cy": 137.2,
+      "zoom": 2.15
+     },
+     "cruise": true,
+     "growth": null,
+     "overview": [
+      {
+       "id": "documents",
+       "nodes": 16,
+       "edges": 18
+      },
+      {
+       "id": "conversations",
+       "nodes": 16,
+       "edges": 15
+      },
+      {
+       "id": "knowledge",
+       "nodes": 9,
+       "edges": 28
+      },
+      {
+       "id": "sources",
+       "nodes": 20,
+       "edges": 48
+      },
+      {
+       "id": "topics",
+       "nodes": 20,
+       "edges": 48
+      }
+     ]
+    },
+    "docs": 6548,
+    "nodes": 31627,
+    "edges": 163153,
+    "docStats": {
+     "source": 140,
+     "sourceTotal": 6548,
+     "limit": 4,
+     "nodes": 4,
+     "aggregated": 4
+    },
+    "metrics": {
+     "nodes": "31,627",
+     "edges": "163,153",
+     "clusters": "5",
+     "topics": "30",
+     "docs": "6,548",
+     "kpages": "6,951",
+     "conversations": "0",
+     "sources": "0"
+    },
+    "innerW": 1138,
+    "stage": "block",
+    "mobile": "none",
+    "mobileGraph": {
+     "shown": false,
+     "w": 0,
+     "h": 0,
+     "view": "focus",
+     "selected": "topics",
+     "drawn": 0,
+     "labels": 10,
+     "labelText": "国家能源集团国电电力国电电力发展股份…智慧企业网络安全和信息化…国家能源集团网络…信息化建设项目总…附件3网络安全和…燃煤电站多污染物…国家能源集团子（…",
+     "clusters": 1
+    },
+    "stageBox": {
+     "w": 1138,
+     "h": 711
+    }
+   },
+   "consoleErrors": []
+  },
+  "1920x1080": {
+   "label": "全高清",
+   "pages": {
+    "dash": {
+     "off": [],
+     "docOverflow": 0,
+     "vOverflow": 0
+    },
+    "agent": {
+     "off": [],
+     "W": 1518,
+     "H": 966,
+     "chatW": 760,
+     "gut": [
+      "block",
+      "block"
+     ],
+     "rail": false,
+     "shell": {
+      "view": "v-agent",
+      "body": "kb-next",
+      "title": "智能写作",
+      "groups": 3,
+      "items": 8,
+      "frame": true
+     },
+     "mat": {
+      "open": true,
+      "left": 540,
+      "right": 1000,
+      "top": 516,
+      "bottom": 857,
+      "w": 460,
+      "h": 342,
+      "over": 0,
+      "missing": [],
+      "canScroll": true,
+      "items": 0
+     },
+     "side": {
+      "desktop": {
+       "sw": 248,
+       "disp": "flex",
+       "top": "none",
+       "head": "none",
+       "foot": "none"
+      },
+      "newChat": {
+       "title": "新对话",
+       "msgs": 0,
+       "input": true
+      }
+     }
+    },
+    "search": {
+     "off": [],
+     "docOverflow": 0,
+     "vOverflow": 0
+    },
+    "docs": {
+     "off": [],
+     "docOverflow": 0,
+     "vOverflow": 0
+    },
+    "wiki": {
+     "off": [],
+     "docOverflow": 0,
+     "vOverflow": 0
+    },
+    "nebula": {
+     "off": [],
+     "docOverflow": 0,
+     "vOverflow": 0
+    },
+    "eval": {
+     "off": [],
+     "docOverflow": 0,
+     "vOverflow": 0
+    },
+    "settings": {
+     "off": [],
+     "docOverflow": 0,
+     "vOverflow": 0
+    }
+   },
+   "nebulaFrame": {
+    "frame": true,
+    "w": 1518,
+    "h": 966,
+    "side": "flex",
+    "src": "/nebula/universe/?embed=1",
+    "universe": true,
+    "live": true,
+    "rel": {
+     "loaded": true,
+     "loading": false,
+     "error": "",
+     "nodes": 1235,
+     "links": 4200,
+     "shownNodes": 1235,
+     "shownLinks": 4200,
+     "selected": null,
+     "hover": null,
+     "typeFocus": null,
+     "edgeFocus": null,
+     "routeCluster": null,
+     "note": "",
+     "search": {
+      "q": "",
+      "done": false,
+      "loading": false,
+      "total": 0,
+      "items": 0,
+      "error": ""
+     },
+     "outside": null,
+     "docs": 0,
+     "mobileLimit": 200,
+     "sig": "f418282bd4cf",
+     "lastSync": 1798144776921,
+     "zoom": 2.0250078124999953,
+     "cam": {
+      "cx": 10.549628125000222,
+      "cy": -26.63975937500615,
+      "zoom": 2.0250078124999953
+     },
+     "cruise": true,
+     "growth": null,
+     "overview": [
+      {
+       "id": "documents",
+       "nodes": 16,
+       "edges": 18
+      },
+      {
+       "id": "conversations",
+       "nodes": 16,
+       "edges": 15
+      },
+      {
+       "id": "knowledge",
+       "nodes": 9,
+       "edges": 28
+      },
+      {
+       "id": "sources",
+       "nodes": 20,
+       "edges": 48
+      },
+      {
+       "id": "topics",
+       "nodes": 20,
+       "edges": 48
+      }
+     ]
+    },
+    "docs": 6548,
+    "nodes": 31627,
+    "edges": 163153,
+    "docStats": {
+     "source": 140,
+     "sourceTotal": 6548,
+     "limit": 4,
+     "nodes": 4,
+     "aggregated": 4
+    },
+    "metrics": {
+     "nodes": "31,627",
+     "edges": "163,153",
+     "clusters": "5",
+     "topics": "30",
+     "docs": "6,548",
+     "kpages": "6,951",
+     "conversations": "0",
+     "sources": "0"
+    },
+    "innerW": 1518,
+    "stage": "block",
+    "mobile": "none",
+    "mobileGraph": {
+     "shown": false,
+     "w": 0,
+     "h": 0,
+     "view": "focus",
+     "selected": "topics",
+     "drawn": 0,
+     "labels": 10,
+     "labelText": "国家能源集团国电电力国电电力发展股份…网络安全智慧企业网络安全和信息化…国家能源集团网络…信息化建设项目总…附件3网络安全和…燃煤电站多污染物…",
+     "clusters": 1
+    },
+    "stageBox": {
+     "w": 1518,
+     "h": 949
+    }
+   },
+   "consoleErrors": []
+  }
+ }
+}

@@ -1,0 +1,65 @@
+T2-1 命令记录（2026-12-24 19:40–19:57 CST）
+
+1) 开工基线
+   git status --short; git log --oneline -8; git tag --sort=-creatordate | head -5
+   结果：HEAD c07a9f2（T1-10 阶段门），标签 handoff-lead-20261224-1940。
+   读 P1 STAGE-GATE、2.0 执行计划 §4、任务级 T2-1、开发手册 §5.1/§6.3。
+
+2) 实现
+   修改 kb-next/src/langbot/pkg/product/writing_prep.py、webchat.py、
+   builtin/prompts/writing_interview.md；
+   新增 tests/product/test_need_brief.py；
+   更新 tests/product/test_writing_prompt_contract.py、test_webchat.py。
+
+3) 定向与相关测试
+   cd kb-next
+   .venv/bin/python -m pytest -q tests/product/test_need_brief.py \
+     tests/product/test_writing_prep.py tests/product/test_writing_prompt_contract.py
+   结果：18 passed。
+   .venv/bin/python -m pytest -q tests/product/test_writing_prep.py \
+     tests/product/test_writing_prompt_contract.py tests/product/test_need_brief.py \
+     tests/product/test_webchat.py tests/product/test_writing.py tests/product/test_intent_routing.py
+   结果：106 passed。
+   输出：test-need-brief.txt、test-related.txt
+
+4) 静态检查
+   .venv/bin/python -m ruff check <T2-1 源文件与测试>
+   .venv/bin/python -m compileall -q src/langbot/pkg/product
+   node --check src/langbot/static_user/ui-v2/settings-agent.js
+   .venv/bin/python tools/check_no_flask.py
+   .venv/bin/python tools/check_no_cloud.py
+   git -C .. diff --check
+   结果：全部通过。输出：static-checks.txt
+
+5) 全量回归
+   cd kb-next
+   ./scripts/check.sh
+   结果：exit 0，product/native 1020 passed；kb_core+legacy 102 passed。
+   .venv/bin/python -m pytest -q tests/kb_core tests/legacy
+   结果：102 passed。输出：check-full.txt、test-kbcore-legacy.txt
+
+6) 提交与部署
+   git add <T2-1 代码/测试/ISSUES>; git commit  # 945dd9c（部署时 378f6a6，仅后续 ISSUES 文案）
+   kb-next/scripts/restart_app.sh T2-1
+   curl /api/product/settings/workflow   # 只读触发旧默认 A1 提示词迁移
+   kb-next/scripts/restart_app.sh T2-1-S484  # 修 S-484 后部署
+   结果：四服务 active，/healthz ok，/api/version 1.6.6。
+   输出：runtime-check.txt
+
+7) 生产只读
+   python3 docs/evidence/kb2/P2/T2-1/snapshot_production.py > production-after.json
+   python3 docs/evidence/kb2/P2/T2-1/snapshot_production.py > production-after-real.json
+   结果：技能七表计数/行哈希与 P1/T1-10 一致；旧 27 条 writing_prep 不迁移；
+   A1 提示词迁到 20261224-2（旧指纹 a28214b0…），方案/证据正文不变。
+   输出：production/*.json、production-compare.txt、prompt-migration.txt
+
+8) 真实访谈（生产，未确认写作）
+   curl -N -H 'Content-Type: application/json' \
+     -d '{"text":"写一份关于2026年冬季安全生产培训的通知","source":"web"}' \
+     http://127.0.0.1:8765/api/chat/stream
+   结果：会话 4351c6c0…，A1 13.7 秒出 365 字问题；writing_prep 带 task_type/need_brief；
+   发现 domains 展示名回退英文 id（S-484）。
+   修 S-484 并部署后，同会话发“是，按推荐”：
+   第二轮 20.1 秒，domains 归一为 {"id":"ehs-expert","name":"安全环保"}，
+   状态 awaiting_confirm，未点确认。
+   输出：real/real-a1.json、real/interview-turn1.sse、real/interview-turn2.sse

@@ -1,0 +1,88 @@
+{
+  "session_id": "3a405749-f760-403f-96cb-cdd22c8938d5",
+  "profile_id": "default",
+  "profile_name": "通用公文工作流",
+  "prep_status": "awaiting_confirm",
+  "answer_rounds": 1,
+  "min_rounds": 1,
+  "max_rounds": 3,
+  "brief_fields": {
+    "task": 22,
+    "doc_type": 18,
+    "audience": 16,
+    "purpose": 30,
+    "reader_action": 26,
+    "length": 10,
+    "tone": 14,
+    "format": 7,
+    "must_include": 6,
+    "must_avoid": 7,
+    "evidence_queries": 5,
+    "open_questions": 1
+  },
+  "brief": {
+    "task": "撰写知识中枢企业版对外介绍，面向潜在企业客户",
+    "doc_type": "对外产品介绍（说明性文稿，Word）",
+    "audience": "潜在企业客户（非技术决策者为主）",
+    "purpose": "让潜在企业客户了解知识中枢企业版能解决什么问题、带来什么价值",
+    "reader_action": "了解产品价值并进入下一步接触（预约演示／联系对接人）",
+    "length": "1200～1600字",
+    "tone": "对外、面向客户的平实说明口吻",
+    "format": "Word 文档",
+    "must_include": [
+      "我们帮企业解决什么问题",
+      "能带来什么能力和价值",
+      "怎么做到",
+      "怎么开始",
+      "行动入口：预约演示、联系对接人（不写价格，联系方式占位待用户后补）",
+      "用能力与效果描述代替内部数据"
+    ],
+    "must_avoid": [
+      "内部存在的问题",
+      "下一年度打算",
+      "点名真实客户与客户案例数据",
+      "对外披露内部知识库规模数字（文档份数、知识块数、图谱节点数、知识页页数）",
+      "出现“内部演示”等内部标注",
+      "写价格、报价信息",
+      "Markdown/表格/对照表"
+    ],
+    "evidence_queries": [
+      "知识中枢企业版的功能模块与能力清单",
+      "知识中枢的部署方式（局域网私有部署）与实施路径",
+      "知识中枢的引用溯源/证据出处能力表述",
+      "知识中枢的应用场景与价值点（面向企业的痛点描述）",
+      "知识中枢的对外定位与一句话主张"
+    ],
+    "open_questions": [
+      "定稿前需用户补充联系方式占位内容（联系人、电话）"
+    ]
+  },
+  "plan_title": "知识中枢企业版：让企业知识可查、可用、可追溯（拟定，待确认）",
+  "plan_sections": [
+    "开篇：知识中枢企业版是什么",
+    "我们帮企业解决什么问题",
+    "能带来什么能力和价值",
+    "怎么做到",
+    "怎么开始：预约演示与联系对接人"
+  ],
+  "evidence_items": 8,
+  "evidence_gaps": 5,
+  "plan_text_chars": 358,
+  "agent_prompt_migration": {
+    "知识中枢写作·需求访谈官": {
+      "prep_version": "20261224-1",
+      "prompt_sha256": "a28214b0c13874adca85375bef8e74e0d89c9bf1a9f8cf1b1c55d35c2bd13b58",
+      "prompt_chars": 2152
+    },
+    "知识中枢写作·方案架构师": {
+      "prep_version": "20261224-1",
+      "prompt_sha256": "f87dfc35d9bb6eecfb0efc4c5c2fc5086819898c568b2e361d997cc531e9db3b",
+      "prompt_chars": 1258
+    },
+    "知识中枢写作·证据资料官": {
+      "prep_version": "20261224-1",
+      "prompt_sha256": "7f2e58ebe1c2a63e4748d2fcc24c2307403a4e0668280d1ea6c05346c1798869",
+      "prompt_chars": 715
+    }
+  }
+}

@@ -1,0 +1,373 @@
+{
+  "generated_at": "2026-12-25 04:16:07",
+  "base": "http://127.0.0.1:8765",
+  "health": {
+    "code": 0,
+    "knowledge_ready": true,
+    "msg": "ok"
+  },
+  "about": {
+    "edition": "kb-next",
+    "product": "知识中枢",
+    "version": "1.6.6",
+    "commit": "9b7c04e",
+    "license": "MIT"
+  },
+  "version": {
+    "commit": "9b7c04e",
+    "edition": "kb-next",
+    "ok": true,
+    "product": "知识中枢",
+    "profile": "prod",
+    "time": "2026-12-25 04:15:56",
+    "version": "1.6.6"
+  },
+  "product_status": {
+    "capabilities": {
+      "agent": true,
+      "channels": true,
+      "knowledge": true,
+      "writing": true
+    },
+    "edition": "kb-next",
+    "knowledge": {
+      "ready": true,
+      "workers": 4
+    },
+    "ok": true,
+    "product": "知识中枢",
+    "stage": "step-16-user-shell",
+    "storage": {
+      "data_roots_configured": true,
+      "edition": "kb-next",
+      "profile": "prod"
+    },
+    "time": "2026-12-25 04:15:56",
+    "version": "1.6.6"
+  },
+  "services": {
+    "kb-api": "active",
+    "kb-app-legacy": "active",
+    "kb-next": "active",
+    "kb-next-gw": "active"
+  },
+  "listeners": [
+    "LISTEN 0 4044 127.0.0.1:5432 0.0.0.0:*",
+    "LISTEN 0 511 127.0.0.1:40859 0.0.0.0:*",
+    "LISTEN 0 511 0.0.0.0:28950 0.0.0.0:*",
+    "LISTEN 0 128 127.0.0.1:39099 0.0.0.0:*",
+    "LISTEN 0 128 192.0.2.18:45385 0.0.0.0:*",
+    "LISTEN 0 4096 127.0.0.1:1080 0.0.0.0:*",
+    "LISTEN 0 511 0.0.0.0:28471 0.0.0.0:*",
+    "LISTEN 0 4096 0.0.0.0:11235 0.0.0.0:*",
+    "LISTEN 0 10 0.0.0.0:9332 0.0.0.0:*",
+    "LISTEN 0 10 0.0.0.0:9331 0.0.0.0:*",
+    "LISTEN 0 100 0.0.0.0:9330 0.0.0.0:*",
+    "LISTEN 0 100 127.0.0.1:18765 0.0.0.0:*",
+    "LISTEN 0 100 192.0.2.18:8765 0.0.0.0:*",
+    "LISTEN 0 10 0.0.0.0:9150 0.0.0.0:*",
+    "LISTEN 0 10 0.0.0.0:9200 0.0.0.0:*",
+    "LISTEN 0 128 0.0.0.0:8766 0.0.0.0:*",
+    "LISTEN 0 4096 127.0.0.1:46279 0.0.0.0:*",
+    "LISTEN 0 511 127.0.0.1:46613 0.0.0.0:*",
+    "LISTEN 0 100 0.0.0.0:5402 0.0.0.0:*",
+    "LISTEN 0 100 0.0.0.0:5401 0.0.0.0:*",
+    "LISTEN 0 100 0.0.0.0:38817 0.0.0.0:*",
+    "LISTEN 0 511 0.0.0.0:5667 0.0.0.0:*",
+    "LISTEN 0 511 0.0.0.0:5666 0.0.0.0:*",
+    "LISTEN 0 4096 127.0.0.1:15300 0.0.0.0:*",
+    "LISTEN 0 5 192.0.2.18%enp3s0:3702 0.0.0.0:*",
+    "LISTEN 0 511 127.0.0.1:42713 0.0.0.0:*",
+    "LISTEN 0 5 0.0.0.0:18892 0.0.0.0:*",
+    "LISTEN 0 4096 127.0.0.1:9004 0.0.0.0:*",
+    "LISTEN 0 511 192.0.2.18:18791 0.0.0.0:*",
+    "LISTEN 0 511 192.0.2.18:18790 0.0.0.0:*",
+    "LISTEN 0 4096 0.0.0.0:3001 0.0.0.0:*",
+    "LISTEN 0 4096 0.0.0.0:3000 0.0.0.0:*",
+    "LISTEN 0 511 127.0.0.1:41727 0.0.0.0:*",
+    "LISTEN 0 100 127.0.0.1:8765 0.0.0.0:*",
+    "LISTEN 0 128 127.0.0.1:8770 0.0.0.0:*",
+    "LISTEN 0 128 127.0.0.1:11500 0.0.0.0:*",
+    "LISTEN 0 511 127.0.0.1:43443 0.0.0.0:*",
+    "LISTEN 0 50 0.0.0.0:445 0.0.0.0:*",
+    "LISTEN 0 511 0.0.0.0:443 0.0.0.0:*",
+    "LISTEN 0 128 0.0.0.0:22 0.0.0.0:*",
+    "LISTEN 0 511 0.0.0.0:80 0.0.0.0:*",
+    "LISTEN 0 4096 0.0.0.0:111 0.0.0.0:*",
+    "LISTEN 0 50 0.0.0.0:139 0.0.0.0:*",
+    "LISTEN 0 128 192.0.2.18:49152 0.0.0.0:*",
+    "LISTEN 0 4096 [::]:11235 [::]:*",
+    "LISTEN 0 4044 [::1]:5432 [::]:*",
+    "LISTEN 0 4096 *:8005 *:*",
+    "LISTEN 0 1024 *:8080 *:*",
+    "LISTEN 0 511 [::]:5667 [::]:*",
+    "LISTEN 0 511 [::]:5666 [::]:*",
+    "LISTEN 0 100 *:55000 *:*",
+    "LISTEN 0 4096 [::]:3001 [::]:*",
+    "LISTEN 0 4096 [::]:3000 [::]:*",
+    "LISTEN 0 50 [::]:445 [::]:*",
+    "LISTEN 0 511 [::]:443 [::]:*",
+    "LISTEN 0 128 [::]:49152 [::]:*",
+    "LISTEN 0 128 [::]:22 [::]:*",
+    "LISTEN 0 511 [::]:80 [::]:*",
+    "LISTEN 0 4096 [::]:111 [::]:*",
+    "LISTEN 0 50 [::]:139 [::]:*"
+  ],
+  "stats": {
+    "docs": 6548,
+    "workdocs": 6548,
+    "chunks": 153203,
+    "nodes": 31627,
+    "edges": 163153,
+    "kpages": 6952
+  },
+  "doc_counts": {
+    "completed": 6509,
+    "failed": 0,
+    "pending": 39,
+    "processing": 0
+  },
+  "overview": {
+    "docs": 6548,
+    "chunks": 153203,
+    "nodes": 31627,
+    "edges": 163153,
+    "kpages": 6952,
+    "vector_chunks": 153203,
+    "index_sources": 11384
+  },
+  "files": {
+    "bm25_n": 153186,
+    "bm25_lag_chunks": 17,
+    "bm25_built_at": {
+      "built_at": "2026-12-25 04:02:08",
+      "n_docs": 153186,
+      "n_words": 383470
+    },
+    "graph_nodes": 31627,
+    "graph_edges": 163153,
+    "kpage_files": 6952,
+    "lancedb": [
+      "documents.lance",
+      "ext_law.lance",
+      "ext_lit.lance",
+      "ext_spec.lance",
+      "ext_std.lance"
+    ],
+    "product_db_exists": true
+  },
+  "db_counts": {
+    "kbx_skill_meta": 22,
+    "kbx_skill_install": 22,
+    "kbx_skill_version": 22,
+    "kbx_skill_alias": 22,
+    "kbx_skill_settings": 0,
+    "kbx_audit_log": 52,
+    "kbx_writing_state": 5,
+    "product_conversations": 282
+  },
+  "bots": [
+    {
+      "name": "知识中枢 · 微信",
+      "adapter": "openclaw-weixin",
+      "enable": 1,
+      "uuid": "d091b9f4-9498-46bf-adc0-fe737d268156"
+    }
+  ],
+  "docs": {
+    "total": 6548,
+    "counts": {
+      "completed": 6509,
+      "failed": 0,
+      "pending": 39,
+      "processing": 0
+    },
+    "sample": [
+      {
+        "path": "WPSDCS/基于国产BIM的发电工程数字化关键技术研究项目课题一（“国产BIM关键技术研究”“发电工程国产BIM全过程应用平台研发”子课题）.docx.md",
+        "name": "基于国产BIM的发电工程数字化关键技术研究项目课题一（“国产BIM关键技术研究”“发电工程国产BIM全过程应用平台研发”子课题）.docx.md",
+        "ext": "md",
+        "status": "completed"
+      },
+      {
+        "path": "WPS云文档同步使用说明.docx",
+        "name": "WPS云文档同步使用说明.docx",
+        "ext": "docx",
+        "status": "completed"
+      },
+      {
+        "path": "WPSDCS/科技计划管理文件汇编.doc.md",
+        "name": "科技计划管理文件汇编.doc.md",
+        "ext": "md",
+        "status": "completed"
+      },
+      {
+        "path": "WPSDCS/解压后的文件/国电电力本部2021年党员理论学习内容（6月）/国电电力本部2021年党员理论学习内容（6月）/05《中国共产党组织工作条例》（全文）.docx.md",
+        "name": "05《中国共产党组织工作条例》（全文）.docx.md",
+        "ext": "md",
+        "status": "completed"
+      },
+      {
+        "path": "WPSDCS/我的文档/挂职审批表空表 (方志宁)(1).doc.md",
+        "name": "挂职审批表空表 (方志宁)(1).doc.md",
+        "ext": "md",
+        "status": "completed"
+      }
+    ]
+  },
+  "search": {
+    "index_size": 153186,
+    "mode": "hybrid",
+    "results": [
+      {
+        "source": "素材与成稿/素材/2026年冬季安全生产培训安排.md_74d6037a.md",
+        "matched": "向量+关键词",
+        "score": -0.06597542242703533
+      },
+      {
+        "source": "对话/dsh/2026-12-20#9e31f98b-12",
+        "matched": "向量+关键词",
+        "score": -0.06589667163437656
+      },
+      {
+        "source": "素材与成稿/素材/2026年冬季安全生产培训安排.md_f867db45.md",
+        "matched": "向量+关键词",
+        "score": -0.06564828614008941
+      }
+    ],
+    "network_grade_query": {
+      "count": 3,
+      "sources": [
+        "2022年信息化项目/项目审核/2022年信息化项目/基层单位/30-河北新能源（河南分公司）没盖章/河北新能源2022年信息化项目立项投资计划/2022河北新能源康保风电场网络安全等级保护测评/2022河北新能源康保风电场网络安全等级保护测评审批及备案申请表.docx",
+        "2022年信息化项目/项目审核/2022年信息化项目/基层单位/28-山西新能源（太旗公司） 全未盖章/2022山西新能源信息化项目/12.2022山西新能源吕梁分公司等保测评和风险评估项目/2022山西新能源吕梁分公司等保测评和风险评估项目可行性研究报告.docx",
+        "2022年信息化项目/项目审核/2022年信息化项目/基层单位/28-山西新能源（太旗公司） 全未盖章/2022山西新能源信息化项目/6.2022山西新能源右玉分公司等保测评和风险评估项目/2022山西新能源右玉分公司等保测评和风险评估项目可行性研究报告.docx"
+      ]
+    }
+  },
+  "kpages": {
+    "all_total": 6952,
+    "sample": [
+      {
+        "id": "实时数据接入传输技术规范书-节选-md_b00bb074-92c611d4",
+        "category": "规范"
+      },
+      {
+        "id": "实时数据接入传输技术规范书-节选-md_8eeee9cb-875cce1c",
+        "category": "规范"
+      }
+    ]
+  },
+  "nebula": {
+    "docs": 11384,
+    "total_nodes": 31627,
+    "total_edges": 163153,
+    "shown_nodes": 1235,
+    "shown_links": 4200
+  },
+  "classify": {
+    "ready": true,
+    "galaxies": 30,
+    "business_docs": 6598,
+    "dialogue_docs": 4615,
+    "built": "2026-12-22 21:06:59"
+  },
+  "wps": {
+    "auth": {
+      "installed": true,
+      "message": "已连接 WPS",
+      "started_at": "",
+      "state": "authorized",
+      "url": ""
+    },
+    "config": {
+      "enabled": true,
+      "interval_minutes": 600,
+      "target_dir": "WPSDCS"
+    },
+    "counts": {
+      "deleted": 0,
+      "failed": 0,
+      "files": 4058,
+      "folders": 154,
+      "moved": 0,
+      "new": 0,
+      "seconds": 60,
+      "skipped": 4,
+      "unchanged": 4054,
+      "unreadable": 0,
+      "updated": 0,
+      "written": 0
+    }
+  },
+  "skills": {
+    "count": 22,
+    "by_kind": {
+      "writing": [
+        "biaoshu",
+        "capital-21c",
+        "excel",
+        "fangan",
+        "gongwen",
+        "guifan",
+        "jishu-wendang",
+        "lunwen",
+        "ppt",
+        "shige",
+        "xiaoshuo",
+        "zhaobiao",
+        "zhidu"
+      ],
+      "task": [
+        "grilling",
+        "jiancha",
+        "polish-task",
+        "review-task",
+        "revise-task",
+        "writing-task"
+      ],
+      "domain": [
+        "computer-expert",
+        "ehs-expert",
+        "legal-finance-expert"
+      ]
+    },
+    "all_enabled": true,
+    "legacy_ids": {
+      "zhidu": "zhidu",
+      "zhaobiao": "zhaobiao",
+      "ppt": "ppt",
+      "lunwen": "lunwen",
+      "jishu-wendang": "jishu-wendang",
+      "jiancha": "jiancha",
+      "guifan": "guifan",
+      "grilling": "grilling",
+      "gongwen": "gongwen",
+      "fangan": "fangan",
+      "excel": "excel",
+      "capital-21c": "21世纪资本论",
+      "biaoshu": "biaoshu"
+    }
+  },
+  "checks": {
+    "health_ok": true,
+    "services_active": true,
+    "stats_docs_eq_counts_sum": true,
+    "chunks_eq_overview": true,
+    "graph_match": true,
+    "kpages_match": true,
+    "bm25_eq_search": true,
+    "bm25_lag_bounded": true,
+    "lancedb_present": true,
+    "search_hits": true,
+    "search_known_material": true,
+    "second_query_hits": true,
+    "kpages_list": true,
+    "nebula_match": true,
+    "classify_ready": true,
+    "wps_authorized": true,
+    "bots_one_wechat": true,
+    "skills_22": true,
+    "skills_all_enabled": true
+  },
+  "all": true
+}

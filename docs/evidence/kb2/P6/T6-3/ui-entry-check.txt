@@ -1,0 +1,18 @@
+new-shell-1440 status 200 title 知识中枢 url http://127.0.0.1:8765/?page=agent
+  body_has_2.0.0 False
+  console_errors 0 []
+new-shell-390 status 200 title 知识中枢 url http://127.0.0.1:8765/?page=agent
+  body_has_2.0.0 False
+  console_errors 0 []
+lan-root-1440 status 200 title 知识中枢 url http://192.0.2.18:8765/?page=agent
+  body_has_2.0.0 True
+  console_errors 0 []
+lan-root-390 status 200 title 知识中枢 url http://192.0.2.18:8765/?page=agent
+  body_has_2.0.0 False
+  console_errors 0 []
+lan-writing-1440 status 200 title 知识中枢 · 智能写作 url http://192.0.2.18:8765/writing?embed=1
+  body_has_2.0.0 True
+  console_errors 0 []
+lan-writing-390 status 200 title 知识中枢 · 智能写作 url http://192.0.2.18:8765/writing?embed=1
+  body_has_2.0.0 True
+  console_errors 0 []

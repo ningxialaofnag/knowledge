@@ -9,7 +9,7 @@ from __future__ import annotations
 
 from typing import Mapping
 
-# 27 个产品 Host 工具（与 writing.ROLE_ALLOWED_TOOLS / webchat._default_chat_tools 对齐）。
+# 29 个产品 Host 工具（与 writing.ROLE_ALLOWED_TOOLS / webchat._default_chat_tools 对齐）。
 TOOL_LABELS: dict[str, str] = {
     'kb_search': '知识库检索',
     'kb_ingest': '知识入库',
@@ -33,6 +33,8 @@ TOOL_LABELS: dict[str, str] = {
     'skill_list': '技能列表',
     'skill_load': '加载技能',
     'skill_read_file': '读取技能文件',
+    'skill_install_url': '安装技能链接',
+    'skill_search_candidates': '搜索技能候选',
     'activate': '激活技能',
     'std_check': '标准核验',
     'web_search': '联网搜索',
@@ -100,6 +102,14 @@ DELIVERABLE_LABELS: dict[str, str] = {
     'history_md': '修订历史（Markdown）',
     'notice': '未通过说明（Markdown）',
     'draft': '未通过稿（Markdown）',
+    'review_md': '审校意见（Markdown）',
+    'revised_docx': '修改稿（Word）',
+    'polished_docx': '润色稿（Word）',
+    'diff_md': '改动对照（Markdown）',
+    'original_md': '原稿（Markdown）',
+    'task_history_md': '审改记录（Markdown）',
+    'task_notice_md': '任务未通过说明（Markdown）',
+    'draft_md': '当前稿（Markdown）',
 }
 
 SKILL_SOURCE_LABELS: dict[str, str] = {
@@ -107,6 +117,7 @@ SKILL_SOURCE_LABELS: dict[str, str] = {
     'user': '用户',
     'seed': '内置',
     'upload': '上传',
+    'external': '外部',
 }
 
 SKILL_KIND_LABELS: dict[str, str] = {

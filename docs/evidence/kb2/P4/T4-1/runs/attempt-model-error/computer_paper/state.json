@@ -1,0 +1,61 @@
+{
+  "case": "computer_paper",
+  "session_id": "e7973e1d-2450-46f5-b27a-dd0e40760abf",
+  "title": "T4-1 计算机论文：检索增强生成方法",
+  "started_at": 1798128542.93033,
+  "material": {
+    "name": "RAG-材料.md",
+    "path": "/vol2/@appdata/trim.knowledgehub/rag-stack/docs/evidence/kb2/P4/T4-1/materials/RAG-材料.md",
+    "sha256": "dbef00162284a732417dc29ebd325c03255fc2aa7bf74a6476c4cf5113d90906",
+    "added": [
+      {
+        "artifact_id": "art_13f202f429784caaa3032be97fcaf5cc",
+        "chars": 2946,
+        "created": "2026-12-25 00:09:02",
+        "enabled": true,
+        "ext": ".md",
+        "id": "m285429453a8e",
+        "kind": "text",
+        "mime": "text/markdown",
+        "name": "RAG-材料.md"
+      }
+    ],
+    "failed": [],
+    "items": [
+      {
+        "artifact_id": "art_13f202f429784caaa3032be97fcaf5cc",
+        "chars": 2946,
+        "created": "2026-12-25 00:09:02",
+        "enabled": true,
+        "ext": ".md",
+        "id": "m285429453a8e",
+        "kind": "text",
+        "mime": "text/markdown",
+        "name": "RAG-材料.md"
+      }
+    ]
+  },
+  "turns": [
+    {
+      "turn": 1,
+      "text": "写一篇计算机方向的学术论文，主题为检索增强生成（RAG）在知识密集型任务中的应用。依据所给论文材料，不编造材料之外的数据、作者、实验结论或引用；论文要有标题、摘要、关键词、引言、相关工作、方法、实验与结果、讨论、结论和参考文献，约3000字。交付 Word。",
+      "elapsed_s": 0.65,
+      "status": null,
+      "assistant": ""
+    },
+    {
+      "turn": 2,
+      "text": "都按推荐，继续。日期、数字、单位、联系方式和引用均以材料原文为准；材料没有的不编造。",
+      "elapsed_s": 0.33,
+      "status": null,
+      "assistant": ""
+    },
+    {
+      "turn": 3,
+      "text": "都按推荐，继续。日期、数字、单位、联系方式和引用均以材料原文为准；材料没有的不编造。",
+      "elapsed_s": 0.45,
+      "status": null,
+      "assistant": ""
+    }
+  ]
+}

@@ -1,0 +1,16 @@
+P1/T1-10 -> P2/T2-1 production read-only comparison
+skill_tables_equal= True
+kbx_skill_meta 22 402a924e0ff0c210c564dbdf40dd09854c3f4cfc607c605c68cebcce6f4a308e
+kbx_skill_install 22 5f65230cced5a0d40759037d9dabcc3d12891961eaef9d5018101ab9a0ac2339
+kbx_skill_version 22 5a57758411fb8dd40b49789b3fceefbed263680dfdfcf1b69e9e15467b7bca31
+kbx_skill_alias 22 323ecb6fd17ce7f6731156c0738388885b1dcb83633b0a41346a8c6be581bc01
+kbx_skill_settings 0 4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945
+kbx_audit_log 52 2732f229bb6021756c2b5bb3bf6cc5528a3e2b08788a3613f737371ac9fefb5e
+kbx_writing_state 5 75b17bf2d52c55f5d3187370890f4d1f1e4df353de4a0e9b629f884810d39e69
+install_license_nonempty= 8
+max_audit_id= 52
+writing_prep_conversations= 27
+writing_prep_with_need_brief= 0
+writing_prep_with_task_type= 0
+writing_prep_statuses= {'awaiting_confirm': 2, 'completed': 18, 'failed': 4, 'interviewing': 3}
+writing_prep_rows_sha256= a1df5a35361eb597e593ed73fff2a17e327910bfc63e15c803965600f091d06e

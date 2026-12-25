@@ -17,6 +17,11 @@ triggers:
 - 工作总结汇报
 source: builtin
 legacy_id: ppt
+license: MIT
+task: write,revise,review,polish
+domain: 汇报,演示
+deliverable: pptx
+version: 1.0.0
 ---
 
 # 汇报材料（PPT）

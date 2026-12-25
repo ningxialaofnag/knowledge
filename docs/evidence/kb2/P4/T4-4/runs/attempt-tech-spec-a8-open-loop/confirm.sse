@@ -1,0 +1,252 @@
+data: {"type":"session","ts":1798135047427,"session_id":"40f7dc24-77a8-4624-ab51-01fa9d9300d5","conversation":{"id":"40f7dc24-77a8-4624-ab51-01fa9d9300d5","uuid":"40f7dc24-77a8-4624-ab51-01fa9d9300d5","workspace_uuid":"6f0f0085-5f0a-43a4-9ce1-73771e3bb48b","title":"T4-4 技术规范：工业实时数据接入平台","kind":"writing","source":"web","channel":"web","agent_uuid":null,"model_uuid":null,"material_sid":"40f7dc24-77a8-4624-ab51-01fa9d9300d5","legacy":false,"read_only":false,"archived":false,"created_at":1798134960,"updated_at":1798135047,"updated":1798135047,"created_at_iso":"2026-12-24T17:56:00.272048+00:00","updated_at_iso":"2026-12-24T17:57:27.227873+00:00","meta":{"writing_pipeline":{"version":1,"fast":false,"task":"write","status":"awaiting_confirm","round":0,"started_at":"2026-12-25 01:56:03","updated_at":"2026-12-25 01:57:27","roles":[{"id":"A1","role":"interview","label":"需求访谈官","short":"访谈","state":"completed","round":0,"elapsed_ms":7373,"error":""},{"id":"A2","role":"plan","label":"方案架构师","short":"方案","state":"completed","round":0,"elapsed_ms":61142,"error":""},{"id":"A3","role":"evidence","label":"证据资料官","short":"证据","state":"completed","round":0,"elapsed_ms":61142,"error":""},{"id":"A4","role":"draft","label":"起草","short":"起草","state":"pending","round":0,"elapsed_ms":null,"error":""},{"id":"A5","role":"initial","label":"结构审","short":"结构审","state":"pending","round":0,"elapsed_ms":null,"error":""},{"id":"A6","role":"detailed","label":"事实审","short":"事实审","state":"pending","round":0,"elapsed_ms":null,"error":""},{"id":"A7","role":"revise","label":"修订润色","short":"修订","state":"pending","round":0,"elapsed_ms":null,"error":""},{"id":"A8","role":"final","label":"终审","short":"终审","state":"pending","round":0,"elapsed_ms":null,"error":""}],"outputs":[],"case_id":""}}},"prep":{"status":"awaiting_confirm","round":1,"min_rounds":1,"max_rounds":3,"plan_ready":true,"prep_id":"419765f6e4644c1f87243e122361b7a9","task_type":"write","task_package":"writing-task","task_roles":["A1","A2","A3","A4","A5","A6","A7","A8"],"need_brief":{"genre":{"id":"guifan","name":"技术规范书","confidence":0.95},"domains":[{"id":"computer-expert","name":"计算机"}],"task":{"id":"write","name":"写作"},"audience":"实时数据接入平台的潜在供方与验收方","format":"docx","constraints":["技术指标须给出数值、单位与测试条件，可第三方验证","规范性引用文件只列真实、现行且正文实际引用的标准，不编造标准号","用语统一使用应/宜/可三档","不得输出表格、对照表等表格式内容，需对照的信息用条目化文字","日期、数字、单位、联系方式以材料原文为准，材料没有的不写不编"]},"route_plan":{"route_version":"route-v2","skills":[{"id":"guifan","role":"writing","name":"技术规范编制","task":["write","revise","review","polish"],"roles":[],"deliverable":"docx","requires_tools":[],"kb_scope":"","preferred_sources":"","review_profile":"","revision":"sha256:91aca7edde889c6a41f1fd4f60142d066570c3b6f47b3921c4fb7ecb4720d00b","digest":"sha256:d73bf63449ba6a3988230e162117f47daf9ea837db4bf595fb82aec53e00186f","enabled":true,"reason":"文体 id 命中：guifan；文体名命中：技术规范书；触发词命中：技术规范、技术规范书、规范书","confidence":1.0,"source":"rule"},{"id":"computer-expert","role":"domain","name":"计算机专家","task":["write","revise","review"],"roles":["A2","A5","A6","A7"],"deliverable":"","requires_tools":["kb_search","web_search"],"kb_scope":"计算机类知识库;技术标准与论文","preferred_sources":"知识中枢知识库;公开技术标准/论文/厂商文档","review_profile":"computer","revision":"sha256:1a7820b63ef776d74d47126eded4487e7dce9622341646512a4f7ac2889a51ae","digest":"sha256:8f281d318e005d843b16ac3918563d8e0e8414c41ed1fc09b301c48b355f92fe","enabled":true,"reason":"领域 id 命中：computer-expert；领域部分命中：计算机","confidence":1.0,"source":"rule"},{"id":"writing-task","role":"task","name":"写作","task":["write"],"roles":["A1","A2","A3","A4","A5","A6","A7","A8"],"deliverable":"docx","requires_tools":[],"kb_scope":"","preferred_sources":"","review_profile":"","revision":"sha256:5d20c0271a44e525ba5a499454966b9c13ebf154da1720d1c428cbdb5b7e4cff","digest":"sha256:f7ec32ac79387909fb3365d5b67b7aa3b14f4c89a445b8ef1b9c7689bb41ab17","enabled":true,"reason":"任务匹配：write；触发词命中：写一份","confidence":0.95,"source":"rule"}],"missing":[],"unbound":[],"conflicts":[],"needs_clarification":false,"fallback":{"used":false,"role":"writing","kind":"default_profile","profile_id":"default","name":"现有默认写作档案","reason":""},"tools_needed":["kb_search","web_search"],"source":"rule","path":"fast_rule","confidence":0.95,"catalog_snapshot":"snap-bde1111078ba7eaf","catalog_size":20,"model":{"uuid":"","name":"","elapsed_ms":0,"attempts":0,"status":"not_called","reason":"规则快路径命中","failures":[]},"fallback_reason":"","route_ms":548},"skills":["guifan","computer-expert","writing-task"],"requested_skills":[],"route_version":"route-v2","body_written":false,"version_no":1,"versions":[],"switch":null},"pipeline":{"version":1,"fast":false,"task":"write","status":"awaiting_confirm","round":0,"started_at":"2026-12-25 01:56:03","updated_at":"2026-12-25 01:57:27","roles":[{"id":"A1","role":"interview","label":"需求访谈官","short":"访谈","state":"completed","round":0,"elapsed_ms":7373,"error":""},{"id":"A2","role":"plan","label":"方案架构师","short":"方案","state":"completed","round":0,"elapsed_ms":61142,"error":""},{"id":"A3","role":"evidence","label":"证据资料官","short":"证据","state":"completed","round":0,"elapsed_ms":61142,"error":""},{"id":"A4","role":"draft","label":"起草","short":"起草","state":"pending","round":0,"elapsed_ms":null,"error":""},{"id":"A5","role":"initial","label":"结构审","short":"结构审","state":"pending","round":0,"elapsed_ms":null,"error":""},{"id":"A6","role":"detailed","label":"事实审","short":"事实审","state":"pending","round":0,"elapsed_ms":null,"error":""},{"id":"A7","role":"revise","label":"修订润色","short":"修订","state":"pending","round":0,"elapsed_ms":null,"error":""},{"id":"A8","role":"final","label":"终审","short":"终审","state":"pending","round":0,"elapsed_ms":null,"error":""}],"outputs":[],"case_id":""}}
+
+data: {"type":"route","ts":1798135047429,"kind":"writing","is_task":true,"task_type":"","genre":"","reason":"确认写作方案","hint":""}
+
+data: {"type":"writing_prep","ts":1798135047470,"prep":{"status":"writing","round":1,"min_rounds":1,"max_rounds":3,"plan_ready":false,"prep_id":"419765f6e4644c1f87243e122361b7a9","task_type":"write","task_package":"writing-task","task_roles":["A1","A2","A3","A4","A5","A6","A7","A8"],"need_brief":{"genre":{"id":"guifan","name":"技术规范书","confidence":0.95},"domains":[{"id":"computer-expert","name":"计算机"}],"task":{"id":"write","name":"写作"},"audience":"实时数据接入平台的潜在供方与验收方","format":"docx","constraints":["技术指标须给出数值、单位与测试条件，可第三方验证","规范性引用文件只列真实、现行且正文实际引用的标准，不编造标准号","用语统一使用应/宜/可三档","不得输出表格、对照表等表格式内容，需对照的信息用条目化文字","日期、数字、单位、联系方式以材料原文为准，材料没有的不写不编"]},"route_plan":{"route_version":"route-v2","skills":[{"id":"guifan","role":"writing","name":"技术规范编制","task":["write","revise","review","polish"],"roles":[],"deliverable":"docx","requires_tools":[],"kb_scope":"","preferred_sources":"","review_profile":"","revision":"sha256:91aca7edde889c6a41f1fd4f60142d066570c3b6f47b3921c4fb7ecb4720d00b","digest":"sha256:d73bf63449ba6a3988230e162117f47daf9ea837db4bf595fb82aec53e00186f","enabled":true,"reason":"文体 id 命中：guifan；文体名命中：技术规范书；触发词命中：技术规范、技术规范书、规范书","confidence":1.0,"source":"rule"},{"id":"computer-expert","role":"domain","name":"计算机专家","task":["write","revise","review"],"roles":["A2","A5","A6","A7"],"deliverable":"","requires_tools":["kb_search","web_search"],"kb_scope":"计算机类知识库;技术标准与论文","preferred_sources":"知识中枢知识库;公开技术标准/论文/厂商文档","review_profile":"computer","revision":"sha256:1a7820b63ef776d74d47126eded4487e7dce9622341646512a4f7ac2889a51ae","digest":"sha256:8f281d318e005d843b16ac3918563d8e0e8414c41ed1fc09b301c48b355f92fe","enabled":true,"reason":"领域 id 命中：computer-expert；领域部分命中：计算机","confidence":1.0,"source":"rule"},{"id":"writing-task","role":"task","name":"写作","task":["write"],"roles":["A1","A2","A3","A4","A5","A6","A7","A8"],"deliverable":"docx","requires_tools":[],"kb_scope":"","preferred_sources":"","review_profile":"","revision":"sha256:5d20c0271a44e525ba5a499454966b9c13ebf154da1720d1c428cbdb5b7e4cff","digest":"sha256:f7ec32ac79387909fb3365d5b67b7aa3b14f4c89a445b8ef1b9c7689bb41ab17","enabled":true,"reason":"任务匹配：write；触发词命中：写一份","confidence":0.95,"source":"rule"}],"missing":[],"unbound":[],"conflicts":[],"needs_clarification":false,"fallback":{"used":false,"role":"writing","kind":"default_profile","profile_id":"default","name":"现有默认写作档案","reason":""},"tools_needed":["kb_search","web_search"],"source":"rule","path":"fast_rule","confidence":0.95,"catalog_snapshot":"snap-bde1111078ba7eaf","catalog_size":20,"model":{"uuid":"","name":"","elapsed_ms":0,"attempts":0,"status":"not_called","reason":"规则快路径命中","failures":[]},"fallback_reason":"","route_ms":548,"frozen":true,"frozen_at":"2026-12-25 01:57:27"},"skills":["guifan","computer-expert","writing-task"],"requested_skills":[],"route_version":"route-v2","body_written":false,"version_no":1,"versions":[],"switch":null}}
+
+data: {"type":"pipeline","ts":1798135047603,"pipeline":{"version":1,"fast":false,"task":"write","status":"writing","round":1,"started_at":"2026-12-25 01:56:03","updated_at":"2026-12-25 01:57:27","roles":[{"id":"A1","role":"interview","label":"需求访谈官","short":"访谈","state":"completed","round":0,"elapsed_ms":7373,"error":""},{"id":"A2","role":"plan","label":"方案架构师","short":"方案","state":"completed","round":0,"elapsed_ms":61142,"error":""},{"id":"A3","role":"evidence","label":"证据资料官","short":"证据","state":"completed","round":0,"elapsed_ms":61142,"error":""},{"id":"A4","role":"draft","label":"起草","short":"起草","state":"pending","round":0,"elapsed_ms":null,"error":""},{"id":"A5","role":"initial","label":"结构审","short":"结构审","state":"pending","round":0,"elapsed_ms":null,"error":""},{"id":"A6","role":"detailed","label":"事实审","short":"事实审","state":"pending","round":0,"elapsed_ms":null,"error":""},{"id":"A7","role":"revise","label":"修订润色","short":"修订","state":"pending","round":0,"elapsed_ms":null,"error":""},{"id":"A8","role":"final","label":"终审","short":"终审","state":"pending","round":0,"elapsed_ms":null,"error":""}],"outputs":[],"case_id":""}}
+
+data: {"type":"role_progress","ts":1798135047911,"role":"prepare","label":"准备规格、profile 与素材","state":"started","node_id":"prepare"}
+
+data: {"type":"role_progress","ts":1798135048145,"role":"prepare","label":"准备规格、profile 与素材","state":"completed","node_id":"prepare","elapsed_ms":233}
+
+data: {"type":"role_progress","ts":1798135048145,"role":"has_material","label":"有可用素材？","state":"started","node_id":"has_material"}
+
+data: {"type":"role_progress","ts":1798135048145,"role":"has_material","label":"有可用素材？","state":"completed","node_id":"has_material","elapsed_ms":0}
+
+data: {"type":"pipeline","ts":1798135048337,"pipeline":{"version":1,"fast":false,"task":"write","status":"writing","round":1,"started_at":"2026-12-25 01:56:03","updated_at":"2026-12-25 01:57:28","roles":[{"id":"A1","role":"interview","label":"需求访谈官","short":"访谈","state":"completed","round":0,"elapsed_ms":7373,"error":""},{"id":"A2","role":"plan","label":"方案架构师","short":"方案","state":"completed","round":0,"elapsed_ms":61142,"error":""},{"id":"A3","role":"evidence","label":"证据资料官","short":"证据","state":"completed","round":0,"elapsed_ms":61142,"error":""},{"id":"A4","role":"draft","label":"起草","short":"起草","state":"running","round":1,"elapsed_ms":null,"error":""},{"id":"A5","role":"initial","label":"结构审","short":"结构审","state":"pending","round":0,"elapsed_ms":null,"error":""},{"id":"A6","role":"detailed","label":"事实审","short":"事实审","state":"pending","round":0,"elapsed_ms":null,"error":""},{"id":"A7","role":"revise","label":"修订润色","short":"修订","state":"pending","round":0,"elapsed_ms":null,"error":""},{"id":"A8","role":"final","label":"终审","short":"终审","state":"pending","round":0,"elapsed_ms":null,"error":""}],"outputs":[],"case_id":""}}
+
+data: {"type":"role_progress","ts":1798135048145,"role":"draft","label":"起草","state":"started","node_id":"draft","model_uuid":"7f9e6e0e-efc7-4537-b78b-152a8ce5888f","round":1}
+
+: keep-alive
+
+: keep-alive
+
+: keep-alive
+
+: keep-alive
+
+: keep-alive
+
+data: {"type":"pipeline","ts":1798135099383,"pipeline":{"version":1,"fast":false,"task":"write","status":"writing","round":1,"started_at":"2026-12-25 01:56:03","updated_at":"2026-12-25 01:58:18","roles":[{"id":"A1","role":"interview","label":"需求访谈官","short":"访谈","state":"completed","round":0,"elapsed_ms":7373,"error":""},{"id":"A2","role":"plan","label":"方案架构师","short":"方案","state":"completed","round":0,"elapsed_ms":61142,"error":""},{"id":"A3","role":"evidence","label":"证据资料官","short":"证据","state":"completed","round":0,"elapsed_ms":61142,"error":""},{"id":"A4","role":"draft","label":"起草","short":"起草","state":"completed","round":1,"elapsed_ms":50627,"error":""},{"id":"A5","role":"initial","label":"结构审","short":"结构审","state":"pending","round":0,"elapsed_ms":null,"error":""},{"id":"A6","role":"detailed","label":"事实审","short":"事实审","state":"pending","round":0,"elapsed_ms":null,"error":""},{"id":"A7","role":"revise","label":"修订润色","short":"修订","state":"pending","round":0,"elapsed_ms":null,"error":""},{"id":"A8","role":"final","label":"终审","short":"终审","state":"pending","round":0,"elapsed_ms":null,"error":""}],"outputs":[],"case_id":""}}
+
+data: {"type":"role_progress","ts":1798135098772,"role":"draft","label":"起草","state":"completed","node_id":"draft","model_uuid":"7f9e6e0e-efc7-4537-b78b-152a8ce5888f","round":1,"elapsed_ms":50627}
+
+data: {"type":"role_progress","ts":1798135098772,"role":"selfcheck","label":"强制自检（核查表）","state":"started","node_id":"selfcheck"}
+
+: keep-alive
+
+data: {"type":"role_progress","ts":1798135110245,"role":"selfcheck","label":"强制自检（核查表）","state":"completed","node_id":"selfcheck","elapsed_ms":11472}
+
+data: {"type":"role_progress","ts":1798135110245,"role":"gate","label":"起草门禁","state":"started","node_id":"gate_draft"}
+
+data: {"type":"role_progress","ts":1798135110330,"role":"gate","label":"起草门禁","state":"completed","node_id":"gate_draft","elapsed_ms":85}
+
+data: {"type":"role_progress","ts":1798135110330,"role":"gate","label":"正文是否不足 200 字？","state":"started","node_id":"draft_short"}
+
+data: {"type":"role_progress","ts":1798135110330,"role":"gate","label":"正文是否不足 200 字？","state":"completed","node_id":"draft_short","elapsed_ms":0}
+
+data: {"type":"role_progress","ts":1798135110331,"role":"review_parallel","label":"并发双审（结构审 + 事实审）","state":"started","node_id":"review_parallel"}
+
+data: {"type":"pipeline","ts":1798135110571,"pipeline":{"version":1,"fast":false,"task":"write","status":"writing","round":1,"started_at":"2026-12-25 01:56:03","updated_at":"2026-12-25 01:58:30","roles":[{"id":"A1","role":"interview","label":"需求访谈官","short":"访谈","state":"completed","round":0,"elapsed_ms":7373,"error":""},{"id":"A2","role":"plan","label":"方案架构师","short":"方案","state":"completed","round":0,"elapsed_ms":61142,"error":""},{"id":"A3","role":"evidence","label":"证据资料官","short":"证据","state":"completed","round":0,"elapsed_ms":61142,"error":""},{"id":"A4","role":"draft","label":"起草","short":"起草","state":"completed","round":1,"elapsed_ms":50627,"error":""},{"id":"A5","role":"initial","label":"结构审","short":"结构审","state":"running","round":1,"elapsed_ms":null,"error":""},{"id":"A6","role":"detailed","label":"事实审","short":"事实审","state":"pending","round":0,"elapsed_ms":null,"error":""},{"id":"A7","role":"revise","label":"修订润色","short":"修订","state":"pending","round":0,"elapsed_ms":null,"error":""},{"id":"A8","role":"final","label":"终审","short":"终审","state":"pending","round":0,"elapsed_ms":null,"error":""}],"outputs":[],"case_id":""}}
+
+data: {"type":"role_progress","ts":1798135110419,"role":"initial","label":"初审","state":"started","node_id":"review_initial","model_uuid":"7f9e6e0e-efc7-4537-b78b-152a8ce5888f","round":1}
+
+data: {"type":"pipeline","ts":1798135110606,"pipeline":{"version":1,"fast":false,"task":"write","status":"writing","round":1,"started_at":"2026-12-25 01:56:03","updated_at":"2026-12-25 01:58:30","roles":[{"id":"A1","role":"interview","label":"需求访谈官","short":"访谈","state":"completed","round":0,"elapsed_ms":7373,"error":""},{"id":"A2","role":"plan","label":"方案架构师","short":"方案","state":"completed","round":0,"elapsed_ms":61142,"error":""},{"id":"A3","role":"evidence","label":"证据资料官","short":"证据","state":"completed","round":0,"elapsed_ms":61142,"error":""},{"id":"A4","role":"draft","label":"起草","short":"起草","state":"completed","round":1,"elapsed_ms":50627,"error":""},{"id":"A5","role":"initial","label":"结构审","short":"结构审","state":"running","round":1,"elapsed_ms":null,"error":""},{"id":"A6","role":"detailed","label":"事实审","short":"事实审","state":"running","round":1,"elapsed_ms":null,"error":""},{"id":"A7","role":"revise","label":"修订润色","short":"修订","state":"pending","round":0,"elapsed_ms":null,"error":""},{"id":"A8","role":"final","label":"终审","short":"终审","state":"pending","round":0,"elapsed_ms":null,"error":""}],"outputs":[],"case_id":""}}
+
+data: {"type":"role_progress","ts":1798135110420,"role":"detailed","label":"详审","state":"started","node_id":"review_detailed","model_uuid":"7f9e6e0e-efc7-4537-b78b-152a8ce5888f","round":1}
+
+: keep-alive
+
+: keep-alive
+
+data: {"type":"pipeline","ts":1798135139211,"pipeline":{"version":1,"fast":false,"task":"write","status":"writing","round":1,"started_at":"2026-12-25 01:56:03","updated_at":"2026-12-25 01:58:59","roles":[{"id":"A1","role":"interview","label":"需求访谈官","short":"访谈","state":"completed","round":0,"elapsed_ms":7373,"error":""},{"id":"A2","role":"plan","label":"方案架构师","short":"方案","state":"completed","round":0,"elapsed_ms":61142,"error":""},{"id":"A3","role":"evidence","label":"证据资料官","short":"证据","state":"completed","round":0,"elapsed_ms":61142,"error":""},{"id":"A4","role":"draft","label":"起草","short":"起草","state":"completed","round":1,"elapsed_ms":50627,"error":""},{"id":"A5","role":"initial","label":"结构审","short":"结构审","state":"running","round":1,"elapsed_ms":null,"error":""},{"id":"A6","role":"detailed","label":"事实审","short":"事实审","state":"completed","round":1,"elapsed_ms":28781,"error":""},{"id":"A7","role":"revise","label":"修订润色","short":"修订","state":"pending","round":0,"elapsed_ms":null,"error":""},{"id":"A8","role":"final","label":"终审","short":"终审","state":"pending","round":0,"elapsed_ms":null,"error":""}],"outputs":[],"case_id":""}}
+
+data: {"type":"role_progress","ts":1798135139201,"role":"detailed","label":"详审","state":"completed","node_id":"review_detailed","model_uuid":"7f9e6e0e-efc7-4537-b78b-152a8ce5888f","round":1,"elapsed_ms":28781}
+
+: keep-alive
+
+: keep-alive
+
+: keep-alive
+
+: keep-alive
+
+data: {"type":"pipeline","ts":1798135181336,"pipeline":{"version":1,"fast":false,"task":"write","status":"writing","round":1,"started_at":"2026-12-25 01:56:03","updated_at":"2026-12-25 01:59:41","roles":[{"id":"A1","role":"interview","label":"需求访谈官","short":"访谈","state":"completed","round":0,"elapsed_ms":7373,"error":""},{"id":"A2","role":"plan","label":"方案架构师","short":"方案","state":"completed","round":0,"elapsed_ms":61142,"error":""},{"id":"A3","role":"evidence","label":"证据资料官","short":"证据","state":"completed","round":0,"elapsed_ms":61142,"error":""},{"id":"A4","role":"draft","label":"起草","short":"起草","state":"completed","round":1,"elapsed_ms":50627,"error":""},{"id":"A5","role":"initial","label":"结构审","short":"结构审","state":"completed","round":1,"elapsed_ms":70740,"error":""},{"id":"A6","role":"detailed","label":"事实审","short":"事实审","state":"completed","round":1,"elapsed_ms":28781,"error":""},{"id":"A7","role":"revise","label":"修订润色","short":"修订","state":"pending","round":0,"elapsed_ms":null,"error":""},{"id":"A8","role":"final","label":"终审","short":"终审","state":"pending","round":0,"elapsed_ms":null,"error":""}],"outputs":[],"case_id":""}}
+
+data: {"type":"role_progress","ts":1798135181159,"role":"initial","label":"初审","state":"completed","node_id":"review_initial","model_uuid":"7f9e6e0e-efc7-4537-b78b-152a8ce5888f","round":1,"elapsed_ms":70740}
+
+data: {"type":"role_progress","ts":1798135181171,"role":"review_parallel","label":"并发双审（结构审 + 事实审）","state":"completed","node_id":"review_parallel","elapsed_ms":70839}
+
+data: {"type":"role_progress","ts":1798135181171,"role":"gate","label":"初审门禁","state":"started","node_id":"gate_initial"}
+
+data: {"type":"role_progress","ts":1798135181260,"role":"gate","label":"初审门禁","state":"completed","node_id":"gate_initial","elapsed_ms":89}
+
+data: {"type":"role_progress","ts":1798135181260,"role":"gate","label":"详审门禁","state":"started","node_id":"gate_detailed"}
+
+data: {"type":"role_progress","ts":1798135181350,"role":"gate","label":"详审门禁","state":"completed","node_id":"gate_detailed","elapsed_ms":89}
+
+data: {"type":"pipeline","ts":1798135181474,"pipeline":{"version":1,"fast":false,"task":"write","status":"writing","round":1,"started_at":"2026-12-25 01:56:03","updated_at":"2026-12-25 01:59:41","roles":[{"id":"A1","role":"interview","label":"需求访谈官","short":"访谈","state":"completed","round":0,"elapsed_ms":7373,"error":""},{"id":"A2","role":"plan","label":"方案架构师","short":"方案","state":"completed","round":0,"elapsed_ms":61142,"error":""},{"id":"A3","role":"evidence","label":"证据资料官","short":"证据","state":"completed","round":0,"elapsed_ms":61142,"error":""},{"id":"A4","role":"draft","label":"起草","short":"起草","state":"completed","round":1,"elapsed_ms":50627,"error":""},{"id":"A5","role":"initial","label":"结构审","short":"结构审","state":"completed","round":1,"elapsed_ms":70740,"error":""},{"id":"A6","role":"detailed","label":"事实审","short":"事实审","state":"completed","round":1,"elapsed_ms":28781,"error":""},{"id":"A7","role":"revise","label":"修订润色","short":"修订","state":"running","round":1,"elapsed_ms":null,"error":""},{"id":"A8","role":"final","label":"终审","short":"终审","state":"pending","round":0,"elapsed_ms":null,"error":""}],"outputs":[],"case_id":""}}
+
+data: {"type":"role_progress","ts":1798135181350,"role":"revise","label":"修订","state":"started","node_id":"revise1","model_uuid":"7f9e6e0e-efc7-4537-b78b-152a8ce5888f","round":1}
+
+: keep-alive
+
+: keep-alive
+
+: keep-alive
+
+: keep-alive
+
+: keep-alive
+
+data: {"type":"pipeline","ts":1798135235262,"pipeline":{"version":1,"fast":false,"task":"write","status":"writing","round":1,"started_at":"2026-12-25 01:56:03","updated_at":"2026-12-25 02:00:34","roles":[{"id":"A1","role":"interview","label":"需求访谈官","short":"访谈","state":"completed","round":0,"elapsed_ms":7373,"error":""},{"id":"A2","role":"plan","label":"方案架构师","short":"方案","state":"completed","round":0,"elapsed_ms":61142,"error":""},{"id":"A3","role":"evidence","label":"证据资料官","short":"证据","state":"completed","round":0,"elapsed_ms":61142,"error":""},{"id":"A4","role":"draft","label":"起草","short":"起草","state":"completed","round":1,"elapsed_ms":50627,"error":""},{"id":"A5","role":"initial","label":"结构审","short":"结构审","state":"completed","round":1,"elapsed_ms":70740,"error":""},{"id":"A6","role":"detailed","label":"事实审","short":"事实审","state":"completed","round":1,"elapsed_ms":28781,"error":""},{"id":"A7","role":"revise","label":"修订润色","short":"修订","state":"completed","round":1,"elapsed_ms":52982,"error":""},{"id":"A8","role":"final","label":"终审","short":"终审","state":"pending","round":0,"elapsed_ms":null,"error":""}],"outputs":[],"case_id":""}}
+
+data: {"type":"role_progress","ts":1798135234332,"role":"revise","label":"修订","state":"completed","node_id":"revise1","model_uuid":"7f9e6e0e-efc7-4537-b78b-152a8ce5888f","round":1,"elapsed_ms":52982}
+
+data: {"type":"role_progress","ts":1798135234332,"role":"gate","label":"收集第 1 轮修订稿","state":"started","node_id":"gate_revise1"}
+
+data: {"type":"role_progress","ts":1798135234447,"role":"gate","label":"收集第 1 轮修订稿","state":"completed","node_id":"gate_revise1","elapsed_ms":114}
+
+data: {"type":"role_progress","ts":1798135234447,"role":"selfcheck","label":"修订后强制自检","state":"started","node_id":"selfcheck_after1"}
+
+: keep-alive
+
+data: {"type":"role_progress","ts":1798135246143,"role":"selfcheck","label":"修订后强制自检","state":"completed","node_id":"selfcheck_after1","elapsed_ms":11695}
+
+data: {"type":"role_progress","ts":1798135246143,"role":"gate","label":"修订后起草门禁","state":"started","node_id":"gate_draft_after1"}
+
+data: {"type":"role_progress","ts":1798135246242,"role":"gate","label":"修订后起草门禁","state":"completed","node_id":"gate_draft_after1","elapsed_ms":99}
+
+data: {"type":"pipeline","ts":1798135246328,"pipeline":{"version":1,"fast":false,"task":"write","status":"writing","round":1,"started_at":"2026-12-25 01:56:03","updated_at":"2026-12-25 02:00:46","roles":[{"id":"A1","role":"interview","label":"需求访谈官","short":"访谈","state":"completed","round":0,"elapsed_ms":7373,"error":""},{"id":"A2","role":"plan","label":"方案架构师","short":"方案","state":"completed","round":0,"elapsed_ms":61142,"error":""},{"id":"A3","role":"evidence","label":"证据资料官","short":"证据","state":"completed","round":0,"elapsed_ms":61142,"error":""},{"id":"A4","role":"draft","label":"起草","short":"起草","state":"completed","round":1,"elapsed_ms":50627,"error":""},{"id":"A5","role":"initial","label":"结构审","short":"结构审","state":"completed","round":1,"elapsed_ms":70740,"error":""},{"id":"A6","role":"detailed","label":"事实审","short":"事实审","state":"completed","round":1,"elapsed_ms":28781,"error":""},{"id":"A7","role":"revise","label":"修订润色","short":"修订","state":"completed","round":1,"elapsed_ms":52982,"error":""},{"id":"A8","role":"final","label":"终审","short":"终审","state":"running","round":1,"elapsed_ms":null,"error":""}],"outputs":[],"case_id":""}}
+
+data: {"type":"role_progress","ts":1798135246242,"role":"final","label":"终审","state":"started","node_id":"review_final","model_uuid":"7f9e6e0e-efc7-4537-b78b-152a8ce5888f","round":1}
+
+: keep-alive
+
+: keep-alive
+
+: keep-alive
+
+: keep-alive
+
+: keep-alive
+
+: keep-alive
+
+data: {"type":"pipeline","ts":1798135309184,"pipeline":{"version":1,"fast":false,"task":"write","status":"writing","round":1,"started_at":"2026-12-25 01:56:03","updated_at":"2026-12-25 02:01:49","roles":[{"id":"A1","role":"interview","label":"需求访谈官","short":"访谈","state":"completed","round":0,"elapsed_ms":7373,"error":""},{"id":"A2","role":"plan","label":"方案架构师","short":"方案","state":"completed","round":0,"elapsed_ms":61142,"error":""},{"id":"A3","role":"evidence","label":"证据资料官","short":"证据","state":"completed","round":0,"elapsed_ms":61142,"error":""},{"id":"A4","role":"draft","label":"起草","short":"起草","state":"completed","round":1,"elapsed_ms":50627,"error":""},{"id":"A5","role":"initial","label":"结构审","short":"结构审","state":"completed","round":1,"elapsed_ms":70740,"error":""},{"id":"A6","role":"detailed","label":"事实审","short":"事实审","state":"completed","round":1,"elapsed_ms":28781,"error":""},{"id":"A7","role":"revise","label":"修订润色","short":"修订","state":"completed","round":1,"elapsed_ms":52982,"error":""},{"id":"A8","role":"final","label":"终审","short":"终审","state":"completed","round":1,"elapsed_ms":62776,"error":""}],"outputs":[],"case_id":""}}
+
+data: {"type":"role_progress","ts":1798135309018,"role":"final","label":"终审","state":"completed","node_id":"review_final","model_uuid":"7f9e6e0e-efc7-4537-b78b-152a8ce5888f","round":1,"elapsed_ms":62776}
+
+data: {"type":"role_progress","ts":1798135309018,"role":"gate","label":"终审门禁","state":"started","node_id":"gate_final"}
+
+data: {"type":"role_progress","ts":1798135309176,"role":"gate","label":"终审门禁","state":"completed","node_id":"gate_final","elapsed_ms":157}
+
+data: {"type":"role_progress","ts":1798135309176,"role":"gate","label":"第一轮全部通过？","state":"started","node_id":"round1_pass"}
+
+data: {"type":"role_progress","ts":1798135309176,"role":"gate","label":"第一轮全部通过？","state":"completed","node_id":"round1_pass","elapsed_ms":0}
+
+data: {"type":"pipeline","ts":1798135309315,"pipeline":{"version":1,"fast":false,"task":"write","status":"writing","round":2,"started_at":"2026-12-25 01:56:03","updated_at":"2026-12-25 02:01:49","roles":[{"id":"A1","role":"interview","label":"需求访谈官","short":"访谈","state":"completed","round":0,"elapsed_ms":7373,"error":""},{"id":"A2","role":"plan","label":"方案架构师","short":"方案","state":"completed","round":0,"elapsed_ms":61142,"error":""},{"id":"A3","role":"evidence","label":"证据资料官","short":"证据","state":"completed","round":0,"elapsed_ms":61142,"error":""},{"id":"A4","role":"draft","label":"起草","short":"起草","state":"completed","round":1,"elapsed_ms":50627,"error":""},{"id":"A5","role":"initial","label":"结构审","short":"结构审","state":"completed","round":1,"elapsed_ms":70740,"error":""},{"id":"A6","role":"detailed","label":"事实审","short":"事实审","state":"completed","round":1,"elapsed_ms":28781,"error":""},{"id":"A7","role":"revise","label":"修订润色","short":"修订","state":"running","round":2,"elapsed_ms":52982,"error":""},{"id":"A8","role":"final","label":"终审","short":"终审","state":"completed","round":1,"elapsed_ms":62776,"error":""}],"outputs":[],"case_id":""}}
+
+data: {"type":"role_progress","ts":1798135309176,"role":"revise","label":"修订","state":"started","node_id":"revise","model_uuid":"7f9e6e0e-efc7-4537-b78b-152a8ce5888f","round":2}
+
+: keep-alive
+
+: keep-alive
+
+data: {"type":"pipeline","ts":1798135329642,"pipeline":{"version":1,"fast":false,"task":"write","status":"writing","round":2,"started_at":"2026-12-25 01:56:03","updated_at":"2026-12-25 02:02:08","roles":[{"id":"A1","role":"interview","label":"需求访谈官","short":"访谈","state":"completed","round":0,"elapsed_ms":7373,"error":""},{"id":"A2","role":"plan","label":"方案架构师","short":"方案","state":"completed","round":0,"elapsed_ms":61142,"error":""},{"id":"A3","role":"evidence","label":"证据资料官","short":"证据","state":"completed","round":0,"elapsed_ms":61142,"error":""},{"id":"A4","role":"draft","label":"起草","short":"起草","state":"completed","round":1,"elapsed_ms":50627,"error":""},{"id":"A5","role":"initial","label":"结构审","short":"结构审","state":"completed","round":1,"elapsed_ms":70740,"error":""},{"id":"A6","role":"detailed","label":"事实审","short":"事实审","state":"completed","round":1,"elapsed_ms":28781,"error":""},{"id":"A7","role":"revise","label":"修订润色","short":"修订","state":"completed","round":2,"elapsed_ms":18936,"error":""},{"id":"A8","role":"final","label":"终审","short":"终审","state":"completed","round":1,"elapsed_ms":62776,"error":""}],"outputs":[],"case_id":""}}
+
+data: {"type":"role_progress","ts":1798135328113,"role":"revise","label":"修订","state":"completed","node_id":"revise","model_uuid":"7f9e6e0e-efc7-4537-b78b-152a8ce5888f","round":2,"elapsed_ms":18936}
+
+data: {"type":"role_progress","ts":1798135328113,"role":"gate","label":"收集修订稿","state":"started","node_id":"gate_revise"}
+
+data: {"type":"role_progress","ts":1798135328261,"role":"gate","label":"收集修订稿","state":"completed","node_id":"gate_revise","elapsed_ms":147}
+
+data: {"type":"role_progress","ts":1798135328261,"role":"selfcheck","label":"第二轮强制自检","state":"started","node_id":"selfcheck2"}
+
+: keep-alive
+
+data: {"type":"role_progress","ts":1798135341751,"role":"selfcheck","label":"第二轮强制自检","state":"completed","node_id":"selfcheck2","elapsed_ms":13489}
+
+data: {"type":"role_progress","ts":1798135341751,"role":"gate","label":"第二轮起草门禁","state":"started","node_id":"gate_draft2"}
+
+data: {"type":"role_progress","ts":1798135341908,"role":"gate","label":"第二轮起草门禁","state":"completed","node_id":"gate_draft2","elapsed_ms":157}
+
+data: {"type":"role_progress","ts":1798135341908,"role":"review_parallel2","label":"第二轮并发双审（结构审 + 事实审）","state":"started","node_id":"review_parallel2"}
+
+data: {"type":"pipeline","ts":1798135342183,"pipeline":{"version":1,"fast":false,"task":"write","status":"writing","round":2,"started_at":"2026-12-25 01:56:03","updated_at":"2026-12-25 02:02:22","roles":[{"id":"A1","role":"interview","label":"需求访谈官","short":"访谈","state":"completed","round":0,"elapsed_ms":7373,"error":""},{"id":"A2","role":"plan","label":"方案架构师","short":"方案","state":"completed","round":0,"elapsed_ms":61142,"error":""},{"id":"A3","role":"evidence","label":"证据资料官","short":"证据","state":"completed","round":0,"elapsed_ms":61142,"error":""},{"id":"A4","role":"draft","label":"起草","short":"起草","state":"completed","round":1,"elapsed_ms":50627,"error":""},{"id":"A5","role":"initial","label":"结构审","short":"结构审","state":"running","round":2,"elapsed_ms":70740,"error":""},{"id":"A6","role":"detailed","label":"事实审","short":"事实审","state":"completed","round":1,"elapsed_ms":28781,"error":""},{"id":"A7","role":"revise","label":"修订润色","short":"修订","state":"completed","round":2,"elapsed_ms":18936,"error":""},{"id":"A8","role":"final","label":"终审","short":"终审","state":"completed","round":1,"elapsed_ms":62776,"error":""}],"outputs":[],"case_id":""}}
+
+data: {"type":"role_progress","ts":1798135342042,"role":"initial","label":"初审","state":"started","node_id":"review_initial2","model_uuid":"7f9e6e0e-efc7-4537-b78b-152a8ce5888f","round":2}
+
+data: {"type":"pipeline","ts":1798135342216,"pipeline":{"version":1,"fast":false,"task":"write","status":"writing","round":2,"started_at":"2026-12-25 01:56:03","updated_at":"2026-12-25 02:02:22","roles":[{"id":"A1","role":"interview","label":"需求访谈官","short":"访谈","state":"completed","round":0,"elapsed_ms":7373,"error":""},{"id":"A2","role":"plan","label":"方案架构师","short":"方案","state":"completed","round":0,"elapsed_ms":61142,"error":""},{"id":"A3","role":"evidence","label":"证据资料官","short":"证据","state":"completed","round":0,"elapsed_ms":61142,"error":""},{"id":"A4","role":"draft","label":"起草","short":"起草","state":"completed","round":1,"elapsed_ms":50627,"error":""},{"id":"A5","role":"initial","label":"结构审","short":"结构审","state":"running","round":2,"elapsed_ms":70740,"error":""},{"id":"A6","role":"detailed","label":"事实审","short":"事实审","state":"running","round":2,"elapsed_ms":28781,"error":""},{"id":"A7","role":"revise","label":"修订润色","short":"修订","state":"completed","round":2,"elapsed_ms":18936,"error":""},{"id":"A8","role":"final","label":"终审","short":"终审","state":"completed","round":1,"elapsed_ms":62776,"error":""}],"outputs":[],"case_id":""}}
+
+data: {"type":"role_progress","ts":1798135342043,"role":"detailed","label":"详审","state":"started","node_id":"review_detailed2","model_uuid":"7f9e6e0e-efc7-4537-b78b-152a8ce5888f","round":2}
+
+: keep-alive
+
+: keep-alive
+
+data: {"type":"pipeline","ts":1798135367094,"pipeline":{"version":1,"fast":false,"task":"write","status":"writing","round":2,"started_at":"2026-12-25 01:56:03","updated_at":"2026-12-25 02:02:47","roles":[{"id":"A1","role":"interview","label":"需求访谈官","short":"访谈","state":"completed","round":0,"elapsed_ms":7373,"error":""},{"id":"A2","role":"plan","label":"方案架构师","short":"方案","state":"completed","round":0,"elapsed_ms":61142,"error":""},{"id":"A3","role":"evidence","label":"证据资料官","short":"证据","state":"completed","round":0,"elapsed_ms":61142,"error":""},{"id":"A4","role":"draft","label":"起草","short":"起草","state":"completed","round":1,"elapsed_ms":50627,"error":""},{"id":"A5","role":"initial","label":"结构审","short":"结构审","state":"completed","round":2,"elapsed_ms":25040,"error":""},{"id":"A6","role":"detailed","label":"事实审","short":"事实审","state":"running","round":2,"elapsed_ms":28781,"error":""},{"id":"A7","role":"revise","label":"修订润色","short":"修订","state":"completed","round":2,"elapsed_ms":18936,"error":""},{"id":"A8","role":"final","label":"终审","short":"终审","state":"completed","round":1,"elapsed_ms":62776,"error":""}],"outputs":[],"case_id":""}}
+
+data: {"type":"role_progress","ts":1798135367082,"role":"initial","label":"初审","state":"completed","node_id":"review_initial2","model_uuid":"7f9e6e0e-efc7-4537-b78b-152a8ce5888f","round":2,"elapsed_ms":25040}
+
+: keep-alive
+
+data: {"type":"pipeline","ts":1798135382114,"pipeline":{"version":1,"fast":false,"task":"write","status":"writing","round":2,"started_at":"2026-12-25 01:56:03","updated_at":"2026-12-25 02:03:02","roles":[{"id":"A1","role":"interview","label":"需求访谈官","short":"访谈","state":"completed","round":0,"elapsed_ms":7373,"error":""},{"id":"A2","role":"plan","label":"方案架构师","short":"方案","state":"completed","round":0,"elapsed_ms":61142,"error":""},{"id":"A3","role":"evidence","label":"证据资料官","short":"证据","state":"completed","round":0,"elapsed_ms":61142,"error":""},{"id":"A4","role":"draft","label":"起草","short":"起草","state":"completed","round":1,"elapsed_ms":50627,"error":""},{"id":"A5","role":"initial","label":"结构审","short":"结构审","state":"completed","round":2,"elapsed_ms":25040,"error":""},{"id":"A6","role":"detailed","label":"事实审","short":"事实审","state":"completed","round":2,"elapsed_ms":39852,"error":""},{"id":"A7","role":"revise","label":"修订润色","short":"修订","state":"completed","round":2,"elapsed_ms":18936,"error":""},{"id":"A8","role":"final","label":"终审","short":"终审","state":"completed","round":1,"elapsed_ms":62776,"error":""}],"outputs":[],"case_id":""}}
+
+data: {"type":"role_progress","ts":1798135381896,"role":"detailed","label":"详审","state":"completed","node_id":"review_detailed2","model_uuid":"7f9e6e0e-efc7-4537-b78b-152a8ce5888f","round":2,"elapsed_ms":39852}
+
+data: {"type":"role_progress","ts":1798135381910,"role":"review_parallel2","label":"第二轮并发双审（结构审 + 事实审）","state":"completed","node_id":"review_parallel2","elapsed_ms":40001}
+
+data: {"type":"role_progress","ts":1798135381910,"role":"gate","label":"第二轮初审门禁","state":"started","node_id":"gate_initial2"}
+
+data: {"type":"role_progress","ts":1798135382026,"role":"gate","label":"第二轮初审门禁","state":"completed","node_id":"gate_initial2","elapsed_ms":115}
+
+data: {"type":"role_progress","ts":1798135382026,"role":"gate","label":"第二轮详审门禁","state":"started","node_id":"gate_detailed2"}
+
+data: {"type":"role_progress","ts":1798135382130,"role":"gate","label":"第二轮详审门禁","state":"completed","node_id":"gate_detailed2","elapsed_ms":104}
+
+data: {"type":"pipeline","ts":1798135382282,"pipeline":{"version":1,"fast":false,"task":"write","status":"writing","round":2,"started_at":"2026-12-25 01:56:03","updated_at":"2026-12-25 02:03:02","roles":[{"id":"A1","role":"interview","label":"需求访谈官","short":"访谈","state":"completed","round":0,"elapsed_ms":7373,"error":""},{"id":"A2","role":"plan","label":"方案架构师","short":"方案","state":"completed","round":0,"elapsed_ms":61142,"error":""},{"id":"A3","role":"evidence","label":"证据资料官","short":"证据","state":"completed","round":0,"elapsed_ms":61142,"error":""},{"id":"A4","role":"draft","label":"起草","short":"起草","state":"completed","round":1,"elapsed_ms":50627,"error":""},{"id":"A5","role":"initial","label":"结构审","short":"结构审","state":"completed","round":2,"elapsed_ms":25040,"error":""},{"id":"A6","role":"detailed","label":"事实审","short":"事实审","state":"completed","round":2,"elapsed_ms":39852,"error":""},{"id":"A7","role":"revise","label":"修订润色","short":"修订","state":"completed","round":2,"elapsed_ms":18936,"error":""},{"id":"A8","role":"final","label":"终审","short":"终审","state":"running","round":2,"elapsed_ms":62776,"error":""}],"outputs":[],"case_id":""}}
+
+data: {"type":"role_progress","ts":1798135382130,"role":"final","label":"终审","state":"started","node_id":"review_final2","model_uuid":"7f9e6e0e-efc7-4537-b78b-152a8ce5888f","round":2}
+
+: keep-alive
+
+: keep-alive
+
+: keep-alive
+
+data: {"type":"pipeline","ts":1798135414965,"pipeline":{"version":1,"fast":false,"task":"write","status":"writing","round":2,"started_at":"2026-12-25 01:56:03","updated_at":"2026-12-25 02:03:34","roles":[{"id":"A1","role":"interview","label":"需求访谈官","short":"访谈","state":"completed","round":0,"elapsed_ms":7373,"error":""},{"id":"A2","role":"plan","label":"方案架构师","short":"方案","state":"completed","round":0,"elapsed_ms":61142,"error":""},{"id":"A3","role":"evidence","label":"证据资料官","short":"证据","state":"completed","round":0,"elapsed_ms":61142,"error":""},{"id":"A4","role":"draft","label":"起草","short":"起草","state":"completed","round":1,"elapsed_ms":50627,"error":""},{"id":"A5","role":"initial","label":"结构审","short":"结构审","state":"completed","round":2,"elapsed_ms":25040,"error":""},{"id":"A6","role":"detailed","label":"事实审","short":"事实审","state":"completed","round":2,"elapsed_ms":39852,"error":""},{"id":"A7","role":"revise","label":"修订润色","short":"修订","state":"completed","round":2,"elapsed_ms":18936,"error":""},{"id":"A8","role":"final","label":"终审","short":"终审","state":"completed","round":2,"elapsed_ms":32604,"error":""}],"outputs":[],"case_id":""}}
+
+data: {"type":"role_progress","ts":1798135414735,"role":"final","label":"终审","state":"completed","node_id":"review_final2","model_uuid":"7f9e6e0e-efc7-4537-b78b-152a8ce5888f","round":2,"elapsed_ms":32604}
+
+data: {"type":"role_progress","ts":1798135414735,"role":"gate","label":"第二轮终审门禁","state":"started","node_id":"gate_final2"}
+
+data: {"type":"role_progress","ts":1798135414874,"role":"gate","label":"第二轮终审门禁","state":"completed","node_id":"gate_final2","elapsed_ms":138}
+
+data: {"type":"role_progress","ts":1798135414874,"role":"gate","label":"第二轮全部通过？","state":"started","node_id":"round2_pass"}
+
+data: {"type":"role_progress","ts":1798135414874,"role":"gate","label":"第二轮全部通过？","state":"completed","node_id":"round2_pass","elapsed_ms":0}
+
+data: {"type":"role_progress","ts":1798135414874,"role":"deliver","label":"打包未通过报告","state":"started","node_id":"pack_fail"}
+
+data: {"type":"role_progress","ts":1798135415050,"role":"deliver","label":"打包未通过报告","state":"completed","node_id":"pack_fail","elapsed_ms":176}
+
+data: {"type":"role_progress","ts":1798135415050,"role":"reply_fail","label":"交付未通过报告","state":"started","node_id":"reply_fail"}
+
+data: {"type":"file","ts":1798135415059,"path":"/vol2/@appdata/trim.knowledgehub/rag-stack/kb-next-dev/outputs/writing_v2/09f2d8ae39cd4a8493669885c781f7cb/not_passed/未通过说明.md","name":"未通过说明.md","kind":"md","artifact_id":"art_356b015a87f64f6aa41c1284eb092a0e"}
+
+data: {"type":"file","ts":1798135415059,"path":"/vol2/@appdata/trim.knowledgehub/rag-stack/kb-next-dev/outputs/writing_v2/09f2d8ae39cd4a8493669885c781f7cb/not_passed/未通过稿.md","name":"未通过稿.md","kind":"md","artifact_id":"art_3a2bbd1c8f3c4dd38b74922d862915e0"}
+
+data: {"type":"file","ts":1798135415059,"path":"/vol2/@appdata/trim.knowledgehub/rag-stack/kb-next-dev/outputs/writing_v2/09f2d8ae39cd4a8493669885c781f7cb/not_passed/合规差异核查表.xlsx","name":"合规差异核查表.xlsx","kind":"xlsx","artifact_id":"art_8a6d99a6ed8848c7bb1f5b76d4eeeac6"}
+
+data: {"type":"text","ts":1798135415059,"text":"本次写作在终审未通过（第 2 轮），已输出未通过说明、未通过稿和核查表；未通过稿不是定稿。"}
+
+data: {"type":"role_progress","ts":1798135415059,"role":"reply_fail","label":"交付未通过报告","state":"completed","node_id":"reply_fail","elapsed_ms":9}
+
+data: {"type":"pipeline","ts":1798135415417,"pipeline":{"version":1,"fast":false,"task":"write","status":"failed","round":2,"started_at":"2026-12-25 01:56:03","updated_at":"2026-12-25 02:03:35","roles":[{"id":"A1","role":"interview","label":"需求访谈官","short":"访谈","state":"completed","round":0,"elapsed_ms":7373,"error":""},{"id":"A2","role":"plan","label":"方案架构师","short":"方案","state":"completed","round":0,"elapsed_ms":61142,"error":""},{"id":"A3","role":"evidence","label":"证据资料官","short":"证据","state":"completed","round":0,"elapsed_ms":61142,"error":""},{"id":"A4","role":"draft","label":"起草","short":"起草","state":"completed","round":1,"elapsed_ms":50627,"error":""},{"id":"A5","role":"initial","label":"结构审","short":"结构审","state":"completed","round":2,"elapsed_ms":25040,"error":""},{"id":"A6","role":"detailed","label":"事实审","short":"事实审","state":"completed","round":2,"elapsed_ms":39852,"error":""},{"id":"A7","role":"revise","label":"修订润色","short":"修订","state":"completed","round":2,"elapsed_ms":18936,"error":""},{"id":"A8","role":"final","label":"终审","short":"终审","state":"completed","round":2,"elapsed_ms":32604,"error":""}],"outputs":[{"key":"notice","label":"未通过说明（Markdown）","name":"未通过说明.md","kind":"md","artifact_id":"art_356b015a87f64f6aa41c1284eb092a0e","path":"/vol2/@appdata/trim.knowledgehub/rag-stack/kb-next-dev/outputs/writing_v2/09f2d8ae39cd4a8493669885c781f7cb/not_passed/未通过说明.md","size":11085,"sha256":"81b87c31215b660f32d9db50b869f33e54064e4645968fd4deee57b7651f6c7d"},{"key":"draft","label":"未通过稿（Markdown）","name":"未通过稿.md","kind":"md","artifact_id":"art_3a2bbd1c8f3c4dd38b74922d862915e0","path":"/vol2/@appdata/trim.knowledgehub/rag-stack/kb-next-dev/outputs/writing_v2/09f2d8ae39cd4a8493669885c781f7cb/not_passed/未通过稿.md","size":16907,"sha256":"1e1dae4c8bb73c070520b072562b60aa5dc785f36cfc7c2aff0df8b77c12aaad"},{"key":"audit_xlsx","label":"合规差异核查表（Excel）","name":"合规差异核查表.xlsx","kind":"xlsx","artifact_id":"art_8a6d99a6ed8848c7bb1f5b76d4eeeac6","path":"/vol2/@appdata/trim.knowledgehub/rag-stack/kb-next-dev/outputs/writing_v2/09f2d8ae39cd4a8493669885c781f7cb/not_passed/合规差异核查表.xlsx","size":11097,"sha256":"960b10ff038e3bf0361481a08d43f1791b26d6a50968d3fa37a32e9270f77ce8"}],"case_id":"09f2d8ae39cd4a8493669885c781f7cb"}}
+
+data: {"type":"writing_prep","ts":1798135415452,"prep":{"status":"failed","round":1,"min_rounds":1,"max_rounds":3,"plan_ready":false,"prep_id":"419765f6e4644c1f87243e122361b7a9","task_type":"write","task_package":"writing-task","task_roles":["A1","A2","A3","A4","A5","A6","A7","A8"],"need_brief":{"genre":{"id":"guifan","name":"技术规范书","confidence":0.95},"domains":[{"id":"computer-expert","name":"计算机"}],"task":{"id":"write","name":"写作"},"audience":"实时数据接入平台的潜在供方与验收方","format":"docx","constraints":["技术指标须给出数值、单位与测试条件，可第三方验证","规范性引用文件只列真实、现行且正文实际引用的标准，不编造标准号","用语统一使用应/宜/可三档","不得输出表格、对照表等表格式内容，需对照的信息用条目化文字","日期、数字、单位、联系方式以材料原文为准，材料没有的不写不编"]},"route_plan":{"route_version":"route-v2","skills":[{"id":"guifan","role":"writing","name":"技术规范编制","task":["write","revise","review","polish"],"roles":[],"deliverable":"docx","requires_tools":[],"kb_scope":"","preferred_sources":"","review_profile":"","revision":"sha256:91aca7edde889c6a41f1fd4f60142d066570c3b6f47b3921c4fb7ecb4720d00b","digest":"sha256:d73bf63449ba6a3988230e162117f47daf9ea837db4bf595fb82aec53e00186f","enabled":true,"reason":"文体 id 命中：guifan；文体名命中：技术规范书；触发词命中：技术规范、技术规范书、规范书","confidence":1.0,"source":"rule"},{"id":"computer-expert","role":"domain","name":"计算机专家","task":["write","revise","review"],"roles":["A2","A5","A6","A7"],"deliverable":"","requires_tools":["kb_search","web_search"],"kb_scope":"计算机类知识库;技术标准与论文","preferred_sources":"知识中枢知识库;公开技术标准/论文/厂商文档","review_profile":"computer","revision":"sha256:1a7820b63ef776d74d47126eded4487e7dce9622341646512a4f7ac2889a51ae","digest":"sha256:8f281d318e005d843b16ac3918563d8e0e8414c41ed1fc09b301c48b355f92fe","enabled":true,"reason":"领域 id 命中：computer-expert；领域部分命中：计算机","confidence":1.0,"source":"rule"},{"id":"writing-task","role":"task","name":"写作","task":["write"],"roles":["A1","A2","A3","A4","A5","A6","A7","A8"],"deliverable":"docx","requires_tools":[],"kb_scope":"","preferred_sources":"","review_profile":"","revision":"sha256:5d20c0271a44e525ba5a499454966b9c13ebf154da1720d1c428cbdb5b7e4cff","digest":"sha256:f7ec32ac79387909fb3365d5b67b7aa3b14f4c89a445b8ef1b9c7689bb41ab17","enabled":true,"reason":"任务匹配：write；触发词命中：写一份","confidence":0.95,"source":"rule"}],"missing":[],"unbound":[],"conflicts":[],"needs_clarification":false,"fallback":{"used":false,"role":"writing","kind":"default_profile","profile_id":"default","name":"现有默认写作档案","reason":""},"tools_needed":["kb_search","web_search"],"source":"rule","path":"fast_rule","confidence":0.95,"catalog_snapshot":"snap-bde1111078ba7eaf","catalog_size":20,"model":{"uuid":"","name":"","elapsed_ms":0,"attempts":0,"status":"not_called","reason":"规则快路径命中","failures":[]},"fallback_reason":"","route_ms":548,"frozen":true,"frozen_at":"2026-12-25 01:57:27"},"skills":["guifan","computer-expert","writing-task"],"requested_skills":[],"route_version":"route-v2","body_written":true,"version_no":1,"versions":[],"switch":null}}
+
+data: {"type":"run_end","ts":1798135415426,"run_id":"8480805b-fb99-4482-bed8-730d59a3d03a","status":"failed","reason":"failed","steps":29,"elapsed_ms":367822}
+

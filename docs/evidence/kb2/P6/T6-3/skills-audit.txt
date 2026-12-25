@@ -1,0 +1,4 @@
+audit_count 54
+{'id': 54, 'action': 'skill.seed', 'target': 'engineering-expert', 'actor': 'builtin-seed', 'result': 'ok', 'ts': '2026-12-24 22:00:21'}
+{'id': 53, 'action': 'skill.seed', 'target': 'power-expert', 'actor': 'builtin-seed', 'result': 'ok', 'ts': '2026-12-24 22:00:21'}
+skills ['biaoshu', 'capital-21c', 'computer-expert', 'ehs-expert', 'engineering-expert', 'excel', 'fangan', 'gongwen', 'grilling', 'guifan', 'jiancha', 'jishu-wendang', 'legal-finance-expert', 'lunwen', 'polish-task', 'power-expert', 'ppt', 'review-task', 'revise-task', 'shige', 'writing-task', 'xiaoshuo', 'zhaobiao', 'zhidu']

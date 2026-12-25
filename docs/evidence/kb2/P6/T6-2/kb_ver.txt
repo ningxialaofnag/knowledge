@@ -1,0 +1,24 @@
+  · config.py
+  · kb-next/pyproject.toml
+  · kb-next/src/langbot/pkg/product/version.py
+  · kb-next/src/langbot/__init__.py
+  · kb-next/src/kb_core/__init__.py
+  · kb-next/uv.lock
+  · kb-next/src/knowledgehub.egg-info/PKG-INFO
+· CHANGELOG 已插入 [2.0.0] 空条目（正文自己补）
+
+  ✓ config.py: 2.0.0
+  ✓ kb-next/pyproject.toml: 2.0.0
+  ✓ kb-next/src/langbot/pkg/product/version.py: 2.0.0
+  ✓ kb-next/src/langbot/__init__.py: 2.0.0
+  ✓ kb-next/src/kb_core/__init__.py: 2.0.0
+  ✓ kb-next/uv.lock: 2.0.0
+  ✓ kb-next/src/knowledgehub.egg-info/PKG-INFO: 2.0.0
+  ✓ CHANGELOG 顶部: 2.0.0
+✓ 版本一致：2.0.0
+
+下一步：
+  1) 补 CHANGELOG 正文（现象/改了什么/为什么）
+  2) 如本地 kb-next/.venv 存在，运行: cd kb-next && uv sync --frozen --offline（刷新 .venv 包元数据）
+  3) ./scripts/kbc.sh "<标题>" --what … --why … --how … --proof …
+  4) git tag handoff-<名字>-$(date +%Y%m%d-%H%M)；不自动推远端

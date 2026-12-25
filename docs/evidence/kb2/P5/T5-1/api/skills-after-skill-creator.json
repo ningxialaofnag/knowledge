@@ -1,0 +1,190 @@
+{
+  "ok": true,
+  "count": 23,
+  "skills": [
+    {
+      "id": "capital-21c",
+      "name": "21世纪资本论",
+      "source": "user",
+      "license": "",
+      "version": "1.0.0",
+      "enabled": true
+    },
+    {
+      "id": "jiancha",
+      "name": "交付前质检与退稿意见",
+      "source": "builtin",
+      "license": "MIT",
+      "version": "1.0.0",
+      "enabled": true
+    },
+    {
+      "id": "revise-task",
+      "name": "修改",
+      "source": "builtin",
+      "license": "MIT",
+      "version": "1.0.0",
+      "enabled": true
+    },
+    {
+      "id": "gongwen",
+      "name": "公文写作",
+      "source": "builtin",
+      "license": "MIT",
+      "version": "1.0.0",
+      "enabled": true
+    },
+    {
+      "id": "writing-task",
+      "name": "写作",
+      "source": "builtin",
+      "license": "MIT",
+      "version": "1.0.0",
+      "enabled": true
+    },
+    {
+      "id": "grilling",
+      "name": "写作需求访谈",
+      "source": "builtin",
+      "license": "MIT",
+      "version": "1.0.0",
+      "enabled": true
+    },
+    {
+      "id": "zhidu",
+      "name": "制度起草",
+      "source": "builtin",
+      "license": "MIT",
+      "version": "1.0.0",
+      "enabled": true
+    },
+    {
+      "id": "excel",
+      "name": "台账与统计表",
+      "source": "builtin",
+      "license": "MIT",
+      "version": "1.0.0",
+      "enabled": true
+    },
+    {
+      "id": "ehs-expert",
+      "name": "安全环保专家",
+      "source": "builtin",
+      "license": "MIT",
+      "version": "1.0.0",
+      "enabled": true
+    },
+    {
+      "id": "review-task",
+      "name": "审校",
+      "source": "builtin",
+      "license": "MIT",
+      "version": "1.0.0",
+      "enabled": true
+    },
+    {
+      "id": "jishu-wendang",
+      "name": "技术文档",
+      "source": "builtin",
+      "license": "MIT",
+      "version": "1.0.0",
+      "enabled": true
+    },
+    {
+      "id": "guifan",
+      "name": "技术规范编制",
+      "source": "builtin",
+      "license": "MIT",
+      "version": "1.0.0",
+      "enabled": true
+    },
+    {
+      "id": "biaoshu",
+      "name": "投标文件编制",
+      "source": "builtin",
+      "license": "MIT",
+      "version": "1.0.0",
+      "enabled": true
+    },
+    {
+      "id": "zhaobiao",
+      "name": "招标文件编制",
+      "source": "builtin",
+      "license": "MIT",
+      "version": "1.0.0",
+      "enabled": true
+    },
+    {
+      "id": "fangan",
+      "name": "方案与立项建议书",
+      "source": "builtin",
+      "license": "MIT",
+      "version": "1.0.0",
+      "enabled": true
+    },
+    {
+      "id": "ppt",
+      "name": "汇报材料（PPT）",
+      "source": "builtin",
+      "license": "MIT",
+      "version": "1.0.0",
+      "enabled": true
+    },
+    {
+      "id": "legal-finance-expert",
+      "name": "法律财务专家",
+      "source": "builtin",
+      "license": "MIT",
+      "version": "1.0.0",
+      "enabled": true
+    },
+    {
+      "id": "polish-task",
+      "name": "润色",
+      "source": "builtin",
+      "license": "MIT",
+      "version": "1.0.0",
+      "enabled": true
+    },
+    {
+      "id": "computer-expert",
+      "name": "计算机专家",
+      "source": "builtin",
+      "license": "MIT",
+      "version": "1.0.0",
+      "enabled": true
+    },
+    {
+      "id": "lunwen",
+      "name": "论文与研究报告",
+      "source": "builtin",
+      "license": "MIT",
+      "version": "1.0.0",
+      "enabled": true
+    },
+    {
+      "id": "xiaoshuo",
+      "name": "小说与故事写作",
+      "source": "builtin",
+      "license": "MIT",
+      "version": "1.0.0",
+      "enabled": true
+    },
+    {
+      "id": "skill-creator",
+      "name": "技能",
+      "source": "external",
+      "license": "",
+      "version": "",
+      "enabled": true
+    },
+    {
+      "id": "shige",
+      "name": "诗歌写作",
+      "source": "builtin",
+      "license": "MIT",
+      "version": "1.0.0",
+      "enabled": true
+    }
+  ]
+}
