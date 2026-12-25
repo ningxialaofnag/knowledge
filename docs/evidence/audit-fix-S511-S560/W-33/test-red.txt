@@ -1,0 +1,86 @@
+FF                                                                       [100%]
+=================================== FAILURES ===================================
+_____________________ test_license_file_alone_is_accepted ______________________
+
+tmp_path = PosixPath('/private/var/folders/qf/qzxyhpbj3qz00pl25dhhhmxh0000gn/T/pytest-of-kevin/pytest-333/test_license_file_alone_is_acc0')
+monkeypatch = <_pytest.monkeypatch.MonkeyPatch object at 0x10db75a30>
+
+    def test_license_file_alone_is_accepted(tmp_path, monkeypatch) -> None:
+        _patch_dns(monkeypatch)
+        ap, service, meta, _manager, _store = _service(tmp_path, monkeypatch)
+        data = _package(
+            {'LICENSE': 'MIT License\n\nCopyright (c) example\n'}, license_name=None
+        )
+        installer = SkillInstaller(ap, meta_store=meta, transport=_transport(data))
+        result = asyncio.run(installer.install_url('https://example.com/license-file.zip'))
+>       assert result['skill']['license'] == 'MIT'
+E       AssertionError: assert '' == 'MIT'
+E         
+E         - MIT
+
+tests/product/test_skill_install.py:678: AssertionError
+___________ test_unrecognized_license_file_records_explicit_fallback ___________
+
+tmp_path = PosixPath('/private/var/folders/qf/qzxyhpbj3qz00pl25dhhhmxh0000gn/T/pytest-of-kevin/pytest-333/test_unrecognized_license_file0')
+monkeypatch = <_pytest.monkeypatch.MonkeyPatch object at 0x10ddb4bf0>
+
+    def test_unrecognized_license_file_records_explicit_fallback(tmp_path, monkeypatch) -> None:
+        _patch_dns(monkeypatch)
+        ap, service, meta, _manager, _store = _service(tmp_path, monkeypatch)
+        data = _package(
+            {'LICENSE': 'Custom internal terms; all rights reserved.\n'}, license_name=None
+        )
+        installer = SkillInstaller(ap, meta_store=meta, transport=_transport(data))
+        result = asyncio.run(installer.install_url('https://example.com/custom-license.zip'))
+>       assert result['skill']['license'] == '包内 LICENSE（未识别 SPDX）'
+E       AssertionError: assert '' == '包内 LICENSE（未识别 SPDX）'
+E         
+E         - 包内 LICENSE（未识别 SPDX）
+
+tests/product/test_skill_install.py:693: AssertionError
+=============================== warnings summary ===============================
+../../../../Users/kevin/知识中枢/kb-next/sdk/src/langbot_plugin/api/entities/builtin/provider/session.py:25
+  /Users/kevin/知识中枢/kb-next/sdk/src/langbot_plugin/api/entities/builtin/provider/session.py:25: PydanticDeprecatedSince20: Support for class-based `config` is deprecated, use ConfigDict instead. Deprecated in Pydantic V2.0 to be removed in V3.0. See Pydantic V2 Migration Guide at https://errors.pydantic.dev/2.14/migration/
+    class Conversation(pydantic.BaseModel):
+
+../../../../Users/kevin/知识中枢/kb-next/sdk/src/langbot_plugin/api/entities/builtin/provider/session.py:71
+  /Users/kevin/知识中枢/kb-next/sdk/src/langbot_plugin/api/entities/builtin/provider/session.py:71: PydanticDeprecatedSince20: Support for class-based `config` is deprecated, use ConfigDict instead. Deprecated in Pydantic V2.0 to be removed in V3.0. See Pydantic V2 Migration Guide at https://errors.pydantic.dev/2.14/migration/
+    class Session(WorkspaceExecutionScope):
+
+../../../../Users/kevin/知识中枢/kb-next/sdk/src/langbot_plugin/api/entities/builtin/resource/tool.py:8
+  /Users/kevin/知识中枢/kb-next/sdk/src/langbot_plugin/api/entities/builtin/resource/tool.py:8: PydanticDeprecatedSince20: Support for class-based `config` is deprecated, use ConfigDict instead. Deprecated in Pydantic V2.0 to be removed in V3.0. See Pydantic V2 Migration Guide at https://errors.pydantic.dev/2.14/migration/
+    class LLMTool(pydantic.BaseModel):
+
+../../../../Users/kevin/知识中枢/kb-next/sdk/src/langbot_plugin/api/definition/abstract/platform/adapter.py:21
+  /Users/kevin/知识中枢/kb-next/sdk/src/langbot_plugin/api/definition/abstract/platform/adapter.py:21: PydanticDeprecatedSince20: Support for class-based `config` is deprecated, use ConfigDict instead. Deprecated in Pydantic V2.0 to be removed in V3.0. See Pydantic V2 Migration Guide at https://errors.pydantic.dev/2.14/migration/
+    class AbstractMessagePlatformAdapter(pydantic.BaseModel, metaclass=abc.ABCMeta):
+
+../../../../Users/kevin/知识中枢/kb-next/sdk/src/langbot_plugin/api/entities/builtin/pipeline/query.py:17
+  /Users/kevin/知识中枢/kb-next/sdk/src/langbot_plugin/api/entities/builtin/pipeline/query.py:17: PydanticDeprecatedSince20: Support for class-based `config` is deprecated, use ConfigDict instead. Deprecated in Pydantic V2.0 to be removed in V3.0. See Pydantic V2 Migration Guide at https://errors.pydantic.dev/2.14/migration/
+    class Query(WorkspaceExecutionScope):
+
+../../../../Users/kevin/知识中枢/kb-next/sdk/src/langbot_plugin/api/entities/events.py:16
+  /Users/kevin/知识中枢/kb-next/sdk/src/langbot_plugin/api/entities/events.py:16: PydanticDeprecatedSince20: Support for class-based `config` is deprecated, use ConfigDict instead. Deprecated in Pydantic V2.0 to be removed in V3.0. See Pydantic V2 Migration Guide at https://errors.pydantic.dev/2.14/migration/
+    class BaseEventModel(WorkspaceExecutionScope):
+
+src/langbot/pkg/platform/adapters/aiocqhttp/adapter.py:28
+  /private/tmp/kb-w33-red/kb-next/src/langbot/pkg/platform/adapters/aiocqhttp/adapter.py:28: PydanticDeprecatedSince20: Support for class-based `config` is deprecated, use ConfigDict instead. Deprecated in Pydantic V2.0 to be removed in V3.0. See Pydantic V2 Migration Guide at https://errors.pydantic.dev/2.14/migration/
+    class AiocqhttpAdapter(AiocqhttpAPIMixin, abstract_platform_adapter.AbstractPlatformAdapter):
+
+../../../../Users/kevin/知识中枢/kb-next/sdk/src/langbot_plugin/api/entities/builtin/command/context.py:13
+  /Users/kevin/知识中枢/kb-next/sdk/src/langbot_plugin/api/entities/builtin/command/context.py:13: PydanticDeprecatedSince20: Support for class-based `config` is deprecated, use ConfigDict instead. Deprecated in Pydantic V2.0 to be removed in V3.0. See Pydantic V2 Migration Guide at https://errors.pydantic.dev/2.14/migration/
+    class CommandReturn(pydantic.BaseModel):
+
+../../../../Users/kevin/知识中枢/kb-next/sdk/src/langbot_plugin/runtime/plugin/container.py:29
+  /Users/kevin/知识中枢/kb-next/sdk/src/langbot_plugin/runtime/plugin/container.py:29: PydanticDeprecatedSince20: Support for class-based `config` is deprecated, use ConfigDict instead. Deprecated in Pydantic V2.0 to be removed in V3.0. See Pydantic V2 Migration Guide at https://errors.pydantic.dev/2.14/migration/
+    class PluginContainer(pydantic.BaseModel):
+
+../../../../Users/kevin/知识中枢/kb-next/sdk/src/langbot_plugin/runtime/plugin/container.py:110
+  /Users/kevin/知识中枢/kb-next/sdk/src/langbot_plugin/runtime/plugin/container.py:110: PydanticDeprecatedSince20: Support for class-based `config` is deprecated, use ConfigDict instead. Deprecated in Pydantic V2.0 to be removed in V3.0. See Pydantic V2 Migration Guide at https://errors.pydantic.dev/2.14/migration/
+    class ComponentContainer(pydantic.BaseModel):
+
+-- Docs: https://docs.pytest.org/en/stable/how-to/capture-warnings.html
+=========================== short test summary info ============================
+FAILED tests/product/test_skill_install.py::test_license_file_alone_is_accepted
+FAILED tests/product/test_skill_install.py::test_unrecognized_license_file_records_explicit_fallback
+2 failed, 42 deselected, 10 warnings in 1.93s

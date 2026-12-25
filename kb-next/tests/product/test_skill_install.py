@@ -675,8 +675,25 @@ def test_license_file_alone_is_accepted(tmp_path, monkeypatch) -> None:
     )
     installer = SkillInstaller(ap, meta_store=meta, transport=_transport(data))
     result = asyncio.run(installer.install_url('https://example.com/license-file.zip'))
-    assert result['skill']['license'] == ''
+    assert result['skill']['license'] == 'MIT'
     assert result['skill']['license_declared'] is True
+    assert result['skill']['license_source'] == 'license_file_spdx'
+    assert meta.get_install('ext-demo')['license'] == 'MIT'
+    assert 'ext-demo' in asyncio.run(service.catalog())
+
+
+def test_unrecognized_license_file_records_explicit_fallback(tmp_path, monkeypatch) -> None:
+    _patch_dns(monkeypatch)
+    ap, service, meta, _manager, _store = _service(tmp_path, monkeypatch)
+    data = _package(
+        {'LICENSE': 'Custom internal terms; all rights reserved.\n'}, license_name=None
+    )
+    installer = SkillInstaller(ap, meta_store=meta, transport=_transport(data))
+    result = asyncio.run(installer.install_url('https://example.com/custom-license.zip'))
+    assert result['skill']['license'] == '包内 LICENSE（未识别 SPDX）'
+    assert result['skill']['license_declared'] is True
+    assert result['skill']['license_source'] == 'license_file_unrecognized'
+    assert meta.get_install('ext-demo')['license'] == '包内 LICENSE（未识别 SPDX）'
     assert 'ext-demo' in asyncio.run(service.catalog())
 
 
