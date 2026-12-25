@@ -4,7 +4,29 @@
 >
 > **当前批准范围（2026-12-25 21:05 用户最新指令）**：本项目从现在起由本机 DSH 正式接管全部开发，**唯一开发主线与权威源码是 Mac 仓库 `/Users/kevin/知识中枢` 的 `sync-055`**；NAS 及其 DSH 不再开发、不再改代码或配置，只作为生产部署环境（未经用户另行明确指令不改动）。后续需求只在本机主线开发、验证、提交并按流程发布；若发现 NAS 上有未入库的历史源码，只读取回主线审阅，不交回 NAS 开发。
 
-更新时间：**2026-12-26 06:08**（**W-65 / S-449 已修（只改旧主题巡检脚本）**：`tools/ui/theme_check.py` 同步当前壳——智能写作 iframe `/agent?embed=1`（网关内部改写，帧 URL 不变）、hover 名单当前 7 项（Wiki知识/对话记录）、选中态改验独立滑块 `#navIndicator.show` 与当前项矩形对齐、390 文档在嵌入帧 `/agent-settings?embed=1&page=docs` 内点 `#docsTabDirs`→`#fsTreeToggle`→`.fs-wrap.tree-open`；隔离空库实例改前 4 FAIL+超时 rc=1 → 改后 **137 ok / 0 FAIL，`== THEME: OK ==`** rc=0；全量 `check.sh` **1451+173 passed** rc=0；未改产品/服务/数据/版本、未推送；主仓仍 2.0.0；**用户 06:10 已明确指示发布并升级这台生产，待决“是否发布/是否升级”作废，按 2.0.1 执行发布与升级**；S-573 换密码/历史重写/数据清洗仍待用户）
+更新时间：**2026-12-26 06:24**（**2.0.1 已发布并升级本机唯一生产；DeepSeek 模型已通过产品 API 配好**：用户 06:10 指示「我们折腾不就是为了升级吗」「不就一个生产环境吗」→ 作废“是否发布/是否升级”待决；版本 2.0.0 → 2.0.1（14 文件，发布提交 `e6b76a2f`，tag `v2.0.1`）；`check.sh` **1451+173 passed**、integrity OK、`kb_release --check-docs` ✓；FPK 87,552,263 字节、DMG 58,092,764 字节（v2.0.1 标签重建）；已推 Gitee `8336186f..e6b76a2f`（+tag）与 GitHub `kb_gh_push.sh`（main+tags）；两站发行版 v2.0.1 两附件 ✓、旧 v2.0.0 发行版已清；`docs/下载.md` 已重生成；本机生产：官方「系统更新」归档升级在 `docs/shots` 悬空符号链接触发 FileNotFoundError（登记 **S-578** 未修，rollback_ok/未改程序），改走官方手动 DMG 载荷覆盖（data 不动）→ `/api/about` 与 `/api/version` = **2.0.1 / e6b76a2f**，服务运行中；DeepSeek provider 的 key 已重存、创建 `deepseek-flash`（默认）与 `deepseek-v4-pro` 两模型、产品 API 测试均 200、直连 chat 均 200；界面配置门槛/预设过期登记 **S-579**；数据备份保留在 `~/Library/Application Support/知识中枢-backup-pre-2.0.1-20261226/`；仍待用户：S-566 B 历史重写并豁免禁强推、S-573 换密码/清旧值、S-561 其它部署清洗（NAS 不可达））
+
+## 2026-12-26 06:24 发布 2.0.1、升级本机生产、配好 DeepSeek 模型（附 S-578 / S-579 登记）
+
+- **用户指示（06:10）**：用户明确指出折腾就是为了升级、只有一个环境（生产）；「是否发布 2.0.1」「是否升级生产 2.0.0」待决作废，发布并升级本机生产。另 06:14 用户给了 DeepSeek API Key（只在本轮使用，未写入仓库/文件），要求帮配并试通。
+- **发布**：`kb_ver.sh` → 2.0.1（11 个版本源同步）；`CHANGELOG.md` 写入 2.0.1 正文（W-01～W-65，取自 RELEASE-NOTES-DRAFT 并补 W-63/64/65）；README.md / README.en.md 当前版本与项目状态、docs/README.md、docs/安装-macOS.md、docs/安装-飞牛NAS.md → 2.0.1/2026-12-26；`cd kb-next && uv sync --frozen --offline`。门禁：`check.sh` **1451 + 173 passed，rc=0**；`kb_ver --check` ✓ 2.0.1；`kb_release --check-docs` ✓；`check_release_integrity.sh source` OK；`secret_scan` 阻断 0/提示 2。提交 **e6b76a2f**（14 文件），tag **v2.0.1**（注解 tag 对象 cae9b188 → 提交 e6b76a2f）。
+- **两包（v2.0.1 标签后重建）**：`kb-agent_2.0.1_all.fpk` 87,552,263 字节 sha256 3069f1954fd14c80c884767faa57f2e16ed9f5c416e0d695d789e0bc1664af22；`知识中枢-2.0.1-macOS.dmg` 58,092,764 字节 sha256 bf3ab16068a370c3c3711b913468c496706f9b2d2d153999fcd1d0982d6eeeac；FPK 载荷 3274 文件；DMG 安装器内嵌 commit e6b76a2f…（strings 核对）；两包构建 rc=0。
+- **推送发布**：`./scripts/gitee.sh push` → `8336186f..e6b76a2f HEAD -> main`（快进，无强推）；`git push gitee v2.0.1`；`./scripts/kb_gh_push.sh` → main e6b76a2f + 补推 tag（v2.0.1 与 handoff）。`kb_release.py`：Gitee v2.0.1 两附件 ✓、清旧 v2.0.0 发行版（1510911）；GitHub 第一次 DMG 上传 HTTP 000（FPK ✓，旧版保留），`--site github` 重试后 DMG ✓、清旧 v2.0.0（496885374）；`docs/下载.md` 重生成、`--check-docs` ✓。两站只保留 v2.0.1 发行版；未强推任何东西。
+- **本机生产升级（先失败后官方手动路径成功）**：
+  - 先备份 `data/`（159M）+config.py 到 `~/Library/Application Support/知识中枢-backup-pre-2.0.1-20261226/`（0700）。
+  - 启动生产自带 `mac/kbctl start`（8765/8766/8770/8771）→ `/api/about` 2.0.0/ea211e2b。
+  - 官方系统更新 API：`POST /api/update/check` → v2.0.1（mode=archive，can_apply）；`POST /api/update/apply {confirm:true}` → 操作 20261226-061821-8b722a；下载 85.1MB、预检 pycheck 299 文件 OK/import app OK，随后 **06:18:48 失败**：`FileNotFoundError: .../知识中枢/docs/shots`；`rollback_ok=true`（未改动程序文件），生产仍 2.0.0。
+  - 根因登记 **S-578（中，未修）**：`deploy/self_update.py::_program_files()` 把悬空符号链接 `docs/shots -> ../shots`（payload 不含 shots）当文件 → `_backup_program` 的 copy2 报错；解压归档已跳过符号链接但备份清单没跳过。2.0.1 仍带此缺陷，建议修后随下个修订版发布。
+  - 改走官方**手动 DMG 升级**（文档 §六）：挂载 `dist/知识中枢-2.0.1-macOS.dmg` → `ditto` 安装器 payload（无 data，69M）到 `~/Library/Application Support/知识中枢` → 复现 `writeLauncherFile`（拷贝 KBShell、AppIcon.icns、PlistBuddy 版本 2.0.1、写 `.kb-release.json` {version 2.0.1, tag v2.0.1, commit e6b76a2f…}）→ `mac/install.sh --json` python/venv/deps/model 全 ok → `mac/kbctl start` → **`/api/about` 与 `/api/version` = 2.0.1 / e6b76a2f70ff2d59e1b73e016f4626a3f2957952**，`/api/health` ok，data 159M 仍在。卸载了 DMG 外挂点。
+  - 备注：本机生产现由 CLI kbctl 起在 8765/8766/8770/8771；用户双击 App 时 AppShell 的 stopStale() 按 logs/*.pid 结束这些服务并在 8765–8768 重新拉起（正常设计）。
+- **DeepSeek 模型配置（不改产品代码，走产品设置 API；key 未写入任何提交/文档）**：
+  - 用户已在产品设置里建了 provider `8718a750-b5a8-4a45-a0a3-833d7be508ac`（name deepseek，requester deepseek-chat-completions，base_url https://api.deepseek.com，api_keys_set=true），但 `GET /api/product/settings/models/llm` 为 `[]`、default 为空 → 写作 `_graph_for_run` 会抛「默认写作流程尚未配置模型」。
+  - `PUT /api/product/settings/models/providers/<uuid>` 更新 api_keys（写接口带 `X-KB-Shell: 1`，否则网关 403 missing_write_marker）；`POST .../llm` 创建 `deepseek-flash`（uuid d6cd4df0-f2e7-4647-b845-1b89b62cbb4b）与 `deepseek-v4-pro`（uuid a2d11b52-a7ec-41a9-be2f-bed9ffb577ef）；`POST .../llm/<uuid>/test` 两个均 200 `{ok:true}`；`PUT .../default {model_uuid: deepseek-flash}` → 200；`GET .../llm` 两模型且 is_default 在 deepseek-flash。
+  - 旧站投影随之更新：`GET /api/models` → active=deepseek、deepseek enabled、models=['deepseek-flash','deepseek-v4-pro']（产品库为权威；原 mock 服务商 127-0-0-1-18999 不再生效）。
+  - 直连复核：`GET https://api.deepseek.com/models` 200 → 实际可用 `deepseek-flash`、`deepseek-v4-pro`；`POST /chat/completions` 二者 200，max_tokens=300 时均回「可用」（含 reasoning_content；max_tokens=16 正文为空是思考 token 用尽）。界面/预设里的旧模型名（deepseek-v4-flash/chat/reasoner）与 API 不一致。
+  - 登记 **S-579（低，界面未修/配置已绕过）**：provider 与 LLM 模型分两步、模型「名称」必须填 API 模型 ID 且未说明/不自动带出、旧 PRESETS 过期、残留 mock provider。
+- **证据**：[release-2.0.1-20261226/README.md](evidence/release-2.0.1-20261226/README.md)；本提交另含 `docs/下载.md`（重生成）与 ISSUES S-578/S-579。
+- **仍待用户**：S-566 B 历史重写并同时豁免禁强推；S-573 旧飞牛密码是否轮换/清旧值（高）；S-561 其它部署清洗口径（NAS 不可达）。未动 NAS。
 
 ## 2026-12-26 06:08 W-65 / S-449：旧主题巡检 theme_check.py 同步当前壳（只改巡检脚本）
 
