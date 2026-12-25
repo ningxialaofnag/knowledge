@@ -4,7 +4,7 @@
 >
 > **当前批准范围（2026-12-25 21:05 用户最新指令）**：本项目从现在起由本机 DSH 正式接管全部开发，**唯一开发主线与权威源码是 Mac 仓库 `/Users/kevin/知识中枢` 的 `sync-055`**；NAS 及其 DSH 不再开发、不再改代码或配置，只作为生产部署环境（未经用户另行明确指令不改动）。后续需求只在本机主线开发、验证、提交并按流程发布；若发现 NAS 上有未入库的历史源码，只读取回主线审阅，不交回 NAS 开发。
 
-更新时间：**2026-12-26 01:10**（50 条已排成逐条任务；W-01～W-22 已完成，继续 W-23）　｜　写单原因：逐条修复审计问题
+更新时间：**2026-12-26 01:13**（50 条已排成逐条任务；W-01～W-23 已完成，继续 W-24）　｜　写单原因：逐条修复审计问题
 
 ## 2026-12-25 21:50 审计问题转修复任务清单（S-511～S-560）
 
@@ -13,8 +13,8 @@
 - **先固定口径**：正式公文/报告仍保留 A1–A8 完整门禁（S-518 按“A5/A6 问题经改稿逐条闭环，否则阻断”修，不改文档降格门禁）；对外介绍短稿快速通道、技能包组合/确认后冻结、知识素材依据、版本与旧数据前进迁移都列为不可破坏契约。不改架构、不加服务/端口、不动 NAS 生产；本轮只修不发布。
 - **开工前基线**：`sync-055` / `0c392a5a`，工作区干净；重跑 `UV_NO_SYNC=1 bash kb-next/scripts/check.sh` = **1185 passed + 103 passed，CHECK_RC=0**。记录见 [修复基线](evidence/audit-fix-S511-S560/BASELINE.md)。
 - **执行方式**：一次只做一条 W；先写失败回归，再最小修复；一条一个提交，证据入 `docs/evidence/audit-fix-S511-S560/<W-xx>/`；完成一条才更新本清单与台账，不夹带下一条。计划外发现只登记。
-- **进展**：**W-01～W-22 已完成**（22/50）。W-22 修正真 v2 工作流迁移缺参数/清单输入（详见下一行与 [W-22](evidence/audit-fix-S511-S560/W-22/README.md)）；W-21 章节完整性只查标题行见 [W-21](evidence/audit-fix-S511-S560/W-21/README.md)。全部为离线测试，未真实调模型，未动服务/NAS/配置/版本/发布。
-- **下一步**：W-23（S-529，内部/外部检索异常汇总为 `retrieval_errors`，区分“正常无命中”和“检索失败”并让产品处理；前置 W-04）。W-22 已完成：`ensure_workflow` 迁移分支在 `validate_writing_skeleton` 前同轮调用 `_ensure_prepare_skill_param` 与 `_ensure_review_checklist_inputs`；真 v2 fixture（旧串行边、旧四节点无清单输入、prepare 缺 skill/prep、旧 gate ignore_reviews）升级通过，保留自定义提示词/模型/超时；新增 1 个用例，旧 HEAD 隔离先红 **1 failed**，定向 **1 passed**、写作契约回归 **310 passed**、ruff clean、全量 **1349+150 passed exit 0**，证据 [W-22](evidence/audit-fix-S511-S560/W-22/README.md)。未真实调模型、未动服务/NAS/配置/版本/发布。
+- **进展**：**W-01～W-23 已完成**（23/50）。W-23 修正检索异常汇总与产品可见性（详见下一行与 [W-23](evidence/audit-fix-S511-S560/W-23/README.md)）；W-22 真 v2 工作流迁移见 [W-22](evidence/audit-fix-S511-S560/W-22/README.md)。全部为离线测试，未真实调模型，未动服务/NAS/配置/版本/发布。
+- **下一步**：W-24（S-530，无依据句占比统一量纲，终审使用审计真实值；前置 W-18）。W-23 已完成：`router` 记录内部/外部/对话定向检索异常为 `retrieval_errors` 并带兼容 `retrieval_error`，正常空为 `[]`；`pack` 素材索引/运行记录披露异常；`prepare_case` 返回并持久化 `retrieval_errors`、`retrieval_error`、`has_retrieval_errors`，summary 标注“后端失败，不等同于无命中，已保留可用素材”；新增 5 个用例，旧 HEAD 隔离先红 **5 failed**，定向 **5 passed**、写作契约回归 **311 passed**、ruff clean、全量 **1350+154 passed exit 0**，证据 [W-23](evidence/audit-fix-S511-S560/W-23/README.md)。未真实调模型、未动服务/NAS/配置/版本/发布。
 
 ## 2026-12-25 21:20 接管后系统性只读审计（写作专项 + 全仓）
 

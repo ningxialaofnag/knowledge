@@ -31,6 +31,20 @@ LIB_STD = '行业标准库'
 LIB_LIT = '学术文献库'
 
 
+def _add_retrieval_error(errors, lib: str, query: str, exc: Exception) -> None:
+    if errors is None:
+        return
+    errors.append({
+        'lib': lib,
+        'query': str(query or '')[:200],
+        'error': f'{type(exc).__name__}: {exc}'[:300],
+    })
+
+
+def _retrieval_error_text(errors: list[dict]) -> str:
+    return '；'.join(str(item.get('error') or '') for item in errors)[:500]
+
+
 def _abs(text: str, keywords: list[str], width: int = 60) -> str:
     """截一段带关键词的上下文当锚点，让素材可回溯。"""
     t = re.sub(r'\s+', ' ', text or '')
@@ -46,7 +60,7 @@ def std_nos(text: str) -> list[str]:
     return list(dict.fromkeys(m.group(0).replace(' ', '') for m in STD_NO_RE.finditer(text or '')))
 
 
-def _internal(spec: dict, k: int) -> list[dict]:
+def _internal(spec: dict, k: int, *, errors=None) -> list[dict]:
     from kb_core import qa as qa_engine
     queries = []
     for kw in (spec.get('keywords') or [])[:3]:
@@ -59,6 +73,7 @@ def _internal(spec: dict, k: int) -> list[dict]:
             hits = qa_engine.retrieve(q, k=k)
         except Exception as e:  # noqa: BLE001 检索失败不能让流水线停
             ru.log.warning('内部库检索失败(%s): %s', q, e)
+            _add_retrieval_error(errors, LIB_INTERNAL, q, e)
             continue
         for h in hits:
             t = (h.get('text') or '').strip()
@@ -82,7 +97,8 @@ def _internal(spec: dict, k: int) -> list[dict]:
     return out[:k * 2]
 
 
-def _external(cat: str, lib_name: str, spec: dict, k: int) -> tuple[list[dict], bool]:
+def _external(cat: str, lib_name: str, spec: dict, k: int,
+              *, errors=None) -> tuple[list[dict], bool]:
     """返回 (素材, 是否被禁用)。extlib 缺失/报错都当「取不到」，不编造。"""
     # 先看开关：关了就是关了，跟 store 有没有装好无关（关掉的库不能因为
     # 依赖缺失被误判成「可用」）。
@@ -101,6 +117,7 @@ def _external(cat: str, lib_name: str, spec: dict, k: int) -> tuple[list[dict], 
         hits = store.search(cat, q, top_k=k)
     except Exception as e:  # noqa: BLE001
         ru.log.warning('外部库检索失败(%s): %s', cat, e)
+        _add_retrieval_error(errors, lib_name, q, e)
         return [], False
     out = []
     for h in hits or []:
@@ -243,6 +260,7 @@ def route(spec: dict, *, k_internal: int = 8, k_std: int = 5, k_lit: int = 3,
     task_text = spec.get('task_text') or ''
     conv_hit = bool(CONV_HINT_RE.search(task_text))
     win = spec.get('time_window') or {}
+    retrieval_errors: list[dict] = []
     # 点名了「豆包的对话」又给了时间范围：先把范围钉死再取料，别再用全库检索碰运气。
     # 实测旧路径：同一句话召回 6 条全是 DSH/小蜜/终端的对话，豆包那两天 122 块一块没进。
     if win and conv_hit:
@@ -256,6 +274,7 @@ def route(spec: dict, *, k_internal: int = 8, k_std: int = 5, k_lit: int = 3,
             conv_mat = cf.fetch(src, win['since'], win['until'], task_text)
         except Exception as e:  # noqa: BLE001 取不到就退回全库，不许整条流水线挂掉
             ru.log.warning('对话定向取料失败(%s): %s', src, e)
+            _add_retrieval_error(retrieval_errors, LIB_INTERNAL, f'对话定向取料 {src}', e)
             avail, docs, conv_mat = 0, 0, []
         if conv_mat:
             win.update({'mode': 'conv', 'source': src, 'available': avail,
@@ -287,6 +306,8 @@ def route(spec: dict, *, k_internal: int = 8, k_std: int = 5, k_lit: int = 3,
                 'conflicts': [],
                 # 全区间原文：只用于核对「这句在不在对话里」，不进起草提示词
                 'support_text': support,
+                'retrieval_errors': list(retrieval_errors),
+                'retrieval_error': _retrieval_error_text(retrieval_errors),
             }
         # 默认严格：区间内没有该来源的对话就不补区间外材料。只有调用方显式给出
         # min_keep 时才允许退回同来源最近日期，并逐条标「区间外」。
@@ -301,7 +322,9 @@ def route(spec: dict, *, k_internal: int = 8, k_std: int = 5, k_lit: int = 3,
             spec.setdefault('time_window', win)
             return {'materials': top, 'libs_used': [LIB_INTERNAL],
                     'libs_disabled': [LIB_STD, LIB_LIT], 'conflicts': [],
-                    'support_text': support}
+                    'support_text': support,
+                    'retrieval_errors': list(retrieval_errors),
+                    'retrieval_error': _retrieval_error_text(retrieval_errors)}
         win.update({'mode': 'conv', 'source': src, 'available': avail,
                     'docs': docs, 'kept': 0, 'in_window': 0, 'submitted': 0,
                     'topped_up': 0, 'dropped': 0, 'days': days,
@@ -320,9 +343,11 @@ def route(spec: dict, *, k_internal: int = 8, k_std: int = 5, k_lit: int = 3,
         return {'materials': empty,
                 'libs_used': [LIB_INTERNAL] if empty else [],
                 'libs_disabled': [LIB_STD, LIB_LIT], 'conflicts': [],
-                'support_text': support}
+                'support_text': support,
+                'retrieval_errors': list(retrieval_errors),
+                'retrieval_error': _retrieval_error_text(retrieval_errors)}
 
-    materials = _internal(spec, k_internal)
+    materials = _internal(spec, k_internal, errors=retrieval_errors)
     # 问了「豆包的对话」就把对话类素材排前面：这类任务的依据本来就在聊天记录里
     if conv_hit:
         materials.sort(key=lambda m: 0 if '对话' in (m.get('source') or '') else 1)
@@ -337,8 +362,8 @@ def route(spec: dict, *, k_internal: int = 8, k_std: int = 5, k_lit: int = 3,
     libs_used = [LIB_INTERNAL] if materials else []
     libs_disabled = []
 
-    std, std_off = _external('std', LIB_STD, spec, k_std)
-    lit, lit_off = _external('lit', LIB_LIT, spec, k_lit)
+    std, std_off = _external('std', LIB_STD, spec, k_std, errors=retrieval_errors)
+    lit, lit_off = _external('lit', LIB_LIT, spec, k_lit, errors=retrieval_errors)
 
     if std:
         materials.extend(std)
@@ -376,4 +401,6 @@ def route(spec: dict, *, k_internal: int = 8, k_std: int = 5, k_lit: int = 3,
         'libs_used': libs_used,
         'libs_disabled': libs_disabled,
         'conflicts': conflicts,
+        'retrieval_errors': list(retrieval_errors),
+        'retrieval_error': _retrieval_error_text(retrieval_errors),
     }
