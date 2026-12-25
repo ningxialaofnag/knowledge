@@ -23,7 +23,7 @@ import zipfile
 from dataclasses import dataclass
 from datetime import datetime, timezone
 from pathlib import Path
-from typing import Any
+from typing import Any, Mapping
 from urllib.parse import urljoin, urlsplit, urlunsplit
 
 import httpx
@@ -863,6 +863,168 @@ def _default_db_path() -> Path:
     return default_skill_meta_db_path()
 
 
+def _published_record(value: Any) -> dict[str, Any]:
+    if not isinstance(value, Mapping):
+        return {}
+    record = dict(value)
+    for key in ('skill', 'published'):
+        inner = record.get(key)
+        if isinstance(inner, Mapping):
+            return dict(inner)
+    return record
+
+
+def published_skill_record(published: Any, *, name: str = '') -> dict[str, Any]:
+    """兼容文件仓库 dict 与数据库 list 的发布返回形态，不增删技能字段。"""
+
+    if isinstance(published, (list, tuple)):
+        records = [_published_record(item) for item in published]
+        if name:
+            for record in records:
+                if str(record.get('name') or '') == name:
+                    return record
+        return next((record for record in records if record), {})
+    return _published_record(published)
+
+
+def open_skill_meta_store(
+    context: Any,
+    *,
+    meta_store: SkillMetaStore | None = None,
+    db_path: Path | str | None = None,
+) -> SkillMetaStore:
+    if meta_store is not None:
+        meta_store.ensure_schema()
+        return meta_store
+    store = SkillMetaStore(
+        Path(db_path) if db_path else _default_db_path(),
+        SkillScope(str(context.workspace_uuid), str(context.instance_uuid)),
+    )
+    store.ensure_schema()
+    return store
+
+
+async def sync_installed_skill_metadata(
+    ap,
+    *,
+    service: Any,
+    store: SkillMetaStore,
+    catalog: Mapping[str, Any],
+    name: str,
+    analysis: Mapping[str, Any],
+    metadata: Mapping[str, Any],
+    published: Mapping[str, Any],
+    actor: str,
+    action: str,
+    origin: str,
+    source_kind: str,
+    source: str = 'external',
+    source_url: str = '',
+    package_sha256: str = '',
+    name_confirmed: int = 0,
+) -> dict[str, Any]:
+    """URL 安装与上传安装共用的 kbx 元数据/版本/别名/审计同步。"""
+
+    stale_cleanup = None
+    if name not in catalog and store.get_meta(name) is not None:
+        # 目录中没有该技能但 kbx_skill_* 残留同名当前索引时，按“新装”清理（S-505）。
+        stale_cleanup = store.forget_installed(
+            name,
+            actor=actor,
+            action='skill.install.stale_cleanup',
+            reason='installed_skill_absent_from_catalog',
+        )
+    from .skill_naming import suggest_naming
+
+    others = [
+        (key, item)
+        for key, item in catalog.items()
+        if str(item.get('id') or key) != name and str(key) != name
+    ]
+    existing_names = {
+        str(item.get('name') or '') for _key, item in others if item.get('name')
+    } | {str(key) for key, _item in others}
+    existing_aliases = {
+        str(alias)
+        for _key, item in others
+        for alias in (item.get('aliases') or [])
+        if alias
+    }
+    suggestion = suggest_naming(
+        {
+            'id': name,
+            'name': name,
+            'display_name': str(analysis.get('display_name') or name),
+            'summary': str(analysis.get('summary') or ''),
+            'description': str(analysis.get('description') or ''),
+            'kind': str(analysis.get('kind') or ''),
+            'source': source,
+            'license': str(analysis.get('license') or ''),
+            'version': str(analysis.get('version') or ''),
+        },
+        existing_names=existing_names,
+        existing_aliases=existing_aliases,
+    )
+    settings = store.get_settings() or {}
+    ask_name = bool(settings.get('ask_name', 1)) if settings else True
+    sync = store.sync_skill(
+        metadata,
+        revision=str(published.get('revision') or ''),
+        digest=str(published.get('revision') or ''),
+        actor=actor,
+        action=action,
+        origin=origin,
+        source_kind=source_kind,
+        source_url=source_url,
+        license_name=str(analysis.get('license') or ''),
+        license_declared=bool(analysis.get('license_declared')),
+        version=str(analysis.get('version') or '0.0.0'),
+        package_sha256=package_sha256,
+        enabled=True,
+        install_fields={
+            'name_confirmed': name_confirmed,
+            'suggested_name': suggestion['suggested_name'],
+            'purpose': suggestion['purpose'],
+            'applicable': suggestion['applicable'],
+            'not_applicable': suggestion['not_applicable'],
+            'installed': 1,
+        },
+    )
+    return {
+        'sync': sync,
+        'suggestion': suggestion,
+        'stale_cleanup': stale_cleanup,
+        'ask_name': ask_name,
+    }
+
+
+async def apply_install_naming(
+    ap,
+    *,
+    service: Any,
+    store: SkillMetaStore,
+    name: str,
+    suggestion: Mapping[str, Any],
+    ask_name: bool,
+    actor: str,
+) -> None:
+    """安装完成后加载命名覆盖，并按设置应用自动命名；失败不推翻已成功安装。"""
+
+    try:
+        from .skill_naming import SkillNamingService
+
+        naming = getattr(ap, 'product_skill_naming', None)
+        if naming is None:
+            naming = SkillNamingService(ap, skills=service, meta_store=store)
+        await naming.load()
+        if not ask_name:
+            await naming.rename(name, str(suggestion.get('suggested_name') or ''), actor=actor)
+    except Exception as exc:  # noqa: BLE001 - 命名覆盖失败不推翻已成功安装
+        warn = getattr(getattr(ap, 'logger', None), 'warning', None)
+        if callable(warn):
+            warn(f'安装后加载或应用中文命名失败：{type(exc).__name__}: {str(exc)[:160]}')
+
+
 class SkillInstaller:
     """统一安装入口：设置 API、对话工具与后续自动安装都调用它。"""
 
@@ -895,15 +1057,9 @@ class SkillInstaller:
         return self._center
 
     def _meta_store_for(self, context) -> SkillMetaStore:
-        if self._meta_store is not None:
-            self._meta_store.ensure_schema()
-            return self._meta_store
-        store = SkillMetaStore(
-            self._db_path or _default_db_path(),
-            SkillScope(str(context.workspace_uuid), str(context.instance_uuid)),
+        return open_skill_meta_store(
+            context, meta_store=self._meta_store, db_path=self._db_path
         )
-        store.ensure_schema()
-        return store
 
     async def _store(self) -> SkillMetaStore:
         center = self._extension_center()
@@ -1399,72 +1555,35 @@ class SkillInstaller:
                 prepared=True,
                 name=name,
             )
-            published = dict(published_result.get('published') or published_result)
+            published = published_skill_record(
+                published_result.get('published') or published_result, name=name
+            )
             metadata = dict(published.get('metadata') or {})
             metadata.setdefault('name', name)
             metadata['source'] = 'external'
             context = await service._context()
             store = self._meta_store_for(context)
-            if name not in catalog and store.get_meta(name) is not None:
-                # T1-9 的旧卸载只删 SkillStore，kbx_skill_* 里可能还留着同名当前索引；
-                # 此时目录里没有该技能，按“新装”清掉残留索引后再写入（S-505）。
-                stale_cleanup = store.forget_installed(
-                    name,
-                    actor=actor,
-                    action='skill.install.stale_cleanup',
-                    reason='installed_skill_absent_from_catalog',
-                )
-            from .skill_naming import suggest_naming
-
-            existing_names = {
-                str(item.get('name') or '') for item in catalog.values() if item.get('name')
-            } | set(catalog)
-            existing_aliases = {
-                str(alias)
-                for item in catalog.values()
-                for alias in (item.get('aliases') or [])
-                if alias
-            }
-            suggestion = suggest_naming(
-                {
-                    'id': name,
-                    'name': name,
-                    'display_name': str(analysis.get('display_name') or name),
-                    'summary': str(analysis.get('summary') or ''),
-                    'description': str(analysis.get('description') or ''),
-                    'kind': str(analysis.get('kind') or ''),
-                    'source': 'external',
-                    'license': str(analysis.get('license') or ''),
-                    'version': str(analysis.get('version') or ''),
-                },
-                existing_names=existing_names,
-                existing_aliases=existing_aliases,
-            )
-            settings = store.get_settings() or {}
-            ask_name = bool(settings.get('ask_name', 1)) if settings else True
-            sync = store.sync_skill(
-                metadata,
-                revision=str(published.get('revision') or ''),
-                digest=str(published.get('revision') or ''),
+            synced = await sync_installed_skill_metadata(
+                self.ap,
+                service=service,
+                store=store,
+                catalog=catalog,
+                name=name,
+                analysis=analysis,
+                metadata=metadata,
+                published=published,
                 actor=actor,
                 action='skill.install.url',
                 origin='install_url',
                 source_kind='url',
+                source='external',
                 source_url=original_url,
-                license_name=analysis.get('license') or '',
-                license_declared=bool(analysis.get('license_declared')),
-                version=str(analysis.get('version') or '0.0.0'),
                 package_sha256=package_sha256,
-                enabled=True,
-                install_fields={
-                    'name_confirmed': 0,
-                    'suggested_name': suggestion['suggested_name'],
-                    'purpose': suggestion['purpose'],
-                    'applicable': suggestion['applicable'],
-                    'not_applicable': suggestion['not_applicable'],
-                    'installed': 1,
-                },
+                name_confirmed=0,
             )
+            sync = synced['sync']
+            suggestion = synced['suggestion']
+            stale_cleanup = synced['stale_cleanup']
             if confirm_local_use:
                 store.record_audit(
                     actor=actor,
@@ -1498,20 +1617,15 @@ class SkillInstaller:
                 'install_failed',
             ) from exc
 
-        try:
-            from .skill_naming import SkillNamingService
-
-            naming = getattr(self.ap, 'product_skill_naming', None)
-            if naming is None:
-                naming = SkillNamingService(self.ap, skills=service, meta_store=store)
-            await naming.load()
-            if not ask_name:
-                await naming.rename(name, suggestion['suggested_name'], actor=actor)
-        except Exception as exc:  # noqa: BLE001 - 命名覆盖失败不推翻已成功安装
-            logger = getattr(self.ap, 'logger', None)
-            warn = getattr(logger, 'warning', None)
-            if callable(warn):
-                warn(f'安装后加载或应用中文命名失败：{type(exc).__name__}: {str(exc)[:160]}')
+        await apply_install_naming(
+            self.ap,
+            service=service,
+            store=store,
+            name=name,
+            suggestion=suggestion,
+            ask_name=bool(synced.get('ask_name', True)),
+            actor=actor,
+        )
         catalog_after = await service.catalog()
         named = catalog_after.get(name) or {}
         display_name = str(named.get('name') or metadata.get('display_name') or name)

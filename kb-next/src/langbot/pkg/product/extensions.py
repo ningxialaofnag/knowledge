@@ -890,11 +890,13 @@ class ExtensionCenter:
         source: str = 'user',
         prepared: bool = False,
         name: str = '',
+        actor: str = 'local-service',
     ) -> dict:
         if not filename.lower().endswith('.zip'):
             raise ExtensionError('技能只接受 .zip 包', 'extension_skill_invalid')
         if not file_bytes or len(file_bytes) > MAX_PACKAGE_BYTES:
             raise ExtensionError('技能包大小非法', 'extension_skill_invalid')
+        analysis: dict[str, Any] | None = None
         try:
             if prepared:
                 rewritten = file_bytes
@@ -903,7 +905,17 @@ class ExtensionCenter:
                     raise ExtensionError('技能包缺少 name', 'extension_skill_invalid')
                 name = skill_name
             else:
+                from .skill_install import SkillInstallError, analyze_skill_package
+
+                try:
+                    analysis = analyze_skill_package(
+                        file_bytes, content_type='application/zip', filename=filename
+                    )
+                except SkillInstallError as exc:
+                    raise self._upload_skill_error(exc) from exc
                 rewritten, name = self._prepare_skill_zip(file_bytes, source=source)
+                if str(analysis.get('name') or '') != name:
+                    raise ExtensionError('技能包 name 在重写后不一致', 'extension_skill_invalid')
         except ExtensionError:
             raise
         except Exception as exc:
@@ -914,16 +926,87 @@ class ExtensionCenter:
             raise ExtensionError('不能通过上传覆盖内置/种子技能', 'extension_builtin')
         repository = service._repository()
         context = await service._context()
+        catalog = await service.catalog() if not prepared else None
         try:
             published = await repository.import_skill_zip(
                 context, file_bytes=rewritten, data={'name': name}
             )
         except Exception as exc:
             raise ExtensionError(f'安装技能失败：{str(exc)[:300]}', 'extension_skill_install_failed') from exc
+        from .skill_install import (
+            apply_install_naming,
+            get_installer,
+            published_skill_record,
+            sync_installed_skill_metadata,
+        )
+
+        published = published_skill_record(published, name=name)
+        if not prepared:
+            try:
+                metadata = dict(published.get('metadata') or {})
+                metadata.setdefault('name', name)
+                metadata['source'] = source
+                store = get_installer(self.ap)._meta_store_for(context)
+                synced = await sync_installed_skill_metadata(
+                    self.ap,
+                    service=service,
+                    store=store,
+                    catalog=catalog or {},
+                    name=name,
+                    analysis=analysis or {},
+                    metadata=metadata,
+                    published=published,
+                    actor=actor,
+                    action='skill.install.upload',
+                    origin='install_zip',
+                    source_kind='upload',
+                    source=source,
+                    source_url='',
+                    package_sha256=hashlib.sha256(rewritten).hexdigest(),
+                    name_confirmed=0,
+                )
+                await apply_install_naming(
+                    self.ap,
+                    service=service,
+                    store=store,
+                    name=name,
+                    suggestion=synced['suggestion'],
+                    ask_name=bool(synced.get('ask_name', True)),
+                    actor=actor,
+                )
+            except Exception as exc:
+                try:
+                    await repository.delete_skill(context, name)
+                    await service.catalog(force=True)
+                    await service._refresh_manager(context)
+                except Exception:  # noqa: BLE001 - 回滚失败以原始安装错误为准
+                    logger.warning('上传技能元数据写入失败后回滚失败：%s', name)
+                if isinstance(exc, ExtensionError):
+                    raise
+                raise ExtensionError(
+                    f'安装技能元数据写入失败：{type(exc).__name__}: {str(exc)[:200]}',
+                    'extension_skill_install_failed',
+                ) from exc
         await service.catalog(force=True)
         await service._refresh_manager(context)
         self._audit('extension.skill.install', name, ['license', 'source'])
         return {'name': name, 'published': published}
+
+    @staticmethod
+    def _upload_skill_error(exc: Any) -> ExtensionError:
+        """上传沿用既有 ExtensionError 错误码；新共享规则保留其语义错误码。"""
+
+        raw_code = str(getattr(exc, 'code', '') or '')
+        mapping = {
+            'license_missing': 'extension_license_missing',
+            'license_invalid': 'extension_license_missing',
+            'path_escape': 'extension_archive_invalid',
+            'unsupported_archive': 'extension_archive_invalid',
+            'too_many_entries': 'extension_archive_invalid',
+            'too_large': 'extension_skill_invalid',
+            'invalid_package': 'extension_skill_invalid',
+        }
+        return ExtensionError(str(exc), mapping.get(raw_code, raw_code or 'extension_skill_invalid'))
 
     def _prepare_skill_zip(
         self,
