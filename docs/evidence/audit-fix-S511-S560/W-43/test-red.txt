@@ -1,0 +1,60 @@
+FF                                                                       [100%]
+=================================== FAILURES ===================================
+______________ test_same_title_same_second_exports_do_not_collide ______________
+
+tmp_path = PosixPath('/private/var/folders/qf/qzxyhpbj3qz00pl25dhhhmxh0000gn/T/pytest-of-kevin/pytest-366/test_same_title_same_second_ex0')
+monkeypatch = <_pytest.monkeypatch.MonkeyPatch object at 0x107c5b890>
+
+    def test_same_title_same_second_exports_do_not_collide(tmp_path, monkeypatch):
+        exports = tmp_path / 'exports'
+        exports.mkdir()
+        calls: list[str] = []
+    
+        def fake_doc_write(**kwargs):
+            name = str(kwargs['filename'])
+            calls.append(name)
+            path = exports / name
+            path.write_text(f'docx:{name}', encoding='utf-8')
+            return str(path)
+    
+        monkeypatch.setattr(doc_write_module, 'doc_write', fake_doc_write)
+        run1 = tmp_path / 'run1'
+        run2 = tmp_path / 'run2'
+        run1.mkdir()
+        run2.mkdir()
+        first = P._docx({}, [{'heading': '', 'paragraphs': ['A']}], '通知', str(run1))
+        second = P._docx({}, [{'heading': '', 'paragraphs': ['B']}], '通知', str(run2))
+>       assert calls[0] != calls[1]
+E       AssertionError: assert '通知_定稿.docx' != '通知_定稿.docx'
+
+tests/kb_core/test_pack_export_unique.py:29: AssertionError
+________________ test_into_cleans_temp_on_failed_atomic_publish ________________
+
+tmp_path = PosixPath('/private/var/folders/qf/qzxyhpbj3qz00pl25dhhhmxh0000gn/T/pytest-of-kevin/pytest-366/test_into_cleans_temp_on_faile0')
+monkeypatch = <_pytest.monkeypatch.MonkeyPatch object at 0x1078ef950>
+
+    def test_into_cleans_temp_on_failed_atomic_publish(tmp_path, monkeypatch):
+        source = tmp_path / 'source.docx'
+        source.write_text('content', encoding='utf-8')
+        out_dir = tmp_path / 'out'
+        out_dir.mkdir()
+    
+        def fail_copy(*args, **kwargs):
+            raise OSError('disk full')
+    
+        monkeypatch.setattr(shutil, 'copy2', fail_copy)
+        result = P._into(str(source), str(out_dir), '定稿_定稿')
+>       assert result == str(source)
+E       AssertionError: assert '/private/var...ut/定稿_定稿.docx' == '/private/var...0/source.docx'
+E         
+E         Skipping 106 identical leading characters in diff, use -v to show
+E         - on_faile0/source.docx
+E         ?           -  ^^^
+E         + on_faile0/out/定稿_定稿.docx
+E         ?             ^^^^^^^
+
+tests/kb_core/test_pack_export_unique.py:63: AssertionError
+=========================== short test summary info ============================
+FAILED tests/kb_core/test_pack_export_unique.py::test_same_title_same_second_exports_do_not_collide
+FAILED tests/kb_core/test_pack_export_unique.py::test_into_cleans_temp_on_failed_atomic_publish
+2 failed in 0.07s

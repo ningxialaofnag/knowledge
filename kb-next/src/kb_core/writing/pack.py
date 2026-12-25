@@ -17,6 +17,7 @@ import json
 import os
 import re
 import time
+import uuid
 
 from kb_core import config
 
@@ -399,7 +400,22 @@ def _into(path: str, out_dir: str, want_name: str) -> str:
     try:
         import shutil
         os.makedirs(out_dir, exist_ok=True)
-        shutil.move(path, target)
+        tmp_target = f'{target}.tmp-{uuid.uuid4().hex[:12]}'
+        try:
+            # S-553：先复制到同目录唯一临时件，再原子替换目标，避免中途失败
+            # 留下半成品或覆盖另一个任务的成品。
+            shutil.copy2(path, tmp_target)
+            os.replace(tmp_target, target)
+            try:
+                os.unlink(path)
+            except OSError:
+                pass
+        except Exception:
+            try:
+                os.unlink(tmp_target)
+            except OSError:
+                pass
+            raise
         return target
     except Exception:  # noqa: BLE001 挪不动就留在原地，至少不丢文件
         return path
@@ -424,11 +440,12 @@ def _docx(spec, sections, title, out_dir, *, style='default',
           recipient='', author='', date_text='') -> str:
     try:
         from kb_core.tools.doc_write import doc_write
+        export_name = f'{_safe(title)[:100]}_定稿_{uuid.uuid4().hex[:12]}.docx'
         out = doc_write(title=title, sections=sections or [{'heading': '',
                                                             'paragraphs': ['（无内容）']}],
                         author=author, date_text=date_text,
                         recipient=recipient, style=style, toc=False, cover=False,
-                        filename=_safe(title) + '_定稿.docx')
+                        filename=export_name)
         # doc_write 返回的是一段中文摘要（「已生成 Word 文档：/path/…docx」），
         # 不是路径本身——上个版本直接把它当路径返回，测试里 os.path.exists 直接挂。
         path = _output_path(out, '.docx')
@@ -539,11 +556,12 @@ def _xlsx(audit_result, out_dir) -> str:
         rows = [['1', '（无差异）', '—', '未发现不符合项', '—', '—', '—']]
     try:
         from kb_core.tools.xlsx_write import xlsx_write
+        export_name = f'合规差异核查表_{uuid.uuid4().hex[:12]}'
         out = xlsx_write([{'name': '合规差异核查表',
                            'columns': ['序号'] + FIELDS + ['严重程度'],
                            'rows': rows,
                          'title': '合规差异核查表（本次流水线自动生成）'}],
-                         filename='合规差异核查表', force_text=True)
+                         filename=export_name, force_text=True)
         path = _output_path(out, '.xlsx')
         return _into(path, out_dir, '合规差异核查表') if path else out
     except Exception as e:  # noqa: BLE001
