@@ -1,0 +1,15 @@
+F                                                                        [100%]
+=================================== FAILURES ===================================
+____________ test_new_chat_resets_attachments_and_aborts_old_stream ____________
+
+    def test_new_chat_resets_attachments_and_aborts_old_stream():
+        text = TEMPLATE.read_text(encoding='utf-8')
+        new_chat = text[text.index("$('#newBtn').onclick"):]
+        new_chat = new_chat[:new_chat.index('};') + 2]
+>       assert 'streamEpoch += 1;' in new_chat
+E       assert 'streamEpoch += 1;' in "$('#newBtn').onclick = () => {\n  SID = null; $('#msgs').innerHTML = ''; window._roles = null; setPrep(null); setPipe...rue; }\n  updateModelScope();\n  modelTask = loadModels('');\n  closeSide();\n  $('#input').focus();\n  matLoad();\n};"
+
+tests/product/test_writing_new_chat_reset.py:11: AssertionError
+=========================== short test summary info ============================
+FAILED tests/product/test_writing_new_chat_reset.py::test_new_chat_resets_attachments_and_aborts_old_stream
+1 failed in 0.02s
