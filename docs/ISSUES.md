@@ -4193,7 +4193,7 @@ book-to-skill 的产物是 `SKILL.md + chapters/ + references/`，装进来读�
 | S-524 | 高 | 正确写年代号的现行标准仍被判“未标注年代号”高风险并给错建议。 | `current` 用含年代全号做 key，又要求后接年代；建议取 impl_date。 | 统一解析基础号+年代号，缺年/更旧才告警；建议取规范号。 | 待修（审计） |
 | S-525 | 高 | v2 写作工作流升级在骨架校验失败，写作设置/运行 503。 | v2 迁移后未执行 `_ensure_review_checklist_inputs`，旧四节点输入与当前骨架不一致。 | v2 迁移后同轮执行全部 `_ensure_*`；用真 v2 fixture 覆盖升级。 | 待修（审计） |
 | S-526 | 高 | URL 技能安装可被 DNS rebinding 绕过公网校验，SSRF 本机/内网。 | 校验 getaddrinfo 与 httpx 实际解析为两次且未固定 IP。 | 校验后固定连接 IP（保持 Host/SNI）或连接后校验对端 IP。 | 已修（W-01；单次解析+逐跳固定 IP，Host/SNI/证书仍按原域名；证据 `evidence/audit-fix-S511-S560/W-01/README.md`） |
-| S-527 | 高 | 旧 zip 上传装的技能无法改名/启停，且绕过 URL 通道的脚本/凭据/预算校验。 | 上传路径不写 kbx_skill_*，与 URL 安装/同步未共用；旧解包校验少。 | 上传与 URL 共用分析/落库；补装后 rename/toggle 回归。 | 待修（审计） |
+| S-527 | 高 | 旧 zip 上传装的技能无法改名/启停，且绕过 URL 通道的脚本/凭据/预算校验。 | 上传路径不写 kbx_skill_*，与 URL 安装/同步未共用；旧解包校验少。 | 上传与 URL 共用分析/落库；补装后 rename/toggle 回归。 | 已修（W-02；上传先走共享 analyze_skill_package，成功写 SkillMetaStore 并支持改名/启停，写元数据失败回滚；证据 `evidence/audit-fix-S511-S560/W-02/README.md`） |
 | S-528 | 中 | 跨年 ISO 区间被解析成同一天。 | `_RANGE_ISO` 不给第二段取年份，倒序时 until=since。 | 解析两段显式年份并校验区间。 | 待修（审计） |
 | S-529 | 中 | 内部/外部检索异常被吞为“没有素材”，产品看不到 retrieval_error。 | router 内层 except 直接 continue/return []。 | 汇总并展示检索错误，区分无命中与后端失败。 | 待修（审计） |
 | S-530 | 中 | 无依据句占比量纲错（句数/字符数），终审还固定传 0。 | `draft_gate` 分母用字符数；`_det_items` 传 0。 | 统一句/句或字符/字符，传真实 audit.ungrounded。 | 待修（审计） |

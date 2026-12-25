@@ -15,7 +15,7 @@ import pytest
 from langbot_plugin.skill_store import SkillStore
 from quart import Quart
 
-from langbot.pkg.product.extensions import ExtensionCenter
+from langbot.pkg.product.extensions import ExtensionCenter, ExtensionError
 from langbot.pkg.product.router import ProductRouter
 from langbot.pkg.product.settings import extensions_api
 from langbot.pkg.product.skill_install import (
@@ -25,6 +25,7 @@ from langbot.pkg.product.skill_install import (
     validate_public_https,
 )
 from langbot.pkg.product.skill_meta import SkillMetaStore, SkillScope
+from langbot.pkg.product.skill_naming import SkillNamingService
 from langbot.pkg.product.skill_tools import invoke as invoke_skill_tool
 from langbot.pkg.product.skills import ProductSkillService
 from langbot.pkg.product.webchat import ProductWebChatService
@@ -134,6 +135,7 @@ def _service(tmp_path, monkeypatch):
     ap.product_extensions = ExtensionCenter(ap)
     meta = SkillMetaStore(tmp_path / 'product.db', SkillScope('ws-test', 'instance-test'))
     meta.ensure_schema()
+    ap.product_skill_installer = SkillInstaller(ap, meta_store=meta)
     return ap, service, meta, manager, store
 
 
@@ -246,6 +248,147 @@ def test_legacy_zip_upload_still_installs_as_user_source(tmp_path, monkeypatch) 
     assert manager.reloads >= 1
     catalog = asyncio.run(service.catalog())
     assert catalog['ext-demo']['source'] == 'user'
+
+
+def test_uploaded_zip_writes_meta_and_supports_rename_and_toggle(tmp_path, monkeypatch) -> None:
+    ap, service, meta, _manager, _store = _service(tmp_path, monkeypatch)
+    naming = SkillNamingService(ap, skills=service, meta_store=meta)
+    ap.product_skill_naming = naming
+
+    result = asyncio.run(ap.product_extensions.install_skill_zip(_package(), 'skill.zip'))
+
+    assert result['name'] == 'ext-demo'
+    catalog = asyncio.run(service.catalog())
+    assert catalog['ext-demo']['source'] == 'user'
+    row = meta.get_meta('ext-demo')
+    assert row is not None
+    assert row['source'] == 'user'
+    assert row['revision'] == result['published']['revision']
+    install = meta.get_install('ext-demo')
+    assert install is not None
+    assert install['source_kind'] == 'upload'
+    assert install['source_url'] == ''
+    assert install['license'] == 'MIT'
+    assert install['license_declared'] == 1
+    assert install['version'] == '1.2.3'
+    assert install['enabled'] == 1
+    assert meta.list_aliases('ext-demo')
+    assert meta.list_versions('ext-demo')
+    actions = [item['action'] for item in meta.list_audit(target='ext-demo')]
+    assert 'skill.install.upload' in actions
+
+    renamed = asyncio.run(naming.rename('ext-demo', '上传技能新名', actor='tester'))
+    assert renamed['display_name'] == '上传技能新名'
+    disabled = asyncio.run(naming.set_enabled('ext-demo', False, actor='tester'))
+    assert disabled['enabled'] is False
+    assert disabled['changed'] is True
+
+    catalog = asyncio.run(service.catalog())
+    assert catalog['ext-demo']['name'] == '上传技能新名'
+    assert catalog['ext-demo']['enabled'] is False
+    assert meta.get_meta('ext-demo')['display_name'] == '上传技能新名'
+    assert meta.get_install('ext-demo')['display_name'] == '上传技能新名'
+    assert meta.get_install('ext-demo')['enabled'] == 0
+
+
+def test_uploaded_zip_uses_same_security_checks_as_url_channel(tmp_path, monkeypatch) -> None:
+    ap, service, meta, _manager, _store = _service(tmp_path, monkeypatch)
+
+    symlink = io.BytesIO()
+    with zipfile.ZipFile(symlink, 'w', zipfile.ZIP_DEFLATED) as archive:
+        archive.writestr('SKILL.md', _skill_text())
+        link = zipfile.ZipInfo('link.md')
+        link.external_attr = 0o120777 << 16
+        archive.writestr(link, '/etc/passwd')
+    cases = [
+        (_package({'scripts/run.py': 'print(1)\n'}), 'script_requires_confirm'),
+        (
+            _package(body='# 示例\n\napi_key = "sk-proj-1234567890abcdefghijklmnop"\n'),
+            'credential_detected',
+        ),
+        (_zip({'SKILL.md': _skill_text(), '../escape.md': 'x'}), 'extension_archive_invalid'),
+        (_zip({'SKILL.md': _skill_text(), 'payload.zip': b'PK\x03\x04bad'}), 'extension_archive_invalid'),
+        (
+            _zip({'SKILL.md': '---\nname: ext-demo\nlicense: MIT\n---\n\n# 无描述\n'}),
+            'extension_skill_invalid',
+        ),
+        (symlink.getvalue(), 'extension_archive_invalid'),
+        (_package(body='# 长稿\n\n' + 'x' * 100001), 'extension_skill_invalid'),
+        (_package(license_name=None), 'extension_license_missing'),
+    ]
+    for data, expected_code in cases:
+        with pytest.raises(ExtensionError) as caught:
+            asyncio.run(ap.product_extensions.install_skill_zip(data, 'skill.zip'))
+        assert caught.value.code == expected_code
+        assert meta.get_meta('ext-demo') is None
+        assert 'ext-demo' not in asyncio.run(service.catalog())
+    with pytest.raises(ExtensionError) as caught:
+        asyncio.run(ap.product_extensions.install_skill_zip(_package(), 'skill.txt'))
+    assert caught.value.code == 'extension_skill_invalid'
+
+
+def test_prepared_zip_publish_skips_reanalysis_and_meta_sync(tmp_path, monkeypatch) -> None:
+    import langbot.pkg.product.skill_install as skill_install
+
+    ap, service, meta, _manager, _store = _service(tmp_path, monkeypatch)
+    rewritten, _name = ap.product_extensions._prepare_skill_zip(_package(), source='external')
+
+    def _unexpected(*args, **kwargs):
+        raise AssertionError('prepared=True 不应重复分析')
+
+    monkeypatch.setattr(skill_install, 'analyze_skill_package', _unexpected)
+    result = asyncio.run(
+        ap.product_extensions.install_skill_zip(
+            rewritten, 'skill.zip', source='external', prepared=True, name='ext-demo'
+        )
+    )
+    assert result['name'] == 'ext-demo'
+    assert meta.get_meta('ext-demo') is None
+    catalog = asyncio.run(service.catalog())
+    assert catalog['ext-demo']['source'] == 'external'
+
+
+def test_published_skill_record_accepts_dict_and_list_shapes() -> None:
+    from langbot.pkg.product.skill_install import published_skill_record
+
+    skill = {'name': 'ext-demo', 'revision': 'sha256:abc'}
+    assert published_skill_record(skill) == skill
+    assert published_skill_record([skill]) == skill
+    assert published_skill_record([{'name': 'other'}, {'skill': skill}], name='ext-demo') == skill
+
+
+def test_url_and_upload_accept_list_shaped_repository_result(tmp_path, monkeypatch) -> None:
+    _patch_dns(monkeypatch)
+    ap, _service_inst, meta, _manager, _store = _service(tmp_path, monkeypatch)
+
+    class _ListRepo:
+        def __init__(self, inner) -> None:
+            self.inner = inner
+
+        async def import_skill_zip(self, context, file_bytes, data, *, base_revision=None):
+            result = await self.inner.import_skill_zip(
+                context, file_bytes, data, base_revision=base_revision
+            )
+            return [result]
+
+        def __getattr__(self, item):
+            return getattr(self.inner, item)
+
+    ap.skill_repository = _ListRepo(ap.skill_repository)
+    installer = SkillInstaller(
+        ap, meta_store=meta, transport=_transport(_package(name='url-list-demo'))
+    )
+    url_result = asyncio.run(installer.install_url('https://example.com/list-demo.zip'))
+    assert url_result['skill']['name'] == 'url-list-demo'
+    assert url_result['skill']['revision']
+    assert meta.get_install('url-list-demo')['source_kind'] == 'url'
+
+    upload_result = asyncio.run(
+        ap.product_extensions.install_skill_zip(_package(name='upload-list-demo'), 'skill.zip')
+    )
+    assert upload_result['name'] == 'upload-list-demo'
+    assert upload_result['published']['revision']
+    assert meta.get_meta('upload-list-demo')['source'] == 'user'
 
 
 def test_install_tool_is_chat_only() -> None:
