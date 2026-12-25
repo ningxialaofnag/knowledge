@@ -20,10 +20,11 @@ import re
 import socket
 import stat
 import zipfile
+from dataclasses import dataclass
 from datetime import datetime, timezone
 from pathlib import Path
 from typing import Any
-from urllib.parse import urljoin, urlsplit
+from urllib.parse import urljoin, urlsplit, urlunsplit
 
 import httpx
 import yaml
@@ -107,6 +108,16 @@ class SkillInstallError(RuntimeError):
         return payload
 
 
+@dataclass(frozen=True)
+class _ValidatedHttpsTarget:
+    """一次校验的结果：保留原 URL，连接层只使用这里已校验的 IP。"""
+
+    url: str
+    host: str
+    port: int
+    addresses: tuple[str, ...]
+
+
 def _is_public_ip(value: str) -> bool:
     try:
         address = ipaddress.ip_address(value.split('%', 1)[0])
@@ -128,8 +139,12 @@ def _literal_host_private(host: str) -> bool:
     return not _is_public_ip(lowered)
 
 
-async def validate_public_https(url: str) -> str:
-    """校验公网 HTTPS 地址并返回原 URL；域名会解析并检查全部地址。"""
+async def _validated_https_target(url: str) -> _ValidatedHttpsTarget:
+    """校验公网 HTTPS，并返回连接层可以固定使用的已校验地址。
+
+    校验与连接必须使用同一次解析结果；若把域名原样交给 HTTP 客户端，它会再解析
+    一次，攻击者可用 DNS rebinding 让第二次解析指向本机或内网（S-526）。
+    """
 
     if not isinstance(url, str) or not url.strip():
         raise SkillInstallError('安装链接不能为空', 'invalid_url')
@@ -161,7 +176,13 @@ async def validate_public_https(url: str) -> str:
     if address is not None:
         if not _is_public_ip(str(address)):
             raise SkillInstallError('链接指向本机或内网地址，拒绝访问', 'private_network')
-        return url
+        literal = str(address)
+        return _ValidatedHttpsTarget(url=url, host=literal, port=port, addresses=(literal,))
+
+    try:
+        host = host.encode('idna').decode('ascii')
+    except UnicodeError as exc:
+        raise SkillInstallError('安装链接域名格式不正确', 'invalid_url') from exc
 
     try:
         loop = asyncio.get_running_loop()
@@ -171,18 +192,45 @@ async def validate_public_https(url: str) -> str:
         )
     except (socket.gaierror, OSError) as exc:
         raise SkillInstallError(f'无法解析链接域名：{host}', 'network_unavailable') from exc
-    resolved: set[str] = set()
+    resolved: list[str] = []
     for info in infos or []:
         sockaddr = info[4] if len(info) > 4 else None
         if not sockaddr:
             continue
         candidate = str(sockaddr[0])
-        resolved.add(candidate)
         if not _is_public_ip(candidate):
             raise SkillInstallError('链接域名解析到本机或内网地址，拒绝访问', 'private_network')
+        if candidate not in resolved:
+            resolved.append(candidate)
     if not resolved:
         raise SkillInstallError(f'无法解析链接域名：{host}', 'network_unavailable')
-    return url
+    return _ValidatedHttpsTarget(
+        url=url,
+        host=host,
+        port=port,
+        addresses=tuple(resolved),
+    )
+
+
+async def validate_public_https(url: str) -> str:
+    """校验公网 HTTPS 地址并返回原 URL；域名会解析并检查全部地址。"""
+
+    target = await _validated_https_target(url)
+    return target.url
+
+
+def _request_url_for_address(target: _ValidatedHttpsTarget, address: str) -> str:
+    """把实际连接地址写入请求 URL；Host 和 TLS SNI 仍由原域名提供。"""
+
+    parsed = urlsplit(target.url)
+    host = f'[{address}]' if ':' in address else address
+    netloc = f'{host}:{target.port}' if target.port != 443 else host
+    return urlunsplit(('https', netloc, parsed.path or '/', parsed.query, ''))
+
+
+def _request_host_header(target: _ValidatedHttpsTarget) -> str:
+    host = f'[{target.host}]' if ':' in target.host else target.host
+    return f'{host}:{target.port}' if target.port != 443 else host
 
 
 def _safe_member_path(raw_name: str) -> str:
@@ -903,7 +951,6 @@ class SkillInstaller:
         return exc
 
     async def _download(self, url: str) -> tuple[bytes, str, str]:
-        await validate_public_https(url)
         current = url
         headers = {
             'Accept': 'application/zip, text/markdown, text/plain;q=0.8, */*;q=0.1',
@@ -911,46 +958,92 @@ class SkillInstaller:
             'User-Agent': 'KnowledgeHub/2.0 skill-installer',
         }
         try:
-            async with httpx.AsyncClient(
-                transport=self._transport,
-                trust_env=False,
-                timeout=self._timeout,
-                follow_redirects=False,
-            ) as client:
-                for redirects in range(MAX_REDIRECTS + 1):
-                    async with client.stream('GET', current, headers=headers) as response:
-                        if response.status_code in {301, 302, 303, 307, 308}:
-                            location = response.headers.get('location')
-                            if not location:
-                                raise SkillInstallError('下载地址重定向缺少目标', 'redirect_blocked')
-                            if redirects >= MAX_REDIRECTS:
-                                raise SkillInstallError('下载地址重定向超过 5 次', 'redirect_blocked')
-                            current = urljoin(current, location)
-                            try:
-                                await validate_public_https(current)
-                            except SkillInstallError as exc:
-                                raise SkillInstallError(
-                                    f'重定向被拒绝：{exc}',
-                                    'redirect_blocked',
-                                    details={'reason': exc.code},
-                                ) from exc
-                            continue
-                        if response.status_code == 404:
-                            raise SkillInstallError('链接资源不存在（404）', 'not_found')
-                        if response.status_code >= 400:
-                            raise SkillInstallError(
-                                f'下载失败：HTTP {response.status_code}',
-                                'network_unavailable',
-                            )
-                        length = response.headers.get('content-length')
-                        if length and length.isdigit() and int(length) > MAX_DOWNLOAD_BYTES:
-                            raise SkillInstallError('下载文件超过 30 MiB', 'too_large')
-                        data = bytearray()
-                        async for chunk in response.aiter_bytes(chunk_size=16384):
-                            if len(data) + len(chunk) > MAX_DOWNLOAD_BYTES:
-                                raise SkillInstallError('下载文件超过 30 MiB', 'too_large')
-                            data.extend(chunk)
-                        return bytes(data), response.headers.get('content-type', ''), current
+            target = await _validated_https_target(current)
+            for redirects in range(MAX_REDIRECTS + 1):
+                redirect_location = ''
+                connect_error: Exception | None = None
+                for address in target.addresses:
+                    request_url = _request_url_for_address(target, address)
+                    request_headers = {
+                        **headers,
+                        'Host': _request_host_header(target),
+                    }
+                    try:
+                        async with httpx.AsyncClient(
+                            transport=self._transport,
+                            trust_env=False,
+                            timeout=self._timeout,
+                            follow_redirects=False,
+                        ) as client:
+                            async with client.stream(
+                                'GET',
+                                request_url,
+                                headers=request_headers,
+                                extensions={'sni_hostname': target.host},
+                            ) as response:
+                                if response.status_code in {301, 302, 303, 307, 308}:
+                                    location = response.headers.get('location')
+                                    if not location:
+                                        raise SkillInstallError(
+                                            '下载地址重定向缺少目标', 'redirect_blocked'
+                                        )
+                                    if redirects >= MAX_REDIRECTS:
+                                        raise SkillInstallError(
+                                            '下载地址重定向超过 5 次', 'redirect_blocked'
+                                        )
+                                    redirect_location = location
+                                    break
+                                if response.status_code == 404:
+                                    raise SkillInstallError(
+                                        '链接资源不存在（404）', 'not_found'
+                                    )
+                                if response.status_code >= 400:
+                                    raise SkillInstallError(
+                                        f'下载失败：HTTP {response.status_code}',
+                                        'network_unavailable',
+                                    )
+                                length = response.headers.get('content-length')
+                                if (
+                                    length
+                                    and length.isdigit()
+                                    and int(length) > MAX_DOWNLOAD_BYTES
+                                ):
+                                    raise SkillInstallError(
+                                        '下载文件超过 30 MiB', 'too_large'
+                                    )
+                                data = bytearray()
+                                async for chunk in response.aiter_bytes(chunk_size=16384):
+                                    if len(data) + len(chunk) > MAX_DOWNLOAD_BYTES:
+                                        raise SkillInstallError(
+                                            '下载文件超过 30 MiB', 'too_large'
+                                        )
+                                    data.extend(chunk)
+                                return (
+                                    bytes(data),
+                                    response.headers.get('content-type', ''),
+                                    current,
+                                )
+                    except (httpx.ConnectError, httpx.ConnectTimeout) as exc:
+                        connect_error = exc
+                        continue
+                if redirect_location:
+                    current = urljoin(current, redirect_location)
+                    try:
+                        target = await _validated_https_target(current)
+                    except SkillInstallError as exc:
+                        raise SkillInstallError(
+                            f'重定向被拒绝：{exc}',
+                            'redirect_blocked',
+                            details={'reason': exc.code},
+                        ) from exc
+                    continue
+                if connect_error is not None:
+                    raise SkillInstallError(
+                        '下载失败：无法连接外部网络', 'network_unavailable'
+                    ) from connect_error
+                raise SkillInstallError(
+                    '下载失败：无法连接外部网络', 'network_unavailable'
+                )
         except SkillInstallError:
             raise
         except httpx.HTTPError as exc:

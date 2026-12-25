@@ -371,6 +371,125 @@ def test_redirect_loop_to_private_is_blocked(tmp_path, monkeypatch) -> None:
     assert caught.value.code == 'redirect_blocked'
 
 
+def test_download_connects_to_validated_ip_instead_of_reresolving(tmp_path, monkeypatch) -> None:
+    """校验后 DNS 改答回环地址时，下载仍必须连到校验时的公网 IP。"""
+
+    answers = iter(['93.184.216.34', '127.0.0.1'])
+    monkeypatch.setattr(
+        socket,
+        'getaddrinfo',
+        lambda *args, **kwargs: [
+            (
+                socket.AF_INET,
+                socket.SOCK_STREAM,
+                6,
+                '',
+                (next(answers), 443),
+            )
+        ],
+    )
+    ap, _service_inst, meta, _manager, _store = _service(tmp_path, monkeypatch)
+
+    def handler(request: httpx.Request) -> httpx.Response:
+        if request.url.host != '93.184.216.34':
+            rebound = socket.getaddrinfo(request.url.host, 443)[0][4][0]
+            raise AssertionError(f'下载重新解析域名并连到了 {rebound}')
+        assert request.headers['host'] == 'example.com'
+        assert request.extensions.get('sni_hostname') == 'example.com'
+        return httpx.Response(200, content=_package())
+
+    installer = SkillInstaller(
+        ap, meta_store=meta, transport=httpx.MockTransport(handler)
+    )
+    data, _content_type, final_url = asyncio.run(
+        installer._download('https://example.com/skill.zip')
+    )
+    assert data.startswith(b'PK')
+    assert final_url == 'https://example.com/skill.zip'
+
+
+def test_download_falls_back_across_validated_addresses_without_reresolving(
+    tmp_path, monkeypatch
+) -> None:
+    """多地址仍可顺序回退，但整个下载只使用校验时那一组 IP，不再次解析。"""
+
+    calls: list[str] = []
+
+    def fake_getaddrinfo(host, port, *args, **kwargs):
+        calls.append(host)
+        return [
+            (socket.AF_INET, socket.SOCK_STREAM, 6, '', ('93.184.216.34', port or 443)),
+            (socket.AF_INET, socket.SOCK_STREAM, 6, '', ('93.184.216.35', port or 443)),
+        ]
+
+    monkeypatch.setattr(socket, 'getaddrinfo', fake_getaddrinfo)
+    ap, _service_inst, meta, _manager, _store = _service(tmp_path, monkeypatch)
+    seen: list[str] = []
+
+    def handler(request: httpx.Request) -> httpx.Response:
+        seen.append(request.url.host)
+        if request.url.host == '93.184.216.34':
+            raise httpx.ConnectError('first address unavailable', request=request)
+        assert request.headers['host'] == 'example.com'
+        assert request.extensions.get('sni_hostname') == 'example.com'
+        return httpx.Response(200, content=_package())
+
+    installer = SkillInstaller(
+        ap, meta_store=meta, transport=httpx.MockTransport(handler)
+    )
+    data, _content_type, _final_url = asyncio.run(
+        installer._download('https://example.com/skill.zip')
+    )
+    assert data.startswith(b'PK')
+    assert seen == ['93.184.216.34', '93.184.216.35']
+    assert calls == ['example.com']
+
+
+def test_download_pins_each_redirect_hop_against_dns_rebinding(tmp_path, monkeypatch) -> None:
+    """每次跳转都重新校验并连接该跳自己的已验证 IP，不把域名交给连接层再解析。"""
+
+    resolved = {
+        'origin.example': iter(['93.184.216.34', '127.0.0.1']),
+        'cdn.example': iter(['93.184.216.35', '127.0.0.1']),
+    }
+
+    def fake_getaddrinfo(host, port, *args, **kwargs):
+        return [
+            (
+                socket.AF_INET,
+                socket.SOCK_STREAM,
+                6,
+                '',
+                (next(resolved[host]), port or 443),
+            )
+        ]
+
+    monkeypatch.setattr(socket, 'getaddrinfo', fake_getaddrinfo)
+    ap, _service_inst, meta, _manager, _store = _service(tmp_path, monkeypatch)
+    expected = {'origin.example': '93.184.216.34', 'cdn.example': '93.184.216.35'}
+
+    def handler(request: httpx.Request) -> httpx.Response:
+        host = request.headers['host']
+        if request.url.host != expected[host]:
+            rebound = socket.getaddrinfo(request.url.host, 443)[0][4][0]
+            raise AssertionError(f'重定向后重新解析域名并连到了 {rebound}')
+        assert request.extensions.get('sni_hostname') == host
+        if host == 'origin.example':
+            return httpx.Response(
+                302, headers={'location': 'https://cdn.example/skill.zip'}
+            )
+        return httpx.Response(200, content=_package())
+
+    installer = SkillInstaller(
+        ap, meta_store=meta, transport=httpx.MockTransport(handler)
+    )
+    data, _content_type, final_url = asyncio.run(
+        installer._download('https://origin.example/skill.zip')
+    )
+    assert data.startswith(b'PK')
+    assert final_url == 'https://cdn.example/skill.zip'
+
+
 def test_download_not_found_and_network_errors(monkeypatch, tmp_path) -> None:
     _patch_dns(monkeypatch)
     ap, _service_inst, meta, _manager, _store = _service(tmp_path, monkeypatch)
