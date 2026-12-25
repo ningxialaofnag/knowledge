@@ -4,9 +4,9 @@
 >
 > **当前批准范围（2026-12-25 21:05 用户最新指令）**：本项目从现在起由本机 DSH 正式接管全部开发，**唯一开发主线与权威源码是 Mac 仓库 `/Users/kevin/知识中枢` 的 `sync-055`**；NAS 及其 DSH 不再开发、不再改代码或配置，只作为生产部署环境（未经用户另行明确指令不改动）。后续需求只在本机主线开发、验证、提交并按流程发布；若发现 NAS 上有未入库的历史源码，只读取回主线审阅，不交回 NAS 开发。
 
-更新时间：**2026-12-26 05:45**（**W-61 / S-576 已修**：e2b 上传发布测试在 macOS 的 `/tmp` 符号链接下误报，只改测试桩把暂存前缀映射到 `tmp_path/staging`；产品代码零改动；同文件 **133 passed**、5 个 SDK 文件 **312 passed / 4 skipped / 0 failed**、全量 `check.sh` **1448+173 passed** rc=0；主仓仍 2.0.0、未发布、未推送；**S-573（密码已进公开历史）仍未关闭**，换密码/重写历史/发布/数据清洗待你回复）｜
+更新时间：**2026-12-26 05:44**（**W-61 / S-576 已修**：e2b 上传发布测试在 macOS 的 `/tmp` 符号链接下误报，只改测试桩把暂存前缀映射到 `tmp_path/staging`；产品代码零改动；同文件 **133 passed**、5 个 SDK 文件 **312 passed / 4 skipped / 0 failed**、全量 `check.sh` **1448+173 passed** rc=0；主仓仍 2.0.0、未发布、未推送；**S-573（密码已进公开历史）仍未关闭**，换密码/重写历史/发布/数据清洗待你回复）｜
 
-## 2026-12-26 05:45 W-61 / S-576：e2b 上传发布测试在 macOS 的 /tmp 符号链接下误报（只改测试桩）
+## 2026-12-26 05:44 W-61 / S-576：e2b 上传发布测试在 macOS 的 /tmp 符号链接下误报（只改测试桩）
 
 - 依据：用户持续指示按既定计划推进；W-60 新登记的 S-576（低）。先读 `docs/ISSUES.md` S-576 与 `sdk/AGENTS.md`、`kb-next/AGENTS.md` 铁律，写开工卡 [W-61/OPENING-CARD.md](evidence/audit-fix-S511-S560/W-61/OPENING-CARD.md)。
 - 复现（先红）：`kb-next/.venv/bin/python -m pytest sdk/tests/box/test_e2b_backend.py::test_upload_publishes_bytes_with_private_staging -q` → **1 failed**（`BoxError: Failed to publish workspace upload` → `_parent_directory` → `NotADirectoryError: [Errno 20] Not a directory: 'tmp'`）；同文件 **1 failed, 132 passed**（HEAD 8ef48bd2 干净树）。
