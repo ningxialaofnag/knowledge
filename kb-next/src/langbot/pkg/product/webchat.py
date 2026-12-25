@@ -321,6 +321,9 @@ class ProductWebChatService:
         self._owner_lock = asyncio.Lock()
         self._route_lock = asyncio.Lock()
         self._routes_registered = False
+        # S-513：本进程正在进行的写作运行（conversation_uuid -> (run_id, task)），
+        # 供显式取消时中止当前流；重启后注册表为空，由租约对账恢复。
+        self._active_writing: dict[str, tuple[str, asyncio.Task]] = {}
         # Tests/step-8 can replace these callables with doubles or the real
         # workflow-backed implementation.
         self.chat_runner: Callable[..., Awaitable[dict[str, Any]]] | None = self._default_chat_runner
@@ -377,6 +380,18 @@ class ProductWebChatService:
         if isinstance(meta, dict) and isinstance(meta.get(PIPELINE_META_KEY), dict):
             return normalize_pipeline(meta[PIPELINE_META_KEY])
         return None
+
+    @staticmethod
+    def _prep_run_is_current(prep_state: Any, run_id: str) -> bool:
+        """S-513：prep 仍处于本次 writing run，才允许该 run 回填状态。"""
+
+        if not isinstance(prep_state, dict):
+            return False
+        if str(prep_state.get('status') or '') != 'writing':
+            return False
+        current_run = str(prep_state.get('run_id') or '')
+        expected = str(run_id or '')
+        return not (expected and current_run and expected != current_run)
 
     async def _persist_pipeline(
         self, conversation_uuid: str, pipeline: dict[str, Any]
@@ -467,6 +482,11 @@ class ProductWebChatService:
     async def initialize(self) -> None:
         """Best-effort boot hook: ensure the persistent chat Agent exists."""
 
+        try:
+            # S-513：启动先对账租约过期的 writing；失败不阻断启动，后续请求仍会重试。
+            await self.prep.reconcile_expired_writes()
+        except Exception as exc:  # noqa: BLE001
+            logger.warning('启动对账写作会话失败：%s', exc)
         try:
             try:
                 await self.skills.ensure_seeded(sync_meta=True)
@@ -961,6 +981,16 @@ class ProductWebChatService:
         conversation = await self.conversations.get(execution.workspace_uuid, session_id)
         if conversation is None:
             raise ProductConversationError('会话不存在')
+        if self.prep is not None:
+            try:
+                # S-513：读取前对账；超时/崩溃留下的 writing 在这里恢复为确认卡。
+                await self.prep.reconcile_expired(session_id)
+                conversation = (
+                    await self.conversations.get(execution.workspace_uuid, session_id)
+                    or conversation
+                )
+            except Exception as exc:  # noqa: BLE001 - 对账失败不阻断历史读取
+                logger.warning('写作会话租约对账失败：%s', exc)
         messages = await self.conversations.list_messages(
             execution.workspace_uuid, conversation['uuid'], limit=limit
         )
@@ -982,6 +1012,27 @@ class ProductWebChatService:
             'pipeline': pipeline,
             'outputs': outputs,
         }
+
+    async def cancel_writing(self, session_id: str) -> dict[str, Any] | None:
+        """S-513：显式取消/放弃写作：中止本进程内对应运行并释放 writing 状态。"""
+
+        execution = await self._execution_context()
+        conversation = await self.conversations.get(execution.workspace_uuid, session_id)
+        if conversation is None:
+            return None
+        state = self.prep.get_state(conversation)
+        run_id = ''
+        if isinstance(state, dict) and state.get('status') == 'writing':
+            run_id = str(state.get('run_id') or '')
+        entry = self._active_writing.get(session_id)
+        if entry is not None:
+            entry_run_id, entry_task = entry
+            if (
+                (not run_id or not entry_run_id or entry_run_id == run_id)
+                and not entry_task.done()
+            ):
+                entry_task.cancel()
+        return await self.prep.cancel(conversation)
 
     @staticmethod
     def _public_model(item: dict[str, Any], *, default_uuid: str) -> dict[str, Any]:
@@ -1428,6 +1479,18 @@ class ProductWebChatService:
         if attachments:
             await self._adopt_draft_materials(conversation, attachments)
 
+        if self.prep is not None and conversation is not None:
+            try:
+                # S-513：下一次请求/读取先对账；租约已过期的 writing 恢复为确认卡。
+                await self.prep.reconcile_expired(conversation['uuid'])
+                conversation = (
+                    await self.conversations.get(
+                        execution.workspace_uuid, conversation['uuid']
+                    )
+                    or conversation
+                )
+            except Exception as exc:  # noqa: BLE001 - 对账失败不阻断请求，后续仍会重试
+                logger.warning('写作会话租约对账失败：%s', exc)
         prep_state = self.prep.get_state(conversation) if self.prep is not None else None
         prep_action = str(prep_action or '').strip()
         if prep_state and prep_state.get('status') == 'writing' and route['kind'] != 'chat':
@@ -1654,6 +1717,7 @@ class ProductWebChatService:
             tail_events: list[dict[str, Any]] = []
             readiness_failed = False
             confirm_run_id = ''
+            state_run_id = str(state.get('run_id') or '')
             try:
                 async for event in self._stream_writing(
                     execution,
@@ -1667,6 +1731,7 @@ class ProductWebChatService:
                     skill=str(state.get('skill') or ''),
                     prep=prep_payload,
                     append_user=False,
+                    run_id=state_run_id,
                 ):
                     if event.get('type') == 'run_end':
                         status = 'completed' if event.get('status') == 'completed' else 'failed'
@@ -1706,9 +1771,20 @@ class ProductWebChatService:
             finally:
                 try:
                     if readiness_failed:
-                        final_prep = await self.prep.reopen_after_readiness(
-                            conversation['uuid'], error=error_message
+                        # S-513：readiness 回填也必须是当前这次 run；已被新确认/取消
+                        # 取代的旧 run 不能把新 run 打回确认卡。
+                        fresh_conv = await self.conversations.get(
+                            execution.workspace_uuid, conversation['uuid']
                         )
+                        fresh_state = self.prep.get_state(fresh_conv)
+                        if self._prep_run_is_current(
+                            fresh_state, confirm_run_id or state_run_id
+                        ):
+                            final_prep = await self.prep.reopen_after_readiness(
+                                conversation['uuid'], error=error_message
+                            )
+                        else:
+                            final_prep = None
                     else:
                         final_prep = await self.prep.finish(
                             conversation['uuid'],
@@ -1720,22 +1796,32 @@ class ProductWebChatService:
                             pipeline=latest_pipeline
                             if isinstance(latest_pipeline, dict)
                             else {},
+                            run_id=confirm_run_id or state_run_id,
                         )
                 except Exception:  # noqa: BLE001 - 状态回填失败不能覆盖真实结果
                     logger.exception('写作准备状态回填失败')
+            if (
+                final_prep is not None
+                and confirm_run_id
+                and str(final_prep.get('run_id') or '')
+                and str(final_prep.get('run_id') or '') != confirm_run_id
+            ):
+                # S-513：本次 run 已被新确认/恢复取代，旧流不再推新状态。
+                final_prep = None
             if final_prep is not None:
                 view = self.prep.view(final_prep)
                 yield _event('writing_prep', prep=view)
                 # readiness 或成稿前普通失败回到确认卡时，本次 run 的 pipeline
                 # 也同步回确认态，避免页面停在 failed 挡住重试。
-                if confirm_run_id and (
+                sync_run_id = confirm_run_id or state_run_id
+                if sync_run_id and (
                     readiness_failed
                     or str((final_prep or {}).get('status') or '') == 'awaiting_confirm'
                 ):
                     pipeline = await self._update_pipeline(
                         conversation['uuid'],
                         lambda cur, _view=view: apply_prep_result(cur, _view),
-                        run_id=confirm_run_id,
+                        run_id=sync_run_id,
                     )
                     yield _event('pipeline', pipeline=pipeline)
             for event in tail_events:
@@ -2162,6 +2248,7 @@ class ProductWebChatService:
         skill: str = '',
         prep: dict[str, Any] | None = None,
         append_user: bool = True,
+        run_id: str = '',
     ) -> AsyncIterator[dict[str, Any]]:
         runner = self.writing_runner
         if runner is None:
@@ -2187,7 +2274,9 @@ class ProductWebChatService:
         # S-533：每次写作运行有自己的 run_id；begin/事件/完成回写都带它。
         # pipeline 状态里保存当前 run_id，旧流（甚至缺 run_id 的旧格式事件）
         # 在统一 meta 写入边界处被忽略，不能改当前 run 的进度、轮次或交付物。
-        pipeline_run_id = uuid.uuid4().hex
+        # S-513：确认流程把 prep.confirm 生成的本次 run_id 传进来，使状态、pipeline、
+        # finish 共用同一个 run；直接写作（非确认流程）仍按原样生成新 id。
+        pipeline_run_id = str(run_id or uuid.uuid4().hex)
         pipeline = await self._update_pipeline(
             conversation['uuid'],
             lambda current: begin_writing(
@@ -2261,6 +2350,7 @@ class ProductWebChatService:
                 await queue.put(('done', None))
 
         task = asyncio.create_task(run())
+        self._active_writing[conversation['uuid']] = (pipeline_run_id, task)
         final_text = ''
         text_emitted = False
         file_paths: set[str] = set()
@@ -2269,6 +2359,16 @@ class ProductWebChatService:
             while True:
                 kind, payload = await queue.get()
                 if kind == 'done':
+                    if task.cancelled():
+                        # S-513：运行中被显式取消：给前端一个明确的结束事件。
+                        yield _event(
+                            'run_end',
+                            run_id=pipeline_run_id,
+                            status='cancelled',
+                            reason='cancelled',
+                            steps=0,
+                            elapsed_ms=int((time.monotonic() - started) * 1000),
+                        )
                     break
                 if kind == 'event' and isinstance(payload, dict):
                     if payload.get('type') == 'text':
@@ -2299,6 +2399,35 @@ class ProductWebChatService:
                 elif kind == 'result':
                     result = payload if isinstance(payload, dict) else {}
                     final_text = str(result.get('final_text') or final_text)
+                    superseded = False
+                    if prep is not None and self.prep is not None:
+                        fresh_conv = await self.conversations.get(
+                            execution.workspace_uuid, conversation['uuid']
+                        )
+                        current_prep = self.prep.get_state(fresh_conv)
+                        if not isinstance(current_prep, dict):
+                            superseded = True
+                        else:
+                            current_run_id = str(current_prep.get('run_id') or '')
+                            superseded = (
+                                str(current_prep.get('status') or '') != 'writing'
+                                or (
+                                    bool(current_run_id)
+                                    and current_run_id != pipeline_run_id
+                                )
+                            )
+                    if superseded:
+                        # S-513：已取消/超时恢复/被新确认取代的旧 run 不再写 pipeline、
+                        # 对话正文或交付物；旧流只收到取消结束事件。
+                        yield _event(
+                            'run_end',
+                            run_id=pipeline_run_id,
+                            status='cancelled',
+                            reason='superseded',
+                            steps=0,
+                            elapsed_ms=int((time.monotonic() - started) * 1000),
+                        )
+                        continue
                     result_files = result.get('files') if isinstance(result.get('files'), list) else []
                     for item in result_files:
                         if isinstance(item, dict):
@@ -2319,7 +2448,7 @@ class ProductWebChatService:
                     if final_text and not text_emitted:
                         yield _event('text', text=final_text)
                         text_emitted = True
-                    run_id = str(result.get('run_id') or '')
+                    result_run_id = str(result.get('run_id') or '')
                     if result.get('usage'):
                         yield _event('usage', **_usage_fields(result.get('usage')))
                     deliverables = result.get('deliverables')
@@ -2370,12 +2499,12 @@ class ProductWebChatService:
                             conversation['uuid'],
                             role='assistant',
                             content=final_text,
-                            run_id=run_id or None,
+                            run_id=result_run_id or None,
                             metadata={'source': 'writing'},
                         )
                     yield _event(
                         'run_end',
-                        run_id=run_id,
+                        run_id=result_run_id,
                         status=run_status,
                         reason='' if run_status == 'completed' else outcome,
                         steps=int(result.get('steps') or 0),
@@ -2403,6 +2532,9 @@ class ProductWebChatService:
                         elapsed_ms=int((time.monotonic() - started) * 1000),
                     )
         finally:
+            entry = self._active_writing.get(conversation['uuid'])
+            if entry is not None and entry[1] is task:
+                self._active_writing.pop(conversation['uuid'], None)
             if not task.done():
                 task.cancel()
                 try:
@@ -2619,6 +2751,23 @@ class ProductWebChatService:
                     'start': action in ('rewrite', 'keep'),
                 }
             )
+
+        @app.post('/api/chat/prep/cancel')
+        async def chat_prep_cancel():
+            body = await request.get_json(silent=True) or {}
+            if not isinstance(body, dict):
+                return jsonify({'ok': False, 'error': '请求体必须是对象'}), 400
+            session_id = str(body.get('session_id') or '').strip()
+            if not session_id:
+                return jsonify({'ok': False, 'error': '缺少 session_id'}), 400
+            try:
+                state = await self.cancel_writing(session_id)
+            except ProductWritingPrepError as exc:
+                return jsonify({'ok': False, 'error': str(exc)}), 400
+            except Exception as exc:  # noqa: BLE001
+                logger.exception('取消写作失败')
+                return jsonify({'ok': False, 'error': f'取消写作失败：{str(exc)[:200]}'}), 500
+            return jsonify({'ok': True, 'prep': self.prep.view(state)})
 
         @app.post('/api/chat/upload')
         async def chat_upload():

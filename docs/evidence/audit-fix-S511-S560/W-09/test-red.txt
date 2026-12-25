@@ -1,0 +1,339 @@
+FFFFFFFFFFFFFFF                                                          [100%]
+=================================== FAILURES ===================================
+____________ test_confirm_persists_lease_and_run_id_before_running _____________
+
+    async def test_confirm_persists_lease_and_run_id_before_running():
+        service, conversations = _service()
+        conversations.add(CONV, _state())
+        state = await service.prep.confirm({'uuid': CONV})
+        assert state['status'] == 'writing'
+>       assert state.get('run_id'), '确认后必须持久化本次 run_id'
+E       AssertionError: 确认后必须持久化本次 run_id
+E       assert None
+E        +  where None = <built-in method get of dict object at 0x10e3f24c0>('run_id')
+E        +    where <built-in method get of dict object at 0x10e3f24c0> = {'prep_id': 'prep-w09', 'status': 'writing', 'created_at': '2026-12-25 20:00:00', 'original_text': '写一份冬季安全生产培训通知', ...}.get
+
+tests/product/test_writing_lease.py:256: AssertionError
+_____ test_normal_completion_writes_once_and_same_run_finish_is_idempotent _____
+
+    async def test_normal_completion_writes_once_and_same_run_finish_is_idempotent():
+        service, conversations = _service()
+        conversations.add(CONV, _state())
+        seen: dict[str, dict] = {}
+    
+        async def runner(request, emit):
+            row = conversations.rows[CONV]
+            seen['prep'] = dict(row['meta']['writing_prep'])
+            seen['pipeline'] = dict(row['meta'].get('writing_pipeline') or {})
+            await emit({'type': 'text', 'text': '成稿正文。'})
+            return {
+                'final_text': '成稿正文。',
+                'case_id': 'case-w09',
+                'outcome': 'completed',
+                'deliverables': {
+                    'docx': {'name': '定稿.docx', 'kind': 'docx', 'artifact_id': 'art-w09'}
+                },
+            }
+    
+        service.writing_runner = runner
+        events = await _collect(
+            service, '确认并开始写作', session_id=CONV, prep_action='confirm'
+        )
+        assert events[-1]['type'] == 'run_end'
+        assert events[-1]['status'] == 'completed'
+        # 运行中的 prep 状态与 pipeline 必须共享同一个本次 run_id 且带租约。
+        assert seen['prep']['status'] == 'writing'
+>       assert seen['prep'].get('run_id')
+E       AssertionError: assert None
+E        +  where None = <built-in method get of dict object at 0x10e5e0f00>('run_id')
+E        +    where <built-in method get of dict object at 0x10e5e0f00> = {'prep_id': 'prep-w09', 'status': 'writing', 'created_at': '2026-12-25 20:00:00', 'original_text': '写一份冬季安全生产培训通知', ...}.get
+
+tests/product/test_writing_lease.py:294: AssertionError
+_________ test_active_lease_is_not_reclaimed_and_writing_still_blocks __________
+
+    async def test_active_lease_is_not_reclaimed_and_writing_still_blocks():
+        service, conversations = _service()
+        conversations.add(CONV, _state())
+        state = await service.prep.confirm({'uuid': CONV})
+>       run_id = state['run_id']
+                 ^^^^^^^^^^^^^^^
+E       KeyError: 'run_id'
+
+tests/product/test_writing_lease.py:330: KeyError
+____ test_expired_lease_reconcile_restores_confirm_card_and_keeps_versions _____
+
+    async def test_expired_lease_reconcile_restores_confirm_card_and_keeps_versions():
+        service, conversations = _service()
+        _seed_old_version_state(conversations)
+        state = await service.prep.confirm({'uuid': CONV})
+>       run_id = state['run_id']
+                 ^^^^^^^^^^^^^^^
+E       KeyError: 'run_id'
+
+tests/product/test_writing_lease.py:356: KeyError
+________ test_legacy_writing_without_lease_recovers_only_after_timeout _________
+
+    async def test_legacy_writing_without_lease_recovers_only_after_timeout():
+        service, conversations = _service()
+        # 旧会话没有 run_id/started_at/lease_until，但 confirmed_at 已远超默认租约。
+        old = _state(status='writing', confirmed_at='2026-01-01 00:00:00')
+        conversations.add(CONV, old)
+>       recovered = await service.prep.reconcile_expired(CONV)
+                          ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+E       AttributeError: 'ProductWritingPrepService' object has no attribute 'reconcile_expired'
+
+tests/product/test_writing_lease.py:409: AttributeError
+_________ test_history_and_stream_next_request_recover_expired_writing _________
+
+    async def test_history_and_stream_next_request_recover_expired_writing():
+        service, conversations = _service()
+        _seed_old_version_state(conversations)
+        state = await service.prep.confirm({'uuid': CONV})
+        _expire(conversations)
+    
+        # 下一次读取（打开会话/刷新）即可恢复，无需手工改库。
+        payload = await service.history(CONV)
+>       assert payload['prep']['status'] == 'awaiting_confirm'
+E       AssertionError: assert 'writing' == 'awaiting_confirm'
+E         
+E         - awaiting_confirm
+E         + writing
+
+tests/product/test_writing_lease.py:434: AssertionError
+__________ test_initialize_runs_startup_reconcile_for_expired_writes ___________
+
+    async def test_initialize_runs_startup_reconcile_for_expired_writes():
+        service, conversations = _service()
+        conversations.add('conv-expired', _state(status='writing'))
+        expired = _prep(conversations, 'conv-expired')
+        expired['confirmed_at'] = '2026-01-01 00:00:00'
+        conversations.add('conv-active', _state(status='writing'))
+        active = _prep(conversations, 'conv-active')
+        active['confirmed_at'] = datetime.now().strftime('%Y-%m-%d %H:%M:%S')
+    
+        async def _noop(*args, **kwargs):
+            return None
+    
+        service.skills.ensure_seeded = _noop
+        service.naming.load = _noop
+        service.ensure_local_owner = _noop
+        service.ensure_default_chat_agent = _noop
+        service.writing.ensure_workflow = _noop
+        service.ensure_route_workflow = _noop
+        await service.initialize()
+    
+>       assert _prep(conversations, 'conv-expired')['status'] == 'awaiting_confirm'
+E       AssertionError: assert 'writing' == 'awaiting_confirm'
+E         
+E         - awaiting_confirm
+E         + writing
+
+tests/product/test_writing_lease.py:469: AssertionError
+___________ test_finish_persist_failure_keeps_writing_and_can_retry ____________
+
+    async def test_finish_persist_failure_keeps_writing_and_can_retry():
+        service, conversations = _service()
+        conversations.add(CONV, _state())
+        service.writing_runner = _good_runner('成稿正文。')
+    
+        original_persist = service.prep._persist
+        failures = {'left': 1}
+    
+        async def flaky_persist(conversation_uuid, state):
+            if state.get('status') in ('completed', 'failed') and failures['left'] > 0:
+                failures['left'] -= 1
+                raise RuntimeError('模拟 finish 持久化失败')
+            return await original_persist(conversation_uuid, state)
+    
+        service.prep._persist = flaky_persist
+        events = await _collect(
+            service, '确认并开始写作', session_id=CONV, prep_action='confirm'
+        )
+        assert events[-1]['type'] == 'run_end'
+        state = _prep(conversations)
+        # finish 持久化失败后状态仍是 writing（带本次租约），不是 completed。
+        assert state['status'] == 'writing'
+>       assert state.get('run_id')
+E       AssertionError: assert None
+E        +  where None = <built-in method get of dict object at 0x10e62dbc0>('run_id')
+E        +    where <built-in method get of dict object at 0x10e62dbc0> = {'prep_id': 'prep-w09', 'status': 'writing', 'created_at': '2026-12-25 20:00:00', 'original_text': '写一份冬季安全生产培训通知', ...}.get
+
+tests/product/test_writing_lease.py:498: AssertionError
+------------------------------ Captured log call -------------------------------
+ERROR    langbot.pkg.product.webchat:webchat.py:1725 写作准备状态回填失败
+Traceback (most recent call last):
+  File "/Users/kevin/知识中枢/kb-next/src/langbot/pkg/product/webchat.py", line 1713, in stream_events
+    final_prep = await self.prep.finish(
+                 ^^^^^^^^^^^^^^^^^^^^^^^
+  File "/Users/kevin/知识中枢/kb-next/src/langbot/pkg/product/writing_prep.py", line 3183, in finish
+    await self._persist(conversation_uuid, state)
+  File "/Users/kevin/知识中枢/kb-next/tests/product/test_writing_lease.py", line 487, in flaky_persist
+    raise RuntimeError('模拟 finish 持久化失败')
+RuntimeError: 模拟 finish 持久化失败
+_____ test_old_run_finish_cannot_overwrite_new_run_or_downgrade_completed ______
+
+    async def test_old_run_finish_cannot_overwrite_new_run_or_downgrade_completed():
+        service, conversations = _service()
+        _seed_old_version_state(conversations)
+        first = await service.prep.confirm({'uuid': CONV})
+>       old_run = first['run_id']
+                  ^^^^^^^^^^^^^^^
+E       KeyError: 'run_id'
+
+tests/product/test_writing_lease.py:520: KeyError
+_________ test_cancel_releases_writing_is_idempotent_and_allows_retry __________
+
+    async def test_cancel_releases_writing_is_idempotent_and_allows_retry():
+        service, conversations = _service()
+        _seed_old_version_state(conversations)
+        state = await service.prep.confirm({'uuid': CONV})
+>       run_id = state['run_id']
+                 ^^^^^^^^^^^^^^^
+E       KeyError: 'run_id'
+
+tests/product/test_writing_lease.py:564: KeyError
+_____________ test_cancel_aborts_active_run_without_late_writeback _____________
+
+    async def test_cancel_aborts_active_run_without_late_writeback():
+        service, conversations = _service()
+        _seed_old_version_state(conversations)
+        started = asyncio.Event()
+    
+        async def slow_runner(request, emit):
+            started.set()
+            await asyncio.sleep(30)
+            return {
+                'final_text': '迟到正文不应落库。',
+                'case_id': 'case-late',
+                'outcome': 'completed',
+                'deliverables': {
+                    'docx': {'name': '迟到.docx', 'kind': 'docx', 'artifact_id': 'art-late'}
+                },
+            }
+    
+        service.writing_runner = slow_runner
+    
+        async def run_stream():
+            return await _collect(
+                service, '确认并开始写作', session_id=CONV, prep_action='confirm'
+            )
+    
+        task = asyncio.create_task(run_stream())
+        await asyncio.wait_for(started.wait(), 3)
+>       cancelled = await service.cancel_writing(CONV)
+                          ^^^^^^^^^^^^^^^^^^^^^^
+E       AttributeError: 'ProductWebChatService' object has no attribute 'cancel_writing'
+
+tests/product/test_writing_lease.py:646: AttributeError
+__________ test_cancel_http_route_releases_writing_and_is_idempotent ___________
+
+    async def test_cancel_http_route_releases_writing_and_is_idempotent():
+        service, conversations = _service()
+        _seed_old_version_state(conversations)
+        state = await service.prep.confirm({'uuid': CONV})
+        assert state['status'] == 'writing'
+    
+        app = Quart(__name__)
+        service.register_routes(app)
+        client = app.test_client()
+    
+        missing = await client.post('/api/chat/prep/cancel', json={})
+>       assert missing.status_code == 400
+E       assert 404 == 400
+E        +  where 404 = <Response [404 NOT FOUND]>.status_code
+
+tests/product/test_writing_lease.py:683: AssertionError
+_____ test_view_exposes_lease_and_cancel_affordance_for_old_and_new_state ______
+
+    async def test_view_exposes_lease_and_cancel_affordance_for_old_and_new_state():
+        old = wp.ProductWritingPrepService.view(_state(status='writing'))
+        assert old['status'] == 'writing'
+>       assert old.get('run_id') == ''
+E       AssertionError: assert None == ''
+E        +  where None = <built-in method get of dict object at 0x10e5d6c40>('run_id')
+E        +    where <built-in method get of dict object at 0x10e5d6c40> = {'status': 'writing', 'round': 2, 'min_rounds': 2, 'max_rounds': 5, ...}.get
+
+tests/product/test_writing_lease.py:705: AssertionError
+______________ test_lease_seconds_follows_configured_run_timeout _______________
+
+monkeypatch = <_pytest.monkeypatch.MonkeyPatch object at 0x10e56ec30>
+
+    def test_lease_seconds_follows_configured_run_timeout(monkeypatch):
+        # 租约来自既有运行超时 + 缓冲，不是固定 5 分钟。
+>       assert wp.WRITING_LEASE_GRACE_SECONDS >= 60
+               ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+E       AttributeError: module 'langbot.pkg.product.writing_prep' has no attribute 'WRITING_LEASE_GRACE_SECONDS'
+
+tests/product/test_writing_lease.py:728: AttributeError
+_________________ test_new_confirm_leases_fresh_run_time_basis _________________
+
+    async def test_new_confirm_leases_fresh_run_time_basis():
+        service, conversations = _service()
+        conversations.add(CONV, _state())
+        before = datetime.now()
+        state = await service.prep.confirm({'uuid': CONV})
+        after = datetime.now()
+>       lease = int(state['lease_seconds'])
+                    ^^^^^^^^^^^^^^^^^^^^^^
+E       KeyError: 'lease_seconds'
+
+tests/product/test_writing_lease.py:745: KeyError
+=============================== warnings summary ===============================
+sdk/src/langbot_plugin/api/entities/builtin/provider/session.py:25
+  /Users/kevin/知识中枢/kb-next/sdk/src/langbot_plugin/api/entities/builtin/provider/session.py:25: PydanticDeprecatedSince20: Support for class-based `config` is deprecated, use ConfigDict instead. Deprecated in Pydantic V2.0 to be removed in V3.0. See Pydantic V2 Migration Guide at https://errors.pydantic.dev/2.14/migration/
+    class Conversation(pydantic.BaseModel):
+
+sdk/src/langbot_plugin/api/entities/builtin/provider/session.py:71
+  /Users/kevin/知识中枢/kb-next/sdk/src/langbot_plugin/api/entities/builtin/provider/session.py:71: PydanticDeprecatedSince20: Support for class-based `config` is deprecated, use ConfigDict instead. Deprecated in Pydantic V2.0 to be removed in V3.0. See Pydantic V2 Migration Guide at https://errors.pydantic.dev/2.14/migration/
+    class Session(WorkspaceExecutionScope):
+
+sdk/src/langbot_plugin/api/entities/builtin/resource/tool.py:8
+  /Users/kevin/知识中枢/kb-next/sdk/src/langbot_plugin/api/entities/builtin/resource/tool.py:8: PydanticDeprecatedSince20: Support for class-based `config` is deprecated, use ConfigDict instead. Deprecated in Pydantic V2.0 to be removed in V3.0. See Pydantic V2 Migration Guide at https://errors.pydantic.dev/2.14/migration/
+    class LLMTool(pydantic.BaseModel):
+
+sdk/src/langbot_plugin/api/definition/abstract/platform/adapter.py:21
+  /Users/kevin/知识中枢/kb-next/sdk/src/langbot_plugin/api/definition/abstract/platform/adapter.py:21: PydanticDeprecatedSince20: Support for class-based `config` is deprecated, use ConfigDict instead. Deprecated in Pydantic V2.0 to be removed in V3.0. See Pydantic V2 Migration Guide at https://errors.pydantic.dev/2.14/migration/
+    class AbstractMessagePlatformAdapter(pydantic.BaseModel, metaclass=abc.ABCMeta):
+
+sdk/src/langbot_plugin/api/entities/builtin/pipeline/query.py:17
+  /Users/kevin/知识中枢/kb-next/sdk/src/langbot_plugin/api/entities/builtin/pipeline/query.py:17: PydanticDeprecatedSince20: Support for class-based `config` is deprecated, use ConfigDict instead. Deprecated in Pydantic V2.0 to be removed in V3.0. See Pydantic V2 Migration Guide at https://errors.pydantic.dev/2.14/migration/
+    class Query(WorkspaceExecutionScope):
+
+sdk/src/langbot_plugin/api/entities/events.py:16
+  /Users/kevin/知识中枢/kb-next/sdk/src/langbot_plugin/api/entities/events.py:16: PydanticDeprecatedSince20: Support for class-based `config` is deprecated, use ConfigDict instead. Deprecated in Pydantic V2.0 to be removed in V3.0. See Pydantic V2 Migration Guide at https://errors.pydantic.dev/2.14/migration/
+    class BaseEventModel(WorkspaceExecutionScope):
+
+src/langbot/pkg/platform/adapters/aiocqhttp/adapter.py:28
+  /Users/kevin/知识中枢/kb-next/src/langbot/pkg/platform/adapters/aiocqhttp/adapter.py:28: PydanticDeprecatedSince20: Support for class-based `config` is deprecated, use ConfigDict instead. Deprecated in Pydantic V2.0 to be removed in V3.0. See Pydantic V2 Migration Guide at https://errors.pydantic.dev/2.14/migration/
+    class AiocqhttpAdapter(AiocqhttpAPIMixin, abstract_platform_adapter.AbstractPlatformAdapter):
+
+sdk/src/langbot_plugin/api/entities/builtin/command/context.py:13
+  /Users/kevin/知识中枢/kb-next/sdk/src/langbot_plugin/api/entities/builtin/command/context.py:13: PydanticDeprecatedSince20: Support for class-based `config` is deprecated, use ConfigDict instead. Deprecated in Pydantic V2.0 to be removed in V3.0. See Pydantic V2 Migration Guide at https://errors.pydantic.dev/2.14/migration/
+    class CommandReturn(pydantic.BaseModel):
+
+sdk/src/langbot_plugin/runtime/plugin/container.py:29
+  /Users/kevin/知识中枢/kb-next/sdk/src/langbot_plugin/runtime/plugin/container.py:29: PydanticDeprecatedSince20: Support for class-based `config` is deprecated, use ConfigDict instead. Deprecated in Pydantic V2.0 to be removed in V3.0. See Pydantic V2 Migration Guide at https://errors.pydantic.dev/2.14/migration/
+    class PluginContainer(pydantic.BaseModel):
+
+sdk/src/langbot_plugin/runtime/plugin/container.py:110
+  /Users/kevin/知识中枢/kb-next/sdk/src/langbot_plugin/runtime/plugin/container.py:110: PydanticDeprecatedSince20: Support for class-based `config` is deprecated, use ConfigDict instead. Deprecated in Pydantic V2.0 to be removed in V3.0. See Pydantic V2 Migration Guide at https://errors.pydantic.dev/2.14/migration/
+    class ComponentContainer(pydantic.BaseModel):
+
+-- Docs: https://docs.pytest.org/en/stable/how-to/capture-warnings.html
+=========================== short test summary info ============================
+FAILED tests/product/test_writing_lease.py::test_confirm_persists_lease_and_run_id_before_running
+FAILED tests/product/test_writing_lease.py::test_normal_completion_writes_once_and_same_run_finish_is_idempotent
+FAILED tests/product/test_writing_lease.py::test_active_lease_is_not_reclaimed_and_writing_still_blocks
+FAILED tests/product/test_writing_lease.py::test_expired_lease_reconcile_restores_confirm_card_and_keeps_versions
+FAILED tests/product/test_writing_lease.py::test_legacy_writing_without_lease_recovers_only_after_timeout
+FAILED tests/product/test_writing_lease.py::test_history_and_stream_next_request_recover_expired_writing
+FAILED tests/product/test_writing_lease.py::test_initialize_runs_startup_reconcile_for_expired_writes
+FAILED tests/product/test_writing_lease.py::test_finish_persist_failure_keeps_writing_and_can_retry
+FAILED tests/product/test_writing_lease.py::test_old_run_finish_cannot_overwrite_new_run_or_downgrade_completed
+FAILED tests/product/test_writing_lease.py::test_cancel_releases_writing_is_idempotent_and_allows_retry
+FAILED tests/product/test_writing_lease.py::test_cancel_aborts_active_run_without_late_writeback
+FAILED tests/product/test_writing_lease.py::test_cancel_http_route_releases_writing_and_is_idempotent
+FAILED tests/product/test_writing_lease.py::test_view_exposes_lease_and_cancel_affordance_for_old_and_new_state
+FAILED tests/product/test_writing_lease.py::test_lease_seconds_follows_configured_run_timeout
+FAILED tests/product/test_writing_lease.py::test_new_confirm_leases_fresh_run_time_basis
+15 failed, 10 warnings in 1.31s

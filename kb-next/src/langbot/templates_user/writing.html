@@ -311,6 +311,7 @@
   #prepBar .prep-edit{background:rgba(255,255,255,.08);color:var(--text2)}
   #prepBar .prep-accept{background:rgba(255,255,255,.08);color:var(--text2)}
   #prepBar .prep-adjust{background:rgba(255,255,255,.08);color:var(--text2)}
+  #prepBar .prep-cancel{background:rgba(242,90,90,.16);color:var(--err)}
   #prepRoute{display:none;flex-basis:100%;min-width:0;border-top:.5px solid rgba(238,212,159,.2);padding-top:8px;overflow:auto;max-height:38vh}
   #prepRoute.on{display:block}
   #prepRoute .pr-head{display:flex;align-items:baseline;gap:8px;flex-wrap:wrap;margin-bottom:6px}
@@ -804,6 +805,7 @@
           <button type="button" class="prep-adjust" id="prepSwitch" title="换技能：已写正文会先确认重写还是保留" hidden>换技能</button>
           <button type="button" class="prep-confirm" id="prepConfirm">确认并开始写作</button>
           <button type="button" class="prep-edit" id="prepEdit">继续修改</button>
+          <button type="button" class="prep-cancel" id="prepCancel" hidden>取消写作</button>
         </span>
         <div id="prepRoute" hidden></div>
         <div id="switchBox" hidden></div>
@@ -1476,7 +1478,10 @@ function renderPrepBar(){
   if (!bar || !text || !btns) return;
   const st = PREP && PREP.status ? PREP : null;
   const written = !!(st && st.body_written && (st.status === 'completed' || st.status === 'failed'));
-  if (!st || st.status === 'writing' || st.status === 'cancelled'
+  const accept = $('#prepAccept'), confirm = $('#prepConfirm'), edit = $('#prepEdit');
+  const adjust = $('#prepAdjust'), history = $('#prepHistory'), sw = $('#prepSwitch');
+  const cancel = $('#prepCancel');
+  if (!st || st.status === 'cancelled'
       || ((st.status === 'completed' || st.status === 'failed') && !written)){
     bar.classList.remove('on'); btns.hidden = true; text.innerHTML = '';
     renderPrepRoute(null);
@@ -1484,8 +1489,18 @@ function renderPrepBar(){
     return;
   }
   bar.classList.add('on');
-  const accept = $('#prepAccept'), confirm = $('#prepConfirm'), edit = $('#prepEdit');
-  const adjust = $('#prepAdjust'), history = $('#prepHistory'), sw = $('#prepSwitch');
+  if (st.status === 'writing'){
+    btns.hidden = false;
+    text.innerHTML = '<b>正在写作</b> · 可取消本次写作，方案和旧版本会保留';
+    [accept, adjust, history, sw, confirm, edit].forEach(el => {
+      if (el){ el.hidden = true; el.disabled = true; }
+    });
+    if (cancel){ cancel.hidden = false; cancel.disabled = false; }
+    renderPrepRoute(null);
+    renderSwitchBox();
+    return;
+  }
+  if (cancel){ cancel.hidden = true; cancel.disabled = true; }
   if (written){
     const versions = Array.isArray(st.versions) ? st.versions : [];
     const versionNo = Math.max(1, Number(st.version_no) || 1);
@@ -1506,7 +1521,8 @@ function renderPrepBar(){
     return;
   }
   if (st.status === 'awaiting_confirm' || st.plan_ready){
-    text.innerHTML = '<b>写作方案已备好</b> · 确认后才写正文';
+    text.innerHTML = '<b>写作方案已备好</b> · 确认后才写正文'
+      + (st.notice ? ' · ' + esc(st.notice) : '');
     btns.hidden = false;
     if (accept) { accept.hidden = true; accept.disabled = busy; }
     if (adjust) {
@@ -2765,6 +2781,27 @@ async function acceptPrep(){
   await send();
 }
 
+async function cancelWriting(){
+  if (!SID) return;
+  const btn = $('#prepCancel');
+  if (btn) btn.disabled = true;
+  try {
+    const r = await fetch('/api/chat/prep/cancel', {
+      method:'POST', headers:{'Content-Type':'application/json'},
+      body: JSON.stringify({session_id: SID})
+    });
+    const d = await r.json();
+    if (!r.ok || !d.ok) throw new Error((d && d.error) || ('HTTP ' + r.status));
+    setPrep(d.prep);
+    if (d.prep && d.prep.notice) addMsg('ai', fmt(d.prep.notice));
+  } catch(e) {
+    addMsg('error', fmt('取消写作失败：' + (e && e.message ? e.message : '未知错误')));
+  } finally {
+    if (btn) btn.disabled = false;
+    renderPrepBar();
+  }
+}
+
 // 事件绑定
 $('#sendBtn').onclick = send;
 const _prepAccept = $('#prepAccept');
@@ -2778,6 +2815,8 @@ if (_prepAdjust) _prepAdjust.onclick = () => {
 };
 const _prepEdit = $('#prepEdit');
 if (_prepEdit) _prepEdit.onclick = () => { const i = $('#input'); if (i) { i.focus(); i.placeholder = '直接说要改哪一条，例如：把篇幅改短；不要写培训安排'; } };
+const _prepCancel = $('#prepCancel');
+if (_prepCancel) _prepCancel.onclick = cancelWriting;
 const _prepSwitch = $('#prepSwitch');
 if (_prepSwitch) _prepSwitch.onclick = () => { if (!busy) openSheet('sk'); };
 const _prepHistory = $('#prepHistory');
