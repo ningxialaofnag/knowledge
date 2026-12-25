@@ -4168,3 +4168,61 @@ book-to-skill 的产物是 `SKILL.md + chapters/ + references/`，装进来读�
 | 编号 | 现象 | 根因 | 修法 | 状态 |
 |---|---|---|---|---|
 | S-510 | T6-2 于 04:59 提交 2.0.0 后，既有 `/etc/cron.d/trim-kb` 的 06:00 `restart_app.sh daily-cron` 自动重启 `kb-next`，生产在用户 07:31 确认 T6-3 之前已加载 2.0.0；旧站 07:34 才由本轮重启对齐。 | 生产直接运行工作树，每日 06:00 重启会加载最新已提交代码；需要人工确认的切换在版本提交之后，且确认前未暂停 daily-cron。 | 本次不改 cron/发布代码；建议以后需人工闸门的版本发布，把版本提交放在 T6-3 批准之后，或在批准窗口临时停用 06:00 重启；由 T6-4 交付时请用户确认是否按此调整发布流程。 | **待修（流程，需用户确认处理方式）**：T6-3 已在本轮按用户 07:31 确认补齐旧站并验证，生产 2.0.0 正常，无功能/数据损坏；cron 未改。 |
+
+## 2026-12-25 接管后系统审计（写作专项 + 全仓，只登记）
+
+> 只读审计，未改产品代码/配置/服务/数据；完整证据、复现探针、修复建议与覆盖盲区见
+> [系统性审计报告](audit/2026-12-25-writing-system-audit.md)。以下全部为待用户确认后再修的条目。
+
+| 编号 | 级别 | 现象 | 根因 | 修法（待实施） | 状态 |
+|---|---|---|---|---|---|
+| S-511 | 高 | 换写作包后 profile/plan/evidence/brief 仍是旧包，确认卡显示新包、实际按旧文种结构运行。 | `adjust_route`/`_apply_route_plan` 只换 route_plan；`decide_switch` 仅 `new_task != old_task` 才重建方案。 | 换包时失效旧方案/profile 并重跑 A2/A3 或明确提示；确认时校验方案与新路线同源。 | 待修（审计） |
+| S-512 | 高 | 确认后在成稿前失败也被置 `body_written=True`，旧版本“正文”退成确认卡。 | `finish` 用 confirmed_at + failed 判已写；普通异常不回退；`_body_for_version` 兜底取最后一条 assistant。 | 只有拿到非空正文/交付物才置 body_written；普通失败回退 awaiting_confirm；正文来源白名单。 | 待修（审计） |
+| S-513 | 高 | 写作崩溃/重启后 `status=writing` 永久锁死该会话，无恢复或取消入口。 | 确认先落 writing；只有 SSE finally 回写；无租约、超时、reaper、启动对账。 | 记录 started_at/run_id；启动或新请求对账过期状态；finish 幂等可重试；支持取消。 | 待修（审计） |
+| S-514 | 高 | 同一请求并发/重试会跑两轮访谈、写两份 transcript，甚至把确认卡打回 interviewing。 | 无幂等键/请求去重，仅 asyncio.Lock 串行；第二轮被当新一轮回答。 | 客户端 request_id + 锁内查已处理/状态版本；重复请求返回原结果。 | 待修（审计） |
+| S-515 | 高 | A1 输出的 `need_brief.constraints` 未进入 brief/方案/证据/写手提示。 | `_interview_turn` 只同步 genre/audience/format；`plan_context` 不含 need_brief。 | 合并进 brief/渲染进提示并显示确认卡；旧状态迁移提示。 | 待修（审计） |
+| S-516 | 高 | 修改/审校/润色原稿硬截 24000 字，丢尾且润色可回退到截断稿。 | `prepare_case` 切片 `original_draft[:24000]`；润色结构比对用截断版。 | 存储全文并分段处理，预览才截断；校验基于全文并记录覆盖范围。 | 待修（审计） |
+| S-517 | 高 | 当次所选写作模型不作用于 A5/A6 并发审校，二者用持久化旧模型。 | `parallel_review_case` 重读 `_stored_workflow()` 的旧节点，不接收本次 graph 覆盖。 | 将本次解析后的角色模型/graph 传入并发审校，并断言实际 payload。 | 待修（审计） |
+| S-518 | 高 | A5/A6 审校 fail 后 A8 pass 仍可交付，与“A1–A8 完整门禁”口径冲突。 | 工作流 `ignore_reviews=True`；测试固化；缺少修订后问题逐条闭环的确定性校验。 | 先确认产品口径；若仍为门禁则对未闭环 blocker/high 强制阻断并验 diff。 | 待决/待修（审计） |
+| S-519 | 高 | 普通无依据事实句漏标；斜杠路径正则还会吞掉正文数字。 | `mark_unsupported` 仅查数字/标准/少数断言词；`REF_RE` 过宽；selfcheck 不调用它重算。 | 逐句依据/蕴含判定；引用规则收窄；自检强制重算未依据集合。 | 待修（审计） |
+| S-520 | 高 | 合并多个正确事实的句子被数字核查判高风险“数值不一致”。 | `_check_numbers` 用最相似单条素材句的全部数字做全集，不按指标/全量素材。 | 按指标逐项对全部相关素材句核对，不用单句数字集合。 | 待修（审计） |
+| S-521 | 高 | 模型强制自检发现的问题一律记“中”，不进入终审高风险门禁。 | `_llm_rows` 与 `_model_audit_rows` 固定 severity='中'；`det-high` 只认高。 | 校验/归一模型严重度；将“强制性要求未写”等接入硬门禁或人工闸。 | 待修（审计） |
+| S-522 | 高 | 章节检查用正文子串，“存在问题”缺整节也可被判齐全。 | `_section_hits` 在无标题时搜整篇正文且别名含“问题/要求/依据”等泛词。 | 只匹配识别出的标题行及受控同义标题，正文不参与。 | 待修（审计） |
+| S-523 | 高 | 时间窗口悄悄补区间外材料，模型看不到标记，素材清单还称“未使用区间外素材”。 | `_apply_time_window`/`nearest` 补外窗；`_materials_block` 不显示 out_of_window；`pack` 固定文案矛盾。 | 默认严格窗口；补料显式标注到提示；更正文案；优先结构化日期。 | 待修（审计） |
+| S-524 | 高 | 正确写年代号的现行标准仍被判“未标注年代号”高风险并给错建议。 | `current` 用含年代全号做 key，又要求后接年代；建议取 impl_date。 | 统一解析基础号+年代号，缺年/更旧才告警；建议取规范号。 | 待修（审计） |
+| S-525 | 高 | v2 写作工作流升级在骨架校验失败，写作设置/运行 503。 | v2 迁移后未执行 `_ensure_review_checklist_inputs`，旧四节点输入与当前骨架不一致。 | v2 迁移后同轮执行全部 `_ensure_*`；用真 v2 fixture 覆盖升级。 | 待修（审计） |
+| S-526 | 高 | URL 技能安装可被 DNS rebinding 绕过公网校验，SSRF 本机/内网。 | 校验 getaddrinfo 与 httpx 实际解析为两次且未固定 IP。 | 校验后固定连接 IP（保持 Host/SNI）或连接后校验对端 IP。 | 待修（安全） |
+| S-527 | 高 | 旧 zip 上传装的技能无法改名/启停，且绕过 URL 通道的脚本/凭据/预算校验。 | 上传路径不写 kbx_skill_*，与 URL 安装/同步未共用；旧解包校验少。 | 上传与 URL 共用分析/落库；补装后 rename/toggle 回归。 | 待修（审计） |
+| S-528 | 中 | 跨年 ISO 区间被解析成同一天。 | `_RANGE_ISO` 不给第二段取年份，倒序时 until=since。 | 解析两段显式年份并校验区间。 | 待修（审计） |
+| S-529 | 中 | 内部/外部检索异常被吞为“没有素材”，产品看不到 retrieval_error。 | router 内层 except 直接 continue/return []。 | 汇总并展示检索错误，区分无命中与后端失败。 | 待修（审计） |
+| S-530 | 中 | 无依据句占比量纲错（句数/字符数），终审还固定传 0。 | `draft_gate` 分母用字符数；`_det_items` 传 0。 | 统一句/句或字符/字符，传真实 audit.ungrounded。 | 待修（审计） |
+| S-531 | 中 | 模型自检只审前 7000 字，失败/坏 JSON 与“无问题”不可区分。 | 输入切片；异常/解析失败返回 []；只有有行才写 model_checked。 | 分块覆盖全稿并记录尝试/失败/区间；失败需告警或阻断。 | 待修（审计） |
+| S-532 | 中 | JSON 取首个可解析对象，未知严重度静默降 medium，可放行严重问题。 | `_parse_json_object` 宽松；`_severity` 默认 medium；gate 只认 high/blocker。 | 严格解析/校验对象与严重度枚举，拒绝未知值不降级。 | 待修（审计） |
+| S-533 | 中 | prep 与 pipeline 各用一把锁整份读改写 meta_json，可互相覆盖；pipeline 无 run_id。 | `_persist` 不走 `_pipeline_lock`；事件仅 role/round 合并。 | 统一 per-conversation 锁或 CAS/原子 patch；事件带 run_id。 | 待修（审计） |
+| S-534 | 中 | 访谈/证据生成失败仍消耗轮次且丢本轮回答。 | 调模型前 answer_rounds+1 并持久化；失败不回滚，dialogue 未记录回答。 | 成功后提交轮次，或异常回滚并保留本轮回答。 | 待修（审计） |
+| S-535 | 中 | 请求省略 skills 会清空手工多选；None 与 [] 未区分。 | `run_message` 把 None 转成 []；active 分支写回空 requested_skills。 | None 保持原选择，仅显式 [] 清空；统一旧 skill 字段。 | 待修（审计） |
+| S-536 | 中 | meta_json 损坏静默为 None，下一次写入清掉整份 prep/pipeline 状态。 | `_serialize` 只捕 JSONDecodeError 置 None；写方把非 dict 当 {}。 | 失败告警/隔离原值，拒绝自动重建覆盖。 | 待修（审计） |
+| S-537 | 中 | 换包清 prep.outputs/case_id 后旧 writing_pipeline 仍显示旧版产物。 | decide_switch 不同步重置 pipeline meta；history 读 pipeline。 | decide 同事务清/重置 pipeline，或 history 以 prep 版本为准。 | 待修（审计） |
+| S-538 | 中 | 写后改为审校/修订/润色并“按新包重写”时，base_draft 用原首条需求句而非旧稿正文。 | rewrite 清空 base_draft；confirm 以 original_text 补。 | 换任务 rewrite 需新原稿/来源或拒绝；旧正文仅作 keep。 | 待修（审计） |
+| S-539 | 中 | 合规核查 XLSX 可把模型/素材的 `=` 开头文本写成公式（公式注入）。 | `xlsx_write` 直接 append，pack 原样传 audit 字段。 | 展示型字符串强制文本单元格或转义，禁公式解析。 | 待修（审计） |
+| S-540 | 中 | docx/xlsx 生成失败回退 md/csv 后仍按 Word/Excel 标成功并交付。 | 回退文件仍挂 docx/audit_xlsx 键，UI 标签与状态不变。 | 回退改用独立类型并明示，或不标成功。 | 待修（审计） |
+| S-541 | 中 | 待人工确认清单漏终审 warning/中低风险项；版式校验失败仍正常交付。 | `_pending_md` 未接 final warns/全部 audit rows；format_audit 仅记录不阻断。 | 汇入所有未闭环项，版式失败阻断或显著标注。 | 待修（审计） |
+| S-542 | 中 | 仅有 LICENSE 文件的包，许可仍为空，未落库/展示。 | 仅无 frontmatter license 时识别为 declared 但传空串。 | 识别 SPDX 或记录“包内 LICENSE（未识别）”。 | 待修（审计） |
+| S-543 | 中 | 安装 URL 的 query（可能含 token）原样入库/审计/响应。 | `_audit_url` 脱敏只用于局部，主流程仍存 original_url。 | 落库/审计/响应统一用去 query/fragment 的脱敏 URL。 | 待修（审计） |
+| S-544 | 中 | 技能 `excludes` 元数据在归一/目录层被丢弃，互斥永不生效。 | normalize_skill_metadata 及 skills.py 映射列表没有 excludes。 | 全链路补 excludes，并加 SKILL.md→catalog→route 端到端用例。 | 待修（审计） |
+| S-545 | 中 | 换包确认阶段断流后，恢复按“确认并开始写作”找消息永远匹配不到，禁用 5 分钟。 | `confirmPrep` catch 固定 userText；换包实际发送其他文字。 | 传实际 label；恢复按 run_id/最新消息判定。 | 待修（审计） |
+| S-546 | 中 | 写作 readiness/安装技能链接 target=_top 会让 fnOS 顶层被设置页替换。 | 新入口写死 _top（服务端也返回 _top），旧修复只覆盖别处。 | 统一 _parent 并补 UI 回归。 | 待修（审计） |
+| S-547 | 中 | “新对话”不清附件；流式生成中点“新对话”后旧流可把内容/SID 写回新页。 | 新对话未重置 attachments/curBubble/_raw/_tools/AbortController；全局 SID 被旧事件改。 | 新对话完整重置并中止/忽略旧流。 | 待修（审计） |
+| S-548 | 中 | 方案/证据生成失败后前端永久停在“正在准备方案”，按钮隐藏。 | 后端回 interviewing 但异常事件不重发 prep；前端不重取。 | 异常补发 prep 或前端 error/run_end 后回读 history。 | 待修（审计） |
+| S-549 | 中 | 切换历史会话失败被吞，SID 已改到新会话而界面仍旧会话。 | openSession 先改 SID，`!d.ok` 直接 return，无 catch。 | 成功后才切换并保留旧 SID；错误提示。 | 待修（审计） |
+| S-550 | 中 | 2.0 写作 UI 巡检脚本仍查旧 DOM（data-id/helpSheet），且不在门禁。 | S-507 只修 audit.py，其他脚本未随 2.0 技能面板改。 | 更新选择器/删除死断言并纳入 check，或清理旧脚本。 | 待修（审计） |
+| S-551 | 低 | 旧六步 pipeline 已无调用却保留 fail-open/把建议当正文替换，契约文档仍称唯一流程。 | 当前 A1–A8 产品路径替换后未清理旧提取代码/契约。 | 归档或删除旧路径并同步契约文档；勿在未修复前重新接入。 | 待确认/待清理 |
+| S-552 | 低 | 工具授权审计 case_id 为空，A4/A7/A8 调用无法按案例追溯。 | prepare 建 case 前的 `_writing_audit` 模板写空；record_tool_plan 未传。 | 准备后回填 case_id，授权/调用记录统一关联。 | 待修（审计） |
+| S-553 | 低 | 打包先写共享导出目录再 move，同秒同名可能碰撞（未证实现网触发）。 | docx/xlsx 写全局 EXPORT_DIR 且文件名按秒时间戳。 | 直接写 run 独立目录并加 UUID/随机名。 | 待验证 |
+| S-554 | 低 | `kbx_audit_log` 未按 workspace/instance 隔离，多 workspace 可跨读。 | 审计表无作用域列，作用域只塞 detail JSON。 | 增加作用域列并查询过滤。 | 待修（审计） |
+| S-555 | 低 | `/api/skills` 在目录缓存为空时退回只含内置种子，丢失外部技能且不报错。 | 仅读 cached_catalog；写入后清缓存不重建；预热失败被吞。 | 回退前 force 刷新，失败保留错误状态。 | 待修（审计） |
+| S-556 | 低 | 多任务任务包被取第一个任务，可覆盖 A1 的 review/revise 判断。 | `canonical_task(list)` 返回首个可识别项。 | 优先保留 prep.task_type，按本次命中任务。 | 待验证 |
+| S-557 | 低 | confirm 请求仍校验却忽略 skills，按旧 route_plan 冻结。 | confirm 分支未应用 manual_skills，且跳过 switch_guard。 | 确认前 apply 或与冻结路线不一致则 400。 | 待修（审计） |
+| S-558 | 低 | 写后同一技能集合仅顺序不同被误判需切换。 | switch_guard 有序比较，request_switch/前端按集合。 | 统一集合语义（保持角色顺序归一）。 | 待修（审计） |
+| S-559 | 低 | 访谈仅留最近 8 条（4 轮问答），但 max_rounds 可到 8。 | `_append_dialogue` 截 `out[-8:]`，渲染也最后 8 条。 | 按轮次/字符预算保存并保已确认结论。 | 待修（审计） |
+| S-560 | 低 | 文档称检索可“发给智能写作”/确认卡显示来源，页面实际没有；技能目录不刷新；死 SSE 分支；6200+ `/vol2` 链接失效。 | 2.0 改版后文档/旧脚本/旧逻辑未同步清理。 | 分项核对后补功能或收回文档，统一清理死代码/链接。 | 待确认/待清理 |
