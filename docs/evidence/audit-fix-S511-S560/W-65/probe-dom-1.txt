@@ -1,0 +1,38 @@
+agent frames: ['http://127.0.0.1:18765/?page=agent', 'about:blank', 'about:blank', 'about:blank', 'http://127.0.0.1:18765/agent?embed=1', 'about:blank', 'about:blank', 'about:blank', 'about:blank', 'about:blank', 'about:blank', 'about:blank']
+  frame input? {'input': False, 'matBtn': False, 'matPanel': False, 'embed': False}
+  frame input? {'input': False, 'matBtn': False, 'matPanel': False, 'embed': False}
+  frame input? {'input': False, 'matBtn': False, 'matPanel': False, 'embed': False}
+  frame input? {'input': True, 'matBtn': True, 'matPanel': True, 'embed': True}
+  frame input? {'input': False, 'matBtn': False, 'matPanel': False, 'embed': False}
+  frame input? {'input': False, 'matBtn': False, 'matPanel': False, 'embed': False}
+  frame input? {'input': False, 'matBtn': False, 'matPanel': False, 'embed': False}
+  frame input? {'input': False, 'matBtn': False, 'matPanel': False, 'embed': False}
+  frame input? {'input': False, 'matBtn': False, 'matPanel': False, 'embed': False}
+  frame input? {'input': False, 'matBtn': False, 'matPanel': False, 'embed': False}
+  frame input? {'input': False, 'matBtn': False, 'matPanel': False, 'embed': False}
+iframe src: /agent?embed=1
+nav items: [{'label': '智能写作', 'active': True, 'primary': True}, {'label': '知识概览', 'active': False, 'primary': False}, {'label': '语义检索', 'active': False, 'primary': False}, {'label': '文档管理', 'active': False, 'primary': False}, {'label': 'Wiki知识', 'active': False, 'primary': False}, {'label': '知识图谱', 'active': False, 'primary': False}, {'label': '对话记录', 'active': False, 'primary': False}, {'label': '评估优化', 'active': False, 'primary': False}, {'label': '系统设置', 'active': False, 'primary': False}, {'label': '运行环境', 'active': False, 'primary': False}]
+indicator: {'cls': 'nav-indicator', 'opacity': '0', 'img': 'linear-gradient(135deg, rgb(46, 79, 111) 0%, rgb(27, 50, 73) 100%)', 'rect': [13, 82, 0, 0], 'active': '智能写作', 'activeRect': [13, 119, 205, 52], 'activeBg': 'rgba(0, 0, 0, 0)', 'activeImg': 'radial-gradient(130% 130% at 100% 0%, rgba(255, 255, 255, 0.28), rgba(0, 0, 0, 0) 52%), linear-gradient(120deg, rgb(127, 174, 214) 0%, rgb(90, 137, 179) 48%, rgb(111, 160, 201) 100%)', 'activeColor': 'rgb(255, 255, 255)'}
+hover 语义检索 rgba(30, 45, 62, 0.055)
+hover 文档管理 rgba(30, 45, 62, 0.055)
+hover Wiki知识 rgba(30, 45, 62, 0.055)
+hover 知识图谱 rgba(30, 45, 62, 0.055)
+hover 对话记录 rgba(30, 45, 62, 0.055)
+hover 评估优化 rgba(30, 45, 62, 0.055)
+hover 系统设置 rgba(30, 45, 62, 0.055)
+active hovered: {'label': '智能写作', 'bg': 'rgba(0, 0, 0, 0)', 'img': 'radial-gradient(130% 130% at 100% 0%, rgba(255, 255, 255, 0.28), rgba(0, 0, 0, 0) 52%), linear-gradient(120deg, rgb(127, 174, 214) 0%, rgb(90, 137, 179) 48%, rgb(111, 160, 201) 100%)', 'color': 'rgb(255, 255, 255)', 'ind': {'opacity': '0', 'img': 'linear-gradient(135deg, rgb(46, 79, 111) 0%, rgb(27, 50, 73) 100%)', 'cls': 'nav-indicator'}}
+docs frames: ['http://127.0.0.1:18765/?page=docs', 'http://127.0.0.1:18765/agent-settings?embed=1&page=docs', 'about:blank', 'about:blank', 'about:blank', 'about:blank', 'about:blank', 'about:blank', 'about:blank', 'about:blank', 'about:blank', 'about:blank', 'about:blank', 'about:blank']
+ docs frame ids/buttons: {'ids': ['i-doc', 'i-upload', 'navDocCnt', 'kDoc', 'kDocFoot', 'dashDocs', 'v-docs', 'docsTabFiles', 'docsTabFilesN', 'docsTabDirs', 'docsTabDirsN', 'docsTabWps', 'docsTabWpsN', 'docsTabUpload', 'docsTabUploadN', 'docsPaneFiles', 'docUnlBtn', 'docUnlN', 'docQ', 'docStatusPills', 'docSelAll', 'docsPaneDirs', 'dirWrap', 'fsTreePanel', 'fsTreeStat', 'fsTree', 'fsTreeMask', 'fsTreeToggle', 'dirSelBar', 'dirSelN', 'dirSelAll', 'dirBody', 'dirCount', 'docsPaneWps', 'wpsTabState', 'wpsTabMeta', 'wpsTabSyncBtn', 'wpsDocQ', 'wpsTargetDir', 'wpsDocBody', 'wpsDocCount', 'docsPaneUpload', 'uploadWrap', 'fsDirInput', 'evalDocs', 'evalDocsFoot', 'cfg_upload_auto', 'cfg_upload_keep', 'cfg_doc_batch', 'agentCatalogCount', 'agentCatalog'], 'texts': ['智能写作', '知识概览', '语义检索', '知识页', '文档管理0', '知识图谱', '评估优化', '系统设置', '知本地工作区', '继续写作 →', '语义检索', '检索', '问答', '看知识页 →', '文章管理\n查找 · 改名 · 移动 · 删除\n0 篇', '目录管理\n新建 · 重命名 · 移动 · 删除空目录\n0 个', 'WPS文档\nWPS 云文档同步 · 查看同步文档\n已启用', '上传文章\n选文件 · 指定目录 · 上传\n文档库', '查重', '移动', '删除', '更新知识库', '已下架\n0', '移动', '删除', '看全部', '收起', '目录', '↑ 上一级', '↻ 刷新', '新建文件夹', '移动', '删除空目录', '全部文章', '移动', '删除空目录', '使用说明', 'WPS同步设置', '立即同步', '刷新'], 'emb': True}
+ docs frame ids/buttons: {'ids': [], 'texts': [], 'emb': False}
+ docs frame ids/buttons: {'ids': [], 'texts': [], 'emb': False}
+ docs frame ids/buttons: {'ids': [], 'texts': [], 'emb': False}
+ docs frame ids/buttons: {'ids': [], 'texts': [], 'emb': False}
+ docs frame ids/buttons: {'ids': [], 'texts': [], 'emb': False}
+ docs frame ids/buttons: {'ids': [], 'texts': [], 'emb': False}
+ docs frame ids/buttons: {'ids': [], 'texts': [], 'emb': False}
+ docs frame ids/buttons: {'ids': [], 'texts': [], 'emb': False}
+ docs frame ids/buttons: {'ids': [], 'texts': [], 'emb': False}
+ docs frame ids/buttons: {'ids': [], 'texts': [], 'emb': False}
+ docs frame ids/buttons: {'ids': [], 'texts': [], 'emb': False}
+ docs frame ids/buttons: {'ids': [], 'texts': [], 'emb': False}
+docs main visible: {'frame': True, 'frameSrc': '/agent-settings?embed=1&page=docs', 'vis': 'none', 'overflow': 0}

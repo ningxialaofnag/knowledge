@@ -1,0 +1,151 @@
+== 1440x900 ==
+  ok   1440 dash 是浅色视图
+  ok   1440 dash 无深色大块
+  ok   1440 dash 无控制台报错
+  ok   1440 dash 无横向溢出
+  ok   1440 agent 是浅色视图
+  ok   1440 agent 无深色大块
+  ok   1440 agent 无控制台报错
+  ok   1440 agent 无横向溢出
+  FAIL 1440 智能写作 iframe 已加载  
+  ok   1440 docs 是浅色视图
+  ok   1440 docs 无深色大块
+  ok   1440 docs 无控制台报错
+  ok   1440 docs 无横向溢出
+  ok   1440 wiki 是浅色视图
+  ok   1440 wiki 无深色大块
+  ok   1440 wiki 无控制台报错
+  ok   1440 wiki 无横向溢出
+  ok   1440 eval 是浅色视图
+  ok   1440 eval 无深色大块
+  ok   1440 eval 无控制台报错
+  ok   1440 eval 无横向溢出
+  ok   1440 search 是浅色视图
+  ok   1440 search 无深色大块
+  ok   1440 search 无控制台报错
+  ok   1440 search 无横向溢出
+  ok   1440 settings 是浅色视图
+  ok   1440 settings 无深色大块
+  ok   1440 settings 无控制台报错
+  ok   1440 settings 无横向溢出
+  ok   1440 智能写作内容 无深色大块
+  ok   1440 智能写作内容 无控制台报错
+  ok   1440 智能写作内容 无横向溢出
+  ok   1440 图谱外壳仍是浅色
+  ok   1440 图谱嵌入页已加载
+  ok   1440 图谱页面非图部分为浅色
+  ok   1440 图谱处于嵌入模式
+  ok   1440 图谱仅关系图画布保留深色图区
+  ok   1440 图谱无控制台报错
+  FAIL 菜单 hover 统一  ['MISSING', 'rgba(30, 45, 62, 0.055)']
+  FAIL 选中项悬停仍保持选中  {'bg': 'rgba(0, 0, 0, 0)', 'img': 'none', 'color': 'rgb(255, 253, 247)'}
+  ok   1440 主站弹窗无深色残留
+  ok   1440 弹层无控制台报错
+== 1024x768 ==
+  ok   1024 dash 是浅色视图
+  ok   1024 dash 无深色大块
+  ok   1024 dash 无控制台报错
+  ok   1024 dash 无横向溢出
+  ok   1024 agent 是浅色视图
+  ok   1024 agent 无深色大块
+  ok   1024 agent 无控制台报错
+  ok   1024 agent 无横向溢出
+  FAIL 1024 智能写作 iframe 已加载  
+  ok   1024 docs 是浅色视图
+  ok   1024 docs 无深色大块
+  ok   1024 docs 无控制台报错
+  ok   1024 docs 无横向溢出
+  ok   1024 wiki 是浅色视图
+  ok   1024 wiki 无深色大块
+  ok   1024 wiki 无控制台报错
+  ok   1024 wiki 无横向溢出
+  ok   1024 eval 是浅色视图
+  ok   1024 eval 无深色大块
+  ok   1024 eval 无控制台报错
+  ok   1024 eval 无横向溢出
+  ok   1024 search 是浅色视图
+  ok   1024 search 无深色大块
+  ok   1024 search 无控制台报错
+  ok   1024 search 无横向溢出
+  ok   1024 settings 是浅色视图
+  ok   1024 settings 无深色大块
+  ok   1024 settings 无控制台报错
+  ok   1024 settings 无横向溢出
+  ok   1024 智能写作内容 无深色大块
+  ok   1024 智能写作内容 无控制台报错
+  ok   1024 智能写作内容 无横向溢出
+  ok   1024 图谱外壳仍是浅色
+  ok   1024 图谱嵌入页已加载
+  ok   1024 图谱页面非图部分为浅色
+  ok   1024 图谱处于嵌入模式
+  ok   1024 图谱仅关系图画布保留深色图区
+  ok   1024 图谱无控制台报错
+== 390x844 ==
+  ok   390 dash 是浅色视图
+  ok   390 dash 无深色大块
+  ok   390 dash 无控制台报错
+  ok   390 dash 无横向溢出
+  ok   390 agent 是浅色视图
+  ok   390 agent 无深色大块
+  ok   390 agent 无控制台报错
+  ok   390 agent 无横向溢出
+  FAIL 390 智能写作 iframe 已加载  
+  ok   390 docs 是浅色视图
+  ok   390 docs 无深色大块
+  ok   390 docs 无控制台报错
+  ok   390 docs 无横向溢出
+  ok   390 wiki 是浅色视图
+  ok   390 wiki 无深色大块
+  ok   390 wiki 无控制台报错
+  ok   390 wiki 无横向溢出
+  ok   390 eval 是浅色视图
+  ok   390 eval 无深色大块
+  ok   390 eval 无控制台报错
+  ok   390 eval 无横向溢出
+  ok   390 search 是浅色视图
+  ok   390 search 无深色大块
+  ok   390 search 无控制台报错
+  ok   390 search 无横向溢出
+  ok   390 settings 是浅色视图
+  ok   390 settings 无深色大块
+  ok   390 settings 无控制台报错
+  ok   390 settings 无横向溢出
+  ok   390 智能写作内容 无深色大块
+  ok   390 智能写作内容 无控制台报错
+  ok   390 智能写作内容 无横向溢出
+  ok   390 图谱外壳仍是浅色
+  ok   390 图谱嵌入页已加载
+  ok   390 图谱页面非图部分为浅色
+  ok   390 图谱处于嵌入模式
+  ok   390 手机星图画布保持深色
+  ok   390 图谱无控制台报错
+  ok   390 侧栏抽屉无深色残留
+Traceback (most recent call last):
+  File "/Users/kevin/知识中枢/tools/ui/theme_check.py", line 327, in <module>
+    sys.exit(main())
+             ^^^^^^
+  File "/Users/kevin/知识中枢/tools/ui/theme_check.py", line 286, in main
+    pg.click('#docsTabDirs')
+  File "/Users/kevin/知识中枢/venv/lib/python3.12/site-packages/playwright/sync_api/_generated.py", line 16530, in click
+    self._sync(
+  File "/Users/kevin/知识中枢/venv/lib/python3.12/site-packages/playwright/_impl/_sync_base.py", line 125, in _sync
+    return task.result()
+           ^^^^^^^^^^^^^
+  File "/Users/kevin/知识中枢/venv/lib/python3.12/site-packages/playwright/_impl/page.py", line 1127, in click
+    return await self._main_frame.click(
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/Users/kevin/知识中枢/venv/lib/python3.12/site-packages/playwright/_impl/frame.py", line 575, in click
+    return await self._channel.click(
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/Users/kevin/知识中枢/venv/lib/python3.12/site-packages/playwright/_impl/channel_owner.py", line 394, in finish
+    raise e from None
+  File "/Users/kevin/知识中枢/venv/lib/python3.12/site-packages/playwright/_impl/channel_owner.py", line 353, in finish
+    result = await zone.run_async(lambda: awaitable)
+             ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/Users/kevin/知识中枢/venv/lib/python3.12/site-packages/playwright/_impl/utils/zones.py", line 58, in run_async
+    return await func()
+           ^^^^^^^^^^^^
+playwright._impl._errors.TimeoutError: Page.click: Timeout 30000ms exceeded.
+Call log:
+  - waiting for locator("#docsTabDirs")
+

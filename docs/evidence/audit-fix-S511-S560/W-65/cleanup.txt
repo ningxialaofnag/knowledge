@@ -1,0 +1,15 @@
+# W-65 隔离实例清理记录（2026-12-26 06:07:22 CST）
+stop log:
+[kbctl] 停止 gateway pid=22016
+[kbctl] 停止 agent pid=21906
+[kbctl] 停止 app pid=21886
+[kbctl] 停止 api pid=21843
+--- listeners after stop (8765 8766 8767 8768 18765 18766 18770 18771):
+8765:0 8766:0 8767:0 8768:0 18765:0 18766:0 18770:0 18771:0 
+--- temp root removed (was 6.7M): /private/tmp/kb-s449-20261226
+ls: /private/tmp/kb-s449-20261226: No such file or directory
+--- repo logs/kb.sock exists?
+ls: logs/kb.sock: No such file or directory
+--- git status:
+ M tools/ui/theme_check.py
+?? docs/evidence/audit-fix-S511-S560/W-65/

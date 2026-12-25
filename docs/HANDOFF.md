@@ -4,7 +4,16 @@
 >
 > **当前批准范围（2026-12-25 21:05 用户最新指令）**：本项目从现在起由本机 DSH 正式接管全部开发，**唯一开发主线与权威源码是 Mac 仓库 `/Users/kevin/知识中枢` 的 `sync-055`**；NAS 及其 DSH 不再开发、不再改代码或配置，只作为生产部署环境（未经用户另行明确指令不改动）。后续需求只在本机主线开发、验证、提交并按流程发布；若发现 NAS 上有未入库的历史源码，只读取回主线审阅，不交回 NAS 开发。
 
-更新时间：**2026-12-26 06:00**（**W-64 / S-483 只读复核 + S-577 提交图缓存修复（仅仓库维护，无代码改动）**：`refs/kb-update/tag` 已指向有效对象 `950ba138`（`v2.0.0` 标签对象，解到 `ea211e2b`），`.git/gc.log` 不存在、S-483 的悬空 ref 已由后续检查更新覆盖——无需代码修复；本轮复核时误把 `git repack -adn` 当 dry-run（`-n` 实为不运行 server-info），真实重打包清理了旧 pack 内 1,396 个不可达对象（含 65 个提交），04:12 的 split commit-graph 基座仍引用这 65 个提交 → `git fsck --full` rc=16；已备份并移出该派生缓存后 `git commit-graph write --reachable` 重建 → verify rc=0、fsck rc=0/0 行；65 个 OID 与 `rev-list --all`/reflog 交集均 0，未删改任何 ref、无可达历史丢失；只改 `docs/ISSUES.md`、`docs/HANDOFF.md` 与 W-64 证据，未改产品/服务/数据/版本，未推送；主仓仍 2.0.0、未发布；**S-573（密码已进公开历史）仍未关闭**，换密码/重写历史/发布/数据清洗待你回复）
+更新时间：**2026-12-26 06:08**（**W-65 / S-449 已修（只改旧主题巡检脚本）**：`tools/ui/theme_check.py` 同步当前壳——智能写作 iframe `/agent?embed=1`（网关内部改写，帧 URL 不变）、hover 名单当前 7 项（Wiki知识/对话记录）、选中态改验独立滑块 `#navIndicator.show` 与当前项矩形对齐、390 文档在嵌入帧 `/agent-settings?embed=1&page=docs` 内点 `#docsTabDirs`→`#fsTreeToggle`→`.fs-wrap.tree-open`；隔离空库实例改前 4 FAIL+超时 rc=1 → 改后 **137 ok / 0 FAIL，`== THEME: OK ==`** rc=0；全量 `check.sh` **1451+173 passed** rc=0；未改产品/服务/数据/版本、未推送；主仓仍 2.0.0；**用户 06:10 已明确指示发布并升级这台生产，待决“是否发布/是否升级”作废，按 2.0.1 执行发布与升级**；S-573 换密码/历史重写/数据清洗仍待用户）
+
+## 2026-12-26 06:08 W-65 / S-449：旧主题巡检 theme_check.py 同步当前壳（只改巡检脚本）
+
+- 依据：用户持续指示按既定计划推进；ISSUES S-449（2026-12-22 登记，状态「部分修复」：`theme_check.py` 仍有旧断言，待后续清理）。开工卡 [W-65/OPENING-CARD.md](evidence/audit-fix-S511-S560/W-65/OPENING-CARD.md)（补卡）。
+- 先红（HEAD `53353170` 隔离空库实例实跑）：**114 ok / 4 FAIL + 390 文档步骤 `pg.click('#docsTabDirs')` 30s 超时，rc=1** —— ① 1440/1024/390 `智能写作 iframe 已加载`（脚本只认 `/writing`，当前帧 URL 是 `/agent?embed=1`，网关内部改写到产品 `/writing`）；② `菜单 hover 统一`（名单里还有已删除的「知识页」→ MISSING）；③ `选中项悬停仍保持选中`（1.5.2 起选中态由独立滑块 `#navIndicator` 承担，当前项自身 `img=none`）；④ 文档管理已改为嵌入 iframe，`#docsTabDirs` 在帧内。
+- 改了什么（只改 `tools/ui/theme_check.py`，+72/−23）：新增 `_writing_frame()`（接受 `/agent?embed=1` 或 `/writing?embed=1`）与 `_docs_frame()`（含 `embed=1&page=docs`）；写作两处查找改用它并在三档追加 `#input` 可交互断言；hover 名单改为当前 7 项（语义检索/文档管理/Wiki知识/知识图谱/对话记录/评估优化/系统设置）；选中态断言改为验当前项「知识概览」透明无渐变、文字 `rgb(255,253,247)`、`#navIndicator.show` opacity=1、linear-gradient、与当前项矩形误差 ≤2px；390 文档先找到嵌入帧，再帧内点 `#docsTabDirs`（断言 `#docsPaneDirs.active`）、`#fsTreeToggle`（等 `.fs-wrap.tree-open`）、帧内 `DARK_IN` 量 `.fs-wrap.tree-open`。未改产品模板/网关/样式/服务/数据/版本，未加新门禁。
+- 证据（[W-65/README.md](evidence/audit-fix-S511-S560/W-65/README.md)）：[red-before.txt](evidence/audit-fix-S511-S560/W-65/red-before.txt) 114 ok/4 FAIL+超时 → [green-after.txt](evidence/audit-fix-S511-S560/W-65/green-after.txt) **137 ok / 0 FAIL，`== THEME: OK ==`，rc=0**；py_compile OK、git diff --check OK；全量 `check.sh` **1451+173 passed** rc=0；`secret_scan` 阻断 0/提示 2；DOM 实探见 [probe-dom-1.txt](evidence/audit-fix-S511-S560/W-65/probe-dom-1.txt)、[probe-dom-2.txt](evidence/audit-fix-S511-S560/W-65/probe-dom-2.txt)。
+- 边界：隔离实例 18765/18766/18770/18771（临时根 `/private/tmp/kb-s449-20261226`，`/api/about`=2.0.0/53353170）已停、监听 0、临时根 6.7M 已删；**生产 8765–8768 从未启动/重启**；未推送/未打包/未访问远端/未动 NAS；未升版本（仍 2.0.0）。
+- **待决变更（2026-12-26 约 06:10 用户明确指示）**：用户指出「我们折腾不就是为了升级吗」「不就一个环境吗，不就是生产这个环境吗」——**作废“是否发布 / 是否升级生产”两项待决**。本机即唯一生产环境；按 2.0.1 执行发布并升级本机生产。仍待用户：S-566 B 历史重写并豁免禁强推、S-573 换密码/清旧值、S-561 其它部署清洗口径（NAS 不可达）。
 
 ## 2026-12-26 06:00 W-64 / S-483 只读复核 + S-577：git commit-graph 缓存修复（仅仓库维护，无代码改动）
 

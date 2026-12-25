@@ -1,0 +1,7 @@
+HEAD: 5335317080ff8f000e800fc7e141c37f0b4a8780
+branch: sync-055
+version: 0.0.0
+isolated instance: gateway 18765 -> legacy 18770 / api 18766 / kb-next 18771, temp root /private/tmp/kb-s449-20261226
+18765 about: {"commit":"5335317080ff8f000e800fc7e141c37f0b4a8780","contact":"","copyright":"\u00a9 2026 \u65b9\u5fd7\u5b81 \u00b7 \u77e5\u8bc6\u4e2d\u67a2","copyright_line":"\u00a9 2026 \u65b9\u5fd7\u5b81 \u00b7 \u77e5\u8bc6\u4e2d\u6
+18771 about: {"commit":"53353170","copyright":"\u00a9 2026 \u65b9\u5fd7\u5b81","copyright_line":"\u00a9 2026 \u65b9\u5fd7\u5b81 \u00b7 \u77e5\u8bc6\u4e2d\u67a2","edition":"kb-next","endpoints":["/healthz","/api/health","/api/version"
+prod listeners 8765-8768: 0 0 0 0 
