@@ -4,7 +4,16 @@
 >
 > **当前批准范围（2026-12-25 21:05 用户最新指令）**：本项目从现在起由本机 DSH 正式接管全部开发，**唯一开发主线与权威源码是 Mac 仓库 `/Users/kevin/知识中枢` 的 `sync-055`**；NAS 及其 DSH 不再开发、不再改代码或配置，只作为生产部署环境（未经用户另行明确指令不改动）。后续需求只在本机主线开发、验证、提交并按流程发布；若发现 NAS 上有未入库的历史源码，只读取回主线审阅，不交回 NAS 开发。
 
-更新时间：**2026-12-26 02:46**（W-51～W-53 已修；S-566 按方案 A 脱敏当前树 1 个证据文件，待提交后复核 --rev HEAD；公开历史/是否发布/会话写入层仍待用户决定；W-54 本机无对象）　｜　写单原因：S-566 A 脱敏 + 逐条修复审计残余
+更新时间：**2026-12-26 03:12**（W-53 第 3 条会话写入层原子化已补完；S-566 当前树 A 已脱敏；公开历史/是否发布/W-54 其它部署清洗仍待用户决定）　｜　写单原因：W-53 / S-562 第 3 条补修
+
+
+## 2026-12-26 03:12 W-53 / S-562 第 3 条：会话写入层同一 meta 锁内校验当前 run
+
+- 现象/根因：第 1+2 条把旧 run 收尾与助手消息的「检查→追加」窗口缩小了，但 `_result_run_is_current` 复核通过到 `conversations.append_message` 落库之间仍非原子：新 run 可在两步之间启动，旧流仍会迟到落一条助手消息。
+- 修法：`conversations.append_message` 新增可选同步 `guard`；传入时在与 `update_meta` 同一把 per-conversation meta 锁内重新读取会话与最新 `meta`，`guard(meta)` 返回假或 meta 损坏则不追加并返回 False（`guard=None` 保持原行为，返回 True）；`webchat._stream_writing` 把 run 当前性判断抽为 `_run_is_current_in_meta(meta)`（pipeline run_id 必须等于本次；prep 流程还要求 prep `writing` 且 run_id 一致），助手消息追加传 `guard=...`，被拒时只发 `run_end cancelled/superseded`，不补发 pipeline、不追加消息。未改 API/状态名/schema/版本。
+- 验证：先红后绿（修复前 `conversations.py` **3 failed**、`webchat.py` **1 failed**）；修复后定向 7 个相关测试文件 **132 passed**、ruff clean、全量 `check.sh` **1418+173 passed，exit 0**。证据 [W-53/README-step3.md](evidence/audit-fix-S511-S560/W-53/README-step3.md)。
+- 边界：锁为同进程 asyncio 锁（与 S-533 一致，不跨进程）；只保护 `_stream_writing` 的助手消息追加，用户消息及其它 append 保持原行为。
+- 仍待用户决定：是否发布（推送/打包/升级生产）、W-54 / S-561 其它部署清洗口径、S-566 历史重写（B）。未推送、未打包、未重启服务、未动 NAS。
 
 ## 2026-12-26 02:46 S-566 方案 A：当前树唯一阻断证据脱敏为文档保留地址
 

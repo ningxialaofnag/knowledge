@@ -1,0 +1,163 @@
+FFF                                                                      [100%]
+=================================== FAILURES ===================================
+________________ test_append_message_guard_requires_current_run ________________
+
+store = <langbot.pkg.product.conversations.ProductConversationStore object at 0x109d6bf80>
+
+    async def test_append_message_guard_requires_current_run(store):
+        conversation = await store.ensure(
+            'ws-1',
+            kind='writing',
+            meta={
+                'writing_pipeline': {'run_id': 'run-old', 'status': 'writing'},
+                'writing_prep': {'run_id': 'run-old', 'status': 'writing'},
+            },
+        )
+>       ok = await store.append_message(
+            'ws-1',
+            conversation['uuid'],
+            role='assistant',
+            content='当前 run 的正文',
+            run_id='run-old',
+            guard=_run_guard,
+        )
+E       TypeError: ProductConversationStore.append_message() got an unexpected keyword argument 'guard'
+
+tests/product/test_product_conversations.py:208: TypeError
+______ test_append_message_guard_waits_for_meta_writer_and_rejects_stale _______
+
+store = <langbot.pkg.product.conversations.ProductConversationStore object at 0x109dcaf90>
+monkeypatch = <_pytest.monkeypatch.MonkeyPatch object at 0x109d6bda0>
+
+    async def test_append_message_guard_waits_for_meta_writer_and_rejects_stale(store, monkeypatch):
+        conversation = await store.ensure(
+            'ws-1',
+            kind='writing',
+            meta={
+                'writing_pipeline': {'run_id': 'run-old', 'status': 'writing'},
+                'writing_prep': {'run_id': 'run-old', 'status': 'writing'},
+            },
+        )
+        persistence = store.ap.persistence_mgr
+        original_execute = persistence.execute_async
+        entered = asyncio.Event()
+        release = asyncio.Event()
+    
+        async def blocked_execute(statement):
+            # update_meta 的 updater 是同步函数；这里卡住它在持锁期间的落库写入，
+            # 模拟「新 run 正在改 meta」与追加此刻并发。
+            if not entered.is_set() and getattr(statement, 'is_update', False):
+                entered.set()
+                await release.wait()
+            return await original_execute(statement)
+    
+        monkeypatch.setattr(persistence, 'execute_async', blocked_execute)
+    
+        def switch_run(meta):
+            meta['writing_pipeline'] = {'run_id': 'run-new', 'status': 'writing'}
+            meta['writing_prep'] = {'run_id': 'run-new', 'status': 'writing'}
+            return meta
+    
+        writer = asyncio.create_task(store.update_meta('ws-1', conversation['uuid'], switch_run))
+        await entered.wait()
+        appender = asyncio.create_task(
+>           store.append_message(
+                'ws-1',
+                conversation['uuid'],
+                role='assistant',
+                content='迟到旧稿',
+                run_id='run-old',
+                guard=_run_guard,
+            )
+        )
+E       TypeError: ProductConversationStore.append_message() got an unexpected keyword argument 'guard'
+
+tests/product/test_product_conversations.py:290: TypeError
+_______ test_append_message_guard_holds_meta_lock_until_append_finished ________
+
+store = <langbot.pkg.product.conversations.ProductConversationStore object at 0x109e35f40>
+monkeypatch = <_pytest.monkeypatch.MonkeyPatch object at 0x109dcade0>
+
+    async def test_append_message_guard_holds_meta_lock_until_append_finished(store, monkeypatch):
+        from langbot.pkg.agent.runner.transcript_store import TranscriptStore
+    
+        conversation = await store.ensure(
+            'ws-1',
+            kind='writing',
+            meta={
+                'writing_pipeline': {'run_id': 'run-old', 'status': 'writing'},
+                'writing_prep': {'run_id': 'run-old', 'status': 'writing'},
+            },
+        )
+        entered = asyncio.Event()
+        release = asyncio.Event()
+        original = TranscriptStore.append_transcript
+    
+        async def blocked(self, *args, **kwargs):
+            entered.set()
+            await release.wait()
+            return await original(self, *args, **kwargs)
+    
+        monkeypatch.setattr(TranscriptStore, 'append_transcript', blocked)
+    
+        appender = asyncio.create_task(
+>           store.append_message(
+                'ws-1',
+                conversation['uuid'],
+                role='assistant',
+                content='旧 run 仍为当前 run 时追加的正文',
+                run_id='run-old',
+                guard=_run_guard,
+            )
+        )
+E       TypeError: ProductConversationStore.append_message() got an unexpected keyword argument 'guard'
+
+tests/product/test_product_conversations.py:330: TypeError
+=============================== warnings summary ===============================
+tests/product/test_product_conversations.py::test_append_message_guard_holds_meta_lock_until_append_finished
+  /Users/kevin/知识中枢/kb-next/sdk/src/langbot_plugin/api/entities/builtin/provider/session.py:25: PydanticDeprecatedSince20: Support for class-based `config` is deprecated, use ConfigDict instead. Deprecated in Pydantic V2.0 to be removed in V3.0. See Pydantic V2 Migration Guide at https://errors.pydantic.dev/2.14/migration/
+    class Conversation(pydantic.BaseModel):
+
+tests/product/test_product_conversations.py::test_append_message_guard_holds_meta_lock_until_append_finished
+  /Users/kevin/知识中枢/kb-next/sdk/src/langbot_plugin/api/entities/builtin/provider/session.py:71: PydanticDeprecatedSince20: Support for class-based `config` is deprecated, use ConfigDict instead. Deprecated in Pydantic V2.0 to be removed in V3.0. See Pydantic V2 Migration Guide at https://errors.pydantic.dev/2.14/migration/
+    class Session(WorkspaceExecutionScope):
+
+tests/product/test_product_conversations.py::test_append_message_guard_holds_meta_lock_until_append_finished
+  /Users/kevin/知识中枢/kb-next/sdk/src/langbot_plugin/api/entities/builtin/resource/tool.py:8: PydanticDeprecatedSince20: Support for class-based `config` is deprecated, use ConfigDict instead. Deprecated in Pydantic V2.0 to be removed in V3.0. See Pydantic V2 Migration Guide at https://errors.pydantic.dev/2.14/migration/
+    class LLMTool(pydantic.BaseModel):
+
+tests/product/test_product_conversations.py::test_append_message_guard_holds_meta_lock_until_append_finished
+  /Users/kevin/知识中枢/kb-next/sdk/src/langbot_plugin/api/definition/abstract/platform/adapter.py:21: PydanticDeprecatedSince20: Support for class-based `config` is deprecated, use ConfigDict instead. Deprecated in Pydantic V2.0 to be removed in V3.0. See Pydantic V2 Migration Guide at https://errors.pydantic.dev/2.14/migration/
+    class AbstractMessagePlatformAdapter(pydantic.BaseModel, metaclass=abc.ABCMeta):
+
+tests/product/test_product_conversations.py::test_append_message_guard_holds_meta_lock_until_append_finished
+  /Users/kevin/知识中枢/kb-next/sdk/src/langbot_plugin/api/entities/builtin/pipeline/query.py:17: PydanticDeprecatedSince20: Support for class-based `config` is deprecated, use ConfigDict instead. Deprecated in Pydantic V2.0 to be removed in V3.0. See Pydantic V2 Migration Guide at https://errors.pydantic.dev/2.14/migration/
+    class Query(WorkspaceExecutionScope):
+
+tests/product/test_product_conversations.py::test_append_message_guard_holds_meta_lock_until_append_finished
+  /Users/kevin/知识中枢/kb-next/sdk/src/langbot_plugin/api/entities/events.py:16: PydanticDeprecatedSince20: Support for class-based `config` is deprecated, use ConfigDict instead. Deprecated in Pydantic V2.0 to be removed in V3.0. See Pydantic V2 Migration Guide at https://errors.pydantic.dev/2.14/migration/
+    class BaseEventModel(WorkspaceExecutionScope):
+
+tests/product/test_product_conversations.py::test_append_message_guard_holds_meta_lock_until_append_finished
+  /Users/kevin/知识中枢/kb-next/src/langbot/pkg/platform/adapters/aiocqhttp/adapter.py:28: PydanticDeprecatedSince20: Support for class-based `config` is deprecated, use ConfigDict instead. Deprecated in Pydantic V2.0 to be removed in V3.0. See Pydantic V2 Migration Guide at https://errors.pydantic.dev/2.14/migration/
+    class AiocqhttpAdapter(AiocqhttpAPIMixin, abstract_platform_adapter.AbstractPlatformAdapter):
+
+tests/product/test_product_conversations.py::test_append_message_guard_holds_meta_lock_until_append_finished
+  /Users/kevin/知识中枢/kb-next/sdk/src/langbot_plugin/api/entities/builtin/command/context.py:13: PydanticDeprecatedSince20: Support for class-based `config` is deprecated, use ConfigDict instead. Deprecated in Pydantic V2.0 to be removed in V3.0. See Pydantic V2 Migration Guide at https://errors.pydantic.dev/2.14/migration/
+    class CommandReturn(pydantic.BaseModel):
+
+tests/product/test_product_conversations.py::test_append_message_guard_holds_meta_lock_until_append_finished
+  /Users/kevin/知识中枢/kb-next/sdk/src/langbot_plugin/runtime/plugin/container.py:29: PydanticDeprecatedSince20: Support for class-based `config` is deprecated, use ConfigDict instead. Deprecated in Pydantic V2.0 to be removed in V3.0. See Pydantic V2 Migration Guide at https://errors.pydantic.dev/2.14/migration/
+    class PluginContainer(pydantic.BaseModel):
+
+tests/product/test_product_conversations.py::test_append_message_guard_holds_meta_lock_until_append_finished
+  /Users/kevin/知识中枢/kb-next/sdk/src/langbot_plugin/runtime/plugin/container.py:110: PydanticDeprecatedSince20: Support for class-based `config` is deprecated, use ConfigDict instead. Deprecated in Pydantic V2.0 to be removed in V3.0. See Pydantic V2 Migration Guide at https://errors.pydantic.dev/2.14/migration/
+    class ComponentContainer(pydantic.BaseModel):
+
+-- Docs: https://docs.pytest.org/en/stable/how-to/capture-warnings.html
+=========================== short test summary info ============================
+FAILED tests/product/test_product_conversations.py::test_append_message_guard_requires_current_run
+FAILED tests/product/test_product_conversations.py::test_append_message_guard_waits_for_meta_writer_and_rejects_stale
+FAILED tests/product/test_product_conversations.py::test_append_message_guard_holds_meta_lock_until_append_finished
+3 failed, 7 deselected, 10 warnings in 1.11s
+RC=1
