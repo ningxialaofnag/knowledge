@@ -1,0 +1,173 @@
+FFFF.                                                                    [100%]
+=================================== FAILURES ===================================
+______ test_explicit_model_override_reaches_a5_a6_payload_case_and_round2 ______
+
+tmp_path = PosixPath('/private/var/folders/qf/qzxyhpbj3qz00pl25dhhhmxh0000gn/T/pytest-of-kevin/pytest-187/test_explicit_model_override_r0')
+monkeypatch = <_pytest.monkeypatch.MonkeyPatch object at 0x10f6ce870>
+
+    def test_explicit_model_override_reaches_a5_a6_payload_case_and_round2(
+        tmp_path, monkeypatch
+    ) -> None:
+        stored_graph = build_writing_graph()
+        _set_graph_models(stored_graph, OLD_MODEL)
+        workflow_service = _WorkflowService()
+        writing = _make_writing(tmp_path, workflow_service, stored_graph, monkeypatch)
+        workflow_service.writing = writing
+    
+        result = _run_writing(writing, monkeypatch, model_uuid=SELECTED_MODEL)
+    
+        calls = {item['step_id']: item for item in workflow_service.calls}
+        assert set(calls) == {'parallel_review:1:initial', 'parallel_review:1:detailed'}
+>       assert {_payload_model(item) for item in calls.values()} == {SELECTED_MODEL}
+E       AssertionError: assert {'old-persisted-model'} == {'selected-nondefault-model'}
+E         
+E         Extra items in the left set:
+E         'old-persisted-model'
+E         Extra items in the right set:
+E         'selected-nondefault-model'
+E         Use -v to get more diff
+
+tests/product/test_writing_parallel_review_model.py:208: AssertionError
+________ test_task_review_explicit_model_reaches_parallel_review_roles _________
+
+tmp_path = PosixPath('/private/var/folders/qf/qzxyhpbj3qz00pl25dhhhmxh0000gn/T/pytest-of-kevin/pytest-187/test_task_review_explicit_mode0')
+monkeypatch = <_pytest.monkeypatch.MonkeyPatch object at 0x10f793290>
+
+    def test_task_review_explicit_model_reaches_parallel_review_roles(
+        tmp_path, monkeypatch
+    ) -> None:
+        stored_graph = build_writing_graph()
+        _set_graph_models(stored_graph, OLD_MODEL)
+        workflow_service = _WorkflowService()
+        writing = _make_writing(tmp_path, workflow_service, stored_graph, monkeypatch)
+        workflow_service.writing = writing
+    
+        _run_writing(
+            writing,
+            monkeypatch,
+            model_uuid=SELECTED_MODEL,
+            prep={'task_type': 'review', 'base_draft': '原稿正文。'},
+        )
+    
+        node_ids = {node.get('id') for node in workflow_service.graph['nodes']}
+        # 任务路径图不复制 A5/A6 角色节点（由并发 op 从主图角色调用）
+        assert 'review_initial' not in node_ids and 'review_detailed' not in node_ids
+        assert _node_model(workflow_service.graph, 'review_final') == SELECTED_MODEL
+        calls = {item['step_id']: item for item in workflow_service.calls}
+        assert set(calls) == {'parallel_review:1:initial', 'parallel_review:1:detailed'}
+>       assert {_payload_model(item) for item in calls.values()} == {SELECTED_MODEL}
+E       AssertionError: assert {'old-persisted-model'} == {'selected-nondefault-model'}
+E         
+E         Extra items in the left set:
+E         'old-persisted-model'
+E         Extra items in the right set:
+E         'selected-nondefault-model'
+E         Use -v to get more diff
+
+tests/product/test_writing_parallel_review_model.py:262: AssertionError
+_________ test_default_run_respects_distinct_per_role_models_for_a5_a6 _________
+
+tmp_path = PosixPath('/private/var/folders/qf/qzxyhpbj3qz00pl25dhhhmxh0000gn/T/pytest-of-kevin/pytest-187/test_default_run_respects_dist0')
+monkeypatch = <_pytest.monkeypatch.MonkeyPatch object at 0x10f793fb0>
+
+    def test_default_run_respects_distinct_per_role_models_for_a5_a6(
+        tmp_path, monkeypatch
+    ) -> None:
+        stored_graph = build_writing_graph()
+        _set_graph_models(stored_graph, 'default-model')
+        for node_id, model in (
+            ('draft', 'draft-model'),
+            ('review_initial', 'initial-model'),
+            ('review_detailed', 'detailed-model'),
+            ('revise', 'revise-model'),
+            ('review_final', 'final-model'),
+        ):
+            _set_node_model(stored_graph, node_id, model)
+        workflow_service = _WorkflowService()
+        writing = _make_writing(tmp_path, workflow_service, stored_graph, monkeypatch)
+        workflow_service.writing = writing
+    
+        result = _run_writing(writing, monkeypatch, default_model='default-model')
+    
+        calls = {item['step_id']: item for item in workflow_service.calls}
+        assert _payload_model(calls['parallel_review:1:initial']) == 'initial-model'
+        assert _payload_model(calls['parallel_review:1:detailed']) == 'detailed-model'
+        assert _node_model(workflow_service.graph, 'draft') == 'draft-model'
+        assert _node_model(workflow_service.graph, 'revise') == 'revise-model'
+        assert _node_model(workflow_service.graph, 'review_final') == 'final-model'
+        expected = {'initial': 'initial-model', 'detailed': 'detailed-model'}
+>       assert workflow_service.review_result['models'] == expected
+               ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+E       KeyError: 'models'
+
+tests/product/test_writing_parallel_review_model.py:298: KeyError
+__________ test_default_model_regression_and_legacy_runtime_fallback ___________
+
+tmp_path = PosixPath('/private/var/folders/qf/qzxyhpbj3qz00pl25dhhhmxh0000gn/T/pytest-of-kevin/pytest-187/test_default_model_regression_0')
+monkeypatch = <_pytest.monkeypatch.MonkeyPatch object at 0x10f84bd70>
+
+    def test_default_model_regression_and_legacy_runtime_fallback(tmp_path, monkeypatch) -> None:
+        stored_graph = build_writing_graph()
+        _set_graph_models(stored_graph, 'default-model')
+        workflow_service = _WorkflowService()
+        writing = _make_writing(tmp_path, workflow_service, stored_graph, monkeypatch)
+        workflow_service.writing = writing
+    
+        _run_writing(writing, monkeypatch, default_model='default-model')
+    
+        calls = {item['step_id']: item for item in workflow_service.calls}
+        assert {_payload_model(item) for item in calls.values()} == {'default-model'}
+        expected = {'initial': 'default-model', 'detailed': 'default-model'}
+>       assert workflow_service.review_result['models'] == expected
+               ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+E       KeyError: 'models'
+
+tests/product/test_writing_parallel_review_model.py:316: KeyError
+=============================== warnings summary ===============================
+sdk/src/langbot_plugin/api/entities/builtin/provider/session.py:25
+  /Users/kevin/知识中枢/kb-next/sdk/src/langbot_plugin/api/entities/builtin/provider/session.py:25: PydanticDeprecatedSince20: Support for class-based `config` is deprecated, use ConfigDict instead. Deprecated in Pydantic V2.0 to be removed in V3.0. See Pydantic V2 Migration Guide at https://errors.pydantic.dev/2.14/migration/
+    class Conversation(pydantic.BaseModel):
+
+sdk/src/langbot_plugin/api/entities/builtin/provider/session.py:71
+  /Users/kevin/知识中枢/kb-next/sdk/src/langbot_plugin/api/entities/builtin/provider/session.py:71: PydanticDeprecatedSince20: Support for class-based `config` is deprecated, use ConfigDict instead. Deprecated in Pydantic V2.0 to be removed in V3.0. See Pydantic V2 Migration Guide at https://errors.pydantic.dev/2.14/migration/
+    class Session(WorkspaceExecutionScope):
+
+sdk/src/langbot_plugin/api/entities/builtin/resource/tool.py:8
+  /Users/kevin/知识中枢/kb-next/sdk/src/langbot_plugin/api/entities/builtin/resource/tool.py:8: PydanticDeprecatedSince20: Support for class-based `config` is deprecated, use ConfigDict instead. Deprecated in Pydantic V2.0 to be removed in V3.0. See Pydantic V2 Migration Guide at https://errors.pydantic.dev/2.14/migration/
+    class LLMTool(pydantic.BaseModel):
+
+sdk/src/langbot_plugin/api/definition/abstract/platform/adapter.py:21
+  /Users/kevin/知识中枢/kb-next/sdk/src/langbot_plugin/api/definition/abstract/platform/adapter.py:21: PydanticDeprecatedSince20: Support for class-based `config` is deprecated, use ConfigDict instead. Deprecated in Pydantic V2.0 to be removed in V3.0. See Pydantic V2 Migration Guide at https://errors.pydantic.dev/2.14/migration/
+    class AbstractMessagePlatformAdapter(pydantic.BaseModel, metaclass=abc.ABCMeta):
+
+sdk/src/langbot_plugin/api/entities/builtin/pipeline/query.py:17
+  /Users/kevin/知识中枢/kb-next/sdk/src/langbot_plugin/api/entities/builtin/pipeline/query.py:17: PydanticDeprecatedSince20: Support for class-based `config` is deprecated, use ConfigDict instead. Deprecated in Pydantic V2.0 to be removed in V3.0. See Pydantic V2 Migration Guide at https://errors.pydantic.dev/2.14/migration/
+    class Query(WorkspaceExecutionScope):
+
+sdk/src/langbot_plugin/api/entities/events.py:16
+  /Users/kevin/知识中枢/kb-next/sdk/src/langbot_plugin/api/entities/events.py:16: PydanticDeprecatedSince20: Support for class-based `config` is deprecated, use ConfigDict instead. Deprecated in Pydantic V2.0 to be removed in V3.0. See Pydantic V2 Migration Guide at https://errors.pydantic.dev/2.14/migration/
+    class BaseEventModel(WorkspaceExecutionScope):
+
+src/langbot/pkg/platform/adapters/aiocqhttp/adapter.py:28
+  /Users/kevin/知识中枢/kb-next/src/langbot/pkg/platform/adapters/aiocqhttp/adapter.py:28: PydanticDeprecatedSince20: Support for class-based `config` is deprecated, use ConfigDict instead. Deprecated in Pydantic V2.0 to be removed in V3.0. See Pydantic V2 Migration Guide at https://errors.pydantic.dev/2.14/migration/
+    class AiocqhttpAdapter(AiocqhttpAPIMixin, abstract_platform_adapter.AbstractPlatformAdapter):
+
+sdk/src/langbot_plugin/api/entities/builtin/command/context.py:13
+  /Users/kevin/知识中枢/kb-next/sdk/src/langbot_plugin/api/entities/builtin/command/context.py:13: PydanticDeprecatedSince20: Support for class-based `config` is deprecated, use ConfigDict instead. Deprecated in Pydantic V2.0 to be removed in V3.0. See Pydantic V2 Migration Guide at https://errors.pydantic.dev/2.14/migration/
+    class CommandReturn(pydantic.BaseModel):
+
+sdk/src/langbot_plugin/runtime/plugin/container.py:29
+  /Users/kevin/知识中枢/kb-next/sdk/src/langbot_plugin/runtime/plugin/container.py:29: PydanticDeprecatedSince20: Support for class-based `config` is deprecated, use ConfigDict instead. Deprecated in Pydantic V2.0 to be removed in V3.0. See Pydantic V2 Migration Guide at https://errors.pydantic.dev/2.14/migration/
+    class PluginContainer(pydantic.BaseModel):
+
+sdk/src/langbot_plugin/runtime/plugin/container.py:110
+  /Users/kevin/知识中枢/kb-next/sdk/src/langbot_plugin/runtime/plugin/container.py:110: PydanticDeprecatedSince20: Support for class-based `config` is deprecated, use ConfigDict instead. Deprecated in Pydantic V2.0 to be removed in V3.0. See Pydantic V2 Migration Guide at https://errors.pydantic.dev/2.14/migration/
+    class ComponentContainer(pydantic.BaseModel):
+
+-- Docs: https://docs.pytest.org/en/stable/how-to/capture-warnings.html
+=========================== short test summary info ============================
+FAILED tests/product/test_writing_parallel_review_model.py::test_explicit_model_override_reaches_a5_a6_payload_case_and_round2
+FAILED tests/product/test_writing_parallel_review_model.py::test_task_review_explicit_model_reaches_parallel_review_roles
+FAILED tests/product/test_writing_parallel_review_model.py::test_default_run_respects_distinct_per_role_models_for_a5_a6
+FAILED tests/product/test_writing_parallel_review_model.py::test_default_model_regression_and_legacy_runtime_fallback
+4 failed, 1 passed, 10 warnings in 1.39s
