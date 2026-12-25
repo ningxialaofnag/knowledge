@@ -34,13 +34,16 @@ EXCLUDE=(
 )
 
 # 明确是占位/测试值的内容不算泄露：test / fake / dummy / example / your_ / xxx /
-# placeholde / change-me / <大写占位>。判断在内容上做，但只输出 文件:行号。
+# placeholder / change-me / <大写占位>。默认对整行（文件:行号:内容）做占位豁免；
+# 内网 IP 规则额外用 content 模式：只看行内容、不看文件路径（S-567），
+# 行内容里写明占位标记的仍放行。
 PLACEHOLDER_RE='test|fake|dummy|example|placeholder|your_|changeme|change-me|xxx|<[A-Z_]+>'
 
 run_git_grep() {
   # $1 是 -E 正则；$2 可选：命中行里出现这个正则就放过（已知误报的上下文）
+  # $3 可选：占位豁免范围 line（默认，整行含路径）| content（只看行内容）
   # 输出 "文件:行号"（不打印命中原文，避免二次泄露）
-  local pat="$1" ctx="${2:-}" raw
+  local pat="$1" ctx="${2:-}" scope="${3:-line}" raw
   if [ "$MODE" = "--rev" ]; then
     raw="$(git grep -n -I -E "$pat" "$REV" -- . "${EXCLUDE[@]}" 2>/dev/null)"
   elif [ "$MODE" = "--staged" ]; then
@@ -57,6 +60,21 @@ run_git_grep() {
     raw="$(printf '%s\n' "$raw" | grep -Ev "$ctx" 2>/dev/null)"
     [ -z "$raw" ] && return 0
   fi
+  if [ "$scope" = "content" ]; then
+    # 去掉「路径:行号:」前缀后再做占位豁免，路径里的 test 等字样不再豁免整行
+    printf '%s\n' "$raw" | while IFS= read -r l; do
+      if [ "$MODE" = "--rev" ]; then
+        # --rev 输出是「REV:路径:行号:内容」，先剥 REV: 再剥 路径:行号:
+        body="$(printf '%s' "$l" | sed -E 's/^[^:]+://' | sed -E 's/^[^:]+:[0-9]+://')"
+      else
+        body="$(printf '%s' "$l" | sed -E 's/^[^:]+:[0-9]+://')"
+      fi
+      if ! printf '%s' "$body" | grep -Eiq "$PLACEHOLDER_RE"; then
+        printf '%s\n' "$l" | cut -d: -f1,2
+      fi
+    done
+    return 0
+  fi
   printf '%s\n' "$raw" | grep -Eiv "$PLACEHOLDER_RE" | cut -d: -f1,2
 }
 
@@ -64,8 +82,8 @@ hits=0
 warns=0
 
 block() {
-  local name="$1" pat="$2" ctx="${3:-}" out
-  out="$(run_git_grep "$pat" "$ctx")"
+  local name="$1" pat="$2" ctx="${3:-}" scope="${4:-line}" out
+  out="$(run_git_grep "$pat" "$ctx" "$scope")"
   if [ -n "$out" ]; then
     echo "✗ [阻断] ${name}"
     echo "$out" | sed 's/^/    /' | head -20
@@ -97,9 +115,9 @@ block "个人微信号"            'fangzn[6]00795' 'README(\.en)?\.md'
 block "手机号（中国大陆）"     '(^|[^0-9A-Za-z])1[3-9][0-9]{9}([^0-9A-Za-z]|$)' 'dmsetup|linear [0-9]+'
 
 # ---------- BLOCK：内网地址（保留地址 192.0.2.x / 127.x 不算）----------
-block "内网 IP 192.168.x.x"   '(^|[^0-9])192\.168\.[0-9]{1,3}\.[0-9]{1,3}([^0-9]|$)'
-block "内网 IP 10.x.x.x"      '(^|[^0-9.])10\.[0-9]{1,3}\.[0-9]{1,3}\.[0-9]{1,3}([^0-9]|$)'
-block "内网 IP 172.16-31.x.x" '(^|[^0-9])172\.(1[6-9]|2[0-9]|3[01])\.[0-9]{1,3}\.[0-9]{1,3}([^0-9]|$)'
+block "内网 IP 192.168.x.x"   '(^|[^0-9])192\.168\.[0-9]{1,3}\.[0-9]{1,3}([^0-9]|$)' '' content
+block "内网 IP 10.x.x.x"      '(^|[^0-9.])10\.[0-9]{1,3}\.[0-9]{1,3}\.[0-9]{1,3}([^0-9]|$)' '' content
+block "内网 IP 172.16-31.x.x" '(^|[^0-9])172\.(1[6-9]|2[0-9]|3[01])\.[0-9]{1,3}\.[0-9]{1,3}([^0-9]|$)' '' content
 
 # ---------- BLOCK：凭据 / 密钥 ----------
 block "私钥块"                'BEGIN (RSA |EC |OPENSSH |DSA )?PRIVATE KEY'

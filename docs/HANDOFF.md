@@ -4,7 +4,16 @@
 >
 > **当前批准范围（2026-12-25 21:05 用户最新指令）**：本项目从现在起由本机 DSH 正式接管全部开发，**唯一开发主线与权威源码是 Mac 仓库 `/Users/kevin/知识中枢` 的 `sync-055`**；NAS 及其 DSH 不再开发、不再改代码或配置，只作为生产部署环境（未经用户另行明确指令不改动）。后续需求只在本机主线开发、验证、提交并按流程发布；若发现 NAS 上有未入库的历史源码，只读取回主线审阅，不交回 NAS 开发。
 
-更新时间：**2026-12-26 03:27**（S-567 同源只读复核：关闭占位豁免后按 `secret_scan` 全部 BLOCK 规则全树抽查，除已登记 4 处真实内网地址外其余原始命中均为测试占位/文档示例/代码拼接，无其它真实凭据；S-567 最小修法范围确认；发布/S-566 B/S-567 修复仍待用户决定）　｜　写单原因：只读复核 + 证据
+更新时间：**2026-12-26 03:31**（W-55 / S-567 已修：公开树 4 处真实内网地址换 `192.0.2.18`；`secret_scan.sh` 内网 IP 规则改为只按行内容占位豁免（content 模式，`--rev` 已适配）；5 处既有通用测试占位行加 `# test placeholder` 标记；新回归先红 2 failed/2 passed → 定向 69 passed、全量 1430+173 passed、扫描阻断 0/提示 2；仍待用户决定：是否发布、S-566 B、W-54/S-561 其它部署清洗）　｜　写单原因：S-567 修复 + 证据
+
+## 2026-12-26 03:31 W-55 / S-567 已修：公开树 4 处真实内网地址换占位 + secret_scan 内网 IP 规则占位豁免收紧
+
+- 背景：用户连续指示「继续按当前任务和既定计划往下做，不要停、不要等用户确认」；按已核清的推荐最小修法执行 S-567（W-55）。
+- 修法：① 4 处真实地址换 RFC 5737 文档保留地址 `192.0.2.18`：`docs/audit/2026-12-23-bug-ledger.md:33`、`kb-next/tests/product/test_webhook_prefix.py:15,17,22`（等值往返断言，语义不变）；② `scripts/secret_scan.sh` 的 `run_git_grep` 增 `scope` 参数（`line`|`content`），内网 IP 三条规则改 `content`：剥「路径:行号:」（`--rev` 先剥 `REV:`）后只按行内容匹配 `PLACEHOLDER_RE`，其余规则保持整行匹配；③ 5 处既有通用测试占位行加 `# test placeholder` 内容标记（`test_skill_install_url_safety.py` 33/34/35/48、`test_skill_install.py` 168）；④ 新回归 `kb-next/tests/product/test_secret_scan_ip_exemption.py`（4 例：路径含 test 的真实私有地址必须拦——工作区与 `--rev HEAD`；内容带占位标记放行；非 IP 规则整行豁免保持）。
+- 验证：先红 **2 failed / 2 passed**；修后定向 **69 passed**；全量 `kb-next/scripts/check.sh` **1430 passed + 173 passed，EXIT=0**（基线 1426+173）；`secret_scan` 工作区/`--staged` 阻断 0/提示 2；raw IP grep 9→5 行全部为已标注的通用测试占位；提交后 `--rev HEAD` **阻断 0/提示 2**。
+- 边界：未改其它业务代码/配置/数据/服务/版本；未推送、未打包、未动 NAS；公开历史旧地址（S-566 B）未处理，仍待用户决定；其它待决不变（是否发布、W-54/S-561 其它部署清洗）。
+- 证据：[W-55](evidence/audit-fix-S511-S560/W-55/README.md)（test-red.txt / test-green.txt / full-check.txt / secret-scan-revHEAD.txt）。
+
 
 
 ## 2026-12-26 03:27 S-567 同源只读复核：关闭占位豁免后全规则原始命中均为占位，无其它真实凭据（未修）

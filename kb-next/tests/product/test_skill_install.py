@@ -165,7 +165,7 @@ def test_router_separates_skill_install_from_writing() -> None:
         ('file:///etc/passwd', 'unsupported_scheme'),
         ('https://user:secret@example.com/skill.zip', 'invalid_url'),
         ('https://127.0.0.1/skill.zip', 'private_network'),
-        ('https://10.0.0.5/skill.zip', 'private_network'),
+        ('https://10.0.0.5/skill.zip', 'private_network'),  # test placeholder
         ('https://[::1]/skill.zip', 'private_network'),
         ('https://localhost/skill.zip', 'private_network'),
         ('https://example.local/skill.zip', 'private_network'),
