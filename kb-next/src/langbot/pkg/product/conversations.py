@@ -10,7 +10,9 @@ from __future__ import annotations
 
 import asyncio
 import datetime
+import hashlib
 import json
+import logging
 import uuid
 from typing import Any, Callable, Iterable
 
@@ -19,15 +21,48 @@ import sqlalchemy
 from ..entity.persistence.product import ProductConversation
 from ..entity.persistence.transcript import Transcript
 
+logger = logging.getLogger(__name__)
+
 KINDS = {'chat', 'writing', 'channel'}
 SOURCES = {'web', 'wechat', 'qq', 'wecom', 'dingtalk', 'feishu', 'legacy'}
 DEFAULT_TITLE = '新对话'
 MAX_TITLE_LENGTH = 80
 MAX_LIST_LIMIT = 200
+META_STATUS_OK = 'ok'
+META_STATUS_EMPTY = 'empty'
+META_STATUS_INVALID_JSON = 'invalid_json'
+META_STATUS_NOT_OBJECT = 'not_object'
+META_STATUS_DAMAGED = frozenset({META_STATUS_INVALID_JSON, META_STATUS_NOT_OBJECT})
 
 
 class ProductConversationError(ValueError):
     """Invalid conversation request or a missing/read-only conversation."""
+
+
+class ProductConversationMetaDamagedError(ProductConversationError):
+    """Stored ``meta_json`` cannot be used as an object; the raw text is kept."""
+
+    code = 'conversation_meta_damaged'
+
+    def __init__(
+        self,
+        status: str,
+        *,
+        workspace_uuid: str = '',
+        conversation_uuid: str = '',
+    ) -> None:
+        self.status = status
+        self.workspace_uuid = str(workspace_uuid or '')
+        self.conversation_uuid = str(conversation_uuid or '')
+        reason = (
+            '不是合法 JSON'
+            if status == META_STATUS_INVALID_JSON
+            else '根节点不是 JSON 对象'
+        )
+        super().__init__(
+            f'会话 meta_json {reason}（status={status}），已拒绝写入并保留原文；'
+            '请先从 product_conversations.meta_json 恢复原值'
+        )
 
 
 def _utcnow() -> datetime.datetime:
@@ -62,6 +97,9 @@ class ProductConversationStore:
         # S-533：同一会话的 meta_json 读改写必须走同一把锁。锁按会话UUID
         # 分开，避免一个会话的慢写入阻塞其他会话；不跨进程。
         self._meta_locks: dict[tuple[str, str], asyncio.Lock] = {}
+        # S-536：同一会话的同一损坏原文只告警一次，避免列表/详情反复刷屏；
+        # 原文变化后会再次告警。值是该次损坏的签名，不保存原文内容。
+        self._meta_warned: dict[tuple[str, str, str], str] = {}
 
     def _meta_lock(self, workspace_uuid: str, conversation_uuid: str) -> asyncio.Lock:
         key = (str(workspace_uuid or ''), str(conversation_uuid or ''))
@@ -72,31 +110,97 @@ class ProductConversationStore:
         return lock
 
     @staticmethod
-    def _meta_dict(row) -> dict[str, Any]:
-        """Parse the row's meta object for read-modify-write (legacy behavior)."""
+    def _parse_meta(raw: Any) -> tuple[dict[str, Any] | None, str]:
+        """Classify stored ``meta_json`` once for both reads and writes.
 
-        if isinstance(getattr(row, 'meta_json', None), str) and row.meta_json:
-            try:
-                meta = json.loads(row.meta_json)
-            except json.JSONDecodeError:
-                return {}
-            return meta if isinstance(meta, dict) else {}
-        return {}
+        ``ok``/``empty`` keep the historical read contract (``meta`` is a dict
+        or ``None``).  ``invalid_json``/``not_object`` are damaged states:
+        callers get ``meta=None`` plus an explicit status, and writes refuse to
+        replace the original text.
+        """
+
+        if raw is None or raw == '':
+            return None, META_STATUS_EMPTY
+        if not isinstance(raw, str):
+            return None, META_STATUS_INVALID_JSON
+        try:
+            meta = json.loads(raw)
+        except json.JSONDecodeError:
+            return None, META_STATUS_INVALID_JSON
+        if isinstance(meta, dict):
+            return meta, META_STATUS_OK
+        return None, META_STATUS_NOT_OBJECT
+
+    def _warn_meta_damaged(self, row, status: str, *, operation: str) -> None:
+        """Emit one explicit warning per conversation/damage/operation."""
+
+        workspace_uuid = str(getattr(row, 'workspace_uuid', '') or '')
+        conversation_uuid = str(getattr(row, 'uuid', '') or '')
+        raw = getattr(row, 'meta_json', None)
+        digest = (
+            hashlib.sha256(raw.encode('utf-8', 'replace')).hexdigest()
+            if isinstance(raw, str)
+            else ''
+        )
+        key = (workspace_uuid, conversation_uuid, operation)
+        signature = f'{status}:{digest}'
+        if self._meta_warned.get(key) == signature:
+            return
+        self._meta_warned[key] = signature
+        detail = (
+            '不是合法 JSON'
+            if status == META_STATUS_INVALID_JSON
+            else '根节点不是 JSON 对象'
+        )
+        if operation == 'write':
+            logger.warning(
+                '拒绝写入会话 %s/%s 的 meta_json：%s（status=%s），原文保留在 '
+                'product_conversations.meta_json。',
+                workspace_uuid,
+                conversation_uuid,
+                detail,
+                status,
+            )
+        else:
+            logger.warning(
+                '会话 %s/%s 的 meta_json %s（status=%s）。读取时 meta 返回 None，'
+                '不把损坏内容当作对象；原文仍保留在 product_conversations.meta_json，'
+                '后续 meta 写入将被拒绝，请先修复/恢复原文。',
+                workspace_uuid,
+                conversation_uuid,
+                detail,
+                status,
+            )
+
+    def _meta_dict(self, row) -> dict[str, Any]:
+        """Return a writable meta dict, refusing damaged stored values."""
+
+        meta, status = self._parse_meta(getattr(row, 'meta_json', None))
+        if status in META_STATUS_DAMAGED:
+            self._warn_meta_damaged(row, status, operation='write')
+            raise ProductConversationMetaDamagedError(
+                status,
+                workspace_uuid=getattr(row, 'workspace_uuid', ''),
+                conversation_uuid=getattr(row, 'uuid', ''),
+            )
+        return dict(meta or {})
 
     @staticmethod
     def new_uuid() -> str:
         return str(uuid.uuid4())
 
-    @staticmethod
-    def _serialize(row) -> dict[str, Any]:
-        meta = None
-        if isinstance(getattr(row, 'meta_json', None), str) and row.meta_json:
-            try:
-                meta = json.loads(row.meta_json)
-            except json.JSONDecodeError:
-                meta = None
+    def _serialize(self, row) -> dict[str, Any]:
+        meta, meta_status = self._parse_meta(getattr(row, 'meta_json', None))
+        workspace_uuid = str(getattr(row, 'workspace_uuid', '') or '')
+        conversation_uuid = str(getattr(row, 'uuid', '') or '')
+        if meta_status in META_STATUS_DAMAGED:
+            self._warn_meta_damaged(row, meta_status, operation='read')
+        else:
+            # 原文被外部修复后，再次损坏应重新告警。
+            self._meta_warned.pop((workspace_uuid, conversation_uuid, 'read'), None)
+            self._meta_warned.pop((workspace_uuid, conversation_uuid, 'write'), None)
         channel = row.source
-        if isinstance(meta, dict) and meta.get('legacy_channel'):
+        if meta is not None and meta.get('legacy_channel'):
             channel = str(meta['legacy_channel'])
         return {
             'id': row.uuid,
@@ -121,6 +225,10 @@ class ProductConversationStore:
             'created_at_iso': _iso(row.created_at),
             'updated_at_iso': _iso(row.updated_at),
             'meta': meta,
+            # S-536：损坏/非对象时 meta 为 None，但状态显式可见且原文仍在
+            # product_conversations.meta_json 中（可用 get_meta_raw 取回）。
+            'meta_status': meta_status,
+            'meta_damaged': meta_status in META_STATUS_DAMAGED,
         }
 
     async def _row(self, workspace_uuid: str, conversation_uuid: str):
@@ -170,6 +278,8 @@ class ProductConversationStore:
                 if row.archived:
                     raise ProductConversationError('会话已归档')
                 return self._serialize(row)
+        if meta is not None and not isinstance(meta, dict):
+            raise ProductConversationError('会话 meta 必须是 JSON 对象')
         new_uuid = wanted or self.new_uuid()
         now = _utcnow()
         values = {
@@ -199,6 +309,22 @@ class ProductConversationStore:
                 raise ProductConversationError('会话已归档')
             return self._serialize(row)
         return self._serialize(await self._row(workspace_uuid, new_uuid))
+
+    async def get_meta_raw(self, workspace_uuid: str, conversation_uuid: str) -> str | None:
+        """Return the stored ``meta_json`` text unchanged (for manual recovery).
+
+        This is the recovery/read-only path for damaged values: it never parses
+        or rewrites the column, so the original bytes/string stay available
+        even while normal reads warn and meta writes are refused.
+        """
+
+        workspace_uuid = str(workspace_uuid or '').strip()
+        conversation_uuid = str(conversation_uuid or '').strip()
+        row = await self._row(workspace_uuid, conversation_uuid)
+        if row is None:
+            return None
+        raw = getattr(row, 'meta_json', None)
+        return raw if isinstance(raw, str) else None
 
     @staticmethod
     def external_uuid(workspace_uuid: str, source: str, external_key: str) -> str:
@@ -267,6 +393,11 @@ class ProductConversationStore:
             if archived is not None:
                 values['archived'] = bool(archived)
             if meta is not None:
+                # S-536：覆盖前先确认当前原文不是损坏/非对象状态；损坏时
+                # 拒绝写入并保留原文，不能把损坏内容当 {} 后重建。
+                self._meta_dict(row)
+                if not isinstance(meta, dict):
+                    raise ProductConversationError('会话 meta 必须是 JSON 对象')
                 values['meta_json'] = json.dumps(meta, ensure_ascii=False)
             await self.ap.persistence_mgr.execute_async(
                 sqlalchemy.update(ProductConversation)
@@ -462,7 +593,13 @@ class ProductConversationStore:
 __all__ = [
     'DEFAULT_TITLE',
     'KINDS',
+    'META_STATUS_DAMAGED',
+    'META_STATUS_EMPTY',
+    'META_STATUS_INVALID_JSON',
+    'META_STATUS_NOT_OBJECT',
+    'META_STATUS_OK',
     'ProductConversationError',
+    'ProductConversationMetaDamagedError',
     'ProductConversationStore',
     'SOURCES',
 ]

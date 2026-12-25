@@ -4202,7 +4202,7 @@ book-to-skill 的产物是 `SKILL.md + chapters/ + references/`，装进来读�
 | S-533 | 中 | prep 与 pipeline 各用一把锁整份读改写 meta_json，可互相覆盖；pipeline 无 run_id。 | `_persist` 不走 `_pipeline_lock`；事件仅 role/round 合并。 | 统一 per-conversation 锁或 CAS/原子 patch；事件带 run_id。 | 已修（W-04；store.update_meta 单写者 + pipeline run_id/完成守卫；含 readiness 回填竞态回归；全量 1209+103；证据 `evidence/audit-fix-S511-S560/W-04/README.md`） |
 | S-534 | 中 | 访谈/证据生成失败仍消耗轮次且丢本轮回答。 | 调模型前 answer_rounds+1 并持久化；失败不回滚，dialogue 未记录回答。 | 成功后提交轮次，或异常回滚并保留本轮回答。 | 待修（审计） |
 | S-535 | 中 | 请求省略 skills 会清空手工多选；None 与 [] 未区分。 | `run_message` 把 None 转成 []；active 分支写回空 requested_skills。 | None 保持原选择，仅显式 [] 清空；统一旧 skill 字段。 | 待修（审计） |
-| S-536 | 中 | meta_json 损坏静默为 None，下一次写入清掉整份 prep/pipeline 状态。 | `_serialize` 只捕 JSONDecodeError 置 None；写方把非 dict 当 {}。 | 失败告警/隔离原值，拒绝自动重建覆盖。 | 待修（审计） |
+| S-536 | 中 | meta_json 损坏静默为 None，下一次写入清掉整份 prep/pipeline 状态。 | `_serialize` 只捕 JSONDecodeError 置 None；写方把非 dict 当 {}。 | 失败告警/隔离原值，拒绝自动重建覆盖。 | 已修（W-05；meta_status/meta_damaged + WARNING + get_meta_raw 原文恢复入口；损坏时 update_meta/update(meta)/prep/pipeline 写路径拒绝覆盖并保留原文；全量 1228+103；证据 `evidence/audit-fix-S511-S560/W-05/README.md`） |
 | S-537 | 中 | 换包清 prep.outputs/case_id 后旧 writing_pipeline 仍显示旧版产物。 | decide_switch 不同步重置 pipeline meta；history 读 pipeline。 | decide 同事务清/重置 pipeline，或 history 以 prep 版本为准。 | 待修（审计） |
 | S-538 | 中 | 写后改为审校/修订/润色并“按新包重写”时，base_draft 用原首条需求句而非旧稿正文。 | rewrite 清空 base_draft；confirm 以 original_text 补。 | 换任务 rewrite 需新原稿/来源或拒绝；旧正文仅作 keep。 | 待修（审计） |
 | S-539 | 中 | 合规核查 XLSX 可把模型/素材的 `=` 开头文本写成公式（公式注入）。 | `xlsx_write` 直接 append，pack 原样传 audit 字段。 | 展示型字符串强制文本单元格或转义，禁公式解析。 | 待修（审计） |
