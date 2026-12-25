@@ -995,20 +995,46 @@ def _parse_json_object(text: str) -> dict[str, Any] | None:
     raw = str(text or '').strip()
     if not raw:
         return None
-    candidates = [raw]
-    candidates.extend(item.strip() for item in re.findall(r'```(?:json)?\s*(.*?)```', raw, flags=re.I | re.S))
-    decoder = json.JSONDecoder()
-    for candidate in candidates:
+    # 约定答复是一个根 JSON 对象。模型若回显了正文里的旧 JSON，优先采用
+    # 最后一个 fenced JSON 对象；没有 fence 时取最后一个完整的顶层对象，
+    # 不把最先出现的回显碎片当答案。
+    fenced = [
+        item.strip()
+        for item in re.findall(r'```(?:json)?\s*(.*?)```', raw, flags=re.I | re.S)
+    ]
+    for candidate in reversed(fenced):
         if not candidate:
             continue
-        for start in [match.start() for match in re.finditer(r'\{', candidate)]:
-            try:
-                value, _end = decoder.raw_decode(candidate[start:])
-            except (TypeError, ValueError):
-                continue
-            if isinstance(value, dict):
-                return value
-    return None
+        try:
+            value = json.loads(candidate)
+        except (TypeError, ValueError):
+            continue
+        if isinstance(value, dict):
+            return value
+    try:
+        value = json.loads(raw)
+    except (TypeError, ValueError):
+        value = None
+    if isinstance(value, dict):
+        return value
+    decoder = json.JSONDecoder()
+    found = None
+    index = 0
+    while True:
+        start = raw.find('{', index)
+        if start < 0:
+            break
+        try:
+            value, end = decoder.raw_decode(raw[start:])
+        except (TypeError, ValueError):
+            index = start + 1
+            continue
+        if isinstance(value, dict):
+            found = value
+            index = start + end
+        else:
+            index = start + 1
+    return found
 
 
 def _as_int(value: Any, default: int = 0) -> int:
@@ -1019,17 +1045,17 @@ def _as_int(value: Any, default: int = 0) -> int:
 
 
 def _severity(value: Any) -> str:
-    raw = str(value or 'medium').strip().lower()
-    return {
-        'blocker': 'blocker',
-        '阻断': 'blocker',
-        '高': 'high',
-        'high': 'high',
-        '中': 'medium',
-        'medium': 'medium',
-        '低': 'low',
-        'low': 'low',
-    }.get(raw, 'medium')
+    raw = str(value or '').strip().lower()
+    if raw in ('中', 'medium', 'moderate', 'p1'):
+        return 'medium'
+    if raw in ('低', 'low', 'minor', 'p2', 'p3'):
+        return 'low'
+    if raw in ('高', 'high', '高风险'):
+        return 'high'
+    if raw in ('blocker', '阻断', 'critical', 'p0', '严重', '严重问题'):
+        return 'blocker'
+    # 缺失/未知严重度 fail-closed：按最高阻断级处理，不能静默降成中。
+    return 'blocker'
 
 
 def _issue_rows_checked(text: str) -> tuple[list[dict[str, Any]], str]:
