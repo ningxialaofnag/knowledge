@@ -4,7 +4,7 @@
 >
 > **当前批准范围（2026-12-25 21:05 用户最新指令）**：本项目从现在起由本机 DSH 正式接管全部开发，**唯一开发主线与权威源码是 Mac 仓库 `/Users/kevin/知识中枢` 的 `sync-055`**；NAS 及其 DSH 不再开发、不再改代码或配置，只作为生产部署环境（未经用户另行明确指令不改动）。后续需求只在本机主线开发、验证、提交并按流程发布；若发现 NAS 上有未入库的历史源码，只读取回主线审阅，不交回 NAS 开发。
 
-更新时间：**2026-12-26 01:47**（50 条已排成逐条任务；W-01～W-37 已完成，继续 W-38）　｜　写单原因：逐条修复审计问题
+更新时间：**2026-12-26 01:49**（50 条已排成逐条任务；W-01～W-38 已完成，继续 W-39）　｜　写单原因：逐条修复审计问题
 
 ## 2026-12-25 21:50 审计问题转修复任务清单（S-511～S-560）
 
@@ -13,8 +13,8 @@
 - **先固定口径**：正式公文/报告仍保留 A1–A8 完整门禁（S-518 按“A5/A6 问题经改稿逐条闭环，否则阻断”修，不改文档降格门禁）；对外介绍短稿快速通道、技能包组合/确认后冻结、知识素材依据、版本与旧数据前进迁移都列为不可破坏契约。不改架构、不加服务/端口、不动 NAS 生产；本轮只修不发布。
 - **开工前基线**：`sync-055` / `0c392a5a`，工作区干净；重跑 `UV_NO_SYNC=1 bash kb-next/scripts/check.sh` = **1185 passed + 103 passed，CHECK_RC=0**。记录见 [修复基线](evidence/audit-fix-S511-S560/BASELINE.md)。
 - **执行方式**：一次只做一条 W；先写失败回归，再最小修复；一条一个提交，证据入 `docs/evidence/audit-fix-S511-S560/<W-xx>/`；完成一条才更新本清单与台账，不夹带下一条。计划外发现只登记。
-- **进展**：**W-01～W-37 已完成**（37/50）。W-37 修正新对话不清附件及旧流回写新页（详见下一行与 [W-37](evidence/audit-fix-S511-S560/W-37/README.md)）；W-36 链接 target 见 [W-36](evidence/audit-fix-S511-S560/W-36/README.md)。全部为离线测试，未真实调模型，未动服务/NAS/配置/版本/发布。
-- **下一步**：W-38（S-548，方案/证据生成失败后前端退出 preparing、显示错误并可重试，不永久隐藏按钮；前置 W-06）。W-37 已完成：新增 streamEpoch/activeStreamController；send/confirm fetch 带 AbortController、SSE 事件/failure/recover/finally 全部按 epoch 忽略旧尝试；newBtn 递增 epoch、abort 旧流、busy=false、attachments=[]+renderAttachments 并清 curBubble/_tools/_roles/_raw；旧流不能改新 SID/DOM。新增静态用例先红 **1 failed**，定向 **2 passed**、node --check rc0、ruff clean、全量 **1387+168 passed exit 0**，证据 [W-37](evidence/audit-fix-S511-S560/W-37/README.md)。未真实调模型、未动服务/NAS/配置/版本/发布。
+- **进展**：**W-01～W-38 已完成**（38/50）。W-38 修正方案/证据失败后流不重发回滚 prep 视图导致前端卡 preparing（详见下一行与 [W-38](evidence/audit-fix-S511-S560/W-38/README.md)）；W-37 新对话/旧流隔离见 [W-37](evidence/audit-fix-S511-S560/W-37/README.md)。全部为离线测试，未真实调模型，未动服务/NAS/配置/版本/发布。
+- **下一步**：W-39（S-549，切换历史会话失败不先改 SID；保留原会话与界面一致并报错；前置 W-04）。W-38 已完成：webchat 新增 `_fresh_prep_view`，prep 两异常分支在 pipeline failed 后、error 前补发最新 `writing_prep`（interviewing/plan_ready=false，回读失败不吞原错误）；新增 stream_events 集成回归先红 **1 failed**，定向 **3 passed**（含原 plan/evidence failure）、ruff clean、全量 **1388+168 passed exit 0**，证据 [W-38](evidence/audit-fix-S511-S560/W-38/README.md)。未真实调模型、未动服务/NAS/配置/版本/发布。
 
 ## 2026-12-25 21:20 接管后系统性只读审计（写作专项 + 全仓）
 

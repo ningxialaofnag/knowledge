@@ -390,6 +390,54 @@ async def test_near_max_interview_failure_does_not_force_close_before_success(tm
         await engine2.dispose()
 
 
+async def test_stream_events_emits_rolled_back_prep_view_before_error(tmp_path):
+    store, prep, webchat, engine = await _env(tmp_path, create=True)
+    webchat.prep = prep
+    await _seed(store, _seed_state(answer_rounds=1, max_rounds=3))
+    calls = {'plan': 0}
+
+    async def fake_agent(role, *, text, prompt_extra, model_uuid, conversation_id):
+        if role == 'interview':
+            return _interview_output(
+                '需求已清楚，正在整理方案。',
+                {
+                    'ready': True,
+                    'frontier': [],
+                    'brief': {
+                        'task': '写一份冬季安全生产培训通知',
+                        'audience': ANSWER,
+                        'must_include': ['培训时间'],
+                    },
+                },
+            )
+        if role == 'plan':
+            calls['plan'] += 1
+            raise asyncio.TimeoutError('plan provider timeout')
+        return '{"items":[],"gaps":[]}'
+
+    prep._call_agent = fake_agent  # type: ignore[method-assign]
+    try:
+        events = [
+            item async for item in webchat.stream_events(ANSWER, session_id=CONV)
+        ]
+    finally:
+        await engine.dispose()
+
+    prep_events = [
+        item['prep'] for item in events
+        if item.get('type') == 'writing_prep' and isinstance(item.get('prep'), dict)
+    ]
+    assert prep_events
+    failed_view = prep_events[-1]
+    assert failed_view['status'] == 'interviewing'
+    assert failed_view['plan_ready'] is False
+    types = [item.get('type') for item in events]
+    assert 'error' in types
+    assert events[-1]['type'] == 'run_end' and events[-1]['status'] == 'error'
+    assert types.index('error') < types.index('run_end')
+    assert calls['plan'] == 1
+
+
 async def test_near_max_plan_failure_waits_for_success_before_force_close(tmp_path):
     store, prep, _webchat, engine = await _env(tmp_path, create=True)
     await _seed(store, _seed_state(answer_rounds=2, max_rounds=3))

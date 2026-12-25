@@ -387,6 +387,15 @@ class ProductWebChatService:
             return normalize_pipeline(meta[PIPELINE_META_KEY])
         return None
 
+    async def _fresh_prep_view(self, workspace_uuid: str, conversation_uuid: str):
+        """S-548：读取本次失败回滚后真正落库的 prep，供前端退出旧 planning 态。"""
+
+        if self.prep is None:
+            return None
+        fresh = await self.conversations.get(workspace_uuid, conversation_uuid)
+        state = self.prep.get_state(fresh) if fresh is not None else None
+        return self.prep.view(state) if state is not None else None
+
     @staticmethod
     def _prep_run_is_current(prep_state: Any, run_id: str) -> bool:
         """S-513：prep 仍处于本次 writing run，才允许该 run 回填状态。"""
@@ -1795,6 +1804,14 @@ class ProductWebChatService:
                     lambda cur: apply_run_end(cur, 'failed', run_id=pipeline_run_id or None),
                     run_id=pipeline_run_id,
                 )
+                try:
+                    fresh_prep = await self._fresh_prep_view(
+                        execution.workspace_uuid, conversation['uuid']
+                    )
+                    if fresh_prep is not None:
+                        yield _event('writing_prep', prep=fresh_prep)
+                except Exception as fresh_exc:  # noqa: BLE001 - 回读失败仍要发原错误
+                    logger.warning('写作访谈失败后回读 prep 视图失败：%s', fresh_exc)
                 error_event = {'message': str(exc)[:500], 'code': 'writing_prep'}
                 readiness = getattr(exc, 'readiness', None)
                 if isinstance(readiness, dict):
@@ -1816,6 +1833,14 @@ class ProductWebChatService:
                     lambda cur: apply_run_end(cur, 'failed', run_id=pipeline_run_id or None),
                     run_id=pipeline_run_id,
                 )
+                try:
+                    fresh_prep = await self._fresh_prep_view(
+                        execution.workspace_uuid, conversation['uuid']
+                    )
+                    if fresh_prep is not None:
+                        yield _event('writing_prep', prep=fresh_prep)
+                except Exception as fresh_exc:  # noqa: BLE001 - 回读失败仍要发原错误
+                    logger.warning('写作访谈异常后回读 prep 视图失败：%s', fresh_exc)
                 yield _event('error', message=str(exc)[:500], code='exception')
                 yield _event('pipeline', pipeline=pipeline)
                 yield _event(
