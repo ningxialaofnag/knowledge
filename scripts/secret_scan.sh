@@ -41,7 +41,7 @@ PLACEHOLDER_RE='test|fake|dummy|example|placeholder|your_|changeme|change-me|xxx
 
 run_git_grep() {
   # $1 是 -E 正则；$2 可选：命中行里出现这个正则就放过（已知误报的上下文）
-  # $3 可选：占位豁免范围 line（默认，整行含路径）| content（只看行内容）
+  # $3 可选：占位豁免范围 line（默认，整行含路径）| content（只看行内容）| value（只看命中片段本身）
   # 输出 "文件:行号"（不打印命中原文，避免二次泄露）
   local pat="$1" ctx="${2:-}" scope="${3:-line}" raw
   if [ "$MODE" = "--rev" ]; then
@@ -63,19 +63,36 @@ run_git_grep() {
   if [ "$scope" = "content" ]; then
     # 去掉「路径:行号:」前缀后再做占位豁免，路径里的 test 等字样不再豁免整行
     printf '%s\n' "$raw" | while IFS= read -r l; do
-      if [ "$MODE" = "--rev" ]; then
-        # --rev 输出是「REV:路径:行号:内容」，先剥 REV: 再剥 路径:行号:
-        body="$(printf '%s' "$l" | sed -E 's/^[^:]+://' | sed -E 's/^[^:]+:[0-9]+://')"
-      else
-        body="$(printf '%s' "$l" | sed -E 's/^[^:]+:[0-9]+://')"
-      fi
+      body="$(strip_body "$l")"
       if ! printf '%s' "$body" | grep -Eiq "$PLACEHOLDER_RE"; then
         printf '%s\n' "$l" | cut -d: -f1,2
       fi
     done
     return 0
   fi
+  if [ "$scope" = "value" ]; then
+    # S-574：只看规则实际命中的片段本身（不含路径、不看整行其它字）。
+    # 一行里有多个命中片段时，只要有一个不是占位值就报。
+    printf '%s\n' "$raw" | while IFS= read -r l; do
+      body="$(strip_body "$l")"
+      m="$(printf '%s' "$body" | grep -oE "$pat" 2>/dev/null)"
+      [ -z "$m" ] && continue
+      if printf '%s\n' "$m" | grep -Eivq "$PLACEHOLDER_RE"; then
+        printf '%s\n' "$l" | cut -d: -f1,2
+      fi
+    done
+    return 0
+  fi
   printf '%s\n' "$raw" | grep -Eiv "$PLACEHOLDER_RE" | cut -d: -f1,2
+}
+
+strip_body() {
+  if [ "$MODE" = "--rev" ]; then
+    # --rev 输出是「REV:路径:行号:内容」，先剥 REV: 再剥 路径:行号:
+    printf '%s' "$1" | sed -E 's/^[^:]+://' | sed -E 's/^[^:]+:[0-9]+://'
+  else
+    printf '%s' "$1" | sed -E 's/^[^:]+:[0-9]+://'
+  fi
 }
 
 hits=0
@@ -107,7 +124,7 @@ echo "[secret] 扫描范围：${MODE}${REV:+ ${REV}}"
 # 字面量拆成 [6]，避免扫描器扫到自己的规则行
 # 个人微信号：README 的「联系」一节是作者本人指定对外公开的商务联系方式（2026-12-13 定），
 # 只放行这两份公开首页（README.md / README.en.md）；其它文件里出现一律阻断。
-block "个人微信号"            'fangzn[6]00795' 'README(\.en)?\.md'
+block "个人微信号"            'fangzn[6]00795' 'README(\.en)?\.md' value
 # 误报样例：台账里引 dmsetup 输出「0 12345678901 linear 8:97」——11 位扇区数长得像手机号。
 # 这类「设备表/块数」上下文放过（$3 是放过上下文的正则），别为了它把整体门槛放松。
 # 十六进制哈希、版本锁定表里的长串数字（两边是字母）不是手机号，按数字/字母
@@ -129,6 +146,10 @@ block "密码赋值（明文）"       '(password|passwd|pwd|secret)[[:space:]]*
 # 上游企微适配器里的 `'access_token=' + self.access_token` 是 URL 拼接而非
 # 字面量凭据；只放过这种精确的自身变量拼接，真实字面量仍会被拦截。
 block "令牌赋值（明文）"       '(api[_-]?key|access[_-]?key|token)[[:space:]]*[:=][[:space:]]*['"'"'"][^'"'"'"]{12,}['"'"'"]' 'access_token=.*self\.access_token'
+# S-574：正文里写成「账号/值」并带反引号的凭据（如登录说明）不像赋值语句，
+# 上面的规则都匹配不到。这里用 value 级占位豁免：只有命中片段自身写明占位
+# （test / your_ / <大写占位> 等）才放过，整行别处或路径里的占位词不能豁免它。
+block "正文凭据（账号/值）"   '(密码|口令).*`[A-Za-z][A-Za-z0-9]{0,15}/[A-Za-z0-9]{6,24}`|`[A-Za-z][A-Za-z0-9]{0,15}/[A-Za-z0-9]{6,24}`.*(密码|口令)' '' value
 
 # ---------- WARN：私有部署痕迹 ----------
 warn "NAS 数据卷路径 /vol1 /vol2" '/vol[12]/'
