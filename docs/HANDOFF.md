@@ -4,7 +4,17 @@
 >
 > **当前批准范围（2026-12-25 21:05 用户最新指令）**：本项目从现在起由本机 DSH 正式接管全部开发，**唯一开发主线与权威源码是 Mac 仓库 `/Users/kevin/知识中枢` 的 `sync-055`**；NAS 及其 DSH 不再开发、不再改代码或配置，只作为生产部署环境（未经用户另行明确指令不改动）。后续需求只在本机主线开发、验证、提交并按流程发布；若发现 NAS 上有未入库的历史源码，只读取回主线审阅，不交回 NAS 开发。
 
-更新时间：**2026-12-26 05:56**（**W-63 / S-456 已修（只改旧壳巡检脚本）**：`tools/ui/shell_check.py` 同步当前旧壳 DOM（9 个入口含 Wiki知识/对话记录、深色滑块 `#navIndicator`、16 分节 `#setToc`、iframe `/agent?embed=1`、`/agent` 代理不改 URL、390 抽屉 300px）；隔离空库实例改前 4 FAIL + 点击设置分区超时 rc=1 → 改后 **55 ok / 0 FAIL，`== SHELL: OK ==`** rc=0；全量 `check.sh` **1451+173 passed** rc=0；未改产品模板/网关/服务/数据/版本、未推送；主仓仍 2.0.0、未发布；**S-573（密码已进公开历史）仍未关闭**，换密码/重写历史/发布/数据清洗待你回复）
+更新时间：**2026-12-26 06:00**（**W-64 / S-483 只读复核 + S-577 提交图缓存修复（仅仓库维护，无代码改动）**：`refs/kb-update/tag` 已指向有效对象 `950ba138`（`v2.0.0` 标签对象，解到 `ea211e2b`），`.git/gc.log` 不存在、S-483 的悬空 ref 已由后续检查更新覆盖——无需代码修复；本轮复核时误把 `git repack -adn` 当 dry-run（`-n` 实为不运行 server-info），真实重打包清理了旧 pack 内 1,396 个不可达对象（含 65 个提交），04:12 的 split commit-graph 基座仍引用这 65 个提交 → `git fsck --full` rc=16；已备份并移出该派生缓存后 `git commit-graph write --reachable` 重建 → verify rc=0、fsck rc=0/0 行；65 个 OID 与 `rev-list --all`/reflog 交集均 0，未删改任何 ref、无可达历史丢失；只改 `docs/ISSUES.md`、`docs/HANDOFF.md` 与 W-64 证据，未改产品/服务/数据/版本，未推送；主仓仍 2.0.0、未发布；**S-573（密码已进公开历史）仍未关闭**，换密码/重写历史/发布/数据清洗待你回复）
+
+## 2026-12-26 06:00 W-64 / S-483 只读复核 + S-577：git commit-graph 缓存修复（仅仓库维护，无代码改动）
+
+- 依据：用户持续指示按既定计划推进；ISSUES S-483（2026-12-24 登记，未修：「后续需核对版本更新链路并单独处理」）。开工卡 [W-64/OPENING-CARD.md](evidence/audit-fix-S511-S560/W-64/OPENING-CARD.md)（补卡）。
+- S-483 只读复核：`git show-ref refs/kb-update/tag` → `950ba1381a96fde659deda860f12dd0309ec4918`（`tag` 对象，`refs/tags/v2.0.0` 的 annotated tag，解到 `ea211e2b`）；`.git/gc.log` 不存在、show-ref 不再报 bad ref。`update_engine.py:383` 每次检查更新 fetch `+refs/tags/<tag>:refs/kb-update/tag`，2026-12-25 的 v2.0.0 检查已用有效对象覆盖该 ref → **悬空 ref 已不存在，无需代码修复**。
+- 新登记 **S-577（低，操作副作用，已修）**：复核时执行 `git repack -adn`，误以为 `-n` 是 dry-run；实际 `-n` = 不运行 `git-update-server-info`，05:57:20 做了真实 `-a -d` 重打包（3 pack + 512 loose → 1 pack，48,025 → 46,629 对象；旧 pack 内 1,396 个不可达对象被清理）。04:12 的 split commit-graph 基座仍记着其中 65 个提交 → `git fsck --full` rc=16（130 行错误）、`git commit-graph verify` 报错。核对：65 个 OID 与 `git rev-list --all` 交集 0、与 `git reflog --all`（723 个）交集 0，`git log --all`/`status` 正常 → 不可达旧对象，无可达历史丢失。
+- 修法：备份 `.git/objects/info/commit-graphs`（chain + 2 个 graph）到 `/private/tmp/kb-cg-backup-20261226/removed-commit-graphs/` 并记 sha256 → 移出该目录 → `git commit-graph write --reachable --no-progress` 生成单一 `.git/objects/info/commit-graph`（1,370,492 字节，rc=0）。修复后 `git commit-graph verify` **rc=0**、`git fsck --full` **rc=0、0 行输出**；in-pack 46,629 / packs 1。**未删改任何 ref、未执行历史重写**。
+- 证据（[W-64/README.md](evidence/audit-fix-S511-S560/W-64/README.md)）：[repo-health-log.txt](evidence/audit-fix-S511-S560/W-64/repo-health-log.txt)、[fsck-errors-before-fix.txt](evidence/audit-fix-S511-S560/W-64/fsck-errors-before-fix.txt)（130 行）、[commit-graph-missing-oids.txt](evidence/audit-fix-S511-S560/W-64/commit-graph-missing-oids.txt)（65 个 OID）。
+- 边界：只改 `docs/ISSUES.md`、`docs/HANDOFF.md` 与 W-64 证据；未改产品代码/模板/网关/服务/配置/端口/数据/版本（仍 2.0.0）；未推送、未打包、未发布、未动 NAS；备份留在 `/private/tmp/kb-cg-backup-20261226/`（不属仓库）。
+- **待决不变**：① 是否发布 2.0.1；② 是否批准 S-566 B 历史重写并同时豁免「禁止强制覆盖推送」；③ S-573 换密码/清旧值（高）；④ S-561 其它部署清洗口径（NAS 不可达）；⑤ 是否升级生产 2.0.0。
 
 ## 2026-12-26 05:56 W-63 / S-456：旧壳巡检脚本 shell_check.py 同步当前旧壳 DOM（只改巡检脚本）
 

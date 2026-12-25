@@ -1,0 +1,57 @@
+# W-64 只读取证与缓存修复记录（2026-12-26 05:58:16 CST）
+
+## git version
+git version 2.54.0 (Apple Git-157)
+
+## refs/kb-update/tag 现状（修复前，S-483 复核）
+950ba1381a96fde659deda860f12dd0309ec4918 refs/kb-update/tag
+refs/kb-update/tag tag 950ba1381a96fde659deda860f12dd0309ec4918
+
+## 指向对象
+tag
+ea211e2b 2026-12-25 11:22:22 +0800 公开发行 2.0.0：文档、整套截图与发布脚本同步
+
+## 哪个 tag 指向它
+refs/tags/v2.0.0 950ba1381a96fde659deda860f12dd0309ec4918
+
+## .git/gc.log 是否存在
+ls: .git/gc.log: No such file or directory
+
+## git repack -h 中的相关行（-n 不是 dry-run）
+    -a                    pack everything in a single pack
+    -d                    remove redundant packs, and run git-prune-packed
+    -n                    do not run git-update-server-info
+
+## 修复前 commit-graph 链文件（已备份，见下）
+41bf84f4eaa06d4f7a0de5b17efd577d5f62bc5e
+8e991fcff8a20cf40a23c13ed1294a0132d1d31e
+
+## 备份文件 sha256
+b549cecff569c7aca020f681fd50c635225284645f870a56b1c36761e760d2c5  commit-graph-chain
+b2bc284266f96dfc6e02aa7a046add09964b3e5122be600468c2839102cf06bd  graph-41bf84f4eaa06d4f7a0de5b17efd577d5f62bc5e.graph
+e58751e054279a5df2c6dcff6f345afcab2c0a5b2f1efc7a149967de92f112c9  graph-8e991fcff8a20cf40a23c13ed1294a0132d1d31e.graph
+
+## 修复后 .git/objects/info
+total 2688
+drwxr-xr-x@  4 kevin  staff      128 Dec 26 05:58 .
+drwxr-xr-x@ 23 kevin  staff      736 Dec 26 05:58 ..
+-r--r--r--   1 kevin  staff  1370492 Dec 26 05:58 commit-graph
+-rw-r--r--@  1 kevin  staff      160 Dec 26 05:40 packs
+
+## 修复后 git commit-graph verify（rc 见文末）
+verify_rc=0
+
+## 修复后 git fsck --full（0 行输出）
+       0
+fsck_rc=0
+
+## 修复后对象统计
+count: 19
+size: 76
+in-pack: 46629
+packs: 1
+size-pack: 164011
+prune-packable: 0
+
+## 可达对象数 (git rev-list --all --objects)
+   46301
