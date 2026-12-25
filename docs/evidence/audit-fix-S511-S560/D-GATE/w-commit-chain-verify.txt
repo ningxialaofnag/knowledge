@@ -1,0 +1,67 @@
+# W-01..W-50 一事一提交只读复核（2026-12-26，sync-055）
+
+性质：只读 git 历史核对，未改产品代码/测试/配置/数据/服务/版本。
+HEAD: f1a31611  BRANCH: sync-055
+
+复核项：1) W-01..W-50 各有且仅有一条提交；2) 每条提交信息含 现象/根因/修法/证据 四要素；
+3) 每条提交带自己的 docs/evidence/audit-fix-S511-S560/W-xx/ 证据文件；4) 没有 data/sources/logs/shots/venv 路径；
+5) 50 条均为单亲提交（非 merge）、都能在 HEAD 历史中找到、且 W-01→W-50 依序为祖先链。
+
+RESULT: 50/50 mapped; 0 missing; 0 violations; all ancestors of HEAD: True; merge commits: 0; order chain broken: 0
+
+W	commit	subject	files	tests	evidence	msg4	forbidden
+W-01	312f885b	W-01/S-526	files=10	tests=1	evidence=5	msg4=True	forbidden=0
+W-02	75cf0b13	W-02/S-527	files=12	tests=1	evidence=6	msg4=True	forbidden=0
+W-03	d021ad83	W-03/S-543	files=13	tests=2	evidence=6	msg4=True	forbidden=0
+W-04	d494cf49	W-04/S-533	files=25	tests=9	evidence=9	msg4=True	forbidden=0
+W-05	2cba9672	W-05/S-536	files=12	tests=1	evidence=7	msg4=True	forbidden=0
+W-06	bb70ba47	W-06/S-534	files=12	tests=1	evidence=7	msg4=True	forbidden=0
+W-07	43ef63f9	W-07/S-511	files=14	tests=4	evidence=6	msg4=True	forbidden=0
+W-08	a6df8fee	W-08/S-512	files=14	tests=1	evidence=8	msg4=True	forbidden=0
+W-09	9930198c	W-09/S-513	files=17	tests=1	evidence=10	msg4=True	forbidden=0
+W-10	92748be3	W-10/S-514	files=16	tests=1	evidence=9	msg4=True	forbidden=0
+W-11	e19508b6	W-11/S-515	files=13	tests=1	evidence=7	msg4=True	forbidden=0
+W-12	1438e898	W-12/S-517	files=13	tests=1	evidence=7	msg4=True	forbidden=0
+W-13	befe68ad	W-13/S-518	files=18	tests=3	evidence=7	msg4=True	forbidden=0
+W-14	694a6c94	W-14/S-516	files=15	tests=1	evidence=7	msg4=True	forbidden=0
+W-15	03824baa	W-15/S-528	files=12	tests=1	evidence=7	msg4=True	forbidden=0
+W-16	e0179c8c	W-16/S-523	files=16	tests=2	evidence=7	msg4=True	forbidden=0
+W-17	01fca350	W-17/S-524	files=12	tests=1	evidence=7	msg4=True	forbidden=0
+W-18	21bf475b	W-18/S-519	files=15	tests=3	evidence=7	msg4=True	forbidden=0
+W-19	d2f00cff	W-19/S-520	files=12	tests=1	evidence=7	msg4=True	forbidden=0
+W-20	5e1e48c2	W-20/S-521	files=14	tests=2	evidence=7	msg4=True	forbidden=0
+W-21	b053bf77	W-21/S-522	files=12	tests=1	evidence=7	msg4=True	forbidden=0
+W-22	eabb3570	W-22/S-525	files=12	tests=1	evidence=7	msg4=True	forbidden=0
+W-23	40b8cac8	W-23/S-529	files=15	tests=2	evidence=7	msg4=True	forbidden=0
+W-24	183f4051	W-24/S-530	files=13	tests=1	evidence=7	msg4=True	forbidden=0
+W-25	9caa0a59	W-25/S-531	files=14	tests=2	evidence=7	msg4=True	forbidden=0
+W-26	6e6ae6f1	W-26/S-532	files=14	tests=2	evidence=7	msg4=True	forbidden=0
+W-27	35d60013	W-27/S-535	files=12	tests=1	evidence=7	msg4=True	forbidden=0
+W-28	35d0a1b4	W-28/S-537	files=14	tests=2	evidence=7	msg4=True	forbidden=0
+W-29	88bd7794	W-29/S-538	files=12	tests=1	evidence=7	msg4=True	forbidden=0
+W-30	808477c7	W-30/S-539	files=13	tests=1	evidence=7	msg4=True	forbidden=0
+W-31	3df2796c	W-31/S-540	files=16	tests=2	evidence=7	msg4=True	forbidden=0
+W-32	2bd44538	W-32/S-541	files=14	tests=2	evidence=7	msg4=True	forbidden=0
+W-33	ed4d1149	W-33/S-542	files=12	tests=1	evidence=7	msg4=True	forbidden=0
+W-34	5c396f79	W-34/S-544	files=14	tests=2	evidence=7	msg4=True	forbidden=0
+W-35	4cbcc694	W-35/S-545	files=11	tests=1	evidence=6	msg4=True	forbidden=0
+W-36	b51170b8	W-36/S-546	files=15	tests=3	evidence=6	msg4=True	forbidden=0
+W-37	be48f6fa	W-37/S-547	files=13	tests=2	evidence=7	msg4=True	forbidden=0
+W-38	e30babaf	W-38/S-548	files=11	tests=1	evidence=6	msg4=True	forbidden=0
+W-39	71134d1a	W-39/S-549	files=12	tests=1	evidence=7	msg4=True	forbidden=0
+W-40	c7fe7301	W-40/S-550	files=14	tests=1	evidence=8	msg4=True	forbidden=0
+W-41	be552372	W-41/S-551	files=13	tests=1	evidence=6	msg4=True	forbidden=0
+W-42	776d8f98	W-42/S-552	files=11	tests=1	evidence=6	msg4=True	forbidden=0
+W-43	122a1468	W-43/S-553	files=11	tests=1	evidence=6	msg4=True	forbidden=0
+W-44	ebc0428b	W-44/S-554	files=11	tests=1	evidence=6	msg4=True	forbidden=0
+W-45	b0be64f7	W-45/S-555	files=12	tests=1	evidence=6	msg4=True	forbidden=0
+W-46	53fc580d	W-46/S-556	files=12	tests=1	evidence=6	msg4=True	forbidden=0
+W-47	d29d29bf	W-47/S-557	files=12	tests=1	evidence=7	msg4=True	forbidden=0
+W-48	6d6182bb	W-48/S-558	files=11	tests=1	evidence=6	msg4=True	forbidden=0
+W-49	0cc535a4	W-49/S-559	files=11	tests=1	evidence=6	msg4=True	forbidden=0
+W-50	e9446014	W-50/S-560	files=94	tests=1	evidence=7	msg4=True	forbidden=0
+
+last lines of tool output:
+W-50	e9446014	W-50/S-560	files=94	tests=1	evidence=7	msg4=True	forbidden=0
+total files changed across W commits: 746
+violations: []
