@@ -335,6 +335,7 @@ def _validate_package_meta(
     body: str,
     *,
     license_files: list[str],
+    license_texts: list[str] | None = None,
     allow_missing_description: bool = False,
     allow_missing_license: bool = False,
 ) -> dict[str, Any]:
@@ -403,6 +404,7 @@ def _validate_package_meta(
         raise SkillInstallError('license 必须是字符串', 'invalid_package')
     license_name = str(license_value or '').strip()
     has_license_file = bool(license_files)
+    license_source = 'frontmatter' if license_name else ''
     if license_name:
         if not valid_license(license_name) and not has_license_file:
             raise SkillInstallError(
@@ -411,6 +413,9 @@ def _validate_package_meta(
             )
         license_declared = True
     elif has_license_file:
+        detected = _detect_license_from_texts(license_texts or [])
+        license_name = detected or '包内 LICENSE（未识别 SPDX）'
+        license_source = 'license_file_spdx' if detected else 'license_file_unrecognized'
         license_declared = True
     elif not allow_missing_license:
         raise SkillInstallError(
@@ -433,11 +438,38 @@ def _validate_package_meta(
         'kind': str(normalized.get('kind') or ''),
         'license': license_name,
         'license_declared': license_declared,
+        'license_source': license_source,
         'description_missing': description_missing,
         'version': str(version_value or '').strip(),
         'tests': tests_value,
         'meta': meta,
     }
+
+
+def _detect_license_from_texts(texts: list[str]) -> str:
+    """从包内 LICENSE 文本尽力识别 SPDX；识别不了返回空由调用方保留事实标记。"""
+
+    joined = '\n'.join(str(item or '') for item in texts).lower()
+    if not joined.strip():
+        return ''
+    patterns = (
+        ('MIT', (r'\bmit license\b', r'permission is hereby granted, free of charge')),
+        ('Apache-2.0', (r'apache license,?\s*version 2\.0', r'apache-2\.0')),
+        ('BSD-3-Clause', (r'bsd 3-clause', r'bsd-3-clause', r'neither the name of')),
+        ('BSD-2-Clause', (r'bsd 2-clause', r'bsd-2-clause')),
+        ('GPL-3.0-only', (r'gnu general public license.*version 3',)),
+        ('GPL-2.0-only', (r'gnu general public license.*version 2',)),
+        ('LGPL-3.0-only', (r'gnu lesser general public license.*version 3',)),
+        ('MPL-2.0', (r'mozilla public license.*version 2\.0', r'mpl-2\.0')),
+        ('ISC', (r'\bisc license\b',)),
+        ('Unlicense', (r'\bthe unlicense\b', r'this is free and unencumbered software')),
+        ('CC0-1.0', (r'\bcc0 1\.0\b',)),
+        ('CC-BY-4.0', (r'creative commons attribution 4\.0', r'cc-by-4\.0')),
+    )
+    for spdx, expressions in patterns:
+        if any(re.search(expression, joined, re.DOTALL) for expression in expressions):
+            return spdx
+    return ''
 
 
 def _check_archive_entry(info: zipfile.ZipInfo) -> tuple[str, int]:
@@ -580,10 +612,20 @@ def _analyze_archive(
         name for name in files
         if name.rsplit('/', 1)[-1].upper().startswith('LICENSE')
     ]
+    license_texts = []
+    for name in license_files:
+        try:
+            license_texts.append(files[name][:262144].decode('utf-8'))
+        except (KeyError, UnicodeDecodeError):
+            try:
+                license_texts.append(files[name][:262144].decode('latin-1'))
+            except KeyError:
+                continue
     checked = _validate_package_meta(
         meta,
         body,
         license_files=license_files,
+        license_texts=license_texts,
         allow_missing_description=allow_missing_description,
         allow_missing_license=allow_missing_license,
     )
@@ -1638,6 +1680,7 @@ class SkillInstaller:
                 'final_url': safe_final_url,
                 'license': str(analysis.get('license') or ''),
                 'license_declared': bool(analysis.get('license_declared')),
+                'license_source': str(analysis.get('license_source') or ''),
                 'license_confirmed_local_use': bool(confirm_local_use),
                 'sha256': package_sha256,
                 'revision': str(published.get('revision') or ''),
