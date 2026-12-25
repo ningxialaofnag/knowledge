@@ -12,6 +12,7 @@
 
 - 05:08 全历史敏感信息只读普查（新登记 **S-573 高** / **S-574 低**）：用本机真实凭据值逐一比对 `sync-055` 可达的 19,853 个 blob（949,458,177 字节），并按 `secret_scan.sh` 规则逐提交扫 1,392 个提交。结论：① 公开历史 `docs/ISSUES.md` 的 **115 个提交快照**（2026-12-14 22:00 `21d0470011d0` 至 2026-12-16 23:34 `cc78b0649b99`，全部在 `gitee/main` 可达历史里）明文写着飞牛登录密码（`FNOS/<6位>` / `fnos/<6位>` 形式，这里不复述）；该值与本机 `~/bin/.fnos_pass`（同 `.nas4_pass`）**完全一致**，是真实凭据；`9182ce0710c4`（12-17 09:03）才从快照中移除，HEAD 与 `gitee/main` tip 现已没有，但历史仍在；05:11 只读 ls-remote 实测 Gitee 与 GitHub 两镜像 main 均 = `8336186f`（泄漏提交在其历史里），远端历史确认包含。② 当前在用的 GitHub/Gitee 令牌、三把私钥、KFNAS kevin 密码**0 命中**（没有进过 git 对象）。③ 其余规则命中全是占位/夹具（10.x、172.16 测试地址；postgres 模板口令；sk- 示例；微信号是 README 指定的公开联系方式）。证据 [history-secret-census-20261226.txt](history-secret-census-20261226.txt)。本轮只读+登记，**未轮换密码、未改代码/历史/远端**。
 
+- 05:24 **待决 4 已办（W-57）**：把已演练的 S-569/S-570 补丁应用到主仓；`check.sh` **1435 + 173 passed** rc=0，`ruff` ✓，`secret_scan` 阻断 0/提示 2；仍 2.0.0、未发布。证据 [W-57/README.md](../W-57/README.md)。
 - 05:20 S-574 隔离演练（主仓未动）：补丁已备好——`scripts/secret_scan.sh` 新增「正文凭据（账号/值）」规则与 value 级占位豁免（只看实际命中的片段，不看路径/整行），个人微信号规则改用 value 级（同步把交付文档第 94 行两处微信号改成 `your_wechat`）+ 新回归 8 条。原脚本 4 failed / 8 passed → 补丁 12 passed；副本全量 `check.sh` **1441 + 173 passed, rc=0**；当前树 **0 阻断 / 2 提示**；新规则扫全部 1,394 个提交命中 **115 行 / 115 提交（docs/ISSUES.md）= 115 个泄漏快照、0 误报**；临时仓放真实泄漏快照：原脚本 0 阻断、补丁阻断 `docs/ISSUES.md:3105`。全局收窄其余规则的占位豁免会新增 36 个阻断（全为测试夹具），本补丁未做。证据 [s574-prose-credential-rehearsal-20261226.txt](s574-prose-credential-rehearsal-20261226.txt)、补丁 [s574-prose-credential-fix.patch](s574-prose-credential-fix.patch)。
 
 - 05:11 把「远端现状」从本机记录升级为实测：只读 `git ls-remote`（Gitee HTTPS 与 GitHub SSH over 443）返回两个镜像 main 都 = `8336186f`；`21d0470011d0` 与 `cc78b0649b99` 都是它的祖先 → **两个公开镜像的远端历史都含这 115 个快照**（tip 树 0 命中）。未 push、未 fetch、未改远端引用。证据 [history-leak-remote-confirm-20261226.txt](history-leak-remote-confirm-20261226.txt)。
@@ -22,7 +23,7 @@
 
 | 门 | 结果 |
 |---|---|
-| 全量回归（W-56 后） | `check.sh` **1433 + 173 passed，EXIT=0** |
+| 全量回归（W-57 后） | `check.sh` **1435 + 173 passed，rc=0** |
 | 隔离实例真实浏览器 | `audit.py` **100 页 / 0 失败，FAIL: 0**；`check_writing_composer.py` **PASS 10/10** |
 | 版本 / 完整性 | 主仓 `kb_ver.sh --check` ✓ 2.0.0；2.0.1 副本 ✓；`check_release_integrity.sh` OK |
 | 全输入构建（04:33，2.0.1 副本） | FPK **87,520,462 字节 / 3269 文件**、DMG **57,155,101 字节 / 安装器 2.0.1**，两包 rc=0；该副本 `check.sh` **1433 + 173 passed** |
@@ -81,7 +82,7 @@
 - 清洗入口已就绪：`scripts/cleanup_skill_source_urls.py` 默认干跑，`--apply` 才写（同库备份表 + 追加审计 + 可按 run_id 回滚）。
 - 需要你定：① 是否等 NAS 可达后对其它部署执行（先干跑报数再 `--apply`）；② 备份表与审计原值保留多久；③ 其它部署（同事机 `Hnas` 等）是否同样处理。
 
-## 待决 4：是否修 S-569 / S-570（发布脚本仓库根硬编码，低）
+## 待决 4：是否修 S-569 / S-570（发布脚本仓库根硬编码，低）——**已办（W-57，2026-12-26 已应用主仓，无需答复）**
 
 - 现状：`scripts/kb_release.py` 与 `scripts/kb_download_page.py` 的 `REPO = os.path.expanduser("~/知识中枢")` 不随脚本位置解析；主仓里运行正常，但在隔离副本里校验/生成会读写主仓（`--check-docs` 曾误报“当前 2.0.0”，`--check` 也一样读主仓页面）。S-569、S-570 只登记未修。
 - 已备好补丁：[s569-s570-fix.patch](s569-s570-fix.patch)（两脚本改为 `os.path.dirname(os.path.dirname(os.path.realpath(__file__)))`，新增 `kb-next/tests/product/test_release_repo.py` 2 条回归）。隔离演练：先红 2 failed → 后绿 2 passed；副本 `--check-docs` 报副本 2.0.1 的旧 README（rc=1）；副本 `./kb-next/scripts/check.sh` → **1435 passed + 173 passed，rc=0**；`ruff` ✓；`git apply --check` 对主仓 ✓。证据见 [s569-s570-rehearsal-20261226.txt](s569-s570-rehearsal-20261226.txt)。

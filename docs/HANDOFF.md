@@ -4,8 +4,14 @@
 >
 > **当前批准范围（2026-12-25 21:05 用户最新指令）**：本项目从现在起由本机 DSH 正式接管全部开发，**唯一开发主线与权威源码是 Mac 仓库 `/Users/kevin/知识中枢` 的 `sync-055`**；NAS 及其 DSH 不再开发、不再改代码或配置，只作为生产部署环境（未经用户另行明确指令不改动）。后续需求只在本机主线开发、验证、提交并按流程发布；若发现 NAS 上有未入库的历史源码，只读取回主线审阅，不交回 NAS 开发。
 
-更新时间：**2026-12-26 05:20**（**S-574 隔离演练补丁备好未应用**：新增「正文凭据（账号/值）」规则 + value 级占位豁免；原脚本 4 failed/8 passed → 补丁 12 passed；副本全量 check.sh 1441+173 passed rc=0；新规则全历史 1,394 提交命中 115 行=115 泄漏快照、0 误报；当前树 0 阻断/2 提示；**主仓代码/文档未动、仍 2.0.0/未发布**）　｜　写单原因：把待决 5 的 S-574 修复做成可审阅的隔离补丁；待决 1–5 全部等你回复
+更新时间：**2026-12-26 05:25**（**W-57 / S-569、S-570 已应用修复**：`kb_release.py`、`kb_download_page.py` 仓库根改为跟随脚本位置；新增 2 条回归；主仓全量 `check.sh` **1435+173 passed** rc=0；仍 2.0.0、未发布）｜ 待决 1–3、5 仍等你回复（待决 4 已办）
 
+
+## 2026-12-26 05:24 W-57 / S-569 + S-570：发布脚本仓库根跟随脚本位置（补丁应用主仓）
+
+- 把已演练补丁 [s569-s570-fix.patch](evidence/audit-fix-S511-S560/PENDING-DECISIONS-20261226/s569-s570-fix.patch) 应用到主仓：`scripts/kb_release.py`、`scripts/kb_download_page.py` 的 `REPO` 由 `~/知识中枢` 改为 `os.path.dirname(os.path.dirname(os.path.realpath(__file__)))`；新增 `kb-next/tests/product/test_release_repo.py` 2 条回归（副本里 `REPO`/`PAGE`/`CFG` 指向副本，`--check-docs` 报副本 README 的旧版本号）。
+- 证据：定向 `pytest tests/product/test_release_repo.py -q` **2 passed**；`ruff check` **All checks passed**；`kb-next/scripts/check.sh` **1435 passed + 173 passed, rc=0**；`./scripts/secret_scan.sh` **阻断 0 / 提示 2**。证据 [W-57/README.md](evidence/audit-fix-S511-S560/W-57/README.md)。
+- 边界：主仓未升版本（仍 2.0.0）、未发布、未推送、未重写历史、未动数据/服务/NAS；待决 4 关闭。
 
 ## 2026-12-26 05:20 S-574 隔离演练补丁备好（未应用）：正文式凭据规则 + value 级占位豁免
 
