@@ -1,0 +1,5 @@
+SETTINGS {"preset": 41, "groups": [["常用服务商", 12], ["更多服务商（全部内置适配器）", 28], ["自己填", 1]], "val": "deepseek-chat-completions", "name": "DeepSeek", "base": "https://api.deepseek.com", "summary": "已配置 deepseek · 2 个模型 · 默认 deepseek-flash", "sizes": {"sel": 50, "key": 50, "base": 50}, "state": "已选择 DeepSeek，填好 Key 后保存", "oldProjection": false}
+WRITING {"link": {"w": 98, "h": 34, "fs": "13px", "text": "模型设置", "hit": true, "href": "/?page=settings#agent_model"}, "select": {"w": 192, "h": 34, "disabled": false, "options": ["默认（继承系统设置）", "deepseek-flash", "deepseek-v4-pro"]}}
+AFTER_CLICK {"url": "http://127.0.0.1:8765/?page=settings#agent_model", "on": ["agent_model"], "iframe": {"src": "p://127.0.0.1:8765/agent-settings?embed=1&only=agent#agent_model", "loaded": "1"}}
+CONSOLE_ERRORS []
+DONE
