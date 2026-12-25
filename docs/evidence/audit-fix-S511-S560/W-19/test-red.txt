@@ -1,0 +1,48 @@
+F.F.F                                                                    [100%]
+=================================== FAILURES ===================================
+___________ test_merged_facts_from_separate_material_sentences_pass ____________
+
+    def test_merged_facts_from_separate_material_sentences_pass():
+        materials = _materials('项目A的经费预算为500万元。项目B的工期为30天。')
+        text = '项目A的经费预算为500万元，项目B的工期为30天。'
+    
+>       assert A._check_numbers(text, materials) == []
+E       AssertionError: assert [{'原文片段': '项目...则标注待确认', ...}] == []
+E         
+E         Left contains one more item: {'原文片段': '项目A的经费预算为500万元，项目B的工期为30天。', '规范原文': '项目A的经费预算为500万元。', '不符合点': '草稿数值（30）与规范/素材原文（500）不一致，同一指标「经费」口径需核对', '修改建议': '按素材原文核对后改写；无法核对则标注待确认', ...}
+E         Use -v to get more diff
+
+tests/kb_core/test_number_metrics.py:24: AssertionError
+__________ test_same_metric_across_multiple_material_sentences_passes __________
+
+    def test_same_metric_across_multiple_material_sentences_passes():
+        materials = _materials(
+            '项目A的经费预算为500万元。',
+            '项目B的经费预算为300万元。',
+        )
+        text = '项目A的经费预算为500万元，项目B的经费预算为300万元。'
+    
+>       assert A._check_numbers(text, materials) == []
+E       AssertionError: assert [{'原文片段': '项目...则标注待确认', ...}] == []
+E         
+E         Left contains one more item: {'原文片段': '项目A的经费预算为500万元，项目B的经费预算为300万元。', '规范原文': '项目A的经费预算为500万元。', '不符合点': '草稿数值（300）与规范/素材原文（500）不一致，同一指标「经费」口径需核对', '修改建议': '按素材原文核对后改写；无法核对则标注待确认', ...}
+E         Use -v to get more diff
+
+tests/kb_core/test_number_metrics.py:46: AssertionError
+___________ test_non_metric_number_found_anywhere_in_material_passes ___________
+
+    def test_non_metric_number_found_anywhere_in_material_passes():
+        materials = _materials('验证批次共 2026 项。', '系统承载 1000 台设备。')
+        text = '系统承载1000台设备。'
+        assert A._check_numbers(text, materials) == []
+    
+        bad = A._check_numbers('系统承载2000台设备。', materials)
+>       assert bad
+E       assert []
+
+tests/kb_core/test_number_metrics.py:67: AssertionError
+=========================== short test summary info ============================
+FAILED tests/kb_core/test_number_metrics.py::test_merged_facts_from_separate_material_sentences_pass
+FAILED tests/kb_core/test_number_metrics.py::test_same_metric_across_multiple_material_sentences_passes
+FAILED tests/kb_core/test_number_metrics.py::test_non_metric_number_found_anywhere_in_material_passes
+3 failed, 2 passed in 0.05s
