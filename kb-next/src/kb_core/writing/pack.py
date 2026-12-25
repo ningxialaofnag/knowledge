@@ -614,6 +614,25 @@ def _materials_md(materials, route_res, out_dir, spec=None) -> str:
     lines = ['# 本次素材索引清单', '',
              '- 启用/命中库：%s' % ('、'.join(route_res.get('libs_used') or ['无'])),
              '- 被关闭的库：%s' % ('、'.join(route_res.get('libs_disabled') or ['无']))]
+    retrieval_errors = list(route_res.get('retrieval_errors') or [])
+    if not retrieval_errors and route_res.get('retrieval_error'):
+        retrieval_errors = [{
+            'lib': '检索后端', 'query': '',
+            'error': str(route_res.get('retrieval_error') or '')[:300],
+        }]
+    if retrieval_errors:
+        lines.append(
+            '- 检索异常：%d 条（后端检索失败，不等同于正常无命中）'
+            % len(retrieval_errors)
+        )
+        for item in retrieval_errors[:10]:
+            lines.append(
+                '  - [%s] %s：%s'
+                % (item.get('lib') or '检索后端', item.get('query') or '—',
+                   item.get('error') or '未知错误')
+            )
+        if len(retrieval_errors) > 10:
+            lines.append('  - 其余 %d 条见运行日志' % (len(retrieval_errors) - 10))
     # 用户指定了时间范围就把账算清楚：区间内几条、区间外补了几条、剔掉几条
     win = (spec or {}).get('time_window') or {}
     if win:
@@ -744,6 +763,7 @@ def pack(run_id: str, spec: dict, route_res: dict, draft_res: dict,
                        'std_no': m.get('std_no')} for m in materials],
         'libs_used': route_res.get('libs_used') or [],
         'conflicts': route_res.get('conflicts') or [],
+        'retrieval_errors': route_res.get('retrieval_errors') or [],
     }
     run_json = os.path.join(run_root, '%s.json' % run_id)
     with open(run_json, 'w', encoding='utf-8') as f:

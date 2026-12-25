@@ -4063,6 +4063,7 @@ class ProductWritingService:
             'libs_disabled': [],
             'conflicts': [],
             'retrieval_error': '',
+            'retrieval_errors': [],
         }
         model_uuid = str(payload.get('model_uuid') or '').strip()
         if not model_uuid and hasattr(self.webchat, '_request_context'):
@@ -4081,6 +4082,13 @@ class ProductWritingService:
             try:
                 routed = legacy_router.route(spec, k_internal=8, k_std=5, k_lit=3)
                 if isinstance(routed, dict):
+                    routed_errors = list(routed.get('retrieval_errors') or [])
+                    routed_legacy = str(routed.get('retrieval_error') or '')
+                    if not routed_errors and routed_legacy:
+                        routed_errors = [{
+                            'lib': '检索路由', 'query': '',
+                            'error': routed_legacy[:300],
+                        }]
                     route_result.update(
                         {
                             'materials': list(routed.get('materials') or []),
@@ -4088,10 +4096,18 @@ class ProductWritingService:
                             'libs_disabled': list(routed.get('libs_disabled') or []),
                             'conflicts': list(routed.get('conflicts') or []),
                             'support_text': str(routed.get('support_text') or ''),
+                            'retrieval_errors': routed_errors,
+                            'retrieval_error': routed_legacy or (
+                                '；'.join(str(item.get('error') or '') for item in routed_errors)[:500]
+                            ),
                         }
                     )
             except Exception as exc:  # noqa: BLE001 - 检索失败如实记录，不阻断用户提供材料的写作
-                route_result['retrieval_error'] = f'{type(exc).__name__}: {exc}'[:300]
+                message = f'{type(exc).__name__}: {exc}'[:300]
+                route_result['retrieval_error'] = message
+                route_result['retrieval_errors'] = [{
+                    'lib': '检索路由', 'query': '', 'error': message,
+                }]
                 logger.warning('写作素材检索失败：%s', exc)
         materials = provided + [item for item in route_result['materials'] if isinstance(item, dict)]
         if provided:
@@ -4289,6 +4305,17 @@ class ProductWritingService:
         }
         self.cases.save(case)
         title = legacy_pack._title_of(spec, prep)
+        retrieval_errors = list(route_result.get('retrieval_errors') or [])
+        summary = (
+            f'已准备《{title}》写作任务：'
+            f'{profile.get("name") or profile["id"]}，素材 {len(materials)} 条'
+        )
+        if retrieval_errors:
+            first_error = str(retrieval_errors[0].get('error') or '')[:120]
+            summary += (
+                f'；检索异常 {len(retrieval_errors)} 条'
+                f'（后端失败，不等同于无命中，已保留可用素材）：{first_error}'
+            )
         return {
             'case_id': case_id,
             'profile_id': profile['id'],
@@ -4297,6 +4324,9 @@ class ProductWritingService:
             'has_materials': bool(materials),
             'has_source': has_source,
             'materials_count': len(materials),
+            'has_retrieval_errors': bool(retrieval_errors),
+            'retrieval_errors': retrieval_errors,
+            'retrieval_error': str(route_result.get('retrieval_error') or ''),
             'task_type': task,
             'task_roles': task_roles,
             'original_draft': original_draft,
@@ -4307,10 +4337,7 @@ class ProductWritingService:
             'spec': spec,
             'brief': brief,
             'skill_block': skill_block,
-            'summary': (
-                f'已准备《{title}》写作任务：'
-                f'{profile.get("name") or profile["id"]}，素材 {len(materials)} 条'
-            ),
+            'summary': summary,
         }
 
     async def selfcheck_case(self, payload: dict[str, Any]) -> dict[str, Any]:
