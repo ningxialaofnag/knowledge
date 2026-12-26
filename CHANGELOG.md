@@ -13,6 +13,18 @@
 - 从目录清单里移除某个来源后，它已入库的文档怎么处理（现在只是标记“来源不存在”）
 - 安装器配置页的多目录交互，需要真机再点一遍
 
+## [2.0.38] - 2026-12-26
+
+### 修复
+
+- **输入框内层方框对 WebKit 旧缓存兜底（S-629 继续）**：2.0.37 的 Chromium 巡检虽已 10/10，但真实桌面 WKWebView 在 2.0.37 仍显示内层方框。应用请求日志显示：用户机在 2.0.36 访问过 `/writing`，WebKit 把旧站返回的 `a11y.css?v=20261226a` 留在 NetworkCache；2.0.37 启动后新 HTML 仍引用同一 URL，浏览器没有重新向服务器取 a11y.css（21:29:56 的启动日志只有 `/writing` 与两个已改路由的 CSS，没有 a11y 请求；直到 21:30:55 新启动才重新取到 2750B 新文件）。
+- 修复：把 `writing.html` 的六份样式缓存号统一升到 `?v=20261226b`，强制绕过旧 URL 缓存；同时在页面内联一条 `#box > #input:focus/focus-visible { outline:none!important; outline-offset:0!important; box-shadow:none!important }` 的兜底 `<style>`，即使外部 `a11y.css` 仍是旧站旧文件也不影响输入框；`check_writing_composer.py` 新增 `embed-1440-stale-a11y` 回归，故意把外部 a11y.css 替换成旧站 2087 字节旧文件验证内联兜底。
+- 2.0.37 的网关静态路由修复保留；2.0.38 只追加“绕过 WKWebView 旧缓存”的兜底，不改输入/发送/技能/模型选择逻辑。
+
+### 工程验证
+
+- stale-a11y 回归在 2.0.37 生产先红：`PASS embed-1440 / PASS standalone-1440 / FAIL embed-1440-stale-a11y（outline=solid/2px offset=2px）`，见 `docs/evidence/release-2.0.38-20261226/red-stale.log`。
+
 ## [2.0.37] - 2026-12-26
 
 ### 修复

@@ -80,7 +80,8 @@ def _chromium(playwright):
     return playwright.chromium.launch(headless=True, executable_path=executable, args=['--no-sandbox'])
 
 
-def _case(browser, base: str, width: int, embed: bool, out: Path) -> dict:
+def _case(browser, base: str, width: int, embed: bool, out: Path,
+          stale_css: bool = False) -> dict:
     height = 900 if width >= 1024 else (1024 if width >= 768 else 844)
     mode = 'embed' if embed else 'standalone'
     path = '/writing?embed=1' if embed else '/writing'
@@ -111,7 +112,18 @@ def _case(browser, base: str, width: int, embed: bool, out: Path) -> dict:
 
     page.route('**/api/chat/session', session_stub)
     page.route('**/api/chat/stream', stream_stub)
-    result = {'name': f'{mode}-{width}', 'ok': False, 'failures': [], 'errors': errors}
+    if stale_css:
+        # 模拟 WebKit 仍拿着旧站 2087 字节 a11y.css 的缓存：外部 CSS 给旧规则，
+        # 页面内联的透明焦点兜底必须仍然压住它（WKWebView 实测曾踩到缓存）。
+        old_path = ROOT.parent / 'static' / 'ui-v2' / 'a11y.css'
+        old_body = old_path.read_text(encoding='utf-8') if old_path.is_file() else ''
+        page.route(
+            '**/static/ui-v2/a11y.css*',
+            lambda route: route.fulfill(status=200, content_type='text/css', body=old_body),
+        )
+    name = f'{mode}-{width}' + ('-stale-a11y' if stale_css else '')
+    result = {'name': name, 'staleCss': stale_css, 'ok': False,
+              'failures': [], 'errors': errors}
     try:
         page.goto(base + path, wait_until='domcontentloaded', timeout=45000)
         page.wait_for_timeout(800)
@@ -235,6 +247,8 @@ def main() -> int:
             for width in widths:
                 for embed in (True, False):
                     cases.append(_case(browser, base, width, embed, out))
+            if 1440 in widths:
+                cases.append(_case(browser, base, 1440, True, out, stale_css=True))
         finally:
             browser.close()
     failures = [f for c in cases for f in c['failures']]

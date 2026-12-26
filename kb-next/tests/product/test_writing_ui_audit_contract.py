@@ -43,9 +43,13 @@ def test_writing_composer_focus_is_only_the_rounded_container():
     template = (
         KB_ROOT / 'src' / 'langbot' / 'templates_user' / 'writing.html'
     ).read_text(encoding='utf-8')
-    assert 'a11y.css?v=20261226a' in template
+    assert 'a11y.css?v=20261226b' in template
+    # WebKit 可能还缓存着旧版外部 a11y.css；页面内联必须自带同一规则兜底。
+    assert '#box > #input:focus-visible' in template
+    assert 'outline: none !important' in template
 
     composer = (KB_ROOT / 'tools' / 'ui' / 'check_writing_composer.py').read_text(
         encoding='utf-8'
     )
     assert "inputOutlineStyle" in composer and "boxFocusRing" in composer
+    assert "stale-a11y" in composer, "需保留旧缓存 a11y.css 的降级回归"
