@@ -74,8 +74,10 @@ def main(argv=None) -> int:
                 raise SystemExit('Windows 安装包缺少必需文件：%s' % '、'.join(missing))
             if any('/.git/' in n or n.startswith(prefix + '.git/') for n in names):
                 raise SystemExit('Windows 安装包里混入了 .git')
-            if any(('/runtime/' in n or '/venv/' in n or '/models/' in n
-                    or '/data/' in n) for n in names):
+            top_dirs = {n[len(prefix):].split('/', 1)[0] for n in names
+                        if n.startswith(prefix) and '/' in n[len(prefix):]}
+            if top_dirs & {'runtime', 'venv', 'models', 'data', 'dist',
+                           '__pycache__', '.venv'}:
                 raise SystemExit('Windows 安装包不应包含 runtime/venv/models/data')
         os.replace(tmp, target)
         digest = sha256(target)
