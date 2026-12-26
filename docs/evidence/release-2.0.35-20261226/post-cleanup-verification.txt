@@ -1,0 +1,28 @@
+date: 2026-12-26 21:02:14 CST
+--- about ---
+{'version': '2.0.35', 'commit': 'bd2df7d0f933c3ffb077227b1bd2e8f65ed39a7c', 'ok': True}
+--- storage ---
+{'configured': True, 'usable': True, 'writable': True, 'legacy_present': False, 'issues': [], 'root': '/Users/kevin/知识中枢资料'}
+--- processes ---
+70129 /Applications/知识中枢.app/Contents/MacOS/知识中枢
+70214 /Users/kevin/Library/Application Support/知识中枢/runtime/venv/bin/python api_server.py
+70215 /Users/kevin/Library/Application Support/知识中枢/runtime/venv/bin/python app.py
+70244 /Users/kevin/Library/Application Support/知识中枢/runtime/agent-venv/bin/python main.py --host 127.0.0.1 --port 8768 --profile prod
+70355 /Users/kevin/Library/Application Support/知识中枢/runtime/agent-venv/bin/python -m langbot_plugin.cli.__init__ rt -s --ws-debug-port 5401
+70392 /Users/kevin/Library/Application Support/知识中枢/runtime/agent-venv/bin/python /Users/kevin/Library/Application Support/知识中枢/kb-next/gateway/kb_gateway.py /Users/kevin/知识中枢资料/日志/kb.sock --prefix=/app/kb-agent
+--- dist ---
+total 306920
+-rw-r--r--  1 kevin  staff    83M Dec 26 20:53 kb-agent_2.0.35_all.fpk
+-rw-------  1 kevin  staff   2.6M Dec 25 11:21 用户手册.pdf
+-rw-r--r--@ 1 kevin  staff    49M Dec 26 20:54 知识中枢-2.0.35-macOS.dmg
+--- backup dir ---
+total 0
+drwxr-xr-x  2 kevin  staff   64 Dec 26 21:02 .
+drwxr-xr-x  6 kevin  staff  192 Dec 26 21:01 ..
+--- old workdir exists? ---
+no
+--- old packages? ---
+/Users/kevin/知识中枢/dist/知识中枢-2.0.35-macOS.dmg
+/Users/kevin/知识中枢/dist/kb-agent_2.0.35_all.fpk
+--- pycheck ---
+[pycheck] OK：335 个文件，无语法错误、无未定义名字

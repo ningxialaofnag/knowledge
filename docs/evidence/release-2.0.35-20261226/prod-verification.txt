@@ -1,0 +1,37 @@
+date: 2026-12-26 21:00:59 CST
+--- about ---
+{"commit":"bd2df7d0f933c3ffb077227b1bd2e8f65ed39a7c","contact":"","copyright":"\u00a9 2026 \u65b9\u5fd7\u5b81 \u00b7 \u77e5\u8bc6\u4e2d\u67a2","copyright_line":"\u00a9 2026 \u65b9\u5fd7\u5b81 \u00b7 \u77e5\u8bc6\u4e2d\u67a2 v2.0.35","endpoints":["/api/health","/api/version","/api/about","/api/update/status"],"license":"MIT \u8bb8\u53ef\uff1b\u53ef\u81ea\u7531\u4f7f\u7528\u3001\u4fee\u6539\u3001\u5206\u53d1\uff0c\u4fdd\u7559\u7248\u6743\u58f0\u660e\u5373\u53ef\uff08\u89c1\u4ed3\u5e93 LICENSE\uff09\u3002","mobile":"","ok":true,"org":"","owner":"\u65b9\u5fd7\u5b81","product":"\u77e5\u8bc6\u4e2d\u67a2","version":"2.0.35","wechat":""}
+
+--- health ---
+{"chunks":28548,"copyright":"\u00a9 2026 \u65b9\u5fd7\u5b81 \u00b7 \u77e5\u8bc6\u4e2d\u67a2","docs":239,"edges":0,"index_sources":1707,"mobile":"","nodes":0,"owner":"\u65b9\u5fd7\u5b81","rss_mb":null,"service":"rag-stack","stats_age_s":13.6,"status":"ok","time":"2026-12-26 21:00:59","uptime_s":14.7,"version":"2.0.35","wechat":""}
+
+--- storage ---
+{"configured":true,"exists":true,"issues":[],"legacy_present":false,"marker":"/Users/kevin/\u77e5\u8bc6\u4e2d\u67a2\u8d44\u6599/.knowledgehub-root.json","marker_ok":true,"paths":{"agent":{"exists":true,"path":"/Users/kevin/\u77e5\u8bc6\u4e2d\u67a2\u8d44\u6599/\u7cfb\u7edf\u6570\u636e/agent","writable":true},"config":{"exists":true,"path":"/Users/kevin/\u77e5\u8bc6\u4e2d\u67a2\u8d44\u6599/\u7cfb\u7edf\u6570\u636e/config","writable":true},"conv":{"exists":true,"path":"/Users/kevin/\u77e5\u8bc6\u4e2d\u67a2\u8d44\u6599/\u5bf9\u8bdd\u8bb0\u5f55","writable":true},"data":{"exists":true,"path":"/Users/kevin/\u77e5\u8bc6\u4e2d\u67a2\u8d44\u6599/\u7cfb\u7edf\u6570\u636e","writable":true},"drop":{"exists":true,"path":"/Users/kevin/\u77e5\u8bc6\u4e2d\u67a2\u8d44\u6599/\u6536\u4ef6\u7bb1/drop","writable":true},"ext":{"exists":true,"path":"/Users/kevin/\u77e5\u8bc6\u4e2d\u67a2\u8d44\u6599/\u5916\u90e8\u91c7\u96c6","writable":true},"inbox":{"exists":true,"path":"/Users/kevin/\u77e5\u8bc6\u4e2d\u67a2\u8d44\u6599/\u6536\u4ef6\u7bb1","writable":true},"logs":{"exists":true,"path":"/Users/kevin/\u77e5\u8bc6\u4e2d\u67a2\u8d44\u6599/\u65e5\u5fd7","writable":true},"organized":{"exists":true,"path":"/Users/kevin/\u77e5\u8bc6\u4e2d\u67a2\u8d44\u6599/\u6574\u7406\u5e93","writable":true},"output":{"exists":true,"path":"/Users/kevin/\u77e5\u8bc6\u4e2d\u67a2\u8d44\u6599/\u5bfc\u51fa","writable":true},"product":{"exists":true,"path":"/Users/kevin/\u77e5\u8bc6\u4e2d\u67a2\u8d44\u6599/\u7cfb\u7edf\u6570\u636e/product","writable":true},"sources":{"exists":true,"path":"/Users/kevin/\u77e5\u8bc6\u4e2d\u67a2\u8d44\u6599/\u539f\u4ef6\u5e93","writable":true},"wiki":{"exists":true,"path":"/Users/kevin/\u77e5\u8bc6\u4e2d\u67a2\u8d44\u6599/\u7cfb\u7edf\u6570\u636e/wiki","writable":true},"workdocs":{"exists":true,"path":"/Users/kevin/\u77e5\u8bc6\u4e2d\u67a2\u8d44\u6599/\u539f\u4ef6\u5e93/\u6211\u7684\u6587\u6863","writable":true}},"pointer_file":"/Users/kevin/Library/Application Support/\u77e5\u8bc6\u4e2d\u67a2/\u77e5\u8bc6\u5b58\u50a8\u4f4d\u7f6e.txt","root":"/Users/kevin/\u77e5\u8bc6\u4e2d\u67a2\u8d44\u6599","source":"environment","usable":true,"writable":true}
+
+--- update status summary ---
+{'current_version': '2.0.35', 'latest_version': '2.0.35', 'state': 'up_to_date', 'can_apply': False, 'update_available': False, 'remote_commit': 'bd2df7d0f933c3ffb077227b1bd2e8f65ed39a7c', 'local_commit': 'bd2df7d0f933c3ffb077227b1bd2e8f65ed39a7c', 'error': ''}
+operation {'id': '20261226-205936-3b8fc3', 'state': 'done', 'result_version': '2.0.35', 'message': '已升级到 2.0.35', 'error': ''}
+--- process list ---
+41139     1 /Applications/知识中枢.app/Contents/MacOS/知识中枢
+69273     1 /Users/kevin/Library/Application Support/知识中枢/runtime/venv/bin/python app.py
+69274     1 /Users/kevin/Library/Application Support/知识中枢/runtime/venv/bin/python api_server.py
+69297     1 /Users/kevin/Library/Application Support/知识中枢/runtime/agent-venv/bin/python main.py --host 127.0.0.1 --port 8768 --profile prod
+69551 69297 /Users/kevin/Library/Application Support/知识中枢/runtime/agent-venv/bin/python -m langbot_plugin.cli.__init__ rt -s --ws-debug-port 5401
+69567     1 /Users/kevin/Library/Application Support/知识中枢/runtime/agent-venv/bin/python /Users/kevin/Library/Application Support/知识中枢/kb-next/gateway/kb_gateway.py /Users/kevin/知识中枢资料/日志/kb.sock --prefix=/app/kb-agent
+--- shell hashes ---
+cbb2474bcc5220de335833dbc7345c1702eb23bcd09357fd2d50c944e6b25e3a  /Applications/知识中枢.app/Contents/MacOS/知识中枢
+cbb2474bcc5220de335833dbc7345c1702eb23bcd09357fd2d50c944e6b25e3a  /Users/kevin/Library/Application Support/知识中枢/mac/KBShell
+cbb2474bcc5220de335833dbc7345c1702eb23bcd09357fd2d50c944e6b25e3a  /Users/kevin/知识中枢/mac/KBShell
+--- app versions ---
+2.0.35
+--- legacy dirs in program dir ---
+absent data
+absent logs
+absent sources
+absent inbox
+absent 知识库位置.txt
+--- update backups ---
+20261226-203831-2b92fb
+20261226-205936-3b8fc3
+launcher-sync-20261226-203257-7bd1dc
+legacy-app-dirs-20261226-2040

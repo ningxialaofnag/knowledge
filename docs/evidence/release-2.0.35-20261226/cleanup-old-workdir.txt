@@ -1,0 +1,7 @@
+date: 2026-12-26 21:01:53 CST
+167M	/Users/kevin/知识库文档
+still_exists=no
+--- current pointers ---
+/Users/kevin/知识中枢资料/原件库/我的文档
+--- manifest ---
+{'total_files': 371, 'matched_sha_in_current_root': 361, 'unique_files': 10, 'unique_note': '10 个均为 .md.old.<timestamp> 历史备份版本'}

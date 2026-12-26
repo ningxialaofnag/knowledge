@@ -1,0 +1,23 @@
+date: 2026-12-26 21:01:49 CST
+--- before ---
+total 580928
+-rw-r--r--  1 kevin  staff    84M Dec 26 20:35 kb-agent_2.0.34_all.fpk
+-rw-r--r--  1 kevin  staff    83M Dec 26 20:53 kb-agent_2.0.35_all.fpk
+-rw-------  1 kevin  staff   2.6M Dec 25 11:21 用户手册.pdf
+-rw-r--r--@ 1 kevin  staff    50M Dec 26 20:36 知识中枢-2.0.34-macOS.dmg
+-rw-r--r--@ 1 kevin  staff    49M Dec 26 20:54 知识中枢-2.0.35-macOS.dmg
+239M	deploy/.build
+5.3M	mac/installer/.build
+4.0K	_case-collisions
+1.8M	_nas-deploy
+      41
+--- remove old packages ---
+--- remove build artifacts/caches ---
+--- remove tmp kb files ---
+      41
+--- after ---
+total 306920
+-rw-r--r--  1 kevin  staff    83M Dec 26 20:53 kb-agent_2.0.35_all.fpk
+-rw-------  1 kevin  staff   2.6M Dec 25 11:21 用户手册.pdf
+-rw-r--r--@ 1 kevin  staff    49M Dec 26 20:54 知识中枢-2.0.35-macOS.dmg
+remaining tmp kb files:

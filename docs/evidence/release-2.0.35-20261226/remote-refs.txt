@@ -1,0 +1,12 @@
+--- local ---
+bd2df7d0f933c3ffb077227b1bd2e8f65ed39a7c
+local_tags:
+v2.0.35
+--- gitee heads/tags ---
+bd2df7d0f933c3ffb077227b1bd2e8f65ed39a7c	refs/heads/main
+0753fe3081a15aff49584126a5c6e4f381e79e74	refs/tags/v2.0.35
+bd2df7d0f933c3ffb077227b1bd2e8f65ed39a7c	refs/tags/v2.0.35^{}
+--- github heads/tags ---
+bd2df7d0f933c3ffb077227b1bd2e8f65ed39a7c	refs/heads/main
+0753fe3081a15aff49584126a5c6e4f381e79e74	refs/tags/v2.0.35
+bd2df7d0f933c3ffb077227b1bd2e8f65ed39a7c	refs/tags/v2.0.35^{}

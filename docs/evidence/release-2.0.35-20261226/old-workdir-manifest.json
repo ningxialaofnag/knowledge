@@ -1,0 +1,2235 @@
+{
+  "old_dir": "/Users/kevin/知识库文档",
+  "total_files": 371,
+  "matched_sha_in_current_root": 361,
+  "unique_files": 10,
+  "unique_note": "10 个均为 .md.old.<timestamp> 历史备份版本",
+  "files": [
+    {
+      "path": "SynologyDrive/0000test.txt",
+      "size": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "same_sha_in_current_root": true
+    },
+    {
+      "path": "SynologyDrive/0000test.txt.old.20261226112305",
+      "size": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "same_sha_in_current_root": true
+    },
+    {
+      "path": "SynologyDrive/0000项目汇总/数字化项目列表0310.xlsx",
+      "size": 8862723,
+      "sha256": "a09fee4c742985204718332b018fdc9a345bb418439197d723e41672a43679d7",
+      "same_sha_in_current_root": true
+    },
+    {
+      "path": "SynologyDrive/0000项目汇总/01全量数据贯通-2022/招标文件范本修改备案表.pdf",
+      "size": 441234,
+      "sha256": "bca8a82307f733ba1d297d2f98d9cda6d27f0e691810072ca7772768e7422fba",
+      "same_sha_in_current_root": true
+    },
+    {
+      "path": "SynologyDrive/0000项目汇总/01全量数据贯通-2022/范本修改备案表-国电电力全量数据贯通.docx",
+      "size": 204662,
+      "sha256": "dc07593b1240f99f894e8b78a9a4513cb6de3feb83a69aea4edee03b1994ba06",
+      "same_sha_in_current_root": true
+    },
+    {
+      "path": "SynologyDrive/0000项目汇总/01全量数据贯通-2022/16家可研报告/附件6：部分单位数据贯通项目费用明细表.xlsx",
+      "size": 11364,
+      "sha256": "96c7ce1b1713c7a3eec10ad1a7ea136a3691b3e169a5858c2c98836f65143c51",
+      "same_sha_in_current_root": true
+    },
+    {
+      "path": "SynologyDrive/0000项目汇总/01全量数据贯通-2022/16家可研报告/附件6：部分单位数据贯通项目费用明细表.xlsx.old.20261226112305",
+      "size": 11364,
+      "sha256": "96c7ce1b1713c7a3eec10ad1a7ea136a3691b3e169a5858c2c98836f65143c51",
+      "same_sha_in_current_root": true
+    },
+    {
+      "path": "SynologyDrive/0000项目汇总/01全量数据贯通-2022/16家可研报告/2-天津国能津能滨海热电有限公司全量数据贯通可研报告/附件1数据同步与调度建设项目可研报告.docx",
+      "size": 70379,
+      "sha256": "de35dc2cd08584cf8a1aca2c1c033b187fd5d85a8dac7739e112f1bf9950f970",
+      "same_sha_in_current_root": true
+    },
+    {
+      "path": "SynologyDrive/0000项目汇总/01全量数据贯通-2022/16家可研报告/2-天津国能津能滨海热电有限公司全量数据贯通可研报告/附件1数据同步与调度建设项目可研报告.docx.old.20261226112305",
+      "size": 70379,
+      "sha256": "de35dc2cd08584cf8a1aca2c1c033b187fd5d85a8dac7739e112f1bf9950f970",
+      "same_sha_in_current_root": true
+    },
+    {
+      "path": "SynologyDrive/0000项目汇总/01全量数据贯通-2022/16家可研报告/2-天津国能津能滨海热电有限公司全量数据贯通可研报告/附件2网络安全和信息化项目费用编制.docx",
+      "size": 63519,
+      "sha256": "1e035ec5144c39c286bedd777b010e06c026093ea2153ad3cda2d0a049027520",
+      "same_sha_in_current_root": true
+    },
+    {
+      "path": "SynologyDrive/0000项目汇总/01全量数据贯通-2022/16家可研报告/2-天津国能津能滨海热电有限公司全量数据贯通可研报告/附件2网络安全和信息化项目费用编制.docx.old.20261226112306",
+      "size": 63519,
+      "sha256": "1e035ec5144c39c286bedd777b010e06c026093ea2153ad3cda2d0a049027520",
+      "same_sha_in_current_root": true
+    },
+    {
+      "path": "SynologyDrive/0000项目汇总/01全量数据贯通-2022/16家可研报告/2-天津国能津能滨海热电有限公司全量数据贯通可研报告/附件3网络安全和信息化项目审批及备案申请表.docx",
+      "size": 17473,
+      "sha256": "cd72f00e6cc014b607c1447486ffdc84e406a40734540ccee8a1a10992950009",
+      "same_sha_in_current_root": true
+    },
+    {
+      "path": "SynologyDrive/0000项目汇总/01全量数据贯通-2022/16家可研报告/2-天津国能津能滨海热电有限公司全量数据贯通可研报告/附件3网络安全和信息化项目审批及备案申请表.docx.old.20261226112307",
+      "size": 17473,
+      "sha256": "cd72f00e6cc014b607c1447486ffdc84e406a40734540ccee8a1a10992950009",
+      "same_sha_in_current_root": true
+    },
+    {
+      "path": "SynologyDrive/0000项目汇总/01全量数据贯通-2022/16家可研报告/9-国电建投内蒙古能源有限公司布连电厂全量数据贯通可研报告/附件1数据同步与调度建设项目可研报告.docx",
+      "size": 70427,
+      "sha256": "66182aa426c53079e4f1c8c531a0fdd4ecb4629a9df826a0bca73a8fd72ce0af",
+      "same_sha_in_current_root": true
+    },
+    {
+      "path": "SynologyDrive/0000项目汇总/01全量数据贯通-2022/16家可研报告/9-国电建投内蒙古能源有限公司布连电厂全量数据贯通可研报告/附件1数据同步与调度建设项目可研报告.docx.old.20261226112307",
+      "size": 70427,
+      "sha256": "66182aa426c53079e4f1c8c531a0fdd4ecb4629a9df826a0bca73a8fd72ce0af",
+      "same_sha_in_current_root": true
+    },
+    {
+      "path": "SynologyDrive/0000项目汇总/01全量数据贯通-2022/16家可研报告/9-国电建投内蒙古能源有限公司布连电厂全量数据贯通可研报告/附件2网络安全和信息化项目费用编制.docx",
+      "size": 63519,
+      "sha256": "1e035ec5144c39c286bedd777b010e06c026093ea2153ad3cda2d0a049027520",
+      "same_sha_in_current_root": true
+    },
+    {
+      "path": "SynologyDrive/0000项目汇总/01全量数据贯通-2022/16家可研报告/9-国电建投内蒙古能源有限公司布连电厂全量数据贯通可研报告/附件2网络安全和信息化项目费用编制.docx.old.20261226112307",
+      "size": 63519,
+      "sha256": "1e035ec5144c39c286bedd777b010e06c026093ea2153ad3cda2d0a049027520",
+      "same_sha_in_current_root": true
+    },
+    {
+      "path": "SynologyDrive/0000项目汇总/01全量数据贯通-2022/16家可研报告/9-国电建投内蒙古能源有限公司布连电厂全量数据贯通可研报告/附件3网络安全和信息化项目审批及备案申请表.docx",
+      "size": 17484,
+      "sha256": "3b514acfbcfedf65a701e0bd6f30130e648d015260fb573fd6271a53da1d2eb5",
+      "same_sha_in_current_root": true
+    },
+    {
+      "path": "SynologyDrive/0000项目汇总/01全量数据贯通-2022/16家可研报告/9-国电建投内蒙古能源有限公司布连电厂全量数据贯通可研报告/附件3网络安全和信息化项目审批及备案申请表.docx.old.20261226112308",
+      "size": 17484,
+      "sha256": "3b514acfbcfedf65a701e0bd6f30130e648d015260fb573fd6271a53da1d2eb5",
+      "same_sha_in_current_root": true
+    },
+    {
+      "path": "SynologyDrive/0000项目汇总/01全量数据贯通-2022/16家可研报告/5-国能怀安热电有限公司全量数据贯通可研报告/附件1数据同步与调度建设项目可研报告.docx",
+      "size": 70370,
+      "sha256": "96af1e11eef38cc7ce70a92d6dd2a14af47b265cfede0b219f7bd13baf3dae06",
+      "same_sha_in_current_root": true
+    },
+    {
+      "path": "SynologyDrive/0000项目汇总/01全量数据贯通-2022/16家可研报告/5-国能怀安热电有限公司全量数据贯通可研报告/附件1数据同步与调度建设项目可研报告.docx.old.20261226112308",
+      "size": 70370,
+      "sha256": "96af1e11eef38cc7ce70a92d6dd2a14af47b265cfede0b219f7bd13baf3dae06",
+      "same_sha_in_current_root": true
+    },
+    {
+      "path": "SynologyDrive/0000项目汇总/01全量数据贯通-2022/16家可研报告/5-国能怀安热电有限公司全量数据贯通可研报告/附件2网络安全和信息化项目费用编制.docx",
+      "size": 63519,
+      "sha256": "1e035ec5144c39c286bedd777b010e06c026093ea2153ad3cda2d0a049027520",
+      "same_sha_in_current_root": true
+    },
+    {
+      "path": "SynologyDrive/0000项目汇总/01全量数据贯通-2022/16家可研报告/5-国能怀安热电有限公司全量数据贯通可研报告/附件2网络安全和信息化项目费用编制.docx.old.20261226112309",
+      "size": 63519,
+      "sha256": "1e035ec5144c39c286bedd777b010e06c026093ea2153ad3cda2d0a049027520",
+      "same_sha_in_current_root": true
+    },
+    {
+      "path": "SynologyDrive/0000项目汇总/01全量数据贯通-2022/16家可研报告/5-国能怀安热电有限公司全量数据贯通可研报告/附件3网络安全和信息化项目审批及备案申请表.docx",
+      "size": 17452,
+      "sha256": "1670723e224d3bfc37e84cb7bde1c719ade3f5fed8930be5ee5dfb9c5145e4d2",
+      "same_sha_in_current_root": true
+    },
+    {
+      "path": "SynologyDrive/0000项目汇总/01全量数据贯通-2022/16家可研报告/5-国能怀安热电有限公司全量数据贯通可研报告/附件3网络安全和信息化项目审批及备案申请表.docx.old.20261226112309",
+      "size": 17452,
+      "sha256": "1670723e224d3bfc37e84cb7bde1c719ade3f5fed8930be5ee5dfb9c5145e4d2",
+      "same_sha_in_current_root": true
+    },
+    {
+      "path": "SynologyDrive/0000项目汇总/01全量数据贯通-2022/16家可研报告/10-国电宣威发电有限责任公司全量数据贯通可研报告/附件1数据同步与调度建设项目可研报告.docx",
+      "size": 70380,
+      "sha256": "e36bad5f76f51e9c78c8af4c41441d63eaf45b9224dc14a20c82a42b1c4c509d",
+      "same_sha_in_current_root": true
+    },
+    {
+      "path": "SynologyDrive/0000项目汇总/01全量数据贯通-2022/16家可研报告/10-国电宣威发电有限责任公司全量数据贯通可研报告/附件1数据同步与调度建设项目可研报告.docx.old.20261226112309",
+      "size": 70380,
+      "sha256": "e36bad5f76f51e9c78c8af4c41441d63eaf45b9224dc14a20c82a42b1c4c509d",
+      "same_sha_in_current_root": true
+    },
+    {
+      "path": "SynologyDrive/0000项目汇总/01全量数据贯通-2022/16家可研报告/10-国电宣威发电有限责任公司全量数据贯通可研报告/附件2网络安全和信息化项目费用编制.docx",
+      "size": 63519,
+      "sha256": "1e035ec5144c39c286bedd777b010e06c026093ea2153ad3cda2d0a049027520",
+      "same_sha_in_current_root": true
+    },
+    {
+      "path": "SynologyDrive/0000项目汇总/01全量数据贯通-2022/16家可研报告/10-国电宣威发电有限责任公司全量数据贯通可研报告/附件2网络安全和信息化项目费用编制.docx.old.20261226112310",
+      "size": 63519,
+      "sha256": "1e035ec5144c39c286bedd777b010e06c026093ea2153ad3cda2d0a049027520",
+      "same_sha_in_current_root": true
+    },
+    {
+      "path": "SynologyDrive/0000项目汇总/01全量数据贯通-2022/16家可研报告/10-国电宣威发电有限责任公司全量数据贯通可研报告/附件3网络安全和信息化项目审批及备案申请表.docx",
+      "size": 17456,
+      "sha256": "845a2dc0d0fe01b57259386b12eca8b725e7a65734ca148101d27302d326b8ea",
+      "same_sha_in_current_root": true
+    },
+    {
+      "path": "SynologyDrive/0000项目汇总/01全量数据贯通-2022/16家可研报告/10-国电宣威发电有限责任公司全量数据贯通可研报告/附件3网络安全和信息化项目审批及备案申请表.docx.old.20261226112310",
+      "size": 17456,
+      "sha256": "845a2dc0d0fe01b57259386b12eca8b725e7a65734ca148101d27302d326b8ea",
+      "same_sha_in_current_root": true
+    },
+    {
+      "path": "SynologyDrive/0000项目汇总/01全量数据贯通-2022/16家可研报告/8-秦皇岛发电有限责任公司全量数据贯通可研报告/附件1数据同步与调度建设项目可研报告.docx",
+      "size": 70376,
+      "sha256": "c5bbca5d171b00b3fae6464578913fc61996021dd31fa33af5695adfb47578dd",
+      "same_sha_in_current_root": true
+    },
+    {
+      "path": "SynologyDrive/0000项目汇总/01全量数据贯通-2022/16家可研报告/8-秦皇岛发电有限责任公司全量数据贯通可研报告/附件1数据同步与调度建设项目可研报告.docx.old.20261226112310",
+      "size": 70376,
+      "sha256": "c5bbca5d171b00b3fae6464578913fc61996021dd31fa33af5695adfb47578dd",
+      "same_sha_in_current_root": true
+    },
+    {
+      "path": "SynologyDrive/0000项目汇总/01全量数据贯通-2022/16家可研报告/8-秦皇岛发电有限责任公司全量数据贯通可研报告/附件2网络安全和信息化项目费用编制.docx",
+      "size": 63519,
+      "sha256": "1e035ec5144c39c286bedd777b010e06c026093ea2153ad3cda2d0a049027520",
+      "same_sha_in_current_root": true
+    },
+    {
+      "path": "SynologyDrive/0000项目汇总/01全量数据贯通-2022/16家可研报告/8-秦皇岛发电有限责任公司全量数据贯通可研报告/附件2网络安全和信息化项目费用编制.docx.old.20261226112311",
+      "size": 63519,
+      "sha256": "1e035ec5144c39c286bedd777b010e06c026093ea2153ad3cda2d0a049027520",
+      "same_sha_in_current_root": true
+    },
+    {
+      "path": "SynologyDrive/0000项目汇总/01全量数据贯通-2022/16家可研报告/8-秦皇岛发电有限责任公司全量数据贯通可研报告/附件3网络安全和信息化项目审批及备案申请表.docx",
+      "size": 17457,
+      "sha256": "cd680d304d24ef016ebadb473e0b976728ffa4cf1771c9ca60a6653f9d24340e",
+      "same_sha_in_current_root": true
+    },
+    {
+      "path": "SynologyDrive/0000项目汇总/01全量数据贯通-2022/16家可研报告/8-秦皇岛发电有限责任公司全量数据贯通可研报告/附件3网络安全和信息化项目审批及备案申请表.docx.old.20261226112311",
+      "size": 17457,
+      "sha256": "cd680d304d24ef016ebadb473e0b976728ffa4cf1771c9ca60a6653f9d24340e",
+      "same_sha_in_current_root": true
+    },
+    {
+      "path": "SynologyDrive/0000项目汇总/01全量数据贯通-2022/16家可研报告/11-国电电力大同发电有限责任公司全量数据贯通可研报告/附件1数据同步与调度建设项目可研报告.docx",
+      "size": 70412,
+      "sha256": "12e46cc2bc652004db97fdbdf5b6d35deab278d8863bbecff47c53c45562b603",
+      "same_sha_in_current_root": true
+    },
+    {
+      "path": "SynologyDrive/0000项目汇总/01全量数据贯通-2022/16家可研报告/11-国电电力大同发电有限责任公司全量数据贯通可研报告/附件1数据同步与调度建设项目可研报告.docx.old.20261226112311",
+      "size": 70412,
+      "sha256": "12e46cc2bc652004db97fdbdf5b6d35deab278d8863bbecff47c53c45562b603",
+      "same_sha_in_current_root": true
+    },
+    {
+      "path": "SynologyDrive/0000项目汇总/01全量数据贯通-2022/16家可研报告/11-国电电力大同发电有限责任公司全量数据贯通可研报告/附件2网络安全和信息化项目费用编制.docx",
+      "size": 63519,
+      "sha256": "1e035ec5144c39c286bedd777b010e06c026093ea2153ad3cda2d0a049027520",
+      "same_sha_in_current_root": true
+    },
+    {
+      "path": "SynologyDrive/0000项目汇总/01全量数据贯通-2022/16家可研报告/11-国电电力大同发电有限责任公司全量数据贯通可研报告/附件2网络安全和信息化项目费用编制.docx.old.20261226112312",
+      "size": 63519,
+      "sha256": "1e035ec5144c39c286bedd777b010e06c026093ea2153ad3cda2d0a049027520",
+      "same_sha_in_current_root": true
+    },
+    {
+      "path": "SynologyDrive/0000项目汇总/01全量数据贯通-2022/16家可研报告/11-国电电力大同发电有限责任公司全量数据贯通可研报告/附件3网络安全和信息化项目审批及备案申请表.docx",
+      "size": 17457,
+      "sha256": "00b10f79bbd7030fa96415cf8d035059c098d7db2ae0a73f52750e38caa89178",
+      "same_sha_in_current_root": true
+    },
+    {
+      "path": "SynologyDrive/0000项目汇总/01全量数据贯通-2022/16家可研报告/11-国电电力大同发电有限责任公司全量数据贯通可研报告/附件3网络安全和信息化项目审批及备案申请表.docx.old.20261226112312",
+      "size": 17457,
+      "sha256": "00b10f79bbd7030fa96415cf8d035059c098d7db2ae0a73f52750e38caa89178",
+      "same_sha_in_current_root": true
+    },
+    {
+      "path": "SynologyDrive/0000项目汇总/01全量数据贯通-2022/16家可研报告/1-天津国能津能热电有限公司全量数据贯通可研报告/附件1数据同步与调度建设项目可研报告.docx",
+      "size": 70344,
+      "sha256": "cd153a65c423c8d67e3149aed2fbfc1ca6a0decf1329df99274bbf23caf0fc11",
+      "same_sha_in_current_root": true
+    },
+    {
+      "path": "SynologyDrive/0000项目汇总/01全量数据贯通-2022/16家可研报告/1-天津国能津能热电有限公司全量数据贯通可研报告/附件1数据同步与调度建设项目可研报告.docx.old.20261226112312",
+      "size": 70344,
+      "sha256": "cd153a65c423c8d67e3149aed2fbfc1ca6a0decf1329df99274bbf23caf0fc11",
+      "same_sha_in_current_root": true
+    },
+    {
+      "path": "SynologyDrive/0000项目汇总/01全量数据贯通-2022/16家可研报告/1-天津国能津能热电有限公司全量数据贯通可研报告/附件2网络安全和信息化项目费用编制.docx",
+      "size": 63519,
+      "sha256": "1e035ec5144c39c286bedd777b010e06c026093ea2153ad3cda2d0a049027520",
+      "same_sha_in_current_root": true
+    },
+    {
+      "path": "SynologyDrive/0000项目汇总/01全量数据贯通-2022/16家可研报告/1-天津国能津能热电有限公司全量数据贯通可研报告/附件2网络安全和信息化项目费用编制.docx.old.20261226112313",
+      "size": 63519,
+      "sha256": "1e035ec5144c39c286bedd777b010e06c026093ea2153ad3cda2d0a049027520",
+      "same_sha_in_current_root": true
+    },
+    {
+      "path": "SynologyDrive/0000项目汇总/01全量数据贯通-2022/16家可研报告/1-天津国能津能热电有限公司全量数据贯通可研报告/附件3网络安全和信息化项目审批及备案申请表.docx",
+      "size": 17483,
+      "sha256": "d36634b1b65ef83d45dd2ee96b22fa9128043c19582f266c59d62fd84669980b",
+      "same_sha_in_current_root": true
+    },
+    {
+      "path": "SynologyDrive/0000项目汇总/01全量数据贯通-2022/16家可研报告/1-天津国能津能热电有限公司全量数据贯通可研报告/附件3网络安全和信息化项目审批及备案申请表.docx.old.20261226112313",
+      "size": 17483,
+      "sha256": "d36634b1b65ef83d45dd2ee96b22fa9128043c19582f266c59d62fd84669980b",
+      "same_sha_in_current_root": true
+    },
+    {
+      "path": "SynologyDrive/0000项目汇总/01全量数据贯通-2022/16家可研报告/4-国家能源集团华北电力有限公司廊坊热电厂全量数据贯通可研报告/附件1数据同步与调度建设项目可研报告.docx",
+      "size": 70424,
+      "sha256": "eb2ee13dfed6a331458ebab267e127049d796b44c32ff89fe994aa445ab7e154",
+      "same_sha_in_current_root": true
+    },
+    {
+      "path": "SynologyDrive/0000项目汇总/01全量数据贯通-2022/16家可研报告/4-国家能源集团华北电力有限公司廊坊热电厂全量数据贯通可研报告/附件1数据同步与调度建设项目可研报告.docx.old.20261226112313",
+      "size": 70424,
+      "sha256": "eb2ee13dfed6a331458ebab267e127049d796b44c32ff89fe994aa445ab7e154",
+      "same_sha_in_current_root": true
+    },
+    {
+      "path": "SynologyDrive/0000项目汇总/01全量数据贯通-2022/16家可研报告/4-国家能源集团华北电力有限公司廊坊热电厂全量数据贯通可研报告/附件2网络安全和信息化项目费用编制.docx",
+      "size": 63519,
+      "sha256": "1e035ec5144c39c286bedd777b010e06c026093ea2153ad3cda2d0a049027520",
+      "same_sha_in_current_root": true
+    },
+    {
+      "path": "SynologyDrive/0000项目汇总/01全量数据贯通-2022/16家可研报告/4-国家能源集团华北电力有限公司廊坊热电厂全量数据贯通可研报告/附件2网络安全和信息化项目费用编制.docx.old.20261226112314",
+      "size": 63519,
+      "sha256": "1e035ec5144c39c286bedd777b010e06c026093ea2153ad3cda2d0a049027520",
+      "same_sha_in_current_root": true
+    },
+    {
+      "path": "SynologyDrive/0000项目汇总/01全量数据贯通-2022/16家可研报告/4-国家能源集团华北电力有限公司廊坊热电厂全量数据贯通可研报告/附件3网络安全和信息化项目审批及备案申请表.docx",
+      "size": 17470,
+      "sha256": "a6e4966505265ec3127be8b60e019718133dfe2adb6f81ed0ba3fc48ed56014e",
+      "same_sha_in_current_root": true
+    },
+    {
+      "path": "SynologyDrive/0000项目汇总/01全量数据贯通-2022/16家可研报告/4-国家能源集团华北电力有限公司廊坊热电厂全量数据贯通可研报告/附件3网络安全和信息化项目审批及备案申请表.docx.old.20261226112315",
+      "size": 17470,
+      "sha256": "a6e4966505265ec3127be8b60e019718133dfe2adb6f81ed0ba3fc48ed56014e",
+      "same_sha_in_current_root": true
+    },
+    {
+      "path": "SynologyDrive/0000项目汇总/01全量数据贯通-2022/16家可研报告/15-三河发电有限责任公司全量数据贯通可研报告/附件1数据同步与调度建设项目可研报告.docx",
+      "size": 70254,
+      "sha256": "a46557e9a4f4d6dc4acd1da89224d8577863ad8171d00ef7e774171d7f8ad4e2",
+      "same_sha_in_current_root": true
+    },
+    {
+      "path": "SynologyDrive/0000项目汇总/01全量数据贯通-2022/16家可研报告/15-三河发电有限责任公司全量数据贯通可研报告/附件1数据同步与调度建设项目可研报告.docx.old.20261226112315",
+      "size": 70254,
+      "sha256": "a46557e9a4f4d6dc4acd1da89224d8577863ad8171d00ef7e774171d7f8ad4e2",
+      "same_sha_in_current_root": true
+    },
+    {
+      "path": "SynologyDrive/0000项目汇总/01全量数据贯通-2022/16家可研报告/15-三河发电有限责任公司全量数据贯通可研报告/附件2网络安全和信息化项目费用编制.docx",
+      "size": 63519,
+      "sha256": "1e035ec5144c39c286bedd777b010e06c026093ea2153ad3cda2d0a049027520",
+      "same_sha_in_current_root": true
+    },
+    {
+      "path": "SynologyDrive/0000项目汇总/01全量数据贯通-2022/16家可研报告/15-三河发电有限责任公司全量数据贯通可研报告/附件2网络安全和信息化项目费用编制.docx.old.20261226112316",
+      "size": 63519,
+      "sha256": "1e035ec5144c39c286bedd777b010e06c026093ea2153ad3cda2d0a049027520",
+      "same_sha_in_current_root": true
+    },
+    {
+      "path": "SynologyDrive/0000项目汇总/01全量数据贯通-2022/16家可研报告/15-三河发电有限责任公司全量数据贯通可研报告/附件3网络安全和信息化项目审批及备案申请表.docx",
+      "size": 17466,
+      "sha256": "6010c033c8c77c3fac0dbc80c8aa9cb36ac6895c12eead20715a64b1f310b519",
+      "same_sha_in_current_root": true
+    },
+    {
+      "path": "SynologyDrive/0000项目汇总/01全量数据贯通-2022/16家可研报告/15-三河发电有限责任公司全量数据贯通可研报告/附件3网络安全和信息化项目审批及备案申请表.docx.old.20261226112316",
+      "size": 17466,
+      "sha256": "6010c033c8c77c3fac0dbc80c8aa9cb36ac6895c12eead20715a64b1f310b519",
+      "same_sha_in_current_root": true
+    },
+    {
+      "path": "SynologyDrive/0000项目汇总/01全量数据贯通-2022/16家可研报告/3-国能承德热电有限公司全量数据贯通可研报告/附件1数据同步与调度建设项目可研报告.docx",
+      "size": 70397,
+      "sha256": "20676b57d5707af425e135aa0e9ef32809f4096c10ab8e91d145ce47d81456d2",
+      "same_sha_in_current_root": true
+    },
+    {
+      "path": "SynologyDrive/0000项目汇总/01全量数据贯通-2022/16家可研报告/3-国能承德热电有限公司全量数据贯通可研报告/附件1数据同步与调度建设项目可研报告.docx.old.20261226112316",
+      "size": 70397,
+      "sha256": "20676b57d5707af425e135aa0e9ef32809f4096c10ab8e91d145ce47d81456d2",
+      "same_sha_in_current_root": true
+    },
+    {
+      "path": "SynologyDrive/0000项目汇总/01全量数据贯通-2022/16家可研报告/3-国能承德热电有限公司全量数据贯通可研报告/附件2网络安全和信息化项目费用编制.docx",
+      "size": 63519,
+      "sha256": "1e035ec5144c39c286bedd777b010e06c026093ea2153ad3cda2d0a049027520",
+      "same_sha_in_current_root": true
+    },
+    {
+      "path": "SynologyDrive/0000项目汇总/01全量数据贯通-2022/16家可研报告/3-国能承德热电有限公司全量数据贯通可研报告/附件2网络安全和信息化项目费用编制.docx.old.20261226112317",
+      "size": 63519,
+      "sha256": "1e035ec5144c39c286bedd777b010e06c026093ea2153ad3cda2d0a049027520",
+      "same_sha_in_current_root": true
+    },
+    {
+      "path": "SynologyDrive/0000项目汇总/01全量数据贯通-2022/16家可研报告/3-国能承德热电有限公司全量数据贯通可研报告/附件3网络安全和信息化项目审批及备案申请表.docx",
+      "size": 17456,
+      "sha256": "571473b3518c2293cec92b43521babd36b8702d4ee6de0598fb5f068744dca2f",
+      "same_sha_in_current_root": true
+    },
+    {
+      "path": "SynologyDrive/0000项目汇总/01全量数据贯通-2022/16家可研报告/3-国能承德热电有限公司全量数据贯通可研报告/附件3网络安全和信息化项目审批及备案申请表.docx.old.20261226112317",
+      "size": 17456,
+      "sha256": "571473b3518c2293cec92b43521babd36b8702d4ee6de0598fb5f068744dca2f",
+      "same_sha_in_current_root": true
+    },
+    {
+      "path": "SynologyDrive/0000项目汇总/01全量数据贯通-2022/16家可研报告/7-神华国能集团有限公司天津大港发电厂全量数据贯通可研报告/附件1数据同步与调度建设项目可研报告.docx",
+      "size": 70489,
+      "sha256": "b514f6b5c4cab552e2c115a623710300dd29561acaecb914d41d19a7052b6df2",
+      "same_sha_in_current_root": true
+    },
+    {
+      "path": "SynologyDrive/0000项目汇总/01全量数据贯通-2022/16家可研报告/7-神华国能集团有限公司天津大港发电厂全量数据贯通可研报告/附件1数据同步与调度建设项目可研报告.docx.old.20261226112317",
+      "size": 70489,
+      "sha256": "b514f6b5c4cab552e2c115a623710300dd29561acaecb914d41d19a7052b6df2",
+      "same_sha_in_current_root": true
+    },
+    {
+      "path": "SynologyDrive/0000项目汇总/01全量数据贯通-2022/16家可研报告/7-神华国能集团有限公司天津大港发电厂全量数据贯通可研报告/附件2网络安全和信息化项目费用编制.docx",
+      "size": 63519,
+      "sha256": "1e035ec5144c39c286bedd777b010e06c026093ea2153ad3cda2d0a049027520",
+      "same_sha_in_current_root": true
+    },
+    {
+      "path": "SynologyDrive/0000项目汇总/01全量数据贯通-2022/16家可研报告/7-神华国能集团有限公司天津大港发电厂全量数据贯通可研报告/附件2网络安全和信息化项目费用编制.docx.old.20261226112318",
+      "size": 63519,
+      "sha256": "1e035ec5144c39c286bedd777b010e06c026093ea2153ad3cda2d0a049027520",
+      "same_sha_in_current_root": true
+    },
+    {
+      "path": "SynologyDrive/0000项目汇总/01全量数据贯通-2022/16家可研报告/7-神华国能集团有限公司天津大港发电厂全量数据贯通可研报告/附件3网络安全和信息化项目审批及备案申请表.docx",
+      "size": 17489,
+      "sha256": "0f687a7e457223bcdbf03288a6677d4ee10d6172d26eca4e79a633ccf93d4b0a",
+      "same_sha_in_current_root": true
+    },
+    {
+      "path": "SynologyDrive/0000项目汇总/01全量数据贯通-2022/16家可研报告/7-神华国能集团有限公司天津大港发电厂全量数据贯通可研报告/附件3网络安全和信息化项目审批及备案申请表.docx.old.20261226112319",
+      "size": 17489,
+      "sha256": "0f687a7e457223bcdbf03288a6677d4ee10d6172d26eca4e79a633ccf93d4b0a",
+      "same_sha_in_current_root": true
+    },
+    {
+      "path": "SynologyDrive/0000项目汇总/01全量数据贯通-2022/16家可研报告/16-国电电力本部与国华电力本部全量数据贯通可研报告/附件1数据同步与调度建设项目可研报告.docx",
+      "size": 70830,
+      "sha256": "fc3fb5b28a26eb46dfe3ee2c0f49aa15413925ab2002f6a26304162d27adb2b8",
+      "same_sha_in_current_root": true
+    },
+    {
+      "path": "SynologyDrive/0000项目汇总/01全量数据贯通-2022/16家可研报告/16-国电电力本部与国华电力本部全量数据贯通可研报告/附件1数据同步与调度建设项目可研报告.docx.old.20261226112319",
+      "size": 70830,
+      "sha256": "fc3fb5b28a26eb46dfe3ee2c0f49aa15413925ab2002f6a26304162d27adb2b8",
+      "same_sha_in_current_root": true
+    },
+    {
+      "path": "SynologyDrive/0000项目汇总/01全量数据贯通-2022/16家可研报告/16-国电电力本部与国华电力本部全量数据贯通可研报告/附件2网络安全和信息化项目费用编制.docx",
+      "size": 62164,
+      "sha256": "16882daab9f974e70b24c38d47911c7d926dcf8527212b2b61108a9963229367",
+      "same_sha_in_current_root": true
+    },
+    {
+      "path": "SynologyDrive/0000项目汇总/01全量数据贯通-2022/16家可研报告/16-国电电力本部与国华电力本部全量数据贯通可研报告/附件2网络安全和信息化项目费用编制.docx.old.20261226112320",
+      "size": 62164,
+      "sha256": "16882daab9f974e70b24c38d47911c7d926dcf8527212b2b61108a9963229367",
+      "same_sha_in_current_root": true
+    },
+    {
+      "path": "SynologyDrive/0000项目汇总/01全量数据贯通-2022/16家可研报告/16-国电电力本部与国华电力本部全量数据贯通可研报告/附件3网络安全和信息化项目审批及备案申请表.docx",
+      "size": 17603,
+      "sha256": "8648f9a38f5409fc03f3cd927524866075b21e67f5b98304d912ac8699de4352",
+      "same_sha_in_current_root": true
+    },
+    {
+      "path": "SynologyDrive/0000项目汇总/01全量数据贯通-2022/16家可研报告/16-国电电力本部与国华电力本部全量数据贯通可研报告/附件3网络安全和信息化项目审批及备案申请表.docx.old.20261226112320",
+      "size": 17603,
+      "sha256": "8648f9a38f5409fc03f3cd927524866075b21e67f5b98304d912ac8699de4352",
+      "same_sha_in_current_root": true
+    },
+    {
+      "path": "SynologyDrive/0000项目汇总/01全量数据贯通-2022/16家可研报告/12-陕西国华锦界能源有限责任公司全量数据贯通可研报告/附件1数据同步与调度建设项目可研报告.docx",
+      "size": 70537,
+      "sha256": "082932dc576162b5b4d2a825b357b134384e459417dc474dc7432ca0faaa8890",
+      "same_sha_in_current_root": true
+    },
+    {
+      "path": "SynologyDrive/0000项目汇总/01全量数据贯通-2022/16家可研报告/12-陕西国华锦界能源有限责任公司全量数据贯通可研报告/附件1数据同步与调度建设项目可研报告.docx.old.20261226112320",
+      "size": 70537,
+      "sha256": "082932dc576162b5b4d2a825b357b134384e459417dc474dc7432ca0faaa8890",
+      "same_sha_in_current_root": true
+    },
+    {
+      "path": "SynologyDrive/0000项目汇总/01全量数据贯通-2022/16家可研报告/12-陕西国华锦界能源有限责任公司全量数据贯通可研报告/附件2网络安全和信息化项目费用编制.docx",
+      "size": 63519,
+      "sha256": "1e035ec5144c39c286bedd777b010e06c026093ea2153ad3cda2d0a049027520",
+      "same_sha_in_current_root": true
+    },
+    {
+      "path": "SynologyDrive/0000项目汇总/01全量数据贯通-2022/16家可研报告/12-陕西国华锦界能源有限责任公司全量数据贯通可研报告/附件2网络安全和信息化项目费用编制.docx.old.20261226112321",
+      "size": 63519,
+      "sha256": "1e035ec5144c39c286bedd777b010e06c026093ea2153ad3cda2d0a049027520",
+      "same_sha_in_current_root": true
+    },
+    {
+      "path": "SynologyDrive/0000项目汇总/01全量数据贯通-2022/16家可研报告/12-陕西国华锦界能源有限责任公司全量数据贯通可研报告/附件3网络安全和信息化项目审批及备案申请表.docx",
+      "size": 17464,
+      "sha256": "d8a041630c21e44857ea96873525e587c60336ab8414c71734007c46b77cef60",
+      "same_sha_in_current_root": true
+    },
+    {
+      "path": "SynologyDrive/0000项目汇总/01全量数据贯通-2022/16家可研报告/12-陕西国华锦界能源有限责任公司全量数据贯通可研报告/附件3网络安全和信息化项目审批及备案申请表.docx.old.20261226112321",
+      "size": 17464,
+      "sha256": "d8a041630c21e44857ea96873525e587c60336ab8414c71734007c46b77cef60",
+      "same_sha_in_current_root": true
+    },
+    {
+      "path": "SynologyDrive/0000项目汇总/01全量数据贯通-2022/16家可研报告/3-国能滦河热电有限公司全量数据贯通可研报告/附件1数据同步与调度建设项目可研报告.docx",
+      "size": 70335,
+      "sha256": "f082b88391d982ac774d7f876819bcd7ddbaacbcac09925017a9a78b8e79cda3",
+      "same_sha_in_current_root": true
+    },
+    {
+      "path": "SynologyDrive/0000项目汇总/01全量数据贯通-2022/16家可研报告/3-国能滦河热电有限公司全量数据贯通可研报告/附件1数据同步与调度建设项目可研报告.docx.old.20261226112321",
+      "size": 70335,
+      "sha256": "f082b88391d982ac774d7f876819bcd7ddbaacbcac09925017a9a78b8e79cda3",
+      "same_sha_in_current_root": true
+    },
+    {
+      "path": "SynologyDrive/0000项目汇总/01全量数据贯通-2022/16家可研报告/3-国能滦河热电有限公司全量数据贯通可研报告/附件2网络安全和信息化项目费用编制.docx",
+      "size": 63519,
+      "sha256": "1e035ec5144c39c286bedd777b010e06c026093ea2153ad3cda2d0a049027520",
+      "same_sha_in_current_root": true
+    },
+    {
+      "path": "SynologyDrive/0000项目汇总/01全量数据贯通-2022/16家可研报告/3-国能滦河热电有限公司全量数据贯通可研报告/附件2网络安全和信息化项目费用编制.docx.old.20261226112322",
+      "size": 63519,
+      "sha256": "1e035ec5144c39c286bedd777b010e06c026093ea2153ad3cda2d0a049027520",
+      "same_sha_in_current_root": true
+    },
+    {
+      "path": "SynologyDrive/0000项目汇总/01全量数据贯通-2022/16家可研报告/3-国能滦河热电有限公司全量数据贯通可研报告/附件3网络安全和信息化项目审批及备案申请表.docx",
+      "size": 17452,
+      "sha256": "6f7592719f2cc88ec2d7d42f3f53d54a17807fbda07f4a2e5851d91e0b65912d",
+      "same_sha_in_current_root": true
+    },
+    {
+      "path": "SynologyDrive/0000项目汇总/01全量数据贯通-2022/16家可研报告/3-国能滦河热电有限公司全量数据贯通可研报告/附件3网络安全和信息化项目审批及备案申请表.docx.old.20261226112322",
+      "size": 17452,
+      "sha256": "6f7592719f2cc88ec2d7d42f3f53d54a17807fbda07f4a2e5851d91e0b65912d",
+      "same_sha_in_current_root": true
+    },
+    {
+      "path": "SynologyDrive/0000项目汇总/01全量数据贯通-2022/16家可研报告/13-天津国华盘山发电有限责任公司全量数据贯通可研报告/附件1数据同步与调度建设项目可研报告.docx",
+      "size": 70326,
+      "sha256": "bbc4bb98d6637148a4a55f16a8fd3b8a34599cb9241bdf9f5a5a30881a6928ef",
+      "same_sha_in_current_root": true
+    },
+    {
+      "path": "SynologyDrive/0000项目汇总/01全量数据贯通-2022/16家可研报告/13-天津国华盘山发电有限责任公司全量数据贯通可研报告/附件1数据同步与调度建设项目可研报告.docx.old.20261226112322",
+      "size": 70326,
+      "sha256": "bbc4bb98d6637148a4a55f16a8fd3b8a34599cb9241bdf9f5a5a30881a6928ef",
+      "same_sha_in_current_root": true
+    },
+    {
+      "path": "SynologyDrive/0000项目汇总/01全量数据贯通-2022/16家可研报告/13-天津国华盘山发电有限责任公司全量数据贯通可研报告/附件2网络安全和信息化项目费用编制.docx",
+      "size": 63519,
+      "sha256": "1e035ec5144c39c286bedd777b010e06c026093ea2153ad3cda2d0a049027520",
+      "same_sha_in_current_root": true
+    },
+    {
+      "path": "SynologyDrive/0000项目汇总/01全量数据贯通-2022/16家可研报告/13-天津国华盘山发电有限责任公司全量数据贯通可研报告/附件2网络安全和信息化项目费用编制.docx.old.20261226112324",
+      "size": 63519,
+      "sha256": "1e035ec5144c39c286bedd777b010e06c026093ea2153ad3cda2d0a049027520",
+      "same_sha_in_current_root": true
+    },
+    {
+      "path": "SynologyDrive/0000项目汇总/01全量数据贯通-2022/16家可研报告/13-天津国华盘山发电有限责任公司全量数据贯通可研报告/附件3网络安全和信息化项目审批及备案申请表.docx",
+      "size": 17466,
+      "sha256": "8aacb9b51517099549d52fc8cb89da6c7e9cd45f4376a25a23720b0eb103fee9",
+      "same_sha_in_current_root": true
+    },
+    {
+      "path": "SynologyDrive/0000项目汇总/01全量数据贯通-2022/16家可研报告/13-天津国华盘山发电有限责任公司全量数据贯通可研报告/附件3网络安全和信息化项目审批及备案申请表.docx.old.20261226112324",
+      "size": 17466,
+      "sha256": "8aacb9b51517099549d52fc8cb89da6c7e9cd45f4376a25a23720b0eb103fee9",
+      "same_sha_in_current_root": true
+    },
+    {
+      "path": "SynologyDrive/0000项目汇总/01全量数据贯通-2022/16家可研报告/6-天津滨海电力有限公司全量数据贯通可研报告/附件1数据同步与调度建设项目可研报告.docx",
+      "size": 70534,
+      "sha256": "28073197255eabe523f35515d0d5ef73196e91b89ec60ef5bb7a060d7e2d9ec0",
+      "same_sha_in_current_root": true
+    },
+    {
+      "path": "SynologyDrive/0000项目汇总/01全量数据贯通-2022/16家可研报告/6-天津滨海电力有限公司全量数据贯通可研报告/附件1数据同步与调度建设项目可研报告.docx.old.20261226112324",
+      "size": 70534,
+      "sha256": "28073197255eabe523f35515d0d5ef73196e91b89ec60ef5bb7a060d7e2d9ec0",
+      "same_sha_in_current_root": true
+    },
+    {
+      "path": "SynologyDrive/0000项目汇总/01全量数据贯通-2022/16家可研报告/6-天津滨海电力有限公司全量数据贯通可研报告/附件2网络安全和信息化项目费用编制.docx",
+      "size": 63519,
+      "sha256": "1e035ec5144c39c286bedd777b010e06c026093ea2153ad3cda2d0a049027520",
+      "same_sha_in_current_root": true
+    },
+    {
+      "path": "SynologyDrive/0000项目汇总/01全量数据贯通-2022/16家可研报告/6-天津滨海电力有限公司全量数据贯通可研报告/附件2网络安全和信息化项目费用编制.docx.old.20261226112325",
+      "size": 63519,
+      "sha256": "1e035ec5144c39c286bedd777b010e06c026093ea2153ad3cda2d0a049027520",
+      "same_sha_in_current_root": true
+    },
+    {
+      "path": "SynologyDrive/0000项目汇总/01全量数据贯通-2022/16家可研报告/6-天津滨海电力有限公司全量数据贯通可研报告/附件3网络安全和信息化项目审批及备案申请表.docx",
+      "size": 17506,
+      "sha256": "9acf32349d60acb37fc534953beabe314852a160a8eef7cea139929fcc506b4b",
+      "same_sha_in_current_root": true
+    },
+    {
+      "path": "SynologyDrive/0000项目汇总/01全量数据贯通-2022/16家可研报告/6-天津滨海电力有限公司全量数据贯通可研报告/附件3网络安全和信息化项目审批及备案申请表.docx.old.20261226112325",
+      "size": 17506,
+      "sha256": "9acf32349d60acb37fc534953beabe314852a160a8eef7cea139929fcc506b4b",
+      "same_sha_in_current_root": true
+    },
+    {
+      "path": "SynologyDrive/0000项目汇总/01全量数据贯通-2022/16家可研报告/11-北京国电电力有限公司大同第二发电厂全量数据贯通可研报告/附件1数据同步与调度建设项目可研报告.docx",
+      "size": 70538,
+      "sha256": "90f630343d252c38b24e77277d472434102e893be558b6f6aceac35ac573d975",
+      "same_sha_in_current_root": true
+    },
+    {
+      "path": "SynologyDrive/0000项目汇总/01全量数据贯通-2022/16家可研报告/11-北京国电电力有限公司大同第二发电厂全量数据贯通可研报告/附件1数据同步与调度建设项目可研报告.docx.old.20261226112325",
+      "size": 70538,
+      "sha256": "90f630343d252c38b24e77277d472434102e893be558b6f6aceac35ac573d975",
+      "same_sha_in_current_root": true
+    },
+    {
+      "path": "SynologyDrive/0000项目汇总/01全量数据贯通-2022/16家可研报告/11-北京国电电力有限公司大同第二发电厂全量数据贯通可研报告/附件2网络安全和信息化项目费用编制.docx",
+      "size": 63519,
+      "sha256": "1e035ec5144c39c286bedd777b010e06c026093ea2153ad3cda2d0a049027520",
+      "same_sha_in_current_root": true
+    },
+    {
+      "path": "SynologyDrive/0000项目汇总/01全量数据贯通-2022/16家可研报告/11-北京国电电力有限公司大同第二发电厂全量数据贯通可研报告/附件2网络安全和信息化项目费用编制.docx.old.20261226112326",
+      "size": 63519,
+      "sha256": "1e035ec5144c39c286bedd777b010e06c026093ea2153ad3cda2d0a049027520",
+      "same_sha_in_current_root": true
+    },
+    {
+      "path": "SynologyDrive/0000项目汇总/01全量数据贯通-2022/16家可研报告/11-北京国电电力有限公司大同第二发电厂全量数据贯通可研报告/附件3网络安全和信息化项目审批及备案申请表.docx",
+      "size": 17486,
+      "sha256": "7286e304843d93ee0de5bb2335ee2d8a6c939600ee280afdbf8d7a21f58433fe",
+      "same_sha_in_current_root": true
+    },
+    {
+      "path": "SynologyDrive/0000项目汇总/01全量数据贯通-2022/16家可研报告/11-北京国电电力有限公司大同第二发电厂全量数据贯通可研报告/附件3网络安全和信息化项目审批及备案申请表.docx.old.20261226112326",
+      "size": 17486,
+      "sha256": "7286e304843d93ee0de5bb2335ee2d8a6c939600ee280afdbf8d7a21f58433fe",
+      "same_sha_in_current_root": true
+    },
+    {
+      "path": "SynologyDrive/0000项目汇总/01全量数据贯通-2022/16家可研报告/14-绥中发电有限责任公司全量数据贯通可研报告/附件1数据同步与调度建设项目可研报告.docx",
+      "size": 70339,
+      "sha256": "9f3543ec0979c4180188f46bf81e5cdc38955348870dd5834a132476bd1fb481",
+      "same_sha_in_current_root": true
+    },
+    {
+      "path": "SynologyDrive/0000项目汇总/01全量数据贯通-2022/16家可研报告/14-绥中发电有限责任公司全量数据贯通可研报告/附件1数据同步与调度建设项目可研报告.docx.old.20261226112326",
+      "size": 70339,
+      "sha256": "9f3543ec0979c4180188f46bf81e5cdc38955348870dd5834a132476bd1fb481",
+      "same_sha_in_current_root": true
+    },
+    {
+      "path": "SynologyDrive/0000项目汇总/01全量数据贯通-2022/16家可研报告/14-绥中发电有限责任公司全量数据贯通可研报告/附件2网络安全和信息化项目费用编制.docx",
+      "size": 63519,
+      "sha256": "1e035ec5144c39c286bedd777b010e06c026093ea2153ad3cda2d0a049027520",
+      "same_sha_in_current_root": true
+    },
+    {
+      "path": "SynologyDrive/0000项目汇总/01全量数据贯通-2022/16家可研报告/14-绥中发电有限责任公司全量数据贯通可研报告/附件2网络安全和信息化项目费用编制.docx.old.20261226112327",
+      "size": 63519,
+      "sha256": "1e035ec5144c39c286bedd777b010e06c026093ea2153ad3cda2d0a049027520",
+      "same_sha_in_current_root": true
+    },
+    {
+      "path": "SynologyDrive/0000项目汇总/01全量数据贯通-2022/16家可研报告/14-绥中发电有限责任公司全量数据贯通可研报告/附件3网络安全和信息化项目审批及备案申请表.docx",
+      "size": 17455,
+      "sha256": "d275a154f30bbb7d3d82b823527dfdcf2778e10c5f38be7ee755e223f2e6be65",
+      "same_sha_in_current_root": true
+    },
+    {
+      "path": "SynologyDrive/0000项目汇总/01全量数据贯通-2022/16家可研报告/14-绥中发电有限责任公司全量数据贯通可研报告/附件3网络安全和信息化项目审批及备案申请表.docx.old.20261226112328",
+      "size": 17455,
+      "sha256": "d275a154f30bbb7d3d82b823527dfdcf2778e10c5f38be7ee755e223f2e6be65",
+      "same_sha_in_current_root": true
+    },
+    {
+      "path": "SynologyDrive/0000项目汇总/01全量数据贯通-2022/16家招标技术规范/1-天津国能津能热电有限公司全量数据贯通招标技术规范.docx",
+      "size": 106788,
+      "sha256": "499ee62d6f1f420c639e6ab1e81c69fb5107f59d8b1a3b303948a9be4ec63bbf",
+      "same_sha_in_current_root": true
+    },
+    {
+      "path": "SynologyDrive/0000项目汇总/01全量数据贯通-2022/16家招标技术规范/1-天津国能津能热电有限公司全量数据贯通招标技术规范.docx.old.20261226112328",
+      "size": 106788,
+      "sha256": "499ee62d6f1f420c639e6ab1e81c69fb5107f59d8b1a3b303948a9be4ec63bbf",
+      "same_sha_in_current_root": true
+    },
+    {
+      "path": "SynologyDrive/0000项目汇总/01全量数据贯通-2022/16家招标技术规范/10-国电宣威发电有限责任公司全量数据贯通招标技术规范.docx",
+      "size": 107017,
+      "sha256": "9cf6ce4318db6f9f56ae7153623e8c207041086f0da3cfd641ff124ca3e454a3",
+      "same_sha_in_current_root": true
+    },
+    {
+      "path": "SynologyDrive/0000项目汇总/01全量数据贯通-2022/16家招标技术规范/10-国电宣威发电有限责任公司全量数据贯通招标技术规范.docx.old.20261226112328",
+      "size": 107017,
+      "sha256": "9cf6ce4318db6f9f56ae7153623e8c207041086f0da3cfd641ff124ca3e454a3",
+      "same_sha_in_current_root": true
+    },
+    {
+      "path": "SynologyDrive/0000项目汇总/01全量数据贯通-2022/16家招标技术规范/11-北京国电电力有限公司大同第二发电厂全量数据贯通招标技术规范.docx",
+      "size": 107020,
+      "sha256": "f11f87a37adb548897e25bafdc3196881329eebb386bb3d97a8adafda876b750",
+      "same_sha_in_current_root": true
+    },
+    {
+      "path": "SynologyDrive/0000项目汇总/01全量数据贯通-2022/16家招标技术规范/11-北京国电电力有限公司大同第二发电厂全量数据贯通招标技术规范.docx.old.20261226112329",
+      "size": 107020,
+      "sha256": "f11f87a37adb548897e25bafdc3196881329eebb386bb3d97a8adafda876b750",
+      "same_sha_in_current_root": true
+    },
+    {
+      "path": "SynologyDrive/0000项目汇总/01全量数据贯通-2022/16家招标技术规范/12-陕西国华锦界能源有限责任公司全量数据贯通招标技术规范.docx",
+      "size": 107082,
+      "sha256": "4a4b0e08ad45ea6df1d45e73acd3bd88a7d74b40c4dede30642c140547176753",
+      "same_sha_in_current_root": true
+    },
+    {
+      "path": "SynologyDrive/0000项目汇总/01全量数据贯通-2022/16家招标技术规范/12-陕西国华锦界能源有限责任公司全量数据贯通招标技术规范.docx.old.20261226112329",
+      "size": 107082,
+      "sha256": "4a4b0e08ad45ea6df1d45e73acd3bd88a7d74b40c4dede30642c140547176753",
+      "same_sha_in_current_root": true
+    },
+    {
+      "path": "SynologyDrive/0000项目汇总/01全量数据贯通-2022/16家招标技术规范/13-天津国华盘山发电有限责任公司全量数据贯通招标技术规范.docx",
+      "size": 107015,
+      "sha256": "2cbaa6de85125ad55b85bf7aef5f3f02b4439c2a9c3395e44cd276023501d08d",
+      "same_sha_in_current_root": true
+    },
+    {
+      "path": "SynologyDrive/0000项目汇总/01全量数据贯通-2022/16家招标技术规范/14-绥中发电有限责任公司全量数据贯通招标技术规范.docx",
+      "size": 107004,
+      "sha256": "dd7dff9720a8c4e5c186b3e071fed42bd9a3567c19afddba3c9ecd38eb115b43",
+      "same_sha_in_current_root": true
+    },
+    {
+      "path": "SynologyDrive/0000项目汇总/01全量数据贯通-2022/16家招标技术规范/15-三河发电有限责任公司全量数据贯通招标技术规范.docx",
+      "size": 107029,
+      "sha256": "83bb38b1c7dfbb04363f982053bbc225827eb3d4deaeaa3528e88cf48a9a7823",
+      "same_sha_in_current_root": true
+    },
+    {
+      "path": "SynologyDrive/0000项目汇总/01全量数据贯通-2022/16家招标技术规范/16-国华电力大数据中心与国电电力大数据中心数据贯通项目.doc",
+      "size": 461654,
+      "sha256": "598e46eaeeb7fd1fb7cedbf03406bcd4be435a8e5d406c34a727fdf5f04dbfcf",
+      "same_sha_in_current_root": true
+    },
+    {
+      "path": "SynologyDrive/0000项目汇总/01全量数据贯通-2022/16家招标技术规范/2-天津国能津能滨海热电有限公司全量数据贯通招标技术规范.docx",
+      "size": 106968,
+      "sha256": "171047fa69bf51bfaadc39021166e6b0c7043284a0da6fffb347613cb3353356",
+      "same_sha_in_current_root": true
+    },
+    {
+      "path": "SynologyDrive/0000项目汇总/01全量数据贯通-2022/16家招标技术规范/3-国能承德热电有限公司全量数据贯通招标技术规范.docx",
+      "size": 106953,
+      "sha256": "c3a5eb4bbbb7f9ec48062bf30f32d8cfd3621b375c7ecd4f83e0c062a74cb921",
+      "same_sha_in_current_root": true
+    },
+    {
+      "path": "SynologyDrive/0000项目汇总/01全量数据贯通-2022/16家招标技术规范/4-国家能源集团华北电力有限公司廊坊热电厂全量数据贯通招标技术规范.docx",
+      "size": 107018,
+      "sha256": "da81f7c868a70c69a87e302cbfc26ebba694299d56edbb15615bbf5fc21b9290",
+      "same_sha_in_current_root": true
+    },
+    {
+      "path": "SynologyDrive/0000项目汇总/01全量数据贯通-2022/16家招标技术规范/5-国能怀安热电有限公司全量数据贯通招标技术规范.docx",
+      "size": 106997,
+      "sha256": "9658b326ca4532f10fd5bdc56d8b456d09f64df5eab87a886194fafaebd0e086",
+      "same_sha_in_current_root": true
+    },
+    {
+      "path": "SynologyDrive/0000项目汇总/01全量数据贯通-2022/16家招标技术规范/6-天津滨海电力有限公司全量数据贯通招标技术规范.docx",
+      "size": 106945,
+      "sha256": "642c7a6a3cf675d1631c4035f502eea08dfcf50d0ac1ea48692217c90d8a42da",
+      "same_sha_in_current_root": true
+    },
+    {
+      "path": "SynologyDrive/0000项目汇总/01全量数据贯通-2022/16家招标技术规范/7-神华国能集团有限公司天津大港发电厂全量数据贯通招标技术规范.docx",
+      "size": 106991,
+      "sha256": "276af4f3aa7971b04421f660c2b7f251f40bd19d79015cb0e21625c79c76e621",
+      "same_sha_in_current_root": true
+    },
+    {
+      "path": "SynologyDrive/0000项目汇总/01全量数据贯通-2022/16家招标技术规范/8-秦皇岛发电有限责任公司全量数据贯通招标技术规范.docx",
+      "size": 107033,
+      "sha256": "9936cd3b3cdd4a529266739d5613caf87216e12f4b18d6ce26da2e9170fd020d",
+      "same_sha_in_current_root": true
+    },
+    {
+      "path": "SynologyDrive/0000项目汇总/01全量数据贯通-2022/16家招标技术规范/9-国电建投内蒙古能源有限公司布连电厂全量数据贯通招标技术规范.docx",
+      "size": 106998,
+      "sha256": "65659987bb1183fa6061b685e17e7beaa4843bcbd6da06c20950705ea52a58c0",
+      "same_sha_in_current_root": true
+    },
+    {
+      "path": "SynologyDrive/0000项目汇总/01全量数据贯通-2022/16家招标技术规范/国电电力大同发电有限责任公司全量数据贯通招标技术规范.docx",
+      "size": 107050,
+      "sha256": "9c6540565663916922e73313bcae58f9b1f0483be6d7b734c3bb5266e6d209f6",
+      "same_sha_in_current_root": true
+    },
+    {
+      "path": "SynologyDrive/0000项目汇总/01全量数据贯通-2022/16家招标技术规范/国能滦河热电有限公司全量数据贯通招标技术规范.docx",
+      "size": 107056,
+      "sha256": "98616d74ba343d7e11af906ccf4bd6af916f5a8322a04b15cf023cfcba7ca830",
+      "same_sha_in_current_root": true
+    },
+    {
+      "path": "SynologyDrive/0000项目汇总/09工业时序数据与大数据相关技术的研究与应用-2022/v2.0工业时序数据与大数据融合技术的研究与应用.pptx",
+      "size": 3768634,
+      "sha256": "c2cd65ce5f9719b60ea0a20c5f55753946c3c5014849af609a97baac75066d17",
+      "same_sha_in_current_root": true
+    },
+    {
+      "path": "SynologyDrive/0000项目汇总/09工业时序数据与大数据相关技术的研究与应用-2022/v2.0工业时序数据与大数据融合技术的研究与应用立项建议书和简表.docx",
+      "size": 63071,
+      "sha256": "8dda7ef86594d37c08e70e58167ac9790fb77111abb083d8adcc5e5b002faf48",
+      "same_sha_in_current_root": true
+    },
+    {
+      "path": "SynologyDrive/0000项目汇总/02国电电力统一开发平台与算法平台运维-2022/附件1统一开发平台和算法平台项目可行性研究报告.docx",
+      "size": 202025,
+      "sha256": "324d2e61d7e5263018a3612115f249bc2e501b6a96327668bb1dd0481281d906",
+      "same_sha_in_current_root": true
+    },
+    {
+      "path": "SynologyDrive/0000项目汇总/02国电电力统一开发平台与算法平台运维-2022/附件2网络安全和信息化项目费用编制模板-国电电力统一开发平台与算法平台运维.docx",
+      "size": 57161,
+      "sha256": "791a1ef5652f6f95fe1e660dec751317a9114ed37a4ce5655c20e2e68a69796d",
+      "same_sha_in_current_root": true
+    },
+    {
+      "path": "SynologyDrive/0000项目汇总/02国电电力统一开发平台与算法平台运维-2022/附件3网络安全和信息化项目审批及备案申请表-统一开发平台与算法平台运维.docx",
+      "size": 17229,
+      "sha256": "67a4ed6b92390ed2a0fbc47e1863d0f21dbaeeab570e63fee80572c75b8e9159",
+      "same_sha_in_current_root": true
+    },
+    {
+      "path": "SynologyDrive/0000项目汇总/13基于国产BIM的发电工程数字化关键技术研究-2022/国电电力发展股份有限公司_基于国产BIM的发电工程数字化关键技术研究_立项建议书.pdf",
+      "size": 887397,
+      "sha256": "9ae732badee9c978dc5e785501eab62ed3d8cec4beba25446ed407d10e12039e",
+      "same_sha_in_current_root": true
+    },
+    {
+      "path": "SynologyDrive/0000项目汇总/06国电电力数据平台与同步调度系统运维-2022/附件2网络安全和信息化项目费用编制模板（0922）.docx",
+      "size": 62684,
+      "sha256": "42dfe4ed7ad752fd2b69025b8b16a26e6078af65be7b4bc0a12d7eaff2413af1",
+      "same_sha_in_current_root": true
+    },
+    {
+      "path": "SynologyDrive/0000项目汇总/06国电电力数据平台与同步调度系统运维-2022/附件3网络安全和信息化项目审批及备案申请表(0922）.docx",
+      "size": 17194,
+      "sha256": "cc1504ff10d5b3fb66baa542e140dfb991e12d8858444caa0240d47402b49b70",
+      "same_sha_in_current_root": true
+    },
+    {
+      "path": "SynologyDrive/0000项目汇总/06国电电力数据平台与同步调度系统运维-2022/附加1 数据平台和同步调度系统运维项目可研报告.docx",
+      "size": 459658,
+      "sha256": "f3b564f2149ec6cebe96f4049fce2e0cdb6dd859a24abf81c419d4ec0b188f6b",
+      "same_sha_in_current_root": true
+    },
+    {
+      "path": "SynologyDrive/0000项目汇总/20国电电力管控中心数据平台软件搭建部分升级建设（2020费用）-2020/国电电力管控中心数据平台软件搭建部分升级建设合同CEZB200006585(2)(1).docx",
+      "size": 4616885,
+      "sha256": "8b7884d55a885aa8bcc96c27c1422ece38540f23c792f465980b7a8e5587b9c7",
+      "same_sha_in_current_root": true
+    },
+    {
+      "path": "SynologyDrive/0000项目汇总/20国电电力管控中心数据平台软件搭建部分升级建设（2020费用）-2020/01管控中心软件升级/国电电力关于下达2020年第三批网络安全和信息化执行项目的通知（黑章）.pdf",
+      "size": 156171,
+      "sha256": "11dfe1591ea3c0f83035c2e131b290f0ce14c5d922896103540f1992c186019f",
+      "same_sha_in_current_root": true
+    },
+    {
+      "path": "SynologyDrive/0000项目汇总/20国电电力管控中心数据平台软件搭建部分升级建设（2020费用）-2020/01管控中心软件升级/国电电力管控中心数据平台软件搭建部分升级建设服务中标通知书.pdf",
+      "size": 158545,
+      "sha256": "27d25d1a8fc7bc1d6c376e5e91018650064394f34fb6b5521c4a1548da438b68",
+      "same_sha_in_current_root": true
+    },
+    {
+      "path": "SynologyDrive/0000项目汇总/20国电电力管控中心数据平台软件搭建部分升级建设（2020费用）-2020/01管控中心软件升级/国电电力管控中心软件部分升级合同.pdf",
+      "size": 34652940,
+      "sha256": "395abd7efdefd45a81bb7e5a4cb18811f7d754ed076b5984497ee8ef1d4eba39",
+      "same_sha_in_current_root": true
+    },
+    {
+      "path": "SynologyDrive/0000项目汇总/20国电电力管控中心数据平台软件搭建部分升级建设（2020费用）-2020/01管控中心软件升级/管控中心软件升级部分合同会签单.pdf",
+      "size": 273043,
+      "sha256": "24f7ee81dcb52df0d220f48ff7571dab6ac1798a5c28ba12a2f1228d84acd6ba",
+      "same_sha_in_current_root": true
+    },
+    {
+      "path": "SynologyDrive/0000项目汇总/20国电电力管控中心数据平台软件搭建部分升级建设（2020费用）-2020/01管控中心软件升级/附件：2020年第3批网络安全和信息化执行项目清单.docx",
+      "size": 77251,
+      "sha256": "b40527852d0ee37c3fc34290a6e31c65ceaccbebb18124cc2b1402112c60f2c2",
+      "same_sha_in_current_root": true
+    },
+    {
+      "path": "SynologyDrive/0000项目汇总/07国电电力应用开发虚拟化平台软硬件运维-2022/附件1网络安全和信息化项目可行性研究报告(7).docx",
+      "size": 501299,
+      "sha256": "1a0725cb44e1bbb6d9e5b7d92c6d339e111833e93429c43878b7bb489167fffa",
+      "same_sha_in_current_root": true
+    },
+    {
+      "path": "SynologyDrive/0000项目汇总/07国电电力应用开发虚拟化平台软硬件运维-2022/附件2网络安全和信息化项目费用编制模板(10).docx",
+      "size": 63675,
+      "sha256": "1e2abc13ea68b196d4f8ae4e2d340e00d6aa57d87dc883f53f04f59d87104814",
+      "same_sha_in_current_root": true
+    },
+    {
+      "path": "SynologyDrive/0000项目汇总/07国电电力应用开发虚拟化平台软硬件运维-2022/附件3网络安全和信息化项目审批及备案申请表(10).docx",
+      "size": 16860,
+      "sha256": "585b31d33ed5e498acae866eb3f0935af776f08f4faab010a8bb8eafe06c2c5e",
+      "same_sha_in_current_root": true
+    },
+    {
+      "path": "SynologyDrive/0000项目汇总/10国电电力生产实时数据同步与调度及测点编码标准-2022/v2.0国电电力生产实时数据同步与调度及测点编码标准项目.docx",
+      "size": 42634,
+      "sha256": "1fa670eb5b5a512b84fd0ea3f6b48c4e18abe13c3fcc94996349cc2f694550b2",
+      "same_sha_in_current_root": true
+    },
+    {
+      "path": "SynologyDrive/0000项目汇总/10国电电力生产实时数据同步与调度及测点编码标准-2022/v2.0国电电力生产实时数据同步与调度及测点编码标准项目.pptx",
+      "size": 747318,
+      "sha256": "f49a82fa3182c3b4be48931f0e3647cc44e8c0a66f362a6781f90cf443d6db60",
+      "same_sha_in_current_root": true
+    },
+    {
+      "path": "SynologyDrive/0000项目汇总/10国电电力生产实时数据同步与调度及测点编码标准-2022/1国电电力实时数据同步与调度及测点编码标准/商务部分/01 国电电力本部采购计划表（2021.11更新）.docx",
+      "size": 22161,
+      "sha256": "b14716bff86b75109e4294ce94b0064276c92629785407eb9dd1622bf022e130",
+      "same_sha_in_current_root": true
+    },
+    {
+      "path": "SynologyDrive/0000项目汇总/10国电电力生产实时数据同步与调度及测点编码标准-2022/1国电电力实时数据同步与调度及测点编码标准/商务部分/02 采购文件审查纪要 -非招标项目（2021.11更新）.docx",
+      "size": 15498,
+      "sha256": "61c9a2b65f6dca9083272e4c6ce1295fe83c1efa2350a5f43f767e760d157e08",
+      "same_sha_in_current_root": true
+    },
+    {
+      "path": "SynologyDrive/0000项目汇总/10国电电力生产实时数据同步与调度及测点编码标准-2022/1国电电力实时数据同步与调度及测点编码标准/商务部分/国电电力实时数据同步与调度及测点编码标准项目单一源采购文件（商务部分）.docx",
+      "size": 111665,
+      "sha256": "b50532366bbba164b25e91c8bd0b14096d30c8aa09d637f92d7516393d41084f",
+      "same_sha_in_current_root": true
+    },
+    {
+      "path": "SynologyDrive/0000项目汇总/10国电电力生产实时数据同步与调度及测点编码标准-2022/1国电电力实时数据同步与调度及测点编码标准/商务部分/国电电力实时数据同步与调度及测点编码标准项目合同.docx",
+      "size": 80518,
+      "sha256": "0e002537f61fed37732db2ee9a2496684d47ff7ecfd9c316b874399401a993bc",
+      "same_sha_in_current_root": true
+    },
+    {
+      "path": "SynologyDrive/0000项目汇总/10国电电力生产实时数据同步与调度及测点编码标准-2022/1国电电力实时数据同步与调度及测点编码标准/技术部分/3-国电电力实时数据同步与调度及测点编码标准招标技术规范.doc",
+      "size": 174659,
+      "sha256": "fec66eb77600cf68c1e0ce8a267c8c9698c11584fd607c9c0203b144642ba88c",
+      "same_sha_in_current_root": true
+    },
+    {
+      "path": "SynologyDrive/0000项目汇总/12国电电力业务软件开发、UI、设计编码集成规范-2022/v2.0国电电力业务软件开发、UI、设计编码集成规范.pptx",
+      "size": 1803757,
+      "sha256": "43ad5248b861521fe74807646e5bdd68d997bd5fd507f7d377f6d3fd1516aa7d",
+      "same_sha_in_current_root": true
+    },
+    {
+      "path": "SynologyDrive/0000项目汇总/12国电电力业务软件开发、UI、设计编码集成规范-2022/v2.0国电电力业务软件开发、UI、设计编码集成规范立项建议书及简表.docx",
+      "size": 56530,
+      "sha256": "e92e3158d22be5754396488bceeb737e96829fc85e2c8f52cae5b5a6371b1a69",
+      "same_sha_in_current_root": true
+    },
+    {
+      "path": "SynologyDrive/0000项目汇总/12国电电力业务软件开发、UI、设计编码集成规范-2022/3国电电力业务软件开发、UI、设计编码集成规范/商务部分/01 国电电力本部采购计划表（2021.11更新）.docx",
+      "size": 22231,
+      "sha256": "633be53e9134a681850853d8abb7fc69b55da36dc783da8e6beb2f012a5ea3da",
+      "same_sha_in_current_root": true
+    },
+    {
+      "path": "SynologyDrive/0000项目汇总/12国电电力业务软件开发、UI、设计编码集成规范-2022/3国电电力业务软件开发、UI、设计编码集成规范/商务部分/02 采购文件审查纪要 -非招标项目（2021.11更新）.docx",
+      "size": 15495,
+      "sha256": "a0503041abf63420bfeb8a52e3afa824d5d20d16cb5cc9ffd818848d7b7cdda7",
+      "same_sha_in_current_root": true
+    },
+    {
+      "path": "SynologyDrive/0000项目汇总/12国电电力业务软件开发、UI、设计编码集成规范-2022/3国电电力业务软件开发、UI、设计编码集成规范/商务部分/国电电力业务软件开发、UI、设计编码集成规范项目单一源采购文件（商务部分）.docx",
+      "size": 111595,
+      "sha256": "789c9355c2d43572e76e580d18e16849f4202444d0102f485c867d3b6e2e7e5f",
+      "same_sha_in_current_root": true
+    },
+    {
+      "path": "SynologyDrive/0000项目汇总/12国电电力业务软件开发、UI、设计编码集成规范-2022/3国电电力业务软件开发、UI、设计编码集成规范/商务部分/国电电力业务软件开发、UI、设计编码集成规范项目合同.docx",
+      "size": 80743,
+      "sha256": "d5838105244231b870c04e782d841d9ff173ed06ec918bdbd06dd8c91bcda881",
+      "same_sha_in_current_root": true
+    },
+    {
+      "path": "SynologyDrive/0000项目汇总/12国电电力业务软件开发、UI、设计编码集成规范-2022/3国电电力业务软件开发、UI、设计编码集成规范/技术部分/5-国电电力业务软件开发、UI、设计编码集成规范.doc",
+      "size": 177202,
+      "sha256": "0e9098a0d172f58bd7947d7d6672936b7986d2765193f65ed23d3e01e76a87a4",
+      "same_sha_in_current_root": true
+    },
+    {
+      "path": "SynologyDrive/0000项目汇总/18服务器采购（2021国华电力）-2021/服务器扩容/1223招标项目终止（推迟）审批表-服务器升级改造.docx",
+      "size": 23170,
+      "sha256": "58f3f58339e5f9ed596d0f51d7de1ab6f3513fc587bb71063a23efc3e28d181d",
+      "same_sha_in_current_root": true
+    },
+    {
+      "path": "SynologyDrive/0000项目汇总/18服务器采购（2021国华电力）-2021/服务器扩容/v3.0国电电力发展股份有限公司服务器扩容招标技术文件.docx",
+      "size": 402906,
+      "sha256": "911578588c70f71c0595fb5ea1992f8e28fa953db934e3fa4c2469c9cbfd5dbb",
+      "same_sha_in_current_root": true
+    },
+    {
+      "path": "SynologyDrive/0000项目汇总/18服务器采购（2021国华电力）-2021/服务器扩容/关于“国电电力本部服务器升级改造”项目费用调整的说明.docx",
+      "size": 12027,
+      "sha256": "345461b892a1ce682c2707b2cc663ae4d3ce0a5db320da71cea755cd1e27f692",
+      "same_sha_in_current_root": true
+    },
+    {
+      "path": "SynologyDrive/0000项目汇总/18服务器采购（2021国华电力）-2021/服务器扩容/关于“国电电力本部服务器升级改造”项目费用调整的说明1221.docx",
+      "size": 12452,
+      "sha256": "27d6a9d2a7222bc67eba15abc42bc0a32539bee3a3871b0f8bac2814f247dd45",
+      "same_sha_in_current_root": true
+    },
+    {
+      "path": "SynologyDrive/0000项目汇总/18服务器采购（2021国华电力）-2021/服务器扩容/单一来源采购审批表-服务器扩容-国能信控.docx",
+      "size": 19821,
+      "sha256": "278c6003312680829cc024491d98f10a25f8d4b0b31d0adf38355f897c0a0fe3",
+      "same_sha_in_current_root": true
+    },
+    {
+      "path": "SynologyDrive/0000项目汇总/18服务器采购（2021国华电力）-2021/服务器扩容/国电电力本部服务器升级改造项目中标通知书.pdf",
+      "size": 158836,
+      "sha256": "701b08cdead76a5e75b0921943bb9548320c26b6a0caa63d6c6b5024dc2e47ca",
+      "same_sha_in_current_root": true
+    },
+    {
+      "path": "SynologyDrive/0000项目汇总/18服务器采购（2021国华电力）-2021/服务器扩容/采购文件审查纪要-服务器扩容-国能信控.docx",
+      "size": 15077,
+      "sha256": "41ef5fa75aa29d94bbebddb78fbf7cea58dbc3b3adf0568c1088369339cf8aa6",
+      "same_sha_in_current_root": true
+    },
+    {
+      "path": "SynologyDrive/0000项目汇总/17统一开发平台系统运维服务（2021费用）-2021/最终-统一开发平台系统运维/1-国电电力发展股份有限公司北京分公司国电电力统一开发平台系统运维服务项目合同.pdf",
+      "size": 6909284,
+      "sha256": "ed3ad8a6859448122a0ed0655df6a44833c6d32358e3cc5a393d79ec6ccdb411",
+      "same_sha_in_current_root": true
+    },
+    {
+      "path": "SynologyDrive/0000项目汇总/17统一开发平台系统运维服务（2021费用）-2021/最终-统一开发平台系统运维/2-统一开发平台运维会签单.pdf",
+      "size": 321459,
+      "sha256": "e7acab2e42f52ed3499a2ae0c5992b8e5eb492091cbdb5bebf7abad29ca96dd7",
+      "same_sha_in_current_root": true
+    },
+    {
+      "path": "SynologyDrive/0000项目汇总/17统一开发平台系统运维服务（2021费用）-2021/最终-统一开发平台系统运维/3-立项文件.pdf",
+      "size": 250952,
+      "sha256": "eb80995bc980fa27335e7fc8dbc68d741e8dec22fcaee13130c225259d3a2b88",
+      "same_sha_in_current_root": true
+    },
+    {
+      "path": "SynologyDrive/0000项目汇总/17统一开发平台系统运维服务（2021费用）-2021/最终-统一开发平台系统运维/4-成交通知书.pdf",
+      "size": 174207,
+      "sha256": "3fade731a222ff0ef98496c6e20c55aad9bbb561336f64abaf279124ab43d2eb",
+      "same_sha_in_current_root": true
+    },
+    {
+      "path": "SynologyDrive/0000项目汇总/17统一开发平台系统运维服务（2021费用）-2021/最终-统一开发平台系统运维/5-统一开发平台运维发票1.PDF",
+      "size": 362409,
+      "sha256": "01ce4e5404495cfa784262314290d0f62a2cd55effc8164042dd24572aa366eb",
+      "same_sha_in_current_root": true
+    },
+    {
+      "path": "SynologyDrive/0000项目汇总/17统一开发平台系统运维服务（2021费用）-2021/最终-统一开发平台系统运维/5-统一开发平台运维发票2.PDF",
+      "size": 362865,
+      "sha256": "bb87b0e4cc736b1563876bd18c994eec53ee2b4fd9287b6ae2034752283eb602",
+      "same_sha_in_current_root": true
+    },
+    {
+      "path": "SynologyDrive/0000项目汇总/17统一开发平台系统运维服务（2021费用）-2021/最终-统一开发平台系统运维/6200202108P00020采购结果审定数据.xlsx",
+      "size": 11280,
+      "sha256": "d99ef3da16d89a5953723e457297e6ed4150c51614c89e6b3c3c2e986ca370c5",
+      "same_sha_in_current_root": true
+    },
+    {
+      "path": "SynologyDrive/0000项目汇总/17统一开发平台系统运维服务（2021费用）-2021/最终-统一开发平台系统运维/国电电力北京分公司科技信息部大数据中心运维服务单一来源 (1).pdf",
+      "size": 359062,
+      "sha256": "23c8188546df8babf03b9088c630760b82350e8643f05b2f4c97e66b282a0c13",
+      "same_sha_in_current_root": true
+    },
+    {
+      "path": "SynologyDrive/0000项目汇总/17统一开发平台系统运维服务（2021费用）-2021/最终-统一开发平台系统运维/国电电力北京分公司科技信息部大数据中心运维服务单一来源.pdf",
+      "size": 2846,
+      "sha256": "2065e1517f375992f04ecc45841254bc0f8dfd13255688f84a16283909829833",
+      "same_sha_in_current_root": true
+    },
+    {
+      "path": "SynologyDrive/0000项目汇总/17统一开发平台系统运维服务（2021费用）-2021/最终-统一开发平台系统运维/国电电力北京分公司统一开发平台系统运维服务项目合同 (2).docx",
+      "size": 82914,
+      "sha256": "1a3a318c46eccebf2b34f16d3a20d2635d5b081441c854f1085243082985fb2b",
+      "same_sha_in_current_root": true
+    },
+    {
+      "path": "SynologyDrive/0000项目汇总/17统一开发平台系统运维服务（2021费用）-2021/最终-统一开发平台系统运维/国电电力北京分公司统一开发平台系统运维服务项目合同.docx",
+      "size": 82914,
+      "sha256": "1a3a318c46eccebf2b34f16d3a20d2635d5b081441c854f1085243082985fb2b",
+      "same_sha_in_current_root": true
+    },
+    {
+      "path": "SynologyDrive/0000项目汇总/17统一开发平台系统运维服务（2021费用）-2021/最终-统一开发平台系统运维/成交通知书.pdf",
+      "size": 174647,
+      "sha256": "3694e3dc8e517dfc5869972bf40d8edd882aa58bc0c990c14e8b5964205b7ad2",
+      "same_sha_in_current_root": true
+    },
+    {
+      "path": "SynologyDrive/0000项目汇总/17统一开发平台系统运维服务（2021费用）-2021/最终-统一开发平台系统运维/附件1：国电电力统一开发平台系统运维服务项目-技术协议 (2).docx",
+      "size": 53758,
+      "sha256": "f24afb67c84016b344f58a4b6d50b97f9b43c6aafa8ae596569472f88537e41f",
+      "same_sha_in_current_root": true
+    },
+    {
+      "path": "SynologyDrive/0000项目汇总/17统一开发平台系统运维服务（2021费用）-2021/最终-统一开发平台系统运维/附件1：国电电力统一开发平台系统运维服务项目-技术协议.docx",
+      "size": 53758,
+      "sha256": "f24afb67c84016b344f58a4b6d50b97f9b43c6aafa8ae596569472f88537e41f",
+      "same_sha_in_current_root": true
+    },
+    {
+      "path": "SynologyDrive/0000项目汇总/14国电电力数字化转型关键技术的研究与应用-2022/国电电力发展股份有限公司_国电电力数字化转型关键技术的研究与应用_立项建议书 (2).pdf",
+      "size": 632603,
+      "sha256": "b24eaf2c689e227c6e9c5fa39801017fa4e0470d71ca7da6d58ae89dcaf5660a",
+      "same_sha_in_current_root": true
+    },
+    {
+      "path": "SynologyDrive/0000项目汇总/19国电电力大数据基础数据标准化及数据治理一期（2020费用）-2020/国电电力大数据基础数据标准化及数据治理一期服务合同CEZB200006583.docx",
+      "size": 7977397,
+      "sha256": "5f179779c2eb3c6c3e89d7af3d6fee743720751f817fa25bd64c38ebe926a881",
+      "same_sha_in_current_root": true
+    },
+    {
+      "path": "SynologyDrive/0000项目汇总/19国电电力大数据基础数据标准化及数据治理一期（2020费用）-2020/02数据治理/国电电力关于下达2020年第三批网络安全和信息化执行项目的通知（黑章）.pdf",
+      "size": 156171,
+      "sha256": "11dfe1591ea3c0f83035c2e131b290f0ce14c5d922896103540f1992c186019f",
+      "same_sha_in_current_root": true
+    },
+    {
+      "path": "SynologyDrive/0000项目汇总/19国电电力大数据基础数据标准化及数据治理一期（2020费用）-2020/02数据治理/国电电力大数据基础数据标准化及数据治理项目（一期）合同书.pdf",
+      "size": 8615857,
+      "sha256": "42e889e9fd217fb3495ccbb1f5613e50cf136247deb42ea6068952b19ca75651",
+      "same_sha_in_current_root": true
+    },
+    {
+      "path": "SynologyDrive/0000项目汇总/19国电电力大数据基础数据标准化及数据治理一期（2020费用）-2020/02数据治理/国电电力大数据基础数据标准化及数据治理（一期）中标通知书.pdf",
+      "size": 158364,
+      "sha256": "64f3e31a5c939bef4232b8c2bd774a402cc9001711d9d3ded54472fe912c21de",
+      "same_sha_in_current_root": true
+    },
+    {
+      "path": "SynologyDrive/0000项目汇总/19国电电力大数据基础数据标准化及数据治理一期（2020费用）-2020/02数据治理/数据治理合同会签单.pdf",
+      "size": 271896,
+      "sha256": "7fc72acced78ab4bd9da1d0fa08534bf29ac05d0e636b678527d5785c45e6545",
+      "same_sha_in_current_root": true
+    },
+    {
+      "path": "SynologyDrive/0000项目汇总/19国电电力大数据基础数据标准化及数据治理一期（2020费用）-2020/02数据治理/附件：2020年第3批网络安全和信息化执行项目清单.docx",
+      "size": 77200,
+      "sha256": "353ceb8e85cd9d585345d3518157e49c01876a7d11f600a48090506464858485",
+      "same_sha_in_current_root": true
+    },
+    {
+      "path": "SynologyDrive/0000项目汇总/15集团新ERP接口实施（2021国华电力）-2021/最终-ERP接口实施/1-国电电力发展股份有限公司北京分公司集团新ERP接口实施项目合同.pdf",
+      "size": 7071476,
+      "sha256": "f354013ecdb20a65db6583d101ca31e08b669fe5b242f853e58eeb8c8dcbc163",
+      "same_sha_in_current_root": true
+    },
+    {
+      "path": "SynologyDrive/0000项目汇总/15集团新ERP接口实施（2021国华电力）-2021/最终-ERP接口实施/2-ERP接口会签单.pdf",
+      "size": 299366,
+      "sha256": "cfed5982d50be72c15ff0c524c3a3baf6e1cc2aa1d9634a65c9e32211f996616",
+      "same_sha_in_current_root": true
+    },
+    {
+      "path": "SynologyDrive/0000项目汇总/15集团新ERP接口实施（2021国华电力）-2021/最终-ERP接口实施/3-立项文件.pdf",
+      "size": 432179,
+      "sha256": "84e4aa48fbf15d58007a698877cba816d24bd926490608bf5ace07e5706f42ea",
+      "same_sha_in_current_root": true
+    },
+    {
+      "path": "SynologyDrive/0000项目汇总/15集团新ERP接口实施（2021国华电力）-2021/最终-ERP接口实施/4-成交通知书.pdf",
+      "size": 174659,
+      "sha256": "f7817df9729bd78dcbb0b09a2772671eae0ff8d0e5a4c542abccae91e1227525",
+      "same_sha_in_current_root": true
+    },
+    {
+      "path": "SynologyDrive/0000项目汇总/15集团新ERP接口实施（2021国华电力）-2021/最终-ERP接口实施/5-ERP接口发票.PDF",
+      "size": 365911,
+      "sha256": "464783fa71798729306c76ce489d639eb1b8e2d7cf312c3bc2c49574aab9fc9c",
+      "same_sha_in_current_root": true
+    },
+    {
+      "path": "SynologyDrive/0000项目汇总/15集团新ERP接口实施（2021国华电力）-2021/最终-ERP接口实施/6200202108P00019采购结果审定数据.xlsx",
+      "size": 11267,
+      "sha256": "3b9fc0370c2786bcd9d45eaabb7bc4f842ad18614acdf22a7984f359dd65ce09",
+      "same_sha_in_current_root": true
+    },
+    {
+      "path": "SynologyDrive/0000项目汇总/15集团新ERP接口实施（2021国华电力）-2021/最终-ERP接口实施/ERP接口会签单.pdf",
+      "size": 299366,
+      "sha256": "cfed5982d50be72c15ff0c524c3a3baf6e1cc2aa1d9634a65c9e32211f996616",
+      "same_sha_in_current_root": true
+    },
+    {
+      "path": "SynologyDrive/0000项目汇总/15集团新ERP接口实施（2021国华电力）-2021/最终-ERP接口实施/合同-国电电力北京分公司集团新ERP接口实施项目合同 (2).docx",
+      "size": 81331,
+      "sha256": "09e4f1d107e437f470cfca0eb4396c6fbd44a7eadf0fa1f674039b79cf170ff0",
+      "same_sha_in_current_root": true
+    },
+    {
+      "path": "SynologyDrive/0000项目汇总/15集团新ERP接口实施（2021国华电力）-2021/最终-ERP接口实施/合同-国电电力北京分公司集团新ERP接口实施项目合同.docx",
+      "size": 81331,
+      "sha256": "09e4f1d107e437f470cfca0eb4396c6fbd44a7eadf0fa1f674039b79cf170ff0",
+      "same_sha_in_current_root": true
+    },
+    {
+      "path": "SynologyDrive/0000项目汇总/15集团新ERP接口实施（2021国华电力）-2021/最终-ERP接口实施/国华电科〔2021〕5号关于下达国华电力2021年第一批信息化项目的通知附件1.pdf",
+      "size": 106087,
+      "sha256": "9fa8da60e2fafe6d95108fa517fb42f4011c03bc216788591a2e56cdc0dbd856",
+      "same_sha_in_current_root": true
+    },
+    {
+      "path": "SynologyDrive/0000项目汇总/15集团新ERP接口实施（2021国华电力）-2021/最终-ERP接口实施/国华电科〔2021〕5号关于下达国华电力2021年第一批信息化项目的通知附件1.xlsx",
+      "size": 68025,
+      "sha256": "265e3b7b937c27d23c9b7f062562e9bf9d4dfd420a4842a84cb7a86c2118f4c3",
+      "same_sha_in_current_root": true
+    },
+    {
+      "path": "SynologyDrive/0000项目汇总/15集团新ERP接口实施（2021国华电力）-2021/最终-ERP接口实施/国华电科〔2021〕5号关于下达国华电力2021年第一批信息化项目的通知（黑章）.pdf",
+      "size": 327661,
+      "sha256": "e6a769ad73fea8ff982bbc668785391af854d2123a3b57b2123e6b27ac4efc7b",
+      "same_sha_in_current_root": true
+    },
+    {
+      "path": "SynologyDrive/0000项目汇总/15集团新ERP接口实施（2021国华电力）-2021/最终-ERP接口实施/国电电力北京分公司科技信息部集团新ERP接口实施单一来源.pdf",
+      "size": 2873,
+      "sha256": "2cd596d54cd003103c8f94684e7f2733677833c12536f4ef8522ae327d044907",
+      "same_sha_in_current_root": true
+    },
+    {
+      "path": "SynologyDrive/0000项目汇总/15集团新ERP接口实施（2021国华电力）-2021/最终-ERP接口实施/国电电力北京分公司科技信息部集团新ERP接口实施单一来源2.pdf",
+      "size": 387009,
+      "sha256": "7010b8757606c1cd197bc780110337d2018016cb5fd1a49ea59ca0e051827359",
+      "same_sha_in_current_root": true
+    },
+    {
+      "path": "SynologyDrive/0000项目汇总/15集团新ERP接口实施（2021国华电力）-2021/最终-ERP接口实施/成交通知书.pdf",
+      "size": 174659,
+      "sha256": "f7817df9729bd78dcbb0b09a2772671eae0ff8d0e5a4c542abccae91e1227525",
+      "same_sha_in_current_root": true
+    },
+    {
+      "path": "SynologyDrive/0000项目汇总/15集团新ERP接口实施（2021国华电力）-2021/最终-ERP接口实施/痕迹1_合同-国电电力北京分公司集团新ERP接口实施项目合同.docx",
+      "size": 81615,
+      "sha256": "c9c7885fa6b8e4c4ee1868584edaa265bbd8ac139fb52b8fb1fb5889dcb88197",
+      "same_sha_in_current_root": true
+    },
+    {
+      "path": "SynologyDrive/0000项目汇总/15集团新ERP接口实施（2021国华电力）-2021/最终-ERP接口实施/采购结果系统审批截图.docx",
+      "size": 133066,
+      "sha256": "f98b0169312e02a9be92882303eb13c7c021e74952c9231b0d0ea9827803b518",
+      "same_sha_in_current_root": true
+    },
+    {
+      "path": "SynologyDrive/0000项目汇总/15集团新ERP接口实施（2021国华电力）-2021/最终-ERP接口实施/附件1：集团新ERP接口实施项目-技术协议 (2).docx",
+      "size": 189226,
+      "sha256": "cd9be0753f9962095ca971e6ec6c13af2b8ac78fa6471d1897d74fa6a8d48218",
+      "same_sha_in_current_root": true
+    },
+    {
+      "path": "SynologyDrive/0000项目汇总/15集团新ERP接口实施（2021国华电力）-2021/最终-ERP接口实施/附件1：集团新ERP接口实施项目-技术协议.docx",
+      "size": 189226,
+      "sha256": "cd9be0753f9962095ca971e6ec6c13af2b8ac78fa6471d1897d74fa6a8d48218",
+      "same_sha_in_current_root": true
+    },
+    {
+      "path": "SynologyDrive/0000项目汇总/11国电电力工业无线网建设规范-2022/v2.0-国电电力工业无线网建设规范-立项建议书及简表.docx",
+      "size": 51134,
+      "sha256": "5cf46eb4ca280cc042164b79fcb482044812dc2a98dfdc495f6d13f8823b05f6",
+      "same_sha_in_current_root": true
+    },
+    {
+      "path": "SynologyDrive/0000项目汇总/11国电电力工业无线网建设规范-2022/v2.0国电电力工业无线网络建设规范.pptx",
+      "size": 705804,
+      "sha256": "99285c999235875c197bf65daf405c51681e46022110f0e1132c94d55976bcad",
+      "same_sha_in_current_root": true
+    },
+    {
+      "path": "SynologyDrive/0000项目汇总/11国电电力工业无线网建设规范-2022/2国电电力工业无线网建设规范/商务部分/01 国电电力本部采购计划表（2021.11更新）.docx",
+      "size": 22189,
+      "sha256": "2cd546f45e0353dc5c7e1fe5a939920b1019acc25a84874c4f488e795b09b1ad",
+      "same_sha_in_current_root": true
+    },
+    {
+      "path": "SynologyDrive/0000项目汇总/11国电电力工业无线网建设规范-2022/2国电电力工业无线网建设规范/商务部分/02 采购文件审查纪要 -非招标项目（2021.11更新）.docx",
+      "size": 15406,
+      "sha256": "8893e4e108fb26df562faf8ee6d7331b4fe9b2e6fe67ed59e892a7fc8bdfbb0e",
+      "same_sha_in_current_root": true
+    },
+    {
+      "path": "SynologyDrive/0000项目汇总/11国电电力工业无线网建设规范-2022/2国电电力工业无线网建设规范/商务部分/国电电力工业无线网建设规范项目单一源采购文件（商务部分）.docx",
+      "size": 111660,
+      "sha256": "fc591226d3381856d7cb6068ea7a314351e936e13baf35217686937091098477",
+      "same_sha_in_current_root": true
+    },
+    {
+      "path": "SynologyDrive/0000项目汇总/11国电电力工业无线网建设规范-2022/2国电电力工业无线网建设规范/商务部分/国电电力工业无线网建设规范项目合同.docx",
+      "size": 79455,
+      "sha256": "fc62bf8c219e11be8260e1b5d9498864033d8bffb2f6f4316dbcdd201f27328d",
+      "same_sha_in_current_root": true
+    },
+    {
+      "path": "SynologyDrive/0000项目汇总/11国电电力工业无线网建设规范-2022/2国电电力工业无线网建设规范/技术部分/4-国电电力工业无线网建设规范研究.doc",
+      "size": 156524,
+      "sha256": "0e52826860f2431355a4626dbdb4cb68316849732817ebf763a2d6dfaf8abfa1",
+      "same_sha_in_current_root": true
+    },
+    {
+      "path": "SynologyDrive/0000项目汇总/16大数据中心运维服务（2021费用）-2021/最终-大数据平台运维/1-国电电力发展股份有限公司北京分公司国电电力大数据中心运维服务项目合同.pdf",
+      "size": 7064514,
+      "sha256": "471e48acfb701dfcf7a1a850fb408f5f6d123994fb3d4cab2fe118b3cbd8bc8d",
+      "same_sha_in_current_root": true
+    },
+    {
+      "path": "SynologyDrive/0000项目汇总/16大数据中心运维服务（2021费用）-2021/最终-大数据平台运维/2-大数据中心运维合同会签单.pdf",
+      "size": 320025,
+      "sha256": "b9419534073abc46e88a118487100f51ff09650fdbbe9fee707647bc3b9bf142",
+      "same_sha_in_current_root": true
+    },
+    {
+      "path": "SynologyDrive/0000项目汇总/16大数据中心运维服务（2021费用）-2021/最终-大数据平台运维/3-立项文件.pdf",
+      "size": 250952,
+      "sha256": "eb80995bc980fa27335e7fc8dbc68d741e8dec22fcaee13130c225259d3a2b88",
+      "same_sha_in_current_root": true
+    },
+    {
+      "path": "SynologyDrive/0000项目汇总/16大数据中心运维服务（2021费用）-2021/最终-大数据平台运维/4-成交通知书.pdf",
+      "size": 174207,
+      "sha256": "3fade731a222ff0ef98496c6e20c55aad9bbb561336f64abaf279124ab43d2eb",
+      "same_sha_in_current_root": true
+    },
+    {
+      "path": "SynologyDrive/0000项目汇总/16大数据中心运维服务（2021费用）-2021/最终-大数据平台运维/5-大数据运维发票1.PDF",
+      "size": 351959,
+      "sha256": "ca1cf8afca87443c1cb01d4de454fc92287cb35befc2525d735006cbefc41413",
+      "same_sha_in_current_root": true
+    },
+    {
+      "path": "SynologyDrive/0000项目汇总/16大数据中心运维服务（2021费用）-2021/最终-大数据平台运维/5-大数据运维发票2.PDF",
+      "size": 354776,
+      "sha256": "d52589286feacf816e78544da272c87a62f9dc3a7304db19499104400f018eaa",
+      "same_sha_in_current_root": true
+    },
+    {
+      "path": "SynologyDrive/0000项目汇总/16大数据中心运维服务（2021费用）-2021/最终-大数据平台运维/6200202108P00020采购结果审定数据.xlsx",
+      "size": 11279,
+      "sha256": "adb3baa738bfbee045157bfbcb4ed8c2c4b0f606030612ec9f0a66ec4ca5c542",
+      "same_sha_in_current_root": true
+    },
+    {
+      "path": "SynologyDrive/0000项目汇总/16大数据中心运维服务（2021费用）-2021/最终-大数据平台运维/国电电力北京分公司大数据中心运维服务项目合同 (2).docx",
+      "size": 82331,
+      "sha256": "5f9d85938135dd20c4268421332c1df914d0dc98bc40ab78434ec8b216347b36",
+      "same_sha_in_current_root": true
+    },
+    {
+      "path": "SynologyDrive/0000项目汇总/16大数据中心运维服务（2021费用）-2021/最终-大数据平台运维/国电电力北京分公司大数据中心运维服务项目合同.docx",
+      "size": 82331,
+      "sha256": "5f9d85938135dd20c4268421332c1df914d0dc98bc40ab78434ec8b216347b36",
+      "same_sha_in_current_root": true
+    },
+    {
+      "path": "SynologyDrive/0000项目汇总/16大数据中心运维服务（2021费用）-2021/最终-大数据平台运维/国电电力北京分公司科技信息部大数据中心运维服务单一来源 (1).pdf",
+      "size": 359062,
+      "sha256": "23c8188546df8babf03b9088c630760b82350e8643f05b2f4c97e66b282a0c13",
+      "same_sha_in_current_root": true
+    },
+    {
+      "path": "SynologyDrive/0000项目汇总/16大数据中心运维服务（2021费用）-2021/最终-大数据平台运维/国电电力北京分公司科技信息部大数据中心运维服务单一来源.pdf",
+      "size": 2846,
+      "sha256": "2065e1517f375992f04ecc45841254bc0f8dfd13255688f84a16283909829833",
+      "same_sha_in_current_root": true
+    },
+    {
+      "path": "SynologyDrive/0000项目汇总/16大数据中心运维服务（2021费用）-2021/最终-大数据平台运维/附件1：国电电力大数据中心运维服务项目-技术协议 (2).docx",
+      "size": 61688,
+      "sha256": "3fd8efb52b649345c79a43fad1614cb9834716efa75f9d2c6b9dd560676e1993",
+      "same_sha_in_current_root": true
+    },
+    {
+      "path": "SynologyDrive/0000项目汇总/16大数据中心运维服务（2021费用）-2021/最终-大数据平台运维/附件1：国电电力大数据中心运维服务项目-技术协议.docx",
+      "size": 61688,
+      "sha256": "3fd8efb52b649345c79a43fad1614cb9834716efa75f9d2c6b9dd560676e1993",
+      "same_sha_in_current_root": true
+    },
+    {
+      "path": "SynologyDrive/0000项目汇总/08大数据数据视图化的研究与应用-2022/v2.0大数据的数据视图化研究与应用.pptx",
+      "size": 2137719,
+      "sha256": "2b8380c83aed95ef4c5bd925cd9a7dcfbf6f80a2ab11a2025a2168e15b24e341",
+      "same_sha_in_current_root": true
+    },
+    {
+      "path": "SynologyDrive/0000项目汇总/08大数据数据视图化的研究与应用-2022/v2.0大数据的数据视图化研究与应用立项建议书.docx",
+      "size": 1292175,
+      "sha256": "4a2f0bb177dfac0c027b4612ea1c5249306b73178db71aa53a1e8db31ad3b169",
+      "same_sha_in_current_root": true
+    },
+    {
+      "path": "SynologyDrive/000其他（含电话表、公司目录）/11家重点单位.doc",
+      "size": 16896,
+      "sha256": "ff8f4dc9038085ed75d5ee5b9e0eda5d2fe2f4d2e737fab49a9793211d260021",
+      "same_sha_in_current_root": true
+    },
+    {
+      "path": "SynologyDrive/000其他（含电话表、公司目录）/全量数据贯通项目基层单位联系表.xlsx",
+      "size": 113265,
+      "sha256": "1b2d25d1a17615f07b20f975c6f0fc9bc4838fe5bd4756761b2bc618117dd6cf",
+      "same_sha_in_current_root": true
+    },
+    {
+      "path": "SynologyDrive/000其他（含电话表、公司目录）/北京国电电力本部员工信息表（0423）- 方志宁.docx",
+      "size": 13875,
+      "sha256": "e1b2c78304f26dc9d45b5a378c99bcfd9bc0e8698ad69c30a38580ef44794341",
+      "same_sha_in_current_root": true
+    },
+    {
+      "path": "SynologyDrive/000其他（含电话表、公司目录）/电话表.pdf",
+      "size": 599809,
+      "sha256": "ecc1bb8733283f9fecfa06ad197b894c2c76d0654245ecb4d87fdac16c8b65cd",
+      "same_sha_in_current_root": true
+    },
+    {
+      "path": "SynologyDrive/000其他（含电话表、公司目录）/其他/123.txt",
+      "size": 57,
+      "sha256": "1f4cd1fd8dea3c93226c3e8f432ea094eef14eb83fa9e31a4c0ea04dc2d5ae23",
+      "same_sha_in_current_root": true
+    },
+    {
+      "path": "SynologyDrive/000其他（含电话表、公司目录）/其他/21世纪资本论 中文（高清完整版）(pdfzj.cn).pdf",
+      "size": 29815900,
+      "sha256": "b7424ceb280f95d7a85a6922d40df6c96ccb9f128e472a522896183136a2c43d",
+      "same_sha_in_current_root": true
+    },
+    {
+      "path": "SynologyDrive/000其他（含电话表、公司目录）/其他/《鱼羊野史.第1-6卷》高晓松pdf+epub+mobi+azw3版电子书打包免费下载11.8MB[我的打包分享mydbfx.com]/新建文本文档.txt",
+      "size": 1037,
+      "sha256": "5b6aba7aecbf993a4d5042f3d1609e525d26f87bcd79826d4ee91259bf9222e1",
+      "same_sha_in_current_root": true
+    },
+    {
+      "path": "SynologyDrive/000其他（含电话表、公司目录）/其他/《鱼羊野史.第1-6卷》高晓松pdf+epub+mobi+azw3版电子书打包免费下载11.8MB[我的打包分享mydbfx.com]/鱼羊野史.第1-6卷 - 高晓松.pdf",
+      "size": 5721831,
+      "sha256": "729e4d13a0931a7132a4ce621142deaa782c90934511c9248f5ba51681aa5368",
+      "same_sha_in_current_root": true
+    },
+    {
+      "path": "SynologyDrive/001总结及计划/001周计划及完成情况/数字处周工作总结报送（0517-0521）.docx",
+      "size": 13916,
+      "sha256": "70ba1e30c868e9eec35d4d0bf4542e64be93cb30097e0306c9e5b55384ff1f2a",
+      "same_sha_in_current_root": true
+    },
+    {
+      "path": "SynologyDrive/001总结及计划/001周计划及完成情况/数字处周工作总结报送（0524-0528）.docx",
+      "size": 14518,
+      "sha256": "3268eed13a047c88d109e398ca1e295749e02cbf7da737b308c505269ac0156d",
+      "same_sha_in_current_root": true
+    },
+    {
+      "path": "SynologyDrive/001总结及计划/001周计划及完成情况/数字处周工作总结报送（0531-0604）.docx",
+      "size": 13941,
+      "sha256": "02dd902a847994729ef979f1ef8699d2a72d835a128e573419cdea0b4b993a00",
+      "same_sha_in_current_root": true
+    },
+    {
+      "path": "SynologyDrive/001总结及计划/001周计划及完成情况/数字处周工作计划报送（0517-0521）.docx",
+      "size": 14175,
+      "sha256": "6526fd218b7266452eafe3d1d8d4865e3791eda9b400b088cb1f40756f73b146",
+      "same_sha_in_current_root": true
+    },
+    {
+      "path": "SynologyDrive/001总结及计划/001周计划及完成情况/数字处周工作计划报送（0524-0528）.docx",
+      "size": 14321,
+      "sha256": "09d8e2ae77a60188088fe10ded490f3336529d513ae1001a00a936d8e76feaee",
+      "same_sha_in_current_root": true
+    },
+    {
+      "path": "SynologyDrive/001总结及计划/001周计划及完成情况/数字处周工作计划报送（0531-0604）.docx",
+      "size": 14665,
+      "sha256": "b76967780b65d32d2a423cf5a895d51d790feabe4197945e51532e66576a8650",
+      "same_sha_in_current_root": true
+    },
+    {
+      "path": "SynologyDrive/001总结及计划/001周计划及完成情况/数字处周工作计划报送（0607-0611）.docx",
+      "size": 14313,
+      "sha256": "e15caf6d30bcb8458e8c03c9ac800ee58a59318c45ca23caa22849a47e745938",
+      "same_sha_in_current_root": true
+    },
+    {
+      "path": "SynologyDrive/001总结及计划/001周计划及完成情况/部门周工作（科技信息部）2021018—数字化处.docx",
+      "size": 54364,
+      "sha256": "587d4036af7fe361b53ab3bc856a1b0ea013f1e926da4a0ea6050d8cb0d9ed06",
+      "same_sha_in_current_root": true
+    },
+    {
+      "path": "SynologyDrive/001总结及计划/001周计划及完成情况/部门周工作（科技信息部）20210514—数字化处.docx",
+      "size": 53614,
+      "sha256": "55ddd46057d0580a04c747454508573f56e3407f8816dc733b9a84a53338ca0e",
+      "same_sha_in_current_root": true
+    },
+    {
+      "path": "SynologyDrive/001总结及计划/001周计划及完成情况/部门周工作（科技信息部）20210611—数字化处.docx",
+      "size": 16920,
+      "sha256": "b4e2f4f02706572b5e15006a88f8e2496d0d461cbf350368df90d4c626f06863",
+      "same_sha_in_current_root": true
+    },
+    {
+      "path": "SynologyDrive/001总结及计划/001周计划及完成情况/部门周工作（科技信息部）20210618—数字化处.docx",
+      "size": 16593,
+      "sha256": "7a6a86fa2c96322fef15de8285af6bd25b21bc98bee362acee1444f582234cb1",
+      "same_sha_in_current_root": true
+    },
+    {
+      "path": "SynologyDrive/001总结及计划/001周计划及完成情况/部门周工作（科技信息部）20210625—数字化处.docx",
+      "size": 14857,
+      "sha256": "4094db1c92b027eeb915cbbe7ef16277542cac89cd67456a5435a6c824a5026f",
+      "same_sha_in_current_root": true
+    },
+    {
+      "path": "SynologyDrive/001总结及计划/001周计划及完成情况/部门周工作（科技信息部）20210702—数字化处.docx",
+      "size": 14799,
+      "sha256": "f4e96024db3bfc13ebd7fa637249c75be19c060c0ec724f00d01efa4a46a6e3d",
+      "same_sha_in_current_root": true
+    },
+    {
+      "path": "SynologyDrive/001总结及计划/001周计划及完成情况/部门周工作（科技信息部）20210709—数字化处.docx",
+      "size": 15545,
+      "sha256": "d79fa1812079b374df5cc5964460d8cccf8ce543537ee214e62bf1223459161a",
+      "same_sha_in_current_root": true
+    },
+    {
+      "path": "SynologyDrive/001总结及计划/001周计划及完成情况/部门周工作（科技信息部）20210716—数字化处.docx",
+      "size": 15750,
+      "sha256": "12cf2ebc3a58ed0829161d79594f98a47b022e903a85925ee872e71cd2fe3076",
+      "same_sha_in_current_root": true
+    },
+    {
+      "path": "SynologyDrive/001总结及计划/001周计划及完成情况/部门周工作（科技信息部）20210723—数字化处.docx",
+      "size": 15651,
+      "sha256": "b3d062732a020cc4dbf3a5d266cd9b47ef6dda829245281ee1116909bcbc6654",
+      "same_sha_in_current_root": true
+    },
+    {
+      "path": "SynologyDrive/001总结及计划/001周计划及完成情况/部门周工作（科技信息部）20210730—数字化处.docx",
+      "size": 15905,
+      "sha256": "9b46efc94b6c1a90381b17476bf40a625581dcb95d67ec4824c084f2d9f717ad",
+      "same_sha_in_current_root": true
+    },
+    {
+      "path": "SynologyDrive/001总结及计划/001周计划及完成情况/部门周工作（科技信息部）20210806—数字化处.docx",
+      "size": 15699,
+      "sha256": "244347658e284d9a4e2f5bae62be49c576121ccf1f2f4d5d31d51c44703c8b74",
+      "same_sha_in_current_root": true
+    },
+    {
+      "path": "SynologyDrive/001总结及计划/001周计划及完成情况/部门周工作（科技信息部）20210813—数字化处2.docx",
+      "size": 15733,
+      "sha256": "587af64a08f452fa463971f0624d24d4bf30c3b09cb402fe193f9c383202be35",
+      "same_sha_in_current_root": true
+    },
+    {
+      "path": "SynologyDrive/001总结及计划/001周计划及完成情况/部门周工作（科技信息部）20210820—数字化处.docx",
+      "size": 15782,
+      "sha256": "5f835cbb5dea9b23d746de39ef974830fbda48efd4cced75f603954538c83fb7",
+      "same_sha_in_current_root": true
+    },
+    {
+      "path": "SynologyDrive/001总结及计划/001周计划及完成情况/部门周工作（科技信息部）20210903—数字化处.docx",
+      "size": 15841,
+      "sha256": "1e6695f77ac6beecb99e787b721d2868de73287525f4d3bd444619ee9e10e256",
+      "same_sha_in_current_root": true
+    },
+    {
+      "path": "SynologyDrive/001总结及计划/001周计划及完成情况/部门周工作（科技信息部）20210910—数字化处.docx",
+      "size": 15953,
+      "sha256": "2af56648c5b239ad4e2252e3dbf1bbb6dd08a345f243e123cf6fe88e0901809f",
+      "same_sha_in_current_root": true
+    },
+    {
+      "path": "SynologyDrive/001总结及计划/001周计划及完成情况/部门周工作（科技信息部）20210917—数字化处.docx",
+      "size": 16025,
+      "sha256": "60b21ab2a2dad46ca38c6f6704f4aa07b39163982264e8f8827c526a8a5ac6c4",
+      "same_sha_in_current_root": true
+    },
+    {
+      "path": "SynologyDrive/001总结及计划/001周计划及完成情况/部门周工作（科技信息部）20211015—部门内部(1).docx",
+      "size": 21047,
+      "sha256": "0975a518ad1e626d795d5d85e344a9e4d650354c1fdfc87106af2fad0187ccef",
+      "same_sha_in_current_root": true
+    },
+    {
+      "path": "SynologyDrive/001总结及计划/001周计划及完成情况/部门周工作（科技信息部）20211217—数字化处.docx",
+      "size": 18042,
+      "sha256": "88a1c6b849c321c481bc11e79810644e50f4337f1a4332dffa77d92d17a95b33",
+      "same_sha_in_current_root": true
+    },
+    {
+      "path": "SynologyDrive/001总结及计划/001周计划及完成情况/公司周例会反馈/部门周工作（科技信息部）2021018—数字化处.docx",
+      "size": 54364,
+      "sha256": "587d4036af7fe361b53ab3bc856a1b0ea013f1e926da4a0ea6050d8cb0d9ed06",
+      "same_sha_in_current_root": true
+    },
+    {
+      "path": "SynologyDrive/001总结及计划/001周计划及完成情况/公司周例会反馈/部门周工作（科技信息部）20210514—数字化处.docx",
+      "size": 53614,
+      "sha256": "55ddd46057d0580a04c747454508573f56e3407f8816dc733b9a84a53338ca0e",
+      "same_sha_in_current_root": true
+    },
+    {
+      "path": "SynologyDrive/001总结及计划/001周计划及完成情况/公司周例会反馈/部门周工作（科技信息部）20210611—数字化处.docx",
+      "size": 16920,
+      "sha256": "b4e2f4f02706572b5e15006a88f8e2496d0d461cbf350368df90d4c626f06863",
+      "same_sha_in_current_root": true
+    },
+    {
+      "path": "SynologyDrive/001总结及计划/001周计划及完成情况/公司周例会反馈/部门周工作（科技信息部）20210618—数字化处.docx",
+      "size": 16593,
+      "sha256": "7a6a86fa2c96322fef15de8285af6bd25b21bc98bee362acee1444f582234cb1",
+      "same_sha_in_current_root": true
+    },
+    {
+      "path": "SynologyDrive/001总结及计划/001周计划及完成情况/公司周例会反馈/部门周工作（科技信息部）20210625—数字化处.docx",
+      "size": 14857,
+      "sha256": "4094db1c92b027eeb915cbbe7ef16277542cac89cd67456a5435a6c824a5026f",
+      "same_sha_in_current_root": true
+    },
+    {
+      "path": "SynologyDrive/001总结及计划/001周计划及完成情况/公司周例会反馈/部门周工作（科技信息部）20210702—数字化处.docx",
+      "size": 14799,
+      "sha256": "f4e96024db3bfc13ebd7fa637249c75be19c060c0ec724f00d01efa4a46a6e3d",
+      "same_sha_in_current_root": true
+    },
+    {
+      "path": "SynologyDrive/001总结及计划/001周计划及完成情况/公司周例会反馈/部门周工作（科技信息部）20210709—数字化处.docx",
+      "size": 15545,
+      "sha256": "d79fa1812079b374df5cc5964460d8cccf8ce543537ee214e62bf1223459161a",
+      "same_sha_in_current_root": true
+    },
+    {
+      "path": "SynologyDrive/001总结及计划/001周计划及完成情况/公司周例会反馈/部门周工作（科技信息部）20210716—数字化处.docx",
+      "size": 15750,
+      "sha256": "12cf2ebc3a58ed0829161d79594f98a47b022e903a85925ee872e71cd2fe3076",
+      "same_sha_in_current_root": true
+    },
+    {
+      "path": "SynologyDrive/001总结及计划/001周计划及完成情况/公司周例会反馈/部门周工作（科技信息部）20210723—数字化处.docx",
+      "size": 15651,
+      "sha256": "b3d062732a020cc4dbf3a5d266cd9b47ef6dda829245281ee1116909bcbc6654",
+      "same_sha_in_current_root": true
+    },
+    {
+      "path": "SynologyDrive/001总结及计划/001周计划及完成情况/公司周例会反馈/部门周工作（科技信息部）20210730—数字化处.docx",
+      "size": 15905,
+      "sha256": "9b46efc94b6c1a90381b17476bf40a625581dcb95d67ec4824c084f2d9f717ad",
+      "same_sha_in_current_root": true
+    },
+    {
+      "path": "SynologyDrive/001总结及计划/001周计划及完成情况/公司周例会反馈/部门周工作（科技信息部）20210806—数字化处.docx",
+      "size": 15699,
+      "sha256": "244347658e284d9a4e2f5bae62be49c576121ccf1f2f4d5d31d51c44703c8b74",
+      "same_sha_in_current_root": true
+    },
+    {
+      "path": "SynologyDrive/001总结及计划/001周计划及完成情况/公司周例会反馈/部门周工作（科技信息部）20210813—数字化处2.docx",
+      "size": 15733,
+      "sha256": "587af64a08f452fa463971f0624d24d4bf30c3b09cb402fe193f9c383202be35",
+      "same_sha_in_current_root": true
+    },
+    {
+      "path": "SynologyDrive/001总结及计划/001周计划及完成情况/公司周例会反馈/部门周工作（科技信息部）20210820—数字化处.docx",
+      "size": 15782,
+      "sha256": "5f835cbb5dea9b23d746de39ef974830fbda48efd4cced75f603954538c83fb7",
+      "same_sha_in_current_root": true
+    },
+    {
+      "path": "SynologyDrive/001总结及计划/001周计划及完成情况/公司周例会反馈/部门周工作（科技信息部）20210903—数字化处.docx",
+      "size": 15841,
+      "sha256": "1e6695f77ac6beecb99e787b721d2868de73287525f4d3bd444619ee9e10e256",
+      "same_sha_in_current_root": true
+    },
+    {
+      "path": "SynologyDrive/001总结及计划/001周计划及完成情况/公司周例会反馈/部门周工作（科技信息部）20210910—数字化处.docx",
+      "size": 15953,
+      "sha256": "2af56648c5b239ad4e2252e3dbf1bbb6dd08a345f243e123cf6fe88e0901809f",
+      "same_sha_in_current_root": true
+    },
+    {
+      "path": "SynologyDrive/001总结及计划/001周计划及完成情况/公司周例会反馈/部门周工作（科技信息部）20210917—数字化处.docx",
+      "size": 15863,
+      "sha256": "bcc08ef0029756f2ce1c4fbcfed197448819b44860103595955cc394a1e7351e",
+      "same_sha_in_current_root": true
+    },
+    {
+      "path": "SynologyDrive/001总结及计划/001周计划及完成情况/公司周例会反馈/部门周工作（科技信息部）20211015—数字化处.docx",
+      "size": 15917,
+      "sha256": "fed7caadfe32520fd9aa32e07c524caac8e938d3bffcd9b166d7ecf1051bb881",
+      "same_sha_in_current_root": true
+    },
+    {
+      "path": "SynologyDrive/001总结及计划/001周计划及完成情况/公司周例会反馈/部门周工作（科技信息部）20211022—数字化处.docx",
+      "size": 15962,
+      "sha256": "69ca6083f74ac619db366062ab9637c35be5e3e6f01ffd2011140bf786c90661",
+      "same_sha_in_current_root": true
+    },
+    {
+      "path": "SynologyDrive/001总结及计划/001周计划及完成情况/公司周例会反馈/部门周工作（科技信息部）20211029—数字化处.docx",
+      "size": 16161,
+      "sha256": "194fbeceb33929d5d18d1a97b22c2606c6b0285d87e95c40cd4e021ddade7588",
+      "same_sha_in_current_root": true
+    },
+    {
+      "path": "SynologyDrive/001总结及计划/001周计划及完成情况/公司周例会反馈/部门周工作（科技信息部）20211105—数字化处.docx",
+      "size": 15802,
+      "sha256": "1cf65c121120495d399fdc592780f19bf949d4c1251b8b35026362ca3cf23233",
+      "same_sha_in_current_root": true
+    },
+    {
+      "path": "SynologyDrive/001总结及计划/001周计划及完成情况/公司周例会反馈/部门周工作（科技信息部）20211105—数字化处22.docx",
+      "size": 15910,
+      "sha256": "d705d58671b1e515927b07b6f7f298ad36619054ca5f9b6be0c8a5e13bc83656",
+      "same_sha_in_current_root": true
+    },
+    {
+      "path": "SynologyDrive/001总结及计划/001周计划及完成情况/公司周例会反馈/部门周工作（科技信息部）20211112—数字化处.docx",
+      "size": 16023,
+      "sha256": "ca3e59308e319714cbb17d045bb0df062ee43b88a9676a2541caf39a3d5b8d77",
+      "same_sha_in_current_root": true
+    },
+    {
+      "path": "SynologyDrive/001总结及计划/001周计划及完成情况/公司周例会反馈/部门周工作（科技信息部）20211119—数字化处.docx",
+      "size": 17924,
+      "sha256": "ca43a1865615d1948335d788ae8a57b11ccaf24a03c3077f9ccf8a0ca4e701a0",
+      "same_sha_in_current_root": true
+    },
+    {
+      "path": "SynologyDrive/001总结及计划/001周计划及完成情况/公司周例会反馈/部门周工作（科技信息部）20211126—数字化处.docx",
+      "size": 19160,
+      "sha256": "d90e530047ff1a7f15b1a9822bf11a1525de1f7811ba332a3dd072d38ab05baa",
+      "same_sha_in_current_root": true
+    },
+    {
+      "path": "SynologyDrive/001总结及计划/001周计划及完成情况/公司周例会反馈/部门周工作（科技信息部）20211203—数字化处.docx",
+      "size": 17133,
+      "sha256": "609885b22432d925b430c1f82b2592724b903b3928c47c4ed0f3c62966225a01",
+      "same_sha_in_current_root": true
+    },
+    {
+      "path": "SynologyDrive/001总结及计划/001周计划及完成情况/部门数字信息化-周完成情况及周计划/数字信息化周总结（0517-0521）及周计划（0524-0528）/0524数字信息化周工作完成情况-统建系统ERP相关-朱凯中.wps",
+      "size": 29696,
+      "sha256": "2fb467bd995bd40d6385b5ad064ba0ea9c8a80bcf4338a8fb13d83a2164fb530",
+      "same_sha_in_current_root": true
+    },
+    {
+      "path": "SynologyDrive/001总结及计划/001周计划及完成情况/部门数字信息化-周完成情况及周计划/数字信息化周总结（0517-0521）及周计划（0524-0528）/数字信息化周工作完成-张金营.docx",
+      "size": 20542,
+      "sha256": "2f6dcb4c5585a1bf17393fa688b8b99681a536e4ca2c0b09558865361914d68d",
+      "same_sha_in_current_root": true
+    },
+    {
+      "path": "SynologyDrive/001总结及计划/001周计划及完成情况/部门数字信息化-周完成情况及周计划/数字信息化周总结（0517-0521）及周计划（0524-0528）/数字信息化周工作完成情况-模板.wps",
+      "size": 24576,
+      "sha256": "044141d07941282b658877760315fae16e792669f11249f89cec63219c3b197a",
+      "same_sha_in_current_root": true
+    },
+    {
+      "path": "SynologyDrive/001总结及计划/001周计划及完成情况/部门数字信息化-周完成情况及周计划/数字信息化周总结（0517-0521）及周计划（0524-0528）/数字信息化周工作完成情况-程立峻(1).wps",
+      "size": 37376,
+      "sha256": "a57b653aec04c999ba4246ddaa8b11b98385cc350f043306e41a6c9a6bcedb78",
+      "same_sha_in_current_root": true
+    },
+    {
+      "path": "对话/豆包/2025-02 豆包.md",
+      "size": 77651,
+      "sha256": "5bf2472a7434daaa5abe16ef502f75c2fb36d31218e1e4e810a44aab95e084d3",
+      "same_sha_in_current_root": true
+    },
+    {
+      "path": "对话/豆包/2025-03 豆包.md",
+      "size": 6051,
+      "sha256": "5075360dc20e1d377d738e028f96c360243d673341beda1a762eaa0dba0c2d5c",
+      "same_sha_in_current_root": true
+    },
+    {
+      "path": "对话/豆包/2025-04 豆包.md",
+      "size": 39258,
+      "sha256": "d00f10f255f896804386ed58643ec74db1e9139edbeebd981142ed7ba2ec8ecd",
+      "same_sha_in_current_root": true
+    },
+    {
+      "path": "对话/豆包/2025-05 豆包.md",
+      "size": 38332,
+      "sha256": "cac57936a8b7a014e9cdeda8569b51aa48805797ae121cc09998630fbc4d4fbd",
+      "same_sha_in_current_root": true
+    },
+    {
+      "path": "对话/豆包/2025-06 豆包.md",
+      "size": 7057,
+      "sha256": "8e6ac329d830f20a790cfebc4becf2bc556aeec8ed707411d155e8f5c50f50cb",
+      "same_sha_in_current_root": true
+    },
+    {
+      "path": "对话/豆包/2025-07 豆包.md",
+      "size": 2107,
+      "sha256": "324918dcb8bcbe6d8ce9936fdbd9ada23813dfb0cd294090f86f9dcc9ff4bebe",
+      "same_sha_in_current_root": true
+    },
+    {
+      "path": "对话/豆包/2025-08 豆包.md",
+      "size": 24150,
+      "sha256": "7996091680e47dda5609f7f4ae89f2c0d27d7c7db483217971bad928e97b36ee",
+      "same_sha_in_current_root": true
+    },
+    {
+      "path": "对话/豆包/2025-09 豆包.md",
+      "size": 15166,
+      "sha256": "797337f987df8b919f9808ef0261c6063d9ca6a3cbdf398f715a3d553c0b0f67",
+      "same_sha_in_current_root": true
+    },
+    {
+      "path": "对话/豆包/2025-10 豆包.md",
+      "size": 25976,
+      "sha256": "97f407437f32ea4680ad8c67be33c8dfdae98f1b10b0e54eff894514ffefdfe9",
+      "same_sha_in_current_root": true
+    },
+    {
+      "path": "对话/豆包/2025-11 豆包.md",
+      "size": 95930,
+      "sha256": "03ca8c6a35ba2c4cc017e9af22058d108be6facbcf86bd9499f9a921fa5f6c00",
+      "same_sha_in_current_root": true
+    },
+    {
+      "path": "对话/豆包/2025-12 豆包.md",
+      "size": 68220,
+      "sha256": "55874e39476550534fc8f067ad19442caa0927899a5201f1a55377df7d933ce3",
+      "same_sha_in_current_root": true
+    },
+    {
+      "path": "对话/豆包/2026-01 豆包.md",
+      "size": 106867,
+      "sha256": "8f965b8094b781eaa502c32af4323aff83633476090cf7461483a53b8db4ae5c",
+      "same_sha_in_current_root": true
+    },
+    {
+      "path": "对话/豆包/2026-01-02 重写 PPT.md",
+      "size": 32520,
+      "sha256": "2957a0bfc11da4bbf2f0000eff5081abc8dc544402b23835f4a1dc8b0fde9be1",
+      "same_sha_in_current_root": true
+    },
+    {
+      "path": "对话/豆包/2026-01-15 深化理论武装 筑牢思想根基 以严实作风凝聚奋进力量——民主生活会专题学习研讨材料.md",
+      "size": 26688,
+      "sha256": "a27b74d327ee0948b6e19e7d8db3f2c838294cda119ffe70baf09d503e122f29",
+      "same_sha_in_current_root": true
+    },
+    {
+      "path": "对话/豆包/2026-02 豆包.md",
+      "size": 66824,
+      "sha256": "352ed0f37e9e660ea7c4750ec657094f5538aa2c7eed467ae128479d03c20e58",
+      "same_sha_in_current_root": true
+    },
+    {
+      "path": "对话/豆包/2026-03 豆包.md",
+      "size": 94081,
+      "sha256": "84b5429f4d61ad402fff45082c5d48a49156f8d24e88ef61eb32864523703a99",
+      "same_sha_in_current_root": true
+    },
+    {
+      "path": "对话/豆包/2026-03-14 声音设置方法.md",
+      "size": 1034,
+      "sha256": "bb8912e19297e4f6dd2783e6c81a3772480e6d6734587f87c8dcc152f3cae023",
+      "same_sha_in_current_root": true
+    },
+    {
+      "path": "对话/豆包/2026-04 豆包.md",
+      "size": 847707,
+      "sha256": "05b6668a634f0c89f6b6ad11d4850f4e6dfcd28062550604e5e5513a41ff4f90",
+      "same_sha_in_current_root": true
+    },
+    {
+      "path": "对话/豆包/2026-04-29 古典吉他成倍提升音量的物理底层逻辑与落地技术方案.md",
+      "size": 32780,
+      "sha256": "ffb5c95d7776ddbbb466b9eaeb6bb11b221dcdae4ae8c856b7186b404816870c",
+      "same_sha_in_current_root": true
+    },
+    {
+      "path": "对话/豆包/2026-05 豆包.md",
+      "size": 1620975,
+      "sha256": "d770e7cc37d71f75d92ec95bbe4ddff16f3a5f86911a16563fbf309551208a6a",
+      "same_sha_in_current_root": true
+    },
+    {
+      "path": "对话/豆包/2026-05-06 定制高音量古典吉他全套CAD设计图纸（毫米级）.md",
+      "size": 79362,
+      "sha256": "11919faf8d185675741db7dbeb9c0ab712aad1bb46d6bd3830487998deee2fe8",
+      "same_sha_in_current_root": true
+    },
+    {
+      "path": "对话/豆包/2026-05-27 模型设置错误解决.md",
+      "size": 2001,
+      "sha256": "939fa966547ab06bf64a5bcc04f88258553fb860820a50449c70d4991a637fda",
+      "same_sha_in_current_root": true
+    },
+    {
+      "path": "对话/豆包/2026-06 豆包.md",
+      "size": 2887956,
+      "sha256": "c9b9bec9c3613d1f2649deb95f8632e4b4ffb2d31643744e16c7d172991f07ca",
+      "same_sha_in_current_root": true
+    },
+    {
+      "path": "对话/豆包/2026-06-19 智核ZCore 多智能体团队化重构终极方案.md",
+      "size": 16911,
+      "sha256": "92c5ac0ab6723c8af5cae5269b78465a67da3a1781b10fe3c65a93fb502d6621",
+      "same_sha_in_current_root": true
+    },
+    {
+      "path": "对话/豆包/2026-06-19 智核ZCore双模型分层开发·2天极速落地执行总方案.md",
+      "size": 66163,
+      "sha256": "c9e328209b742c3515ea3456f464163bee9a8459dcd6ddc4db42688199d46a38",
+      "same_sha_in_current_root": true
+    },
+    {
+      "path": "对话/豆包/2026-07 豆包.md",
+      "size": 3176345,
+      "sha256": "3ee7c0b93fbab5717772e4e2c0239d2165f2d08a6f766894c886401377c1fd58",
+      "same_sha_in_current_root": true
+    },
+    {
+      "path": "对话/豆包/2026-07-10 ZCore 架构分层整改执行方案（最终定稿）.md",
+      "size": 112306,
+      "sha256": "4e2ddf318283113502aa02c22bd7aabd957fdb06f389248a3bd91125000b217d",
+      "same_sha_in_current_root": true
+    },
+    {
+      "path": "对话/豆包/2026-08 豆包.md",
+      "size": 500805,
+      "sha256": "48fb1e95882a9faac17b45915330158529b9e5800eaf6a5517f0c90fb7ae07b4",
+      "same_sha_in_current_root": true
+    },
+    {
+      "path": "对话/豆包/2026-09 豆包.md",
+      "size": 1500229,
+      "sha256": "abae157aabf0d3d4af1bd4ddb0764d3428fe21d29c760fe8e90146c25fc4d39f",
+      "same_sha_in_current_root": true
+    },
+    {
+      "path": "对话/豆包/2026-10 豆包.md",
+      "size": 1411745,
+      "sha256": "c85759958ce6d34e945a1cebb644f793e78053a4c5ee7586f8987a172b9298cc",
+      "same_sha_in_current_root": true
+    },
+    {
+      "path": "对话/豆包/2026-11 豆包.md",
+      "size": 1065959,
+      "sha256": "e249cf7f3a4e137700a7d716e3e0459c025e022f6bd9c50c56613409d034d45e",
+      "same_sha_in_current_root": true
+    },
+    {
+      "path": "对话/豆包/2026-12 豆包.md",
+      "size": 272332,
+      "sha256": "0af7614a9240f1d1ea640cbce408ecdafcbd194ac23f557cb9a0b5e0eb8bc3c6",
+      "same_sha_in_current_root": true
+    },
+    {
+      "path": "对话/豆包/2026-12-05 同步链路自检.md",
+      "size": 487,
+      "sha256": "43faf3494594d516396ac177f2adadeac6500c1e50cb56f35871bfedb0808191",
+      "same_sha_in_current_root": true
+    },
+    {
+      "path": "对话/豆包/2026-12-05 豆包.md",
+      "size": 31413,
+      "sha256": "8465ef0cff1855e5066e22c32b0d2c78987833d2cbdac91975d365d8782208af",
+      "same_sha_in_current_root": true
+    },
+    {
+      "path": "对话/豆包/2026-12-06 豆包.md",
+      "size": 46797,
+      "sha256": "11cbf41b253bd2aad3626794d08fab3cfc6254120c6ee3b0d79be32737387481",
+      "same_sha_in_current_root": true
+    },
+    {
+      "path": "对话/豆包/2026-12-07 豆包.md",
+      "size": 106633,
+      "sha256": "129478286a70b46ab42468ab6ab9f2e396fd5e466f7be7719164569a8f7d60f1",
+      "same_sha_in_current_root": true
+    },
+    {
+      "path": "对话/豆包/2026-12-08 豆包.md",
+      "size": 124253,
+      "sha256": "41bd758c96573e63b9f03548752b5b06712ad9ae2b6a1d9e22e970a7e433554c",
+      "same_sha_in_current_root": true
+    },
+    {
+      "path": "对话/豆包/2026-12-09 思想讨论纲要.md",
+      "size": 60786,
+      "sha256": "63b11cd21e4d0bac95372b992f161f183bb7745dc0fdc15157373229dfc2f537",
+      "same_sha_in_current_root": true
+    },
+    {
+      "path": "对话/豆包/2026-12-09 豆包.md",
+      "size": 142146,
+      "sha256": "e8960a4b8233b43dd7a317c8e238561fb7ac5e2e45f82e9fbeb9f8f00cf412dc",
+      "same_sha_in_current_root": true
+    },
+    {
+      "path": "对话/豆包/2026-12-10 豆包.md",
+      "size": 50932,
+      "sha256": "967f5eb328f14e841e99bd363099269d93afbe825d027ababd45db8808f1176a",
+      "same_sha_in_current_root": true
+    },
+    {
+      "path": "对话/豆包/2026-12-11 知识中枢与Workbuddy对接.md",
+      "size": 37874,
+      "sha256": "e9ce00b522df56f0a754ff91132f0aa5e508875fa56191a57a2b1904f54316d7",
+      "same_sha_in_current_root": true
+    },
+    {
+      "path": "对话/豆包/2026-12-11 豆包.md",
+      "size": 103519,
+      "sha256": "1ebd18664f705e02c513f1123c61d3a7c060ef3c4941823ca070686c5e79751d",
+      "same_sha_in_current_root": true
+    },
+    {
+      "path": "对话/豆包/2026-12-12 豆包.md",
+      "size": 62480,
+      "sha256": "1dcd86d66891f34b77179ae1c82b7f6c6d6c23612b35c59f512e5a06182fc719",
+      "same_sha_in_current_root": true
+    },
+    {
+      "path": "对话/豆包/2026-12-13 豆包.md",
+      "size": 114738,
+      "sha256": "7a2a826ca8b335fc03fbb639ef49f565b970a0e6c20bfa5113e287e6a7ffbdab",
+      "same_sha_in_current_root": true
+    },
+    {
+      "path": "对话/豆包/2026-12-14 豆包.md",
+      "size": 166935,
+      "sha256": "9de2e6fb4f67a1e5e774f0e67a149afd76f70031acc2f310f1471cadc061d658",
+      "same_sha_in_current_root": true
+    },
+    {
+      "path": "对话/豆包/2026-12-15 宝岛牌香烟型号及价格.md",
+      "size": 5371,
+      "sha256": "e1f1cb5f2be422ffafcb36fec474a3265356dcbed04fce2073f4d38adfdea494",
+      "same_sha_in_current_root": true
+    },
+    {
+      "path": "对话/豆包/2026-12-15 豆包.md",
+      "size": 185623,
+      "sha256": "2dc5d63a5c7ccca5d0c5566a4dd03dbebe98f2a4cf7f9fcb110d2e9829646439",
+      "same_sha_in_current_root": true
+    },
+    {
+      "path": "对话/豆包/2026-12-16 Mac Studio 256与512对比.md",
+      "size": 15528,
+      "sha256": "d2b1f7243b6ebea39a6e7f885f256a1e251d0d1addb76a092278afebffffa043",
+      "same_sha_in_current_root": true
+    },
+    {
+      "path": "对话/豆包/2026-12-16 豆包.md",
+      "size": 42429,
+      "sha256": "3e53437f25389b66cfbb51d7d932fbc42e04ee79ebc4667119c1469ffa45e2db",
+      "same_sha_in_current_root": true
+    },
+    {
+      "path": "对话/豆包/2026-12-17 豆包.md",
+      "size": 46049,
+      "sha256": "b9b2b87e6da9e866efaab675b715423990770adbaee4ac06830861d8ad4a23bb",
+      "same_sha_in_current_root": true
+    },
+    {
+      "path": "对话/豆包/2026-12-19 知识中枢软件界面与功能优化方法.md",
+      "size": 20260,
+      "sha256": "2ed29c290930f975645f2428ed0336d49cbc2e6f9110850988a4f72c32310bb7",
+      "same_sha_in_current_root": true
+    },
+    {
+      "path": "对话/豆包/2026-12-19 豆包.md",
+      "size": 103913,
+      "sha256": "371ded526c3f3ae5768354c17881af05d283558fb5e8fa8d3985d33a4263b233",
+      "same_sha_in_current_root": true
+    },
+    {
+      "path": "对话/豆包/2026-12-20 Harness重启后继续工作的说明.md",
+      "size": 1992,
+      "sha256": "8e3147b780cbadd57c7371ae495840107325a9f1f0b0ffcf2dafa445c2907b80",
+      "same_sha_in_current_root": true
+    },
+    {
+      "path": "对话/豆包/2026-12-20 豆包.md",
+      "size": 73394,
+      "sha256": "0fc0bc480089725b3389222a6fbd3536993aa6f07b586e3f4f60634724b38305",
+      "same_sha_in_current_root": true
+    },
+    {
+      "path": "对话/豆包/2026-12-21 豆包.md",
+      "size": 126199,
+      "sha256": "81624c857d52436a120ab8c579998ef4de4ca90003efe99f17204996e1ae416b",
+      "same_sha_in_current_root": true
+    },
+    {
+      "path": "对话/豆包/2026-12-22 豆包.md",
+      "size": 166386,
+      "sha256": "6493669ce70c2091ae5245598f17e7e73d1d5e6fc7e78b17365750bf6b1c3cbb",
+      "same_sha_in_current_root": true
+    },
+    {
+      "path": "对话/豆包/2026-12-23 豆包.md",
+      "size": 174214,
+      "sha256": "f8dbd014cc0cd2ec954a6af0920e890617591d8cdb26eef816d60667840f3d7b",
+      "same_sha_in_current_root": true
+    },
+    {
+      "path": "对话/豆包/2026-12-24 豆包.md",
+      "size": 125855,
+      "sha256": "44611fa96507ec05acc912a9ba3504348263a2d41b087087258479aaca7c99a8",
+      "same_sha_in_current_root": true
+    },
+    {
+      "path": "对话/豆包/2026-12-25 解决MacBook访问GitHub问题.md",
+      "size": 162368,
+      "sha256": "d2f8cf70861f96e184cc21320ef845f477a60c9ff7af38b52c5d451d485d069d",
+      "same_sha_in_current_root": true
+    },
+    {
+      "path": "对话/豆包/2026-12-25 解决MacBook访问GitHub问题.md.old.20261226154849",
+      "size": 158138,
+      "sha256": "6b0c83935f0ebcb9116436703e7dd103089cb33dd9b152461d2f0946d0535f03",
+      "same_sha_in_current_root": false
+    },
+    {
+      "path": "对话/豆包/2026-12-25 解决MacBook访问GitHub问题.md.old.20261226154957",
+      "size": 158484,
+      "sha256": "119d9075e1aef02755d855e8161a8a8e8beea8ca3067b55a1e905a3697a0b235",
+      "same_sha_in_current_root": false
+    },
+    {
+      "path": "对话/豆包/2026-12-25 解决MacBook访问GitHub问题.md.old.20261226155106",
+      "size": 160008,
+      "sha256": "6348a59eb6fa8bebf07ae0ce640ab46983f18ab173f2f010b22257b1816398c1",
+      "same_sha_in_current_root": false
+    },
+    {
+      "path": "对话/豆包/2026-12-25 解决MacBook访问GitHub问题.md.old.20261226155435",
+      "size": 161456,
+      "sha256": "e25576843046a6706b47f3cf49872c00a4eb4781881868a69eb0edc6bccacb8a",
+      "same_sha_in_current_root": false
+    },
+    {
+      "path": "对话/豆包/2026-12-25 豆包.md",
+      "size": 139797,
+      "sha256": "2e36ef4520b863f95530f4a1b110c97b0ba30acb8cf830a48693006aabc08a07",
+      "same_sha_in_current_root": true
+    },
+    {
+      "path": "对话/豆包/2026-12-26 豆包.md",
+      "size": 23415,
+      "sha256": "ea5d80ea26c1b7d52e3f893ae75d2d45a83e34768bb5e38f8e53f41239223e8e",
+      "same_sha_in_current_root": true
+    },
+    {
+      "path": "对话/豆包/2026-12-26 豆包.md.old.20261226122521",
+      "size": 5762,
+      "sha256": "f19bba07e678987a0f0c069ee181d8cac16e369ef385e45267281f45df802f24",
+      "same_sha_in_current_root": false
+    },
+    {
+      "path": "对话/豆包/2026-12-26 豆包.md.old.20261226123854",
+      "size": 7748,
+      "sha256": "031a6f25601b4bff9ceb022c010e7fc91a5ff40215cababbe0b2b7de0abca315",
+      "same_sha_in_current_root": false
+    },
+    {
+      "path": "对话/豆包/2026-12-26 豆包.md.old.20261226124204",
+      "size": 8077,
+      "sha256": "1cce1aa81c72022c578e59c7e1d96a6e239031c42143e2159ec32c52824fa4a0",
+      "same_sha_in_current_root": false
+    },
+    {
+      "path": "对话/豆包/2026-12-26 豆包.md.old.20261226143523",
+      "size": 15289,
+      "sha256": "d21b49af9afdbf19b60a8307b692fcc11454aa16b9e2a725a0a922ae32b72751",
+      "same_sha_in_current_root": false
+    },
+    {
+      "path": "对话/豆包/2026-12-26 豆包.md.old.20261226143834",
+      "size": 18002,
+      "sha256": "7c36b2ee886995de6d903fb63345aa9c5ff92aa81530474f0289616ff50807d0",
+      "same_sha_in_current_root": false
+    },
+    {
+      "path": "对话/豆包/2026-12-26 豆包.md.old.20261226151543",
+      "size": 19956,
+      "sha256": "39391bb1cb187dd9b528fffd2512c76e6db17b5e2d95f2f4f9aab6fe5b4b2786",
+      "same_sha_in_current_root": false
+    }
+  ]
+}
