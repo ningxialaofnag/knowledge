@@ -1,0 +1,45 @@
+S-588 新发现 + 补丁演练：Mac 安装包版自升级不安装新智能体依赖（隔离 worktree；主仓未应用）
+时间：2026-12-26 09:10–09:18 (+0800)
+背景：为 S-194 选项 (a) 复核「发版后现有安装能不能真正修好 OCR」时发现。
+基线：主仓 HEAD fb80735b（sync-055，工作区干净）；演练 worktree /private/tmp/kb-s588-patch（detached，基于 fb80735b + s194-ocr-fix.patch + 本补丁）。
+
+一、发现（只读核验，未改生产）
+1. 生产安装 `~/Library/Application Support/知识中枢`：`.kb-release.json` = 2.0.7 / b87b685f；无 .git，有 mac/kbctl + mac/env.mac.sh + mac/install.sh → 自升级走 deploy/self_update.py 的 **archive 模式**。生产进程：
+   - 旧站 app.py / api_server.py 用 runtime/venv/bin/python（81335 / 81261）；
+   - 新智能体 main.py 用 runtime/agent-venv/bin/python（81364）。
+2. `deploy/self_update.py::_run_archive()` 只读取并比对 `deploy/requirements-server.txt`（旧站依赖），并用 `sys.executable`（旧站 runtime/venv 的 python）`pip install` 它；
+   全文与仓库代码搜索 `requirements-agent` 的安装者只有 `mac/install.sh:53`（首次安装/安装器）/ 完整性检查 / 测试，**自升级路径没有安装 requirements-agent.txt**；
+   `mac/kbctl restart` 也不装依赖（只拉起进程）。`deploy/self_update.py` 的 git 源码模式同样只比对 requirements-server.txt。
+   （对照：Linux FPK 的 `deploy/fpk/cmd/package::_ensure_agent_deps()` 用 uv.lock+pyproject.toml 的 sha256 做 stamp，变了就 `uv sync --frozen --no-dev --python 3.12` 进 ${PKGVAR}/agent-venv → Linux 包路径已覆盖。）
+3. 生产 runtime/agent-venv 现在 `import Vision` / `import Quartz` 均为 False。
+4. 结论：S-194 的 s194-ocr-fix.patch 若单独应用并发布，现有安装经应用内自升级后：
+   代码 / launcher / requirements-agent.txt 都是新的，但 PyObjC 没被装进 runtime/agent-venv → OCR 仍报 Vision 缺失。
+   只有重新跑 DMG 安装器（mac/install.sh step deps）才会补装。**选项 (a) 必须同时补上这条自升级路径。**
+
+二、补丁（add-on，不依赖 S-194 补丁，可单独 apply 到主仓）
+[ s588-selfupdate-agent-deps.patch ]（2 文件 +128/-1）：
+- deploy/self_update.py（+66 行）：
+  · `_agent_python(base)`：按 KB_AGENT_PY → KB_AGENT_VENV → $KB_RUNTIME_DIR/agent-venv → base/runtime/agent-venv → base/kb-next/.venv 找新智能体的 python（不用 sys.executable，避免装回旧站 venv）；
+  · `_install_agent_deps(base)`：用找到的 python `-m pip install -q --disable-pip-version-check -i <源> -r deploy/requirements-agent.txt`，
+    镜像依次试 pypi.tuna.tsinghua.edu.cn → mirrors.aliyun.com → pypi.org；都失败抛 UpdateError（走已有回滚）；
+    找不到 agent venv 时记日志跳过；
+  · `_run_archive()`：复制程序文件前读取旧 `base/deploy/requirements-agent.txt`，解出的新版本读 `stage_root/deploy/requirements-agent.txt`，sha256 比对；
+    有变化则在旧站依赖安装之后、pycheck/重启之前调用 `_install_agent_deps(base)`（`_op_update` 文案：新智能体（kb-next）依赖清单有变化）。
+- tests/test_archive_update.py（+62/-1）：`_zip()` 增加可选 `agent_req=` 参数；新增 3 条回归：
+  ① requirements-agent.txt 变了 → 调用的必须是 runtime/agent-venv 的 python，参数含 `pip install ... -r deploy/requirements-agent.txt`；
+  ② 清单相同 → 不调用；
+  ③ 安装失败（假 python exit 1）→ 升级失败、程序文件回滚（config.py 回 0.0.81、new_module.py 被清掉、操作状态 failed/rollback_ok）。
+- 范围说明：本补丁只改 archive 模式（Mac DMG 安装版，本机生产路径）；git 源码模式 / FPK 不改（FPK 已自有 stamp->uv sync）。若选项 (a) 获批准另可再补 git 模式。
+
+三、隔离演练（worktree 同时带 s194-ocr-fix.patch + s588 补丁）
+- `"/Users/kevin/知识中枢/venv/bin/python" tests/test_archive_update.py` → **13 passed**（原 10 + 新 3；9.8s）；
+- `tests/test_self_update.py` → 3 passed；`tests/test_update_engine.py` → 10 passed；
+- `cd kb-next && uv sync --frozen` → rc=0；`UV_NO_SYNC=1 ./scripts/check.sh` → **rc=0**：**1461 passed** + **173 passed**，compileall / ruff（All checks passed!）/ check_no_flask / check_no_cloud 全过；
+- 只读验证 `_agent_python(生产 base)`（带生产同款 KB_AGENT_PY）：返回
+  `/Users/kevin/Library/Application Support/知识中枢/runtime/agent-venv/bin/python`；
+  生产旧 requirements-agent.txt vs 补丁新文件 sha256 不同（新文件含 5 个 pyobjc 包，均 `sys_platform == 'darwin'` 标记）。
+- `git apply --check`：s588 补丁对主仓 HEAD 通过；s194 补丁原本已对主仓通过。
+
+四、边界
+- 主仓代码/依赖/锁/venv/版本/生产/NAS 均未改；补丁只在证据目录；演练 worktree 用后删除。
+- 未做：真的在生产上跑自升级到含 S-194 修复的版本（(a) 未批准，不应用、不发布）。
