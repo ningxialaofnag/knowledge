@@ -233,6 +233,8 @@ def test_windows_kbctl_lifecycle_with_fake_services(tmp_path):
         assert not kbctl.healthy(spec['port'], timeout=0.3), spec['name']
         assert kbctl.find_pid(spec) == 0, spec['name']
         assert not os.path.exists(spec['pidfile'])
+    # 查看状态.cmd 只有非零才 pause：全停时必须返回非零，否则窗口一闪而过（S-668）。
+    assert kbctl.status(layout, specs) == 1
 
 
 def test_self_update_windows_restart_prefers_kbctl_before_mac_files(tmp_path, monkeypatch):

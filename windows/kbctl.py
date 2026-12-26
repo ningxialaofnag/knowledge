@@ -600,12 +600,18 @@ def status(layout, specs) -> int:
     if err:
         print('[kbctl] ' + err)
     print('[kbctl] 知识根：%s' % (layout.get('root') or layout['base'] + '（旧布局）'))
+    unhealthy = False
     for spec in specs:
         pid = find_pid(spec)
-        mark = '正常' if healthy(spec['port']) else ('进程在但不健康' if pid else '未运行')
+        ok = healthy(spec['port'])
+        if not ok:
+            unhealthy = True
+        mark = '正常' if ok else ('进程在但不健康' if pid else '未运行')
         print('%-8s :%-5s pid=%-8s %s' % (
             spec['name'], spec['port'], pid or '-', mark))
-    return 1 if err else 0
+    # 查看状态.cmd 仅在非零时 pause。服务未运行/不健康也必须返回非零，否则
+    # 双击脚本时窗口立刻关闭，用户在最需要看状态的时候看不到任何输出（S-668）。
+    return 1 if (err or unhealthy) else 0
 
 
 def logs(layout, specs, name) -> int:

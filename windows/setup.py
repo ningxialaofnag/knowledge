@@ -20,6 +20,7 @@ import contextlib
 import hashlib
 import json
 import os
+import struct
 import subprocess
 import sys
 import urllib.error
@@ -278,12 +279,31 @@ def agent_deps_missing(layout, env) -> list[str]:
                            _agent_env(layout, env))
 
 
+SUPPORTED_PYTHON = (3, 12)
+
+
+def python_problem(version_info=None, bits=None) -> str:
+    """返回当前解释器不满足 Windows 安装要求的原因；满足时返回空串。
+
+    版本和 64 位必须一起判断：32 位 Python 3.12 也能通过版本判断，却装不了
+    依赖清单里的 win_amd64 轮子。`--check` 与真正安装使用同一判断（S-667）。
+    """
+    vi = sys.version_info if version_info is None else version_info
+    bits = struct.calcsize('P') * 8 if bits is None else int(bits)
+    if tuple(vi[:2]) != SUPPORTED_PYTHON:
+        return ('Windows 安装器需要 64 位 Python 3.12（当前 %s，%d 位）。'
+                '请从 https://www.python.org/downloads/windows/ 安装 Python 3.12 x64 后重开。'
+                % (getattr(vi, 'version', '.'.join(str(x) for x in vi)), bits))
+    if bits != 64:
+        return ('Windows 安装器需要 64 位 Python 3.12（当前是 %d 位）。'
+                '请安装 64 位（x64）版本后重开。' % bits)
+    return ''
+
+
 def ensure_python() -> None:
-    if sys.version_info[:2] != (3, 12):
-        raise SetupError(
-            'Windows 安装器需要 64 位 Python 3.12（当前 %s）。'
-            '请从 https://www.python.org/downloads/windows/ 安装 Python 3.12 x64 后重开。'
-            % sys.version.split()[0])
+    problem = python_problem()
+    if problem:
+        raise SetupError(problem)
 
 
 def ensure_venvs(layout) -> None:
@@ -461,6 +481,7 @@ def inspect_install(base, env) -> dict:
     pointer = layout['pointer']
     root = current_root(env, pointer)
     root_ok = bool(root) and os.path.isdir(root) and os.access(root, os.W_OK)
+    py_problem = python_problem()
     base_missing = _module_missing(layout['venv_python'], BASE_MODULES, env)
     agent_missing = agent_deps_missing(layout, env)
     model = model_status(layout)
@@ -473,8 +494,10 @@ def inspect_install(base, env) -> dict:
         'models': model['ok'],
     }
     return {
-        'ok': all(steps.values()),
+        'ok': all(steps.values()) and not py_problem,
         'python': '%d.%d.%d' % sys.version_info[:3],
+        'python_bits': struct.calcsize('P') * 8,
+        'python_problem': py_problem,
         'root': root,
         'pointer': str(pointer),
         'venv': str(layout['venv']),
@@ -489,7 +512,9 @@ def inspect_install(base, env) -> dict:
 
 def print_inspect(st: dict) -> None:
     mark = lambda ok: '✓' if ok else '✗'  # noqa: E731
-    say('Python：%s %s' % (st['python'], mark(st['python'].startswith('3.12.'))))
+    say('Python：%s %s' % (st['python'], mark(not st.get('python_problem'))))
+    if st.get('python_problem'):
+        say('  ' + st['python_problem'])
     say('知识存储目录：%s %s' % (st['root'] or '未配置', mark(st['steps']['root'])))
     say('旧站虚拟环境：%s %s' % (st['venv'], mark(st['steps']['venv'])))
     say('新智能体虚拟环境：%s %s' % (st['agent_venv'], mark(st['steps']['agent_venv'])))
