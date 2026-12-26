@@ -24,13 +24,15 @@
 
 - **Windows 重定向输出因 GBK 崩溃（S-671，Windows 11 实机复现）**：中文 Windows 的 stdout 被管道/重定向时，`setup.py --check` 打印 ✓ 等字符会 `UnicodeEncodeError: 'gbk' codec can't encode character '\u2713'`。新增 `windows/console.py::use_utf8_stdio()`，在 setup/kbctl/autostart/uninstall 的 main 输出前把 stdout/stderr 重新配置为 UTF-8（errors=replace）；六个 Windows `.cmd` 设置 `PYTHONUTF8=1`；Windows 源码包必需清单加 `console.py`。
 
+- **Windows 11 实机：开机启动脚本直接运行找不到安装根（S-674）**：`autostart.py` 的 sys.path 只在 `_setup_module()` 里加入安装根，`main()` 更早导入 `windows.console`（S-671）时脚本目录在 `sys.path[0]` 导致 `ModuleNotFoundError: No module named 'windows'`，双击 `开机启动.cmd` 同样失败。现在导入本地模块前先插入 `BASE`；新增 1 条子进程回归，实机 `--status/--on/--off` 已通过。
 - **Windows 11 实机首装暴露的两处安装自检问题（S-672 / S-673）**：装好 ONNX Runtime 后重跑安装器，`make_encoder` 成功返回但 `if v` 对多元素 numpy 数组报 `ValueError`（S-672）；而全新 Windows 缺 Microsoft Visual C++ 2015–2022 x64 运行库时，`import onnxruntime` 的 DLL 加载失败被 `find_spec` 掩盖，只报「向量模型自检失败」（S-673）。修法：自检脚本改用 `len(v)`；新增 `onnxruntime_problem()` 实际导入，失败时给出微软 `vc_redist.x64.exe` 链接与「重跑复用 venv/模型」说明；安装流程在下载模型前检查，`--check` 同样显示并使 `ok=false`。
 
 ### 工程验证
 
-- 定点回归：S-669 4 条 + S-670 9 条 + S-671 3 条，与既有 Windows 安装/控制相邻测试合计 **27 passed**（S-671 并入后 31 passed）；S-672 2 条 + S-673 4 条；ruff、`py_compile` 通过。
+- 定点回归：S-669 4 条 + S-670 9 条 + S-671 3 条，与既有 Windows 安装/控制相邻测试合计 **27 passed**（S-671 并入后 31 passed）；S-672 2 条 + S-673 4 条 + S-674 1 条；ruff、`py_compile` 通过。
 - S-669/S-670 后完整 `kb-next/scripts/check.sh`（hv `kb-check-after-s669-s670`，03:55:02 起）：**1576 passed + 180 passed**（63.16s + 1.99s；hv 71s / 0.82GB / 98% 单核，rc=0），原始日志 `docs/evidence/audit-20261227/full-check-s669-s670-raw.log`；S-671 后完整门禁（hv `kb-check-after-s669-s670-s671`，04:10:53 起）：**1579 passed + 180 passed**（75.97s + 2.21s；hv 83s / 0.82GB / 98%，rc=0），原始日志 `docs/evidence/audit-20261227/full-check-s671-raw.log`。
-- Windows 11 x64 实机（Parallels，中文 Windows 11 10.0.22000）：旧 2.0.53 包 + 已合入 S-671/S-672/S-673 的 setup 脚本完成首次安装；修 VC++ 运行库后可编码，四服务全部健康、`/api/about` 200 / 2.0.53、根页面 200；详见 `docs/evidence/audit-20261227/windows-vm-test-20261227/`。完整 2.0.54 包、升级、登录启动与卸载随后复核。
+- S-672/S-673/S-674 后完整门禁（hv `kb-check-after-s672-s674`，04:18:59 起）：**1586 passed + 180 passed**（59.59s + 1.68s；hv 64s / 0.79GB / 99%，rc=0），原始日志 `docs/evidence/audit-20261227/full-check-s672-s674-raw.log`。
+- Windows 11 x64 实机（Parallels，中文 Windows 11 10.0.22000）：旧 2.0.53 包在新系统缺 VC++ 运行库时先复现 S-673，安装微软 `vc_redist.x64.exe` 后复现 S-672（编码成功但 `if v` 报数组真值错误）；修后 `setup.py --check` 全项 ✓、`KB_ENCODER_OK 2 512`、`KB_AGENT_IMPORT_OK`。合入 S-671–S-674 的 2.0.54 源码在实机四服务全部健康（api/app/agent/gateway）、`kbctl status` rc=0、`/api/about` 200 / 2.0.54、根页面 HTTP 200；`autostart.py --status/--on/--off` 对真实 HKCU Run 读写通过。详见 `docs/evidence/audit-20261227/windows-vm-test-20261227/`。
 - **A-10 仍未关闭**：仍无 Windows 桌面壳，也未完成整套 Windows 10/11 用户日常验收；NAS/Hnas 未动；A-01/A-03/A-06/A-07/A-09/A-12/A-13 留给用户。
 
 ## [2.0.53] - 2026-12-27

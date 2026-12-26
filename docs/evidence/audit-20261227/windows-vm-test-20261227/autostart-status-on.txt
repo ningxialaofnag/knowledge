@@ -1,0 +1,1 @@
+已开启："C:\kbinst\kbapp\runtime\venv\Scripts\pythonw.exe" "C:\kbinst\kbapp\windows\kbctl.py" start

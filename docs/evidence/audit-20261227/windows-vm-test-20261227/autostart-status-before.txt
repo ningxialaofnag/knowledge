@@ -1,8 +1,1 @@
-Traceback (most recent call last):
-  File "C:\kbinst\kbapp\windows\autostart.py", line 160, in <module>
-    raise SystemExit(main())
-                     ^^^^^^
-  File "C:\kbinst\kbapp\windows\autostart.py", line 119, in main
-    from windows.console import use_utf8_stdio  # noqa: PLC0415
-    ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
-ModuleNotFoundError: No module named 'windows'
+开机启动：未开启
