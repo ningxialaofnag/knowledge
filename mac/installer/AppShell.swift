@@ -15,6 +15,38 @@ import Cocoa
 import WebKit
 
 let SUP = (NSHomeDirectory() as NSString).appendingPathComponent("Library/Application Support/知识中枢")
+let STORAGE_POINTER = SUP + "/知识存储位置.txt"
+
+func kbNormPath(_ raw: String) -> String {
+    let expanded = (raw as NSString).expandingTildeInPath
+    return URL(fileURLWithPath: expanded).standardizedFileURL.resolvingSymlinksInPath().path
+}
+
+/// S-616：应用级知识存储根指针（环境变量优先，其次 Application Support 下的文本文件）。
+/// 没配置返回空串：旧安装继续走原来的目录，不因升级偷偷换位置。
+func readStorageRoot() -> String {
+    let env = ProcessInfo.processInfo.environment
+    for name in ["KB_KNOWLEDGE_ROOT", "KB_STORAGE_ROOT"] {
+        if let v = env[name]?.trimmingCharacters(in: .whitespacesAndNewlines), !v.isEmpty {
+            return kbNormPath(v)
+        }
+    }
+    guard let s = try? String(contentsOfFile: STORAGE_POINTER, encoding: .utf8) else { return "" }
+    for ln in s.split(separator: "\n") {
+        let v = ln.trimmingCharacters(in: .whitespacesAndNewlines)
+        if v.isEmpty || v.hasPrefix("#") { continue }
+        return kbNormPath(v)
+    }
+    return ""
+}
+
+func storageLogDir() -> String {
+    let root = readStorageRoot()
+    if !root.isEmpty {
+        return root + "/日志"
+    }
+    return SUP + "/logs"
+}
 
 // MARK: - 端口
 /// 能不能读这个目录（macOS 对「文稿/桌面/下载」有隐私保护：没授权会卡在 scandir）
@@ -25,7 +57,8 @@ func canReadDir(_ path: String) -> Bool {
 /// 用户在安装器里选的原文件目录：一行一个，第一个是主目录（2026-12-13 起支持多个）。
 /// 这份文件是唯一来源——安装器写，壳和 Python 侧（docroots）都读它。
 func workdocsDirs() -> [String] {
-    let f = SUP + "/知识库位置.txt"
+    let root = readStorageRoot()
+    let f = root.isEmpty ? (SUP + "/知识库位置.txt") : (root + "/知识库位置.txt")
     var out: [String] = []
     if let s = try? String(contentsOfFile: f, encoding: .utf8) {
         for ln in s.split(separator: "\n") {
@@ -34,7 +67,8 @@ func workdocsDirs() -> [String] {
             if !out.contains(v) { out.append(v) }
         }
     }
-    return out.isEmpty ? [SUP + "/sources/workdocs"] : out
+    if !out.isEmpty { return out }
+    return root.isEmpty ? [SUP + "/sources/workdocs"] : [root + "/原件库/我的文档"]
 }
 
 /// 主目录：网页上传的新文档落到这里，也是旧版"只有一个目录"时的那一个
@@ -285,7 +319,7 @@ final class Shell: NSObject, NSApplicationDelegate, WKNavigationDelegate, WKUIDe
         <div class="box">
           <h1>没能启动</h1>
           <p>\(msg)</p>
-          <p>日志：<code>\(SUP)/logs/app.log</code></p>
+          <p>日志：<code>\(storageLogDir())/app.log</code></p>
           <p>改好以后，菜单「显示 → 重启服务」再试一次。</p>
         </div>
         """
@@ -303,14 +337,17 @@ final class Shell: NSObject, NSApplicationDelegate, WKNavigationDelegate, WKUIDe
     /// 清掉上次异常退出留下的服务进程（只认我们自己 logs/ 里的 pid 文件）
     func stopStale() {
         let fm = FileManager.default
-        guard let files = try? fm.contentsOfDirectory(atPath: SUP + "/logs") else { return }
-        for f in files where f.hasSuffix(".pid") {
-            let path = SUP + "/logs/" + f
-            if let s = try? String(contentsOfFile: path, encoding: .utf8),
-               let pid = Int32(s.trimmingCharacters(in: .whitespacesAndNewlines)), pid > 1 {
-                kill(pid, SIGTERM)
+        var seen = Set<String>()
+        for dir in [SUP + "/logs", storageLogDir()] where seen.insert(dir).inserted {
+            guard let files = try? fm.contentsOfDirectory(atPath: dir) else { continue }
+            for f in files where f.hasSuffix(".pid") {
+                let path = dir + "/" + f
+                if let s = try? String(contentsOfFile: path, encoding: .utf8),
+                   let pid = Int32(s.trimmingCharacters(in: .whitespacesAndNewlines)), pid > 1 {
+                    kill(pid, SIGTERM)
+                }
+                try? fm.removeItem(atPath: path)
             }
-            try? fm.removeItem(atPath: path)
         }
         Thread.sleep(forTimeInterval: 0.6)
     }
@@ -318,6 +355,50 @@ final class Shell: NSObject, NSApplicationDelegate, WKNavigationDelegate, WKUIDe
     func boot() {
         // 只起"我们自己的"服务：先清残留，再挑空闲端口（8765 被别的程序占着也照跑，不去抢）
         stopStale()
+        // S-616：知识根必须先可用。根不存在/不可写就停在这里，绝不回落写程序目录。
+        let fm = FileManager.default
+        let storageRoot = readStorageRoot()
+        if !storageRoot.isEmpty {
+            var isDir: ObjCBool = false
+            let exists = fm.fileExists(atPath: storageRoot, isDirectory: &isDir) && isDir.boolValue
+            if !exists {
+                DispatchQueue.main.async {
+                    self.showError("还没有找到知识存储目录（\(storageRoot)）。移动盘可能没接上；请接回后重启，或重新运行安装器。不会把资料写回程序目录。")
+                }
+                return
+            }
+            if !fm.isWritableFile(atPath: storageRoot) {
+                DispatchQueue.main.async {
+                    self.showError("知识存储目录不可写（\(storageRoot)）。请换一个可写位置或修正权限后重启；不会把资料写回程序目录。")
+                }
+                return
+            }
+            let required = ["原件库/我的文档", "原件库/对话", "外部采集/files", "对话记录",
+                            "系统数据/config", "系统数据/agent", "系统数据/product",
+                            "系统数据/wiki", "收件箱", "导出", "日志", "整理库/待确认"]
+            do {
+                for rel in required {
+                    try fm.createDirectory(atPath: storageRoot + "/" + rel,
+                                           withIntermediateDirectories: true)
+                }
+                let listPath = storageRoot + "/知识库位置.txt"
+                if !fm.fileExists(atPath: listPath) {
+                    try (storageRoot + "/原件库/我的文档\n").write(
+                        toFile: listPath, atomically: true, encoding: .utf8)
+                }
+            } catch {
+                DispatchQueue.main.async {
+                    self.showError("知识存储目录里建不了固定子目录：\(error.localizedDescription)。目录：\(storageRoot)")
+                }
+                return
+            }
+        } else if !fm.fileExists(atPath: SUP + "/知识库位置.txt") {
+            // 全新安装不能绕过“先选知识存储目录”。旧安装（有旧工作目录清单）保持原行为。
+            DispatchQueue.main.async {
+                self.showError("还没有选择知识存储目录。请先打开安装器，在配置模型之前选好用于存放全部知识资料的文件夹，再启动知识中枢。现在不会往程序目录里写资料。")
+            }
+            return
+        }
         port = pickPort(8765)
         // 必须从 port+1 开始挑：两个 pickPort 各自从 8765/8766 往上找，当这两个端口
         // 都被别的程序占着时会**同时**挑到同一个端口，结果 app 绑不上、壳显示的是
@@ -357,11 +438,21 @@ final class Shell: NSObject, NSApplicationDelegate, WKNavigationDelegate, WKUIDe
         env["RAG_PORT"] = "\(legacyPort)"
         env["KB_AGENT_PORT"] = "\(agentPort)"
         env["RAG_API_PORT"] = "\(apiPort)"
+        if !storageRoot.isEmpty {
+            env["KB_KNOWLEDGE_ROOT"] = storageRoot
+            env["KB_STORAGE_ROOT"] = storageRoot
+            env["KB_STORAGE_ROOT_FILE"] = STORAGE_POINTER
+            env["RAG_WORKDOCS_LIST"] = storageRoot + "/知识库位置.txt"
+        } else {
+            env["RAG_WORKDOCS_LIST"] = SUP + "/知识库位置.txt"
+        }
         env["RAG_WORKDOCS_DIR"] = wd
-        // 多目录：清单文件路径交给 Python（docroots 读它），第一行就是主目录
-        env["RAG_WORKDOCS_LIST"] = SUP + "/知识库位置.txt"
         p.environment = env
-        let log = FileHandle(forWritingAtPath: SUP + "/logs/启动.log")
+        let startLog = storageLogDir() + "/启动.log"
+        if !fm.fileExists(atPath: startLog) {
+            fm.createFile(atPath: startLog, contents: nil)
+        }
+        let log = FileHandle(forWritingAtPath: startLog)
         if let l = log { l.seekToEndOfFile(); p.standardOutput = l; p.standardError = l }
         do { try p.run() } catch {
             DispatchQueue.main.async { self.showError("服务脚本起不来：\(error.localizedDescription)") }
@@ -382,7 +473,7 @@ final class Shell: NSObject, NSApplicationDelegate, WKNavigationDelegate, WKUIDe
             }
             Thread.sleep(forTimeInterval: 0.5)
         }
-        let tail = (try? String(contentsOfFile: SUP + "/logs/app.log", encoding: .utf8))?
+        let tail = (try? String(contentsOfFile: storageLogDir() + "/app.log", encoding: .utf8))?
             .split(separator: "\n").suffix(6).joined(separator: "\n") ?? "（没有日志）"
         DispatchQueue.main.async {
             self.showError("等了 90 秒服务还没准备好。日志最后几行：\n\(tail)")
@@ -393,7 +484,7 @@ final class Shell: NSObject, NSApplicationDelegate, WKNavigationDelegate, WKUIDe
     /// 安装器保存目录后写下这个标记：壳看到就开始提取（一次），然后删掉。
     static var pendingIngestFile: String { SUP + "/.待提取" }
     /// 上次"看一眼有没有新文件"的时间；8 小时内不重复扫，免得每次开软件都吃 CPU
-    static var lastIngestFile: String { SUP + "/logs/.last_ingest" }
+    static var lastIngestFile: String { storageLogDir() + "/.last_ingest" }
 
     func startIngestIfNeeded() {
         let fm = FileManager.default
@@ -414,10 +505,18 @@ final class Shell: NSObject, NSApplicationDelegate, WKNavigationDelegate, WKUIDe
         p.arguments = ["ingest"]           // kbctl 自己会 nohup 出后台进程后退出
         var env = ProcessInfo.processInfo.environment
         env["RAG_WORKDOCS_DIR"] = workdocsDir()
-        env["RAG_WORKDOCS_LIST"] = SUP + "/知识库位置.txt"
-        env["RAG_DATA_DIR"] = SUP + "/data"
+        let root = readStorageRoot()
+        if !root.isEmpty {
+            env["KB_KNOWLEDGE_ROOT"] = root
+            env["KB_STORAGE_ROOT"] = root
+            env["KB_STORAGE_ROOT_FILE"] = STORAGE_POINTER
+            env["RAG_WORKDOCS_LIST"] = root + "/知识库位置.txt"
+        } else {
+            env["RAG_WORKDOCS_LIST"] = SUP + "/知识库位置.txt"
+            env["RAG_DATA_DIR"] = SUP + "/data"
+        }
         p.environment = env
-        let logPath = SUP + "/logs/提取.log"
+        let logPath = storageLogDir() + "/提取.log"
         if !fm.fileExists(atPath: logPath) { fm.createFile(atPath: logPath, contents: nil) }
         if let h = FileHandle(forWritingAtPath: logPath) {
             h.seekToEndOfFile()
@@ -441,7 +540,7 @@ final class Shell: NSObject, NSApplicationDelegate, WKNavigationDelegate, WKUIDe
             ("gateway", port), ("agent", agentPort), ("app", legacyPort), ("api", apiPort)
         ]
         for (name, p) in targets {
-            let f = SUP + "/logs/\(name)-\(p).pid"
+            let f = storageLogDir() + "/\(name)-\(p).pid"
             if let s = try? String(contentsOfFile: f, encoding: .utf8),
                let pid = Int32(s.trimmingCharacters(in: .whitespacesAndNewlines)) {
                 kill(pid, SIGTERM)

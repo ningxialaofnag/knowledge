@@ -65,6 +65,7 @@ import conv_import_doubao as doubao
 
 MAX_TEXT = 4000
 STATE_NAME = 'wb_conv_state.json'
+SELECTION_FILE = os.path.join(config.DATA_DIR, 'config', 'workbuddy_sources.json')
 
 
 def _wb_candidates():
@@ -92,28 +93,148 @@ def _wb_candidates():
     return [c for c in cands if c]
 
 
+def stored_selection():
+    """用户选定的 WorkBuddy 本机数据根；没有选过返回 None（表示自动发现）。"""
+    try:
+        with open(SELECTION_FILE, encoding='utf-8') as f:
+            data = json.load(f)
+        homes = data.get('homes')
+        if not isinstance(homes, list):
+            return None
+        out = []
+        for h in homes:
+            if isinstance(h, str) and h.strip():
+                p = os.path.realpath(os.path.abspath(os.path.expanduser(h.strip())))
+                if p not in out:
+                    out.append(p)
+        return out
+    except (OSError, ValueError):
+        return None
+
+
+def save_workbuddy_selection(paths):
+    """保存“安装后选择/设置页选择”的本机 WorkBuddy 数据根（不读取任何云端）。"""
+    picked = []
+    for raw in (paths or []):
+        if not isinstance(raw, str) or not raw.strip():
+            continue
+        p = os.path.realpath(os.path.abspath(os.path.expanduser(raw.strip())))
+        if not os.path.isdir(p):
+            raise ValueError('选中的 WorkBuddy 目录不存在：%s' % p)
+        if p not in picked:
+            picked.append(p)
+    os.makedirs(os.path.dirname(SELECTION_FILE), exist_ok=True)
+    payload = {
+        'schema': 1,
+        'homes': picked,
+        'selected_at': time.strftime('%Y-%m-%d %H:%M:%S'),
+    }
+    tmp = SELECTION_FILE + '.tmp'
+    with open(tmp, 'w', encoding='utf-8') as f:
+        json.dump(payload, f, ensure_ascii=False, indent=2)
+        f.write('\n')
+        f.flush()
+        os.fsync(f.fileno())
+    os.replace(tmp, SELECTION_FILE)
+    return payload
+
+
+def _discovered_homes():
+    found = []
+    for c in _wb_candidates():
+        try:
+            if os.path.isdir(c):
+                rp = os.path.realpath(c)
+                if rp not in found:
+                    found.append(rp)
+        except OSError:
+            continue
+    return found
+
+
+def workbuddy_candidates():
+    """给安装器/设置页看：本机检测到的 WorkBuddy 版本、路径和当前是否选中。"""
+    discovered = _discovered_homes()
+    all_paths = list(discovered)
+    stored = stored_selection()
+    env_path = ''
+    for key in ('WB_HOME', 'RAG_WB_HOME'):
+        v = (os.environ.get(key) or '').strip()
+        if v:
+            env_path = os.path.realpath(os.path.abspath(os.path.expanduser(v)))
+            break
+    if env_path and env_path not in all_paths:
+        all_paths.append(env_path)
+    if stored is not None:
+        active = set(stored)
+    elif env_path:
+        active = {env_path}
+    else:
+        active = {p for p in discovered if os.path.isdir(os.path.join(p, 'projects'))}
+    out = []
+    for p in all_paths:
+        base = os.path.basename(p.rstrip(os.sep))
+        if base == '.workbuddy':
+            name = 'WorkBuddy 老版（~/.workbuddy）'
+        elif base == '.workbuddy-ai':
+            name = 'WorkBuddy AI 新版（~/.workbuddy-ai）'
+        else:
+            name = 'WorkBuddy（%s）' % p
+        projects = os.path.join(p, 'projects')
+        n = len(glob.glob(os.path.join(projects, '*', '*.jsonl'))) if os.path.isdir(projects) else 0
+        out.append({
+            'id': p,
+            'name': name,
+            'path': p,
+            'exists': os.path.isdir(p),
+            'has_projects': os.path.isdir(projects),
+            'jsonl_files': n,
+            'selected': p in active,
+        })
+    return {
+        'ok': True,
+        'candidates': out,
+        'selected': sorted(active),
+        'selection_file': SELECTION_FILE,
+        'selection_saved': stored is not None,
+        'env_override': bool(env_path),
+    }
+
+
 def wb_homes() -> list[str]:
     """本次要读的 WorkBuddy 数据根列表。
 
     WB_HOME / RAG_WB_HOME 是手动指定的单目录，优先且只读它（设置页「高级」）；
     否则自动发现本机所有带 projects/ 的 WorkBuddy 根目录。
     """
+    local = []
     for key in ('WB_HOME', 'RAG_WB_HOME'):
         v = (os.environ.get(key) or '').strip()
         if v:
-            return [os.path.abspath(os.path.expanduser(v))]
-    found = []
-    for c in _wb_candidates():
-        try:
-            if os.path.isdir(os.path.join(c, 'projects')):
-                rp = os.path.realpath(c)
-                if rp not in found:
-                    found.append(rp)
-        except OSError:
-            continue
-    if found:
-        return found
-    return [os.path.expanduser('~/.workbuddy')]
+            local = [os.path.abspath(os.path.expanduser(v))]
+            break
+    if not local:
+        stored = stored_selection()
+        if stored is not None:
+            local = stored
+        else:
+            local = [c for c in _discovered_homes()
+                     if os.path.isdir(os.path.join(c, 'projects'))]
+            if not local:
+                local = [os.path.expanduser('~/.workbuddy')]
+    # S-616/S-620 跨设备：NAS/另一台电脑的 WorkBuddy 由 remote_sources 先拉到
+    # <知识根>/系统数据/远程同步/<来源>/home，再与本地选中的目录一起导出。
+    try:
+        import remote_sources
+        local.extend(remote_sources.staged_homes('workbuddy'))
+    except Exception:
+        pass
+    out = []
+    for h in local:
+        rp = os.path.realpath(os.path.expanduser(h))
+        if rp not in out:
+            out.append(rp)
+    return out
 
 
 def wb_home() -> str:
@@ -293,6 +414,18 @@ def run(dry_run=False, verbose=True, homes=None):
 
 def main():
     args = set(sys.argv[1:])
+    if '--list-sources' in args:
+        print('KBJSON' + json.dumps(workbuddy_candidates(), ensure_ascii=False))
+        return
+    if '--select' in args:
+        i = sys.argv.index('--select')
+        try:
+            out = save_workbuddy_selection(sys.argv[i + 1:])
+            print('KBJSON' + json.dumps({'ok': True, **out}, ensure_ascii=False))
+        except Exception as e:  # noqa: BLE001
+            print('KBJSON' + json.dumps({'ok': False, 'error': str(e)}, ensure_ascii=False))
+            raise SystemExit(2)
+        return
     run(dry_run='--dry' in args, verbose='--quiet' not in args)
 
 

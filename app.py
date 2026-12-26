@@ -1707,6 +1707,13 @@ def api_workdir_get():
     return jsonify(workdir.status())
 
 
+@app.route('/api/storage/status')
+def api_storage_status():
+    """S-616：知识存储根目录与各实际路径（设置页只读展示）。"""
+    import storage_root
+    return jsonify(storage_root.status())
+
+
 @app.route('/api/workdir/browse')
 def api_workdir_browse():
     import dirsync as ds

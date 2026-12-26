@@ -49,7 +49,7 @@ _SESSION = re.compile(r'会话\s*ID[：:]\s*(\d+)')
 # tests/test_conv_sources.py 把 BASE 指到临时目录后仍然扫到正式归档（一轮读进 64 个文件、
 # 11292 条消息），用例从「首轮 3 条」直接错到 11292 条。
 def src_root():
-    return (os.environ.get('KB_DOUBAO_DIR') or '').strip() or os.path.join(BASE, 'sources')
+    return (os.environ.get('KB_DOUBAO_DIR') or '').strip() or config.SOURCES_DIR
 
 
 # 旧名字保留成「导入那一刻的快照」，只给外部看路径用；真正取目录请调 src_root()。

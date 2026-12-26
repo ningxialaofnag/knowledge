@@ -22,25 +22,78 @@ export KB_WEB_URL="${KB_WEB_URL:-http://127.0.0.1:${KB_HTTP_PORT}/health}"
 export KB_API_URL="${KB_API_URL:-http://127.0.0.1:${RAG_API_PORT}}"
 
 # ---------- 数据位置 ----------
-# 开发期就放在项目里（和 NAS 一样，谁都能看懂）；打包成 .app 时由安装器设 RAG_DATA_DIR
-# 指到 ~/Library/Application Support/知识中枢，代码不用改。
-export RAG_DATA_DIR="${RAG_DATA_DIR:-$KB_ROOT/data}"
-export RAG_SOURCES_DIR="${RAG_SOURCES_DIR:-$KB_ROOT/sources}"
-export RAG_LOG_DIR="${RAG_LOG_DIR:-$KB_ROOT/logs}"
-export KB_DATA_DIR="$RAG_DATA_DIR"
-export KB_SOURCES_DIR="$RAG_SOURCES_DIR"
-export KB_LOG_DIR="$RAG_LOG_DIR"
-export KB_AGENT_HOME="${KB_AGENT_HOME:-$KB_DATA_DIR/agent}"
-export LANGBOT_DATA_ROOT="${LANGBOT_DATA_ROOT:-$KB_DATA_DIR/product}"
-export KB_AGENT_IM_INBOX="${KB_AGENT_IM_INBOX:-$KB_DATA_DIR/product/im_inbox}"
+# S-616：安装/首次启动选定的知识存储根目录是全部知识数据的唯一去处。
+# 指针是应用级配置（生产在 Application Support/知识中枢/知识存储位置.txt），
+# 不在知识根里；没设指针的旧安装继续走原布局，不因升级悄悄换位置。
+export KB_STORAGE_ROOT_FILE="${KB_STORAGE_ROOT_FILE:-$KB_ROOT/知识存储位置.txt}"
+_KB_KR="${KB_KNOWLEDGE_ROOT:-${KB_STORAGE_ROOT:-}}"
+if [ -z "$_KB_KR" ] && [ -f "$KB_STORAGE_ROOT_FILE" ]; then
+  _KB_KR="$(sed -e 's/[[:space:]]*$//' "$KB_STORAGE_ROOT_FILE" | grep -v '^[[:space:]]*#' | grep -v '^[[:space:]]*$' | head -1)"
+fi
+if [ -n "$_KB_KR" ]; then
+  if [ -d "$_KB_KR" ]; then
+    _KB_KR="$(cd "$_KB_KR" && pwd -P)"
+  fi
+  export KB_KNOWLEDGE_ROOT="$_KB_KR"
+  export KB_STORAGE_ROOT="$_KB_KR"
+  # 用知识根统一派生全部路径；覆盖从旧进程继承下来的 RAG_*，不能让旧目录漏出去。
+  export RAG_DATA_DIR="$KB_KNOWLEDGE_ROOT/系统数据"
+  export RAG_SOURCES_DIR="$KB_KNOWLEDGE_ROOT/原件库"
+  export RAG_WORKDOCS_DIR="$KB_KNOWLEDGE_ROOT/原件库/我的文档"
+  export RAG_WORKDOCS_LIST="$KB_KNOWLEDGE_ROOT/知识库位置.txt"
+  export RAG_CONV_DIR="$KB_KNOWLEDGE_ROOT/对话记录"
+  export RAG_EXT_DIR="$KB_KNOWLEDGE_ROOT/外部采集"
+  export RAG_INBOX_DIR="$KB_KNOWLEDGE_ROOT/收件箱"
+  export RAG_LOG_DIR="$KB_KNOWLEDGE_ROOT/日志"
+  export RAG_OUTPUT_DIR="$KB_KNOWLEDGE_ROOT/导出"
+  export RAG_OUTPUT_DIR_FILE="$KB_KNOWLEDGE_ROOT/系统数据/config/output_dir.txt"
+  export RAG_KB_DROP="$KB_KNOWLEDGE_ROOT/收件箱/drop"
+  export RAG_WIKI_DIR="$KB_KNOWLEDGE_ROOT/系统数据/wiki"
+  export RAG_VAULT_DIR="$KB_KNOWLEDGE_ROOT/系统数据/wiki"
+  export RAG_AGENT_HOME="$KB_KNOWLEDGE_ROOT/系统数据/agent"
+  export KB_DATA_DIR="$RAG_DATA_DIR"
+  export KB_SOURCES_DIR="$RAG_SOURCES_DIR"
+  export KB_WORKDOCS_DIR="$RAG_WORKDOCS_DIR"
+  export KB_WORKDOCS_LIST="$RAG_WORKDOCS_LIST"
+  export KB_CONV_DIR="$RAG_CONV_DIR"
+  export KB_INBOX_DIR="$RAG_INBOX_DIR"
+  export KB_LOG_DIR="$RAG_LOG_DIR"
+  export KB_OUTPUT_DIR="$RAG_OUTPUT_DIR"
+  export KB_OUTPUT_DIR_FILE="$RAG_OUTPUT_DIR_FILE"
+  export KB_ORGANIZED_DIR="$KB_KNOWLEDGE_ROOT/整理库"
+  export KB_AGENT_HOME="$RAG_AGENT_HOME"
+  export KB_VAULT_DIR="$RAG_VAULT_DIR"
+  export LANGBOT_DATA_ROOT="$KB_KNOWLEDGE_ROOT/系统数据/product"
+  export KB_AGENT_IM_INBOX="$KB_KNOWLEDGE_ROOT/系统数据/product/im_inbox"
+else
+  export RAG_DATA_DIR="${RAG_DATA_DIR:-$KB_ROOT/data}"
+  export RAG_SOURCES_DIR="${RAG_SOURCES_DIR:-$KB_ROOT/sources}"
+  export RAG_LOG_DIR="${RAG_LOG_DIR:-$KB_ROOT/logs}"
+  export KB_DATA_DIR="$RAG_DATA_DIR"
+  export KB_SOURCES_DIR="$RAG_SOURCES_DIR"
+  export KB_LOG_DIR="$RAG_LOG_DIR"
+  export KB_AGENT_HOME="${KB_AGENT_HOME:-$KB_DATA_DIR/agent}"
+  export LANGBOT_DATA_ROOT="${LANGBOT_DATA_ROOT:-$KB_DATA_DIR/product}"
+  export KB_AGENT_IM_INBOX="${KB_AGENT_IM_INBOX:-$KB_DATA_DIR/product/im_inbox}"
+fi
 # 2026-12-26 用户纠偏（S-600）：资料目录只在用户点「立即同步」时才复制。
 # 强制覆盖从旧进程继承的 1；NAS 的系统 cron 不受影响。
 export KB_DIRSYNC_IN_APP=0
 # 2026-12-26：WorkBuddy 对话在应用运行期间实时增量同步（app 进程内线程，
 # 不新开端口/常驻服务；每 2 秒看 projects/*.jsonl 变化，稳定 1.5 秒后导出）。
 export KB_WORKBUDDY_LIVE="${KB_WORKBUDDY_LIVE:-1}"
-mkdir -p "$KB_LOG_DIR" "$KB_DATA_DIR" "$KB_SOURCES_DIR" 2>/dev/null
-mkdir -p "${RAG_WORKDOCS_DIR:-$KB_SOURCES_DIR/workdocs}" 2>/dev/null
+if [ -n "${KB_KNOWLEDGE_ROOT:-}" ]; then
+  # 根不存在/不可写时绝不 mkdir：移动盘没接上不能把挂载点变成空目录。
+  if [ -d "$KB_KNOWLEDGE_ROOT" ] && [ -w "$KB_KNOWLEDGE_ROOT" ]; then
+    mkdir -p "$KB_LOG_DIR" "$KB_DATA_DIR" "$KB_SOURCES_DIR" \
+      "$RAG_WORKDOCS_DIR" "$KB_ORGANIZED_DIR" "$KB_OUTPUT_DIR" 2>/dev/null
+  else
+    echo "[知识中枢] 知识存储目录不可用：$KB_KNOWLEDGE_ROOT（不会回落写程序目录）" >&2
+  fi
+else
+  mkdir -p "$KB_LOG_DIR" "$KB_DATA_DIR" "$KB_SOURCES_DIR" 2>/dev/null
+  mkdir -p "${RAG_WORKDOCS_DIR:-$KB_SOURCES_DIR/workdocs}" 2>/dev/null
+fi
 
 # ---------- 运行时位置（Python / venv / 模型）----------
 # 两种布局都支持，谁存在用谁，代码里不出现分支判断：

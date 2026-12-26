@@ -27,9 +27,9 @@ import config
 import kb_env  # 与 env.sh 同一套配置口径（端口/数据目录）
 
 BASE = os.path.dirname(os.path.abspath(__file__))
-MANIFEST = os.path.join(BASE, 'data', 'kb_collect_manifest.json')
-LOG_FILE = os.path.join(BASE, 'logs', 'kb_collect.log')
-INBOX = os.path.join(BASE, 'inbox')
+MANIFEST = os.path.join(config.DATA_DIR, 'kb_collect_manifest.json')
+LOG_FILE = os.path.join(config.LOG_DIR, 'kb_collect.log')
+INBOX = config.INBOX_DIR
 API = os.environ.get('RAG_API') or kb_env.web_base()
 
 # (命名空间, 根目录, 是否全类型) —— 命名空间会成为 source 前缀, 例如 沉淀/dsh/AGENTS.md

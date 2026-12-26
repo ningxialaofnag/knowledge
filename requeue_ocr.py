@@ -10,9 +10,11 @@ paddle 半初始化失败（no attribute 'tensor'），801 份扫描件一次性
 """
 import json, os, sys, time, shutil
 
+import config
+
 BASE = os.path.dirname(os.path.abspath(__file__))
-DATA = os.path.join(BASE, 'data')
-WORKDOCS = os.path.join(BASE, 'sources', 'workdocs')
+DATA = config.DATA_DIR
+WORKDOCS = config.WORKDOCS_DIR
 
 FAILED = os.path.join(DATA, 'failed_docs.json')
 QUEUE = os.path.join(DATA, 'ocr_queue.json')

@@ -247,9 +247,28 @@ def append_to_day(day, entries):
     return n
 
 
+def _session_files():
+    """本机 DSH + 已拉回的跨设备 DSH staging 的会话文件列表。"""
+    dirs = [SESSIONS_DIR]
+    try:
+        import remote_sources
+        for home in remote_sources.staged_homes('dsh'):
+            dirs.append(os.path.join(home, 'sessions'))
+    except Exception:
+        pass
+    files = []
+    seen = set()
+    for d in dirs:
+        for p in glob.glob(os.path.join(d, '*', 'session-*', 'session.v4.jsonl.zstd')):
+            rp = os.path.realpath(p)
+            if rp not in seen and not os.path.islink(p):
+                seen.add(rp)
+                files.append(p)
+    return sorted(files, key=lambda p: os.path.getmtime(p), reverse=True)
+
+
 def sync_sessions(state, verbose=True):
-    files = sorted(glob.glob(os.path.join(SESSIONS_DIR, '*', 'session-*', 'session.v4.jsonl.zstd')),
-                   key=lambda p: os.path.getmtime(p), reverse=True)
+    files = _session_files()
     touched = {}   # (day, sid) -> [msg...]
     total_new = 0
     for f in files:
@@ -499,6 +518,36 @@ def _single_instance():
         return None        # 拿不到锁文件不阻断主流程（退化为无锁跑）
 
 
+def _organize_conversations():
+    """S-617：对话归档更新后，同步更新整理库里的可读 Markdown 副本。"""
+    if not getattr(config, 'KNOWLEDGE_ROOT', ''):
+        return
+    try:
+        import organizer
+        organizer.organize_conversations(root=config.KNOWLEDGE_ROOT)
+    except Exception as e:  # noqa: BLE001
+        if '--quiet' not in sys.argv:
+            print(f'[organize] 对话整理副本更新失败：{e}', flush=True)
+
+
+def _sync_remote_sources():
+    """跨设备来源：NAS/另一台电脑上的 WorkBuddy/DSH 先只读拉回 staging。"""
+    if not getattr(config, 'KNOWLEDGE_ROOT', ''):
+        return
+    try:
+        import remote_sources
+        r = remote_sources.sync_all(config.KNOWLEDGE_ROOT)
+        if '--quiet' not in sys.argv:
+            for x in r.get('results') or []:
+                print('[remote] %s: %s' % (
+                    x.get('name') or x.get('id'),
+                    ('ok %s 个文件' % x.get('files')) if x.get('ok') else ('失败 ' + (x.get('error') or ''))),
+                    flush=True)
+    except Exception as e:  # noqa: BLE001
+        if '--quiet' not in sys.argv:
+            print(f'[remote] 拉取跨设备来源失败：{e}', flush=True)
+
+
 def main():
     args = set(sys.argv[1:])
     force = '--force' in args
@@ -528,6 +577,7 @@ def main():
         if '--no-ingest' not in args:
             chunks_added = chunk_and_ingest(state, verbose='--quiet' not in args) or 0
             save_state(state)
+        _organize_conversations()
         known = len(state['chunks'])
         secs = round(time.time() - t0, 1)
         msg = f'WorkBuddy 实时新增 {wb_new} 条消息，索引共 {known} 块（{secs}s）'
@@ -537,6 +587,8 @@ def main():
         if stats or '--quiet' not in args:
             print(f'[done-wb] {secs}s  已入库块 {known}  新消息 {wb_new}')
         return 0
+    if '--no-remote' not in args:
+        _sync_remote_sources()
     prune_noise(verbose='--quiet' not in args)
     touched, new_msgs = sync_sessions(state, verbose='--quiet' not in args)
     _, bus_new = sync_bus(state, verbose='--quiet' not in args)
@@ -549,6 +601,7 @@ def main():
     if '--no-ingest' not in args:
         chunks_added = chunk_and_ingest(state, verbose='--quiet' not in args) or 0
         save_state(state)
+    _organize_conversations()
     known = len(state['chunks'])
     secs = round(time.time() - t0, 1)
     msg = f'新增 {total_new} 条消息，索引共 {known} 块（{secs}s）'

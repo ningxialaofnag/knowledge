@@ -22,10 +22,49 @@ CODE_ROOT = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__fi
 
 # 知识数据根；生产切换时可指向旧 0.0.109 仓库根，只读复用 lancedb / graph / kpages。
 KB_ROOT = _env("KB_ROOT", default=CODE_ROOT)
-KB_DATA_ROOT = _env("KB_DATA_DIR", "KB_DATA_ROOT", "RAG_DATA_DIR",
-                    default=os.path.join(KB_ROOT, "data"))
-KB_SOURCES_ROOT = _env("KB_SOURCES_DIR", "KB_SOURCES_ROOT", "RAG_SOURCES_DIR",
-                       default=os.path.join(KB_ROOT, "sources"))
+
+
+def _knowledge_root() -> str:
+    """S-616 统一知识存储根：优先环境变量，其次应用级指针文件；没配返回空串。"""
+    for name in ("KB_KNOWLEDGE_ROOT", "KB_STORAGE_ROOT"):
+        value = (os.environ.get(name) or "").strip()
+        if value:
+            return os.path.realpath(os.path.abspath(os.path.expanduser(value)))
+    pointer = (os.environ.get("KB_STORAGE_ROOT_FILE") or "").strip()
+    if not pointer:
+        pointer = os.path.join(os.path.dirname(CODE_ROOT), "知识存储位置.txt")
+    try:
+        with open(pointer, encoding="utf-8") as f:
+            for line in f:
+                value = line.strip()
+                if value and not value.startswith("#"):
+                    return os.path.realpath(os.path.abspath(os.path.expanduser(value)))
+    except OSError:
+        pass
+    return ""
+
+
+KNOWLEDGE_ROOT = _knowledge_root()
+_KR = {}
+if KNOWLEDGE_ROOT:
+    _KR = {
+        "data": os.path.join(KNOWLEDGE_ROOT, "系统数据"),
+        "sources": os.path.join(KNOWLEDGE_ROOT, "原件库"),
+        "workdocs": os.path.join(KNOWLEDGE_ROOT, "原件库", "我的文档"),
+        "workdocs_list": os.path.join(KNOWLEDGE_ROOT, "知识库位置.txt"),
+        "conv": os.path.join(KNOWLEDGE_ROOT, "对话记录"),
+        "inbox": os.path.join(KNOWLEDGE_ROOT, "收件箱"),
+        "logs": os.path.join(KNOWLEDGE_ROOT, "日志"),
+        "output": os.path.join(KNOWLEDGE_ROOT, "导出"),
+        "agent": os.path.join(KNOWLEDGE_ROOT, "系统数据", "agent"),
+        "wiki": os.path.join(KNOWLEDGE_ROOT, "系统数据", "wiki"),
+        "config": os.path.join(KNOWLEDGE_ROOT, "系统数据", "config"),
+    }
+
+KB_DATA_ROOT = _KR["data"] if KNOWLEDGE_ROOT else _env(
+    "KB_DATA_DIR", "KB_DATA_ROOT", "RAG_DATA_DIR", default=os.path.join(KB_ROOT, "data"))
+KB_SOURCES_ROOT = _KR["sources"] if KNOWLEDGE_ROOT else _env(
+    "KB_SOURCES_DIR", "KB_SOURCES_ROOT", "RAG_SOURCES_DIR", default=os.path.join(KB_ROOT, "sources"))
 
 
 def _workdocs_from_list(data_dir: str, explicit: str = "") -> str:
@@ -46,26 +85,30 @@ def _workdocs_from_list(data_dir: str, explicit: str = "") -> str:
 
 _WORKDOCS_SAVED = _workdocs_from_list(
     KB_DATA_ROOT,
-    os.environ.get("RAG_WORKDOCS_LIST") or os.environ.get("KB_WORKDOCS_LIST") or "",
+    (_KR.get("workdocs_list", "") if KNOWLEDGE_ROOT else "")
+    or os.environ.get("RAG_WORKDOCS_LIST") or os.environ.get("KB_WORKDOCS_LIST") or "",
 )
-KB_WORKDOCS_DIR = _WORKDOCS_SAVED or _env(
-    "KB_WORKDOCS_DIR", "RAG_WORKDOCS_DIR", default=os.path.join(KB_SOURCES_ROOT, "workdocs")
-)
-KB_INBOX_DIR = _env("KB_INBOX_DIR", "RAG_INBOX_DIR",
-                    default=os.path.join(KB_ROOT, "inbox"))
-KB_LOG_DIR = _env("KB_LOG_DIR", "RAG_LOG_DIR", default=os.path.join(KB_ROOT, "logs"))
-KB_CONV_DIR = _env("KB_CONV_DIR", "RAG_CONV_DIR",
-                   default=os.path.join(KB_DATA_ROOT, "conversations"))
-KB_KPAGE_DIR = _env("KB_KPAGE_DIR", "RAG_KPAGE_DIR",
-                    default=os.path.join(KB_DATA_ROOT, "knowledge_pages"))
-KB_DB_DIR = _env("KB_DB_DIR", "RAG_DB_DIR", default=os.path.join(KB_DATA_ROOT, "lancedb"))
-KB_VAULT_DIR = _env("KB_VAULT_DIR", "RAG_VAULT_DIR",
-                    default=os.path.join(KB_DATA_ROOT, "wiki"))
-KB_AGENT_HOME = _env("KB_AGENT_HOME", "RAG_AGENT_HOME",
-                     default=os.path.join(KB_DATA_ROOT, "agent"))
+KB_WORKDOCS_DIR = (_WORKDOCS_SAVED or _KR["workdocs"]) if KNOWLEDGE_ROOT else (
+    _WORKDOCS_SAVED or _env(
+        "KB_WORKDOCS_DIR", "RAG_WORKDOCS_DIR", default=os.path.join(KB_SOURCES_ROOT, "workdocs")))
+KB_INBOX_DIR = _KR["inbox"] if KNOWLEDGE_ROOT else _env(
+    "KB_INBOX_DIR", "RAG_INBOX_DIR", default=os.path.join(KB_ROOT, "inbox"))
+KB_LOG_DIR = _KR["logs"] if KNOWLEDGE_ROOT else _env(
+    "KB_LOG_DIR", "RAG_LOG_DIR", default=os.path.join(KB_ROOT, "logs"))
+KB_CONV_DIR = _KR["conv"] if KNOWLEDGE_ROOT else _env(
+    "KB_CONV_DIR", "RAG_CONV_DIR", default=os.path.join(KB_DATA_ROOT, "conversations"))
+KB_KPAGE_DIR = os.path.join(_KR["data"], "knowledge_pages") if KNOWLEDGE_ROOT else _env(
+    "KB_KPAGE_DIR", "RAG_KPAGE_DIR", default=os.path.join(KB_DATA_ROOT, "knowledge_pages"))
+KB_DB_DIR = os.path.join(_KR["data"], "lancedb") if KNOWLEDGE_ROOT else _env(
+    "KB_DB_DIR", "RAG_DB_DIR", default=os.path.join(KB_DATA_ROOT, "lancedb"))
+KB_VAULT_DIR = _KR["wiki"] if KNOWLEDGE_ROOT else _env(
+    "KB_VAULT_DIR", "RAG_VAULT_DIR", default=os.path.join(KB_DATA_ROOT, "wiki"))
+KB_AGENT_HOME = _KR["agent"] if KNOWLEDGE_ROOT else _env(
+    "KB_AGENT_HOME", "RAG_AGENT_HOME", default=os.path.join(KB_DATA_ROOT, "agent"))
 # 会话资料索引根。第 14 步起新产品使用 data/product/materials；未设置时沿用
 # 旧口径 KB_DATA_ROOT/agent_materials，保证旧调用与回归测试兼容。
-KB_MATERIALS_DIR = _env("KB_MATERIALS_DIR", default=os.path.join(KB_DATA_ROOT, "agent_materials"))
+KB_MATERIALS_DIR = (os.path.join(_KR["data"], "agent_materials") if KNOWLEDGE_ROOT
+                    else _env("KB_MATERIALS_DIR", default=os.path.join(KB_DATA_ROOT, "agent_materials")))
 
 # IM 通道收到的图片/文件落盘目录（与旧通道行为一致，doc_read 可读）。
 AGENT_IM_INBOX = _env("KB_AGENT_IM_INBOX", "RAG_AGENT_IM_INBOX", default="")
@@ -122,10 +165,9 @@ KB_DSH_APP = _env("KB_DSH_APP", "RAG_DSH_APP",
                   default=os.path.join(_APPS_ROOT, "trim.dsh", "app"))
 
 # 交付目录（用户能在文件管理里点开的目录）。
-KB_OUTPUT_DIR_FILE = _env(
+KB_OUTPUT_DIR_FILE = (os.path.join(_KR["config"], "output_dir.txt") if KNOWLEDGE_ROOT else _env(
     "KB_OUTPUT_DIR_FILE", "RAG_OUTPUT_DIR_FILE",
-    default=os.path.join(KB_DATA_ROOT, "config", "output_dir.txt"),
-)
+    default=os.path.join(KB_DATA_ROOT, "config", "output_dir.txt")))
 SHARED_OUTPUT_HINT = "知识中枢输出文件"
 
 
@@ -159,6 +201,8 @@ def _shared_output_candidates() -> list[str]:
 def resolve_output_dir(env=None, choices=None, isdir=None) -> tuple[str, str]:
     env = os.environ if env is None else env
     isdir = os.path.isdir if isdir is None else isdir
+    if KNOWLEDGE_ROOT:
+        return _KR["output"], "知识存储根目录"
     for name in ("KB_OUTPUT_DIR", "KB_OUTPUT_ROOT", "RAG_OUTPUT_DIR", "RAG_EXPORT_DIR"):
         value = (env.get(name) or "").strip()
         if value:

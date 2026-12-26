@@ -201,7 +201,7 @@ def save_upload_fileobj(filename, fileobj, folder=''):
     return dst
 
 
-INGEST_LOCK = os.path.join(BASE, 'logs', '.inbox_ingest.lock')
+INGEST_LOCK = os.path.join(config.LOG_DIR, '.inbox_ingest.lock')
 MAX_RSS_MB = int(os.environ.get('RAG_INGEST_MAX_RSS_MB', '7000'))
 MAX_FILES_PER_RUN = int(os.environ.get('RAG_INGEST_MAX_FILES', '12'))
 

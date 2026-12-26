@@ -333,7 +333,7 @@ def _run_env_for(cfg):
     env = dict(os.environ)
     env['HF_HUB_OFFLINE'] = '1'
     env.setdefault('PYTHONUNBUFFERED', '1')
-    for key, envname in (('doubao', 'KB_DOUBAO_DIR'), ('babi', 'WB_HOME')):
+    for key, envname in (('doubao', 'KB_DOUBAO_DIR'), ('babi', 'WB_HOME'), ('dsh', 'DSH_HOME')):
         raw = str((cfg.get(key) or {}).get('dir') or '').strip()
         if not raw:
             continue
@@ -378,6 +378,19 @@ def status():
             item.update(state='channel', files=None, note=src['desc'])
         else:
             ok, n, note = src['check'](used)
+            if k == 'dsh':
+                try:
+                    import remote_sources as _rs
+                    extra = 0
+                    for home in _rs.staged_homes('dsh'):
+                        extra += len(glob.glob(os.path.join(
+                            home, 'sessions', '*', 'session-*', 'session.v4.jsonl.zstd')))
+                    if extra:
+                        n = (n or 0) + extra
+                        ok = True
+                        note = ((note + ' + ') if note else '') + '跨设备 %d 个会话' % extra
+                except Exception:
+                    pass
             if k == 'babi' and not saved:
                 try:
                     import wb_conv_export as _wbx
@@ -401,10 +414,22 @@ def status():
     except Exception:
         live = {'enabled': False, 'running': False, 'pending': False,
                 'error': 'WorkBuddy 实时同步模块不可用'}
+    try:
+        import wb_conv_export as _wbx
+        wb_source_choice = _wbx.workbuddy_candidates()
+    except Exception as e:  # noqa: BLE001
+        wb_source_choice = {'ok': False, 'error': str(e), 'candidates': [], 'selected': []}
+    try:
+        import remote_sources as _rs
+        remote_info = _rs.public_status()
+    except Exception as e:  # noqa: BLE001
+        remote_info = {'ok': False, 'error': str(e), 'sources': []}
     return {'ok': True, 'sources': out, 'now': time.strftime('%Y-%m-%d %H:%M:%S'),
             'now_run': runs.get('now'), 'data_updated': _data_updated(),
             'auto': _auto_info(),
             'workbuddy_live': live,
+            'workbuddy_sources': wb_source_choice,
+            'remote_sources': remote_info,
             'state_file': os.path.relpath(STATE, BASE)}
 
 
@@ -572,6 +597,49 @@ def _wb_files_status():
 
 # ────────────────────────── 路由 ──────────────────────────
 if bp is not None:
+    @bp.route('/api/conv/remote_sources', methods=['GET', 'POST'])
+    def api_conv_remote_sources():
+        """S-623 跨设备来源：挂载目录/SSH 只读拉取 WorkBuddy、DSH。"""
+        try:
+            import remote_sources as rs
+            if request.method == 'POST':
+                d = request.get_json(silent=True) or {}
+                if d.get('action') == 'delete':
+                    rs.upsert_source(delete_id=str(d.get('id') or ''))
+                else:
+                    rs.upsert_source(source=d.get('source') or {})
+            return jsonify(rs.public_status())
+        except Exception as e:  # noqa: BLE001
+            return jsonify({'ok': False, 'error': str(e)[:400]}), 400
+
+    @bp.route('/api/conv/remote_sources/sync', methods=['POST'])
+    def api_conv_remote_sources_sync():
+        try:
+            import remote_sources as rs
+            d = request.get_json(silent=True) or {}
+            ids = d.get('ids') if isinstance(d.get('ids'), list) else None
+            r = rs.sync_all(ids=ids)
+            return jsonify({**rs.public_status(), 'sync': r})
+        except Exception as e:  # noqa: BLE001
+            return jsonify({'ok': False, 'error': str(e)[:400]}), 400
+
+    @bp.route('/api/conv/sync/workbuddy_sources', methods=['GET', 'POST'])
+    def api_conv_workbuddy_sources():
+        """S-620：安装后/设置页选择本机 WorkBuddy 版本与数据根（只读本机，不接云端）。"""
+        try:
+            import wb_conv_export as wbx
+            if request.method == 'POST':
+                d = request.get_json(silent=True) or {}
+                paths = d.get('paths')
+                if paths is None:
+                    paths = d.get('homes')
+                if not isinstance(paths, list):
+                    return jsonify({'ok': False, 'error': 'paths 必须是目录列表'}), 400
+                wbx.save_workbuddy_selection(paths)
+            return jsonify(wbx.workbuddy_candidates())
+        except Exception as e:  # noqa: BLE001
+            return jsonify({'ok': False, 'error': str(e)[:300]}), 400
+
     @bp.route('/api/conv/sync/status')
     def api_conv_sync_status():
         try:

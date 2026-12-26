@@ -1733,10 +1733,27 @@ class BulkIngest:
         meta = {'original': path, 'filename': os.path.basename(path),
                 'size': os.path.getsize(path)}
         n_chunks, truncated, total_chunks = self.ingest_text(text, rel, ext, meta)
+        self.organize_after_ingest(rel, path, text)
         if truncated:
             log(f'[warn] {os.path.basename(path)} 分块 {total_chunks} > '
                 f'{self.args.max_chunks}，仅保留前 {n_chunks} 块')
         return 'ok', n_chunks, f'{n_chunks}块/{chars}字'
+
+    def organize_after_ingest(self, rel, path, text):
+        """S-617：文档解析入库成功后，立刻写一份按固定大类/年份整理的副本。
+
+        整理失败不能影响已经成功的入库；只记日志，后续可批量补整理。
+        """
+        root = getattr(config, 'KNOWLEDGE_ROOT', '') or ''
+        if not root:
+            return
+        try:
+            import organizer
+            rec = organizer.organize_file(path, root=root, source_hint=rel, text=text)
+            if rec.get('state') == 'pending':
+                log('[organize] 进待确认: %s（%s）' % (rel, rec.get('reason') or ''))
+        except Exception as e:  # noqa: BLE001
+            log('[organize] 整理副本失败 %s: %s' % (rel, e))
 
     # ---------------- OCR ----------------
     def ocr_pdf(self, path):
@@ -1847,6 +1864,7 @@ class BulkIngest:
                     {'original': p, 'filename': os.path.basename(p),
                      'size': os.path.getsize(p), 'ocr': True,
                      'ocr_pages': n_pages, 'pdf_pages': total_pages})
+                self.organize_after_ingest(rel, p, text)
                 self.run_ok += 1
                 self.db_count = len(self.db_sources) + self.run_ok
                 self.db_chunks += n_chunks

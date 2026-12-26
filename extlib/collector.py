@@ -255,6 +255,29 @@ def _ingest_one(cat: str, item: dict, retries: int) -> tuple[str, str, str]:
     return 'failed', last or '入库失败', ''
 
 
+def _organize_archive(cat: str, key: str, item: dict) -> None:
+    """S-617：外部采集成品入库后，把归档原件也写出整理副本；失败不影响采集。"""
+    try:
+        import config as root_config
+        root = getattr(root_config, 'KNOWLEDGE_ROOT', '') or ''
+        if not root:
+            return
+        import organizer
+        ent = archive.lookup(cat, key, item.get('source_url') or '')
+        path = str(ent.get('file') or '')
+        if not path or not os.path.isfile(path):
+            return
+        rec = organizer.organize_file(
+            path, root=root, source_hint='extlib:' + cat,
+            text=item.get('text') or '',
+            year_hint=item.get('pub_date') or item.get('impl_date') or '')
+        if rec.get('state') == 'pending':
+            ru.log.info('extlib 整理副本进待确认 %s: %s',
+                        os.path.basename(path), rec.get('reason') or '')
+    except Exception as e:  # noqa: BLE001
+        ru.log.warning('extlib 整理副本失败 %s: %s', item.get('source_url', '')[:100], e)
+
+
 # --------------------------------------------------------------------------
 # 一轮采集
 # --------------------------------------------------------------------------
@@ -378,9 +401,11 @@ def run(*, trigger: str = 'manual', categories: list[str] | None = None,
                 ingested += 1
                 # 归档台账记下 doc_id：文件列表里能从原件跳到库内条目
                 archive.bind_doc(cat, key, item['source_url'], doc_id, item['title'])
+                _organize_archive(cat, key, item)
             elif state == 'skipped':
                 skipped += 1
                 archive.bind_doc(cat, key, item['source_url'], doc_id, item['title'])
+                _organize_archive(cat, key, item)
             else:
                 failed += 1
                 errors.append(f'{key}: {err}')

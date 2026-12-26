@@ -113,8 +113,12 @@ def status():
         'list_file': list_file(),
         'data_dir': _abs(config.DATA_DIR),
         'output_dir': _output_dir(),
-        'hint': '上传和扫描进来的原件副本、整理后的可读文档都保存在这里；'
-                '知识索引、配置等运行数据仍在应用数据目录。',
+        'knowledge_root': getattr(config, 'KNOWLEDGE_ROOT', '') or '',
+        'hint': (('知识存储根目录：%s；文档固定在 %s，其他数据也在根内。' % (
+                    config.KNOWLEDGE_ROOT, config.WORKDOCS_DIR))
+                 if getattr(config, 'KNOWLEDGE_ROOT', '') else
+                 '上传和扫描进来的原件副本、整理后的可读文档都保存在这里；'
+                 '知识索引、配置等运行数据仍在应用数据目录。'),
     }
     if pending:
         info['note'] = '新工作目录已保存。请关闭并重新打开知识中枢后生效；重启前仍使用原目录，原目录未删除。'
@@ -240,6 +244,9 @@ def _copy_tree(src, dst):
 def set_primary(path):
     """复制现有资料到新目录并保存为其后启动使用的工作目录。"""
     with _LOCK:
+        if getattr(config, 'KNOWLEDGE_ROOT', ''):
+            raise ValueError('已配置知识存储根目录，文档目录固定在 %s；不能单独改到根外。'
+                             '需要换位置请走整体迁移。' % config.WORKDOCS_DIR)
         cur = current()
         if _saved_primary() and _saved_primary() != cur:
             raise ValueError('新工作目录已经保存，请先重启知识中枢生效后再更换')

@@ -28,8 +28,10 @@ import hashlib
 import json
 import os
 
+import config
+
 BASE = os.path.dirname(os.path.abspath(__file__))
-CACHE_PATH = os.path.join(BASE, 'data', '.content_hash_cache.json')
+CACHE_PATH = os.path.join(config.DATA_DIR, '.content_hash_cache.json')
 
 
 def sha256_file(path, buf=4 << 20):

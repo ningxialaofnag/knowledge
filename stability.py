@@ -36,14 +36,17 @@ import urllib.error
 import urllib.request
 
 import kb_env  # 与 env.sh 同一套配置口径（端口/数据目录）
+import config
 
 ROOT = os.path.dirname(os.path.abspath(__file__))
-STAB_DIR = os.path.join(ROOT, 'data', 'stability')
+DATA_DIR = getattr(config, 'DATA_DIR', os.path.join(ROOT, 'data'))
+LOG_DIR = getattr(config, 'LOG_DIR', os.path.join(ROOT, 'logs'))
+STAB_DIR = os.path.join(DATA_DIR, 'stability')
 SAMPLE_INTERVAL_S = 600          # cron 每 10 分钟一次，用于估算漏采
-SYS_LOG = os.path.join(ROOT, 'logs', 'stability.log')   # health_guard 的同期记录
+SYS_LOG = os.path.join(LOG_DIR, 'stability.log')   # health_guard 的同期记录
 MAINT_PATH = os.path.join(STAB_DIR, 'maintenance.jsonl')  # restart_app.sh 写下的维护窗口
-RESTART_LOG = os.path.join(ROOT, 'logs', 'restart.log')   # 同上，历史来源（本次改动前只有它）
-GUARD_LOG = os.path.join(ROOT, 'logs', 'guard.log')       # health_guard 的拉起记录
+RESTART_LOG = os.path.join(LOG_DIR, 'restart.log')   # 同上，历史来源（本次改动前只有它）
+GUARD_LOG = os.path.join(LOG_DIR, 'guard.log')       # health_guard 的拉起记录
 GUARD_SPAN = 900                 # 守护日志行与采样点之间允许 15 分钟错位
 INCIDENT_DIR = os.path.join(STAB_DIR, 'incidents')  # 故障现场（tools/incident.py 抄的）
 INCIDENT_SPAN = 900              # 现场目录与断线事件之间允许 15 分钟错位
@@ -250,7 +253,7 @@ def sample():
             rec['starting'] = {'web': True, 'age_s': round(age, 1)}
 
     try:
-        st = os.statvfs(os.path.join(ROOT, 'data'))
+        st = os.statvfs(DATA_DIR)
         rec['disk_free_mb'] = int(st.f_bavail * st.f_frsize / 1048576)
     except OSError:
         rec['disk_free_mb'] = None

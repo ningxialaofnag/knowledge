@@ -171,6 +171,9 @@ def _ext_dir():
         pass
     try:
         import config as app_config
+        root = getattr(app_config, 'KNOWLEDGE_ROOT', '') or ''
+        if root:
+            return os.path.join(root, '外部采集')
         return os.path.join(app_config.DATA_DIR, 'extlib')
     except Exception:
         return os.path.join(BASE_DIR, 'data', 'extlib')
