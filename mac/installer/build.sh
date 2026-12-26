@@ -67,6 +67,7 @@ EXCLUDES=(
   "AUDIT_REPORT.md" "AUDIT_TASK.md" "IMPROVEMENT_REPORT.md"
   "PHASE*_REPORT.md" "VERIFY_REPORT.md" "TASK_*.md" "复制说明-*"
   "docs/交接-*" "docs/接手说明-*" "docs/交付-*"
+  "docs/shots" "/docs/shots"
   "kb-next/docs" "kb-next/tests"
 )
 
@@ -176,6 +177,15 @@ cp "$HERE/AppIcon.icns" "$APP/Contents/Resources/payload/mac/AppIcon.icns"
 chmod +x "$APP/Contents/Resources/payload/mac/"*.sh \
          "$APP/Contents/Resources/payload/mac/kbctl" \
          "$APP/Contents/Resources/payload/mac/install.sh" 2>/dev/null || true
+# S-628：docs/shots 是开发机巡检截图目录的软链，shot 目录不入包；若载荷里仍留
+# 悬空链接，ad-hoc 的 codesign --verify --strict 会报 No such file or directory。
+# 打包阶段直接拦截并列出链接，避免再打出一个普通验签通过、严格验签失败的 DMG。
+DANGLING="$(find "$APP/Contents/Resources/payload" -type l ! -exec test -e {} \; -print)"
+if [ -n "$DANGLING" ]; then
+  echo "✗ payload 含有悬空符号链接，停止打包：" >&2
+  printf '%s\n' "$DANGLING" | sed 's/^/    /' >&2
+  exit 1
+fi
 # 完整性门禁放在 KBShell/图标脚本都铺好之后，校验的是最终交付的 payload。
 bash "$REPO/deploy/check_release_integrity.sh" "$APP/Contents/Resources/payload" mac \
   || { echo "✗ 打出的载荷缺旧站/新智能体/网关/启动壳，停止打包" >&2; exit 1; }
@@ -193,6 +203,12 @@ echo "  ✓ payload：$(du -sh "$APP/Contents/Resources/payload" | cut -f1) / $R
 echo "▶ 签名（本机没有 Developer ID，只能 ad-hoc）"
 codesign --force --sign - --timestamp=none "$APP" 2>&1 | tail -1
 codesign -dv "$APP" 2>&1 | grep -E "Identifier|Signature|Format" | sed 's/^/  /'
+if codesign --verify --strict "$APP"; then
+  echo "  ✓ 安装器签名 strict 自检通过"
+else
+  echo "  ✗ 安装器签名 strict 自检失败" >&2
+  exit 1
+fi
 
 echo "▶ 打 DMG"
 STAGE="$BUILD/stage"
@@ -258,7 +274,7 @@ echo "  DMG 内："; ls -1 "$MNT" | sed 's/^/    /'
 # 别去「运行」这个二进制做验收：它是 GUI，不会自己退出，会把构建卡死（踩过一次）。
   # 只验它是 Mach-O、签名完好、payload 完整。
   file "$MNT/$NAME.app/Contents/MacOS/$EXEC" | sed 's/^/    /'
-  if codesign -v "$MNT/$NAME.app" 2>/dev/null; then echo "    签名自检通过"; else echo "    ✗ 签名自检失败" >&2; exit 1; fi
+  if codesign --verify --strict "$MNT/$NAME.app"; then echo "    签名 strict 自检通过"; else echo "    ✗ 签名 strict 自检失败" >&2; exit 1; fi
 PAYLOAD_MB=$(du -sm "$MNT/$NAME.app/Contents/Resources/payload" | cut -f1)
 hdiutil detach "$MNT" -quiet
 rm -rf "$(dirname "$MNT")"
