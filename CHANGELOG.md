@@ -13,6 +13,25 @@
 - 从目录清单里移除某个来源后，它已入库的文档怎么处理（现在只是标记“来源不存在”）
 - 安装器配置页的多目录交互，需要真机再点一遍
 
+## [2.0.44] - 2026-12-27
+
+### 修复
+
+- **Mac 上传后的自动知识编译链恢复（S-648，高）**：生产 `系统数据/.compile_kick` 从 12-26 18:20 滞留到 12-27 00:20 无人消费；`night_run.sh` 依赖 macOS 没有的 `flock` 命令、`stat -c` 和安装版不存在的 `data/`、`./venv`，`mac/kbctl` 也不拉起它。现在 `night_run.sh` 平台化：解释器用 `KB_PY`/`runtime/venv` 回退、数据与日志取环境变量或 config、`mkdir` 锁目录 + pid 检查、Python 取 mtime、`/sys` 读温度条件化；`app.py` 新增 `_compile_kick_loop`（仅 `mac/env.mac.sh` 的 `KB_COMPILE_KICK_WATCH=1` 启用，随 app 退出），消费上传写入的 `.compile_kick` 并启动 `night_run.sh`；NAS 仍走 cron，不重复。发布后首次启动会按用户已设的 `enable_night` 调度开始编译积压。
+- **知识编译进度不再假 100%（S-641，高）**：`fast_compile` 只写 `compiled` 不写 `backlog`，旧 `ingest_progress._compile_state` 把缺省 backlog 当 0，生产 `7/7（100%）已全部编完`，实际 `compiled=7`、候选 222。现在 fast_compile 开始/每 15 篇/结束都写 backlog 与 dead；`_compile_state(inv)` 对旧 state 缺 backlog 时从 `insights.inventory()` 的 docs 按 fast_compile 同口径推导；生产只读复算 `7/229 = 3.06%`。
+- **同内容重复文件不再永远「待处理」（S-642，中）**：生产 `pending=2` 的两篇（`4-成交通知书.pdf`、`合同…(2).docx`）与已入库文件 SHA-256 完全相同，是 `bulk_ingest` 的 `[dup]` 跳过项。`insights.inventory` 现在只对原本 pending 的文件用 `content_guard` 找同大小同 SHA 的已入库文件，标 `completed` + `duplicate_of` + 说明，不重复索引、不移动原件；生产只读复算 pending 2→0、completed 239。
+- **Windows 关键导入/探活/锁兼容（S-639、S-640、S-650，高）**：`rag_utils` 新增跨平台 `lock_fd/unlock_fd`（POSIX `flock`／Windows `msvcrt`）与 `pid_alive`（Windows `psutil.pid_exists`，不再用会 `TerminateProcess` 的 `os.kill(pid,0)`；POSIX 保留 `/proc` 僵尸与 `waitpid` 回收）；根与 kb-next 的 `fcntl`、`os.kill(pid,0)` 调用全部替换（含 `conv_sync`/`dsh_conv_sync`/`upload_handler`/`doctor`/`organizer`/`bm25_build`/`dirsync`/`insights`/`ingest_progress`/`storage_relocate`/`self_update`）；`bulk_ingest` 删除两行未使用的 `os.sysconf` 顶层常量；`_find_ingest_procs` 无 `/proc` 时用 `psutil.process_iter` 补齐。
+- **Windows 网关、上传、OCR 与路径（S-645、S-649、S-651、S-652、S-643、S-644、S-654）**：Windows 上 `kb_gateway` 跳过 `asyncio.start_unix_server`、改用 `KB_GATEWAY_TCP_HOST/PORT`；`ProductFileService` 目录 fsync 打不开就跳过；`dirsync._process_inbox` 捕获 `os.nice` 的 `AttributeError`；OCR 仅在有 `SIGALRM/alarm` 时装硬闹钟，Windows 走每页时间检查；`api_libraries_refresh` 跨盘符不在 `commonpath` 抛 500；`dirsync` worker 的 roots 用 `os.pathsep`；`safe_filename` 在 Windows 净化 `<>:"|?*`/尾部点空格/设备保留名；KOOK 删除 `/tmp` 调试写文件。`kb-next` 抽取副本已同步重抽（并修 `extract_kb_core.py` 的 `BASE=config.KB_ROOT` 后处理回归）。
+- **QQ 语音去噪修复手册入库**：新增 `docs/DSH-QQ语音去噪补丁-修复手册.md`，便于其他对话窗口复现 S-636 的修复与看护。
+
+### 工程验证
+
+- 新增回归 18 条全部通过：S-639/S-640 Windows 无 fcntl 导入、无 os.kill 探活、文件名净化、dirsync pathsep（5）；S-641 编译进度（2）；S-642 重复 pending（1）；S-645 OCR 无 SIGALRM（1）；S-650–S-654（6）；既有僵尸 PID（3）。
+- 全量门禁 `kb-next/scripts/check.sh`：**1510 passed + 180 passed**（64s，峰值 0.74GB，CPU 99%，rc=0）；此前 `1495+180`，本轮新增 15 条产品测试。
+- 只在只读生产数据上复算：compile `7/229=3.06%`、backlog 222；inventory `pending 0 / completed 239`；未改生产数据、未批量手工编译（发布后 `night_run` 会按既有设置自动跑）。
+- 屏蔽 `fcntl` 模拟 Windows：旧代码 `rag_utils/organizer/bm25_build` 均 `ModuleNotFoundError`，修复后根 3 模块 + kb-next 4 模块 `import OK`，`import app` OK；临时知识根 `night_run.sh` 实测 `KICK→IDLE→清 marker/锁 rc=0`。
+- 说明：Windows 仍是**代码层 + 模拟验证**，无 Windows 实机/安装包（A-10 未关闭）；`/api/ingest/progress` 的 8765 实际读回要等本机升级后确认。
+
 ## [2.0.43] - 2026-12-26
 
 ### 修复
