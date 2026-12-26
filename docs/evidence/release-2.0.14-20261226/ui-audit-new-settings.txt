@@ -1,0 +1,4 @@
+1440x900 settings-dirsync: PASS
+390x844 settings-dirsync: PASS
+audit.json written: /Users/kevin/知识中枢/kb-next/docs/shots/ui-audit/audit.json
+== FAIL: 0 ==
