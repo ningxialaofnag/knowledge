@@ -1,0 +1,7 @@
+Python：3.12.10 ✓
+知识存储目录：C:\kb-root ✓
+旧站虚拟环境：C:\kbinst\kbapp\runtime\venv ✓
+新智能体虚拟环境：C:\kbinst\kbapp\runtime\agent-venv ✓
+旧站依赖：✓
+新智能体依赖：✓
+向量模型：✓（C:\kbinst\kbapp\runtime\models）

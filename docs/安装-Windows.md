@@ -8,6 +8,11 @@
 - Windows 10 / 11 **x64**；
 - 64 位 **Python 3.12**（安装时勾选 “Add python.exe to PATH” 更方便）；
   - 官网：<https://www.python.org/downloads/windows/>
+- **Microsoft Visual C++ 2015–2022 x64 运行库**：ONNX Runtime 的 Windows 二进制依赖；
+  全新 Windows 可能没有它。安装器检测到 `import onnxruntime` 失败时会在下载模型前
+  停下，并给出微软下载链接 <https://aka.ms/vs/17/release/vc_redist.x64.exe>；装完后
+  重跑安装器会复用已建好的 venv 与模型。运行库安装通常需要管理员，这一步不由安装器
+  自动提权。
 - 能访问模型站点与 PyPI 镜像的网络；
 - 首次安装建议至少 5 GB 可用空间（两个 venv、依赖与模型；PaddleOCR 模型在第一次
   OCR 时另下）；
@@ -85,3 +90,6 @@
    端口 8765 / 8766 / 8770 / 8771 不能被其他程序占用。
 5. **知识存储目录没接上/不可写**：`windows\kbctl.py` 会拒绝启动，不会偷偷写程序目录或
    新建缺失的外接盘目录；把盘接好后重新启动即可。
+6. **提示 ONNX Runtime 无法加载 / DLL load failed**：安装或重装 Microsoft Visual C++
+   2015–2022 x64 运行库（<https://aka.ms/vs/17/release/vc_redist.x64.exe>），重启
+   命令行后重跑 `windows\安装知识中枢.cmd`；已有 venv、模型与知识数据会保留。

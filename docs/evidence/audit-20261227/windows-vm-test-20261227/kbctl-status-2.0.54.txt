@@ -1,0 +1,5 @@
+[kbctl] 知识根：C:\kb-root
+api      :8766  pid=560      正常
+app      :8770  pid=2544     正常
+agent    :8771  pid=4076     正常
+gateway  :8765  pid=2056     正常
