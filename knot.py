@@ -188,6 +188,12 @@ def main(limit=0):
                 p = os.path.join(dp, fn)
                 if os.path.relpath(p, SRC_ROOT).replace(os.sep, '/') in _skip:
                     continue
+                try:
+                    # S-632：0 字节文件没有可读正文，不能让空文件占掉本轮 limit 名额。
+                    if os.path.getsize(p) == 0:
+                        continue
+                except OSError:
+                    continue
                 files.append(p)
     files.sort()
     # 若 state 丢失, 已有知识页对应的原文也不再重复生成, 避免同名文档产生重复页

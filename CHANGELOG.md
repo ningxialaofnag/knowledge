@@ -13,6 +13,19 @@
 - 从目录清单里移除某个来源后，它已入库的文档怎么处理（现在只是标记“来源不存在”）
 - 安装器配置页的多目录交互，需要真机再点一遍
 
+## [2.0.43] - 2026-12-26
+
+### 修复
+
+- **生成知识页不再让 0 字节文件占候选名额（S-632，低）**：`knot.py::main()` 按扩展名收集候选时未检查文件大小，工作目录里的 `0000test.txt`（0 B）按路径排序在前，`gen_kpages limit=3` 被它占掉一个名额，失败后自动计满 2 次重试、后续永远跳过。现在与 `fast_compile.candidates()` 一致：`os.path.getsize(p) == 0` 或取大小抛 `OSError` 的候选直接跳过，不占 `limit`、不写失败记录。新增 `kb-next/tests/product/test_knot_zero_byte_candidates.py`：真实跑 `knot.main()`（临时目录 + 假 `gen_page`，不调模型）确认只有非空文件被生成。
+- **写作 UI 文档契约测试跟随 A-14 图册改名（S-637，低，测试）**：A-14 把 `docs/界面一览-2.0.0.md` 改名为 `界面一览-2.0.42.md` 后，`test_writing_ui_alignment.py` 仍写死旧文件名，全量门禁 1 failed（FileNotFoundError）。改为在 `docs/界面一览-*.md` 中取最新一份（当前 2.0.42），不再随图册改名失效。
+
+### 工程验证
+
+- 先红：旧 `knot.py` 下 S-632 新测试 1 failed（0 字节文件进了候选并被调用）；修后 1 passed；`py_compile knot.py` OK。
+- 先红：全量门禁第一轮 1 failed / 1494 passed（`test_writing_ui_alignment.py` 读取已改名的旧图册路径）；改 glob 后目标测试与 S-632 测试 3 passed。
+- 全量门禁 `kb-next/scripts/check.sh`：**1495 passed + 180 passed**（83s，峰值 0.79GB，CPU 96%，rc=0）。
+
 ## [2.0.42] - 2026-12-26
 
 ### 修复
