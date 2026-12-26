@@ -72,7 +72,7 @@ def main(argv=None) -> int:
             missing = [x for x in REQUIRED if prefix + x not in names]
             if missing:
                 raise SystemExit('Windows 安装包缺少必需文件：%s' % '、'.join(missing))
-            if any('/.git/' in n or n.startswith(prefix + '.git') for n in names):
+            if any('/.git/' in n or n.startswith(prefix + '.git/') for n in names):
                 raise SystemExit('Windows 安装包里混入了 .git')
             if any(('/runtime/' in n or '/venv/' in n or '/models/' in n
                     or '/data/' in n) for n in names):
