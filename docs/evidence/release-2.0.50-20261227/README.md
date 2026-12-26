@@ -49,8 +49,8 @@
   Gitee release **1521610**（v2.0.50）有 FPK、DMG 和两个源码包，HEAD Content-Length
   与本地一致（`remote-release-verify.txt`）。两站均只剩 v2.0.50 发行版，旧 v2.0.49
   发行版由发布脚本清理，旧 tag v2.0.49 已从本地/Gitee/GitHub 删除（`delete-old-tags.log`）。
-- 下载页由脚本重生成并提交 `7400fa081`；两站 main 已同步到该提交，tag 仍指向
-  `ae71171b8`。`docs/下载.md` 已在本地与远端一致。
+- 下载页由脚本重生成并提交 `7400fa081`；证据/HANDOFF 收口提交在当前两站 main 顶端，
+  tag 仍指向发布提交 `ae71171b8`。`docs/下载.md` 已在本地与远端一致。
 
 ## 本机官方自升级
 
