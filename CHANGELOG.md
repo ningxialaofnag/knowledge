@@ -13,6 +13,21 @@
 - 从目录清单里移除某个来源后，它已入库的文档怎么处理（现在只是标记“来源不存在”）
 - 安装器配置页的多目录交互，需要真机再点一遍
 
+## [2.0.49] - 2026-12-27
+
+### 修复
+
+- **Windows Box 原生文件工具路径误判（S-657）**：Box 里的 read/glob/grep 脚本原用 `path.startswith(allowed_root + '/')` 做前缀判断，Windows 反斜杠路径会连合法工作区文件一起拒绝。改用 Box 环境 `os.path.abspath` + `normcase` + `os.sep` 的 `_kb_path_allowed`，同时保持 POSIX 语义与 `..` 越界拒绝。
+- **Windows 后台任务与升级进程启动失败（S-658，代码层）**：app 的任务/刷新、目录同步与更新器向 Popen 传 `start_new_session=True`，Windows 上没有 setsid，会直接抛 ValueError。新增 `rag_utils.detached_process_kwargs()`：POSIX 仍用 `start_new_session`，Windows 改用 `DETACHED_PROCESS | CREATE_NEW_PROCESS_GROUP`；8 处调用统一使用，kb-next 的 `rag_utils` 由抽取脚本同步。
+- **无 /proc 或 os.statvfs 的平台稳定性采样崩溃（S-659）**：`stability._pid_of` 直接读 `/proc`，Windows/macOS 采样会失败；Windows 也没有 `os.statvfs`。没有 `/proc` 时返回 None，由 pid 文件加跨平台 `pid_alive` 兜底；磁盘空闲改用 `shutil.disk_usage`。
+- **完整 check.sh 门禁被既有测试 lint 拦住（S-660，测试）**：S-653 回归测试的局部 import 缺少排序空行，ruff I001 使 check.sh 在测试前退出。只调整该测试的 import 分组，断言不变。
+
+### 工程验证
+
+- S-657 新增 3 条、S-658 新增 4 条、S-659 新增 2 条回归全部通过；S-658 的 Windows 分支用模拟 `_IS_WINDOWS` 与假 Popen 验证无 `start_new_session`、有 `creationflags`。
+- 完整 `kb-next/scripts/check.sh`：**1534+180 passed**（61.9s + 2.1s，峰值 0.66GB），ruff/compileall/测试全部通过，证据 `docs/evidence/audit-20261227/full-check-s657-s659.log`。
+- 仍为代码层与模拟验证，**没有 Windows 安装包/桌面壳/真机**；A-10 不关闭，NAS/Hnas 未动。
+
 ## [2.0.48] - 2026-12-27
 
 ### 修复
