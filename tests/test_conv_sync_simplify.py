@@ -111,14 +111,25 @@ def main():
         tmpl = (ROOT / 'templates' / 'main.html').read_text(encoding='utf-8')
         for must in ('id="csRunAllBtn"', '立即同步全部', 'id="csDoubaoSlot"',
                      '登录豆包', '同步设置', 'csDoubaoLogin()', 'csDoubaoConfig()',
-                     'csOpenChannels()', '高级：没自动找到'):
+                     '高级：没自动找到', '只是连接聊天机器人'):
             check('界面包含 %s' % must, must in tmpl)
+        check('微信不再被引导成个人聊天记录同步', '去渠道连接' not in tmpl
+              and '微信里的聊天会跟着' not in tmpl)
         check('旧的“选导出文件”主入口已换成应用内登录', '选择豆包导出的文件…' not in tmpl)
         for gone in ('怎么配（点开看）', '四个来源各自独立', '自动探测</button>'):
             check('界面不再出现 %s' % gone, gone not in tmpl)
         check('一对一来源的写入按钮放在可展开的高级区里',
               'id="csPath-\'+esc(s.key)' in tmpl and 'cs-advanced' in tmpl,
               'csPath marker missing')
+        print('[5] 微信渠道不是个人微信聊天记录同步')
+        st = client.get('/api/conv/sync/status').get_json()
+        wx = next(s for s in st.get('sources', []) if s.get('key') == 'wechat')
+        check('状态文案说清「渠道里的微信只是聊天机器人」',
+              '暂不支持' in str(wx.get('desc')) and '聊天机器人' in str(wx.get('desc')), str(wx))
+        r = client.post('/api/conv/sync/run', json={'key': 'wechat'})
+        check('微信同步请求明确拒绝且不跳去渠道',
+              r.status_code == 400 and '暂不支持' in str((r.get_json() or {}).get('error'))
+              and '渠道' in str((r.get_json() or {}).get('error')), str(r.get_json()))
     finally:
         config.SOURCES_DIR, config.DATA_DIR, config.CONV_DIR = old
         shutil.rmtree(tmp, ignore_errors=True)
