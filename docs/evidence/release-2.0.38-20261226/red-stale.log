@@ -1,0 +1,4 @@
+PASS embed-1440 | ok
+PASS standalone-1440 | ok
+FAIL embed-1440-stale-a11y | 输入框聚焦仍画了内层方框：outline=solid/2px offset=2px
+RESULT FAIL (2/3)

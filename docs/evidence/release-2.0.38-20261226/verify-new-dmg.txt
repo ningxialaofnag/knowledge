@@ -1,0 +1,13 @@
+date: 2026-12-26 21:35:22 CST
+预计CRC32 $562526D3
+/dev/disk12         	GUID_partition_scheme          	
+/dev/disk12s1       	Apple_APFS                     	
+/dev/disk13         	EF57347C-0000-11AA-AA11-0030654	
+/dev/disk13s1       	41504653-0000-11AA-AA11-0030654	/private/tmp/kb-dmg-new2038.vhhqvH
+strict_rc=0
+dangling=[]
+2.0.38
+KB_VERSION', '2.0.38'
+--- inline focus fallback in writing.html ---
+702:<link rel="stylesheet" href="static/ui-v2/a11y.css?v=20261226b">
+709:  outline: none !important;

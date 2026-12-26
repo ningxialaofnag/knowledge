@@ -1,0 +1,17 @@
+date: 2026-12-26 21:39:51 CST
+--- remove old 2.0.37 dist packages ---
+--- remove build dirs/caches/tmp ---
+       7
+--- update backups before ---
+161M	/Users/kevin/知识中枢资料/系统数据/update/backups/20261226-213741-2670eb
+removed /Users/kevin/知识中枢资料/系统数据/update/backups/20261226-213741-2670eb
+--- after ---
+total 305608
+-rw-r--r--  1 kevin  staff    83M Dec 26 21:34 kb-agent_2.0.38_all.fpk
+-rw-------  1 kevin  staff   2.6M Dec 25 11:21 用户手册.pdf
+-rw-r--r--@ 1 kevin  staff    50M Dec 26 21:35 知识中枢-2.0.38-macOS.dmg
+total 0
+drwxr-xr-x  2 kevin  staff   64 Dec 26 21:39 .
+drwxr-xr-x  6 kevin  staff  192 Dec 26 21:39 ..
+--- app status ---
+2.0.38 292b04c0
