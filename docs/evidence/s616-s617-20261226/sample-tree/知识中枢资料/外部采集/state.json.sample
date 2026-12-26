@@ -1,0 +1,7 @@
+{
+  "enabled": true,
+  "libraries": {
+    "std": {"enabled": true, "mode": "auto", "custom_sources": []}
+  },
+  "note": "真实状态/日志由 extlib 写入；本文件只是目录样例。"
+}

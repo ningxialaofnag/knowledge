@@ -1,0 +1,9 @@
+{
+  "upload": {
+    "inbox_dir": "/Users/你的名字/知识中枢资料/收件箱",
+    "doc_dir": "/Users/你的名字/知识中枢资料/原件库/我的文档",
+    "auto_ingest": true,
+    "keep_original": true
+  },
+  "note": "样例，不含密钥；真实配置由安装/设置流程生成。"
+}
