@@ -1,0 +1,15 @@
+/api/health -> 200
+/api/version -> 200
+/api/about -> 200
+  about: 2.0.14 8975274a3e5b9b2bd59b1ab1962d104a0465f892 True
+/api/workdir -> 200
+/api/classify/status -> 200
+/?page=settings -> 200
+  page contains: 立即同步全部
+  page contains: 选择豆包导出的文件
+  page contains: csRunAll
+  page contains: csUploadDoubao
+  page contains: 已自动找到
+  page old verbose text: absent
+/agent-settings?embed=1&only=classify -> 200
+/api/conv/sync/status -> 200
