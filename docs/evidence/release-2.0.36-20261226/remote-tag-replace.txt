@@ -1,0 +1,15 @@
+date: 2026-12-26 21:09:35 CST
+--- delete old Gitee tag v2.0.35 ---
+remote: Powered by [01;33mGITEE.COM [0m[1.1.23]        
+remote: Set trace flag 0249e99c        
+To https://gitee.com/pcmsc/knowledge.git
+ - [deleted]           v2.0.35
+gitee_rc=0
+--- delete old GitHub tag v2.0.35 ---
+To ssh://ssh.github.com:443/ningxialaofnag/knowledge.git
+ - [deleted]           v2.0.35
+github_rc=0
+--- remaining gitee tags ---
+refs/tags/v2.0.36
+--- remaining github tags ---
+refs/tags/v2.0.36

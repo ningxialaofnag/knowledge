@@ -1,0 +1,28 @@
+date: 2026-12-26 21:13:48 CST
+F                                                                        [100%]
+=================================== FAILURES ===================================
+___________ test_gateway_routes_every_writing_stylesheet_to_product ____________
+
+    def test_gateway_routes_every_writing_stylesheet_to_product() -> None:
+        """S-629：/writing 的样式不能一半来自旧站、一半来自新产品。"""
+        spec = importlib.util.spec_from_file_location(
+            'kb_gateway_writing_css_routing', str(ROOT / 'gateway' / 'kb_gateway.py')
+        )
+        assert spec and spec.loader
+        module = importlib.util.module_from_spec(spec)
+        spec.loader.exec_module(module)
+        template = (
+            ROOT / 'src' / 'langbot' / 'templates_user' / 'writing.html'
+        ).read_text(encoding='utf-8')
+        assets = re.findall(r'<link[^>]+rel="stylesheet"[^>]+href="(static/[^"?]+)', template)
+        assert assets, 'writing.html 里没有找到样式表'
+        missing = [a for a in assets if not module.is_agent_path(('/' + a).encode())]
+>       assert not missing, f'这些样式仍会被旧站接管：{missing}'
+E       AssertionError: 这些样式仍会被旧站接管：['static/cosmos-agent.css', 'static/ui-v2/agent-light.css', 'static/ui-v2/agent-embed.css', 'static/ui-v2/a11y.css']
+E       assert not ['static/cosmos-agent.css', 'static/ui-v2/agent-light.css', 'static/ui-v2/agent-embed.css', 'static/ui-v2/a11y.css']
+
+tests/product/test_gateway.py:87: AssertionError
+=========================== short test summary info ============================
+FAILED tests/product/test_gateway.py::test_gateway_routes_every_writing_stylesheet_to_product
+1 failed in 0.04s
+rc=1

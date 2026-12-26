@@ -13,6 +13,19 @@
 - 从目录清单里移除某个来源后，它已入库的文档怎么处理（现在只是标记“来源不存在”）
 - 安装器配置页的多目录交互，需要真机再点一遍
 
+## [2.0.37] - 2026-12-26
+
+### 修复
+
+- **补齐 `/writing` 的静态样式路由，让 2.0.36 的输入框焦点修复真正生效**：2.0.36 只改了 kb-next 的 `a11y.css`，但网关只把 `agent-premium.css` 与 `agent-round2.css` 转给新产品，其余 `/writing` 样式（`cosmos-agent.css`、`agent-light.css`、`agent-embed.css`、`a11y.css`）仍被旧站 2087 字节的旧文件接管，所以页面聚焦时依然出现 `outline=solid/2px offset=2px`。
+- 现把 `/writing` 实际引用的 6 个样式表全部路由到 kb-next（新增 4 条路由；旧站未使用的 4 个样式与 kb-next 内容一致，a11y 合并了 `#side:not(.side)` 修复），并新增网关回归：解析 `writing.html` 的所有样式表引用，任何一个未路由都会失败。
+- 2.0.36 的焦点修复本身保留：`#box > #input` 不再画方形 outline，只留外层圆角蓝色焦点环。
+
+### 工程验证
+
+- 网关新增回归：修复前 `missing = ['static/cosmos-agent.css', 'static/ui-v2/agent-light.css', 'static/ui-v2/agent-embed.css', 'static/ui-v2/a11y.css']` → 1 failed；修后 1 passed（`gateway-red.txt` / `gateway-green.txt`）。
+- 2.0.37 生产实测：8765 的 `a11y.css` 含新规则；`check_writing_composer.py` 10/10 PASS，两个 1440 用例 `outline-style=none`、`boxFocusRing=true`，截图见 `docs/evidence/release-2.0.37-20261226/`。
+
 ## [2.0.36] - 2026-12-26
 
 ### 修复
@@ -23,6 +36,7 @@
 ### 工程验证
 
 - 详见 `docs/evidence/writing-focus-composer-20261226/` 与 `docs/evidence/release-2.0.36-20261226/`。
+- 注意：该版只更新了 kb-next 自身静态文件，网关仍把 `a11y.css` 交给旧站，生产未生效；由 2.0.37 补齐静态路由后真正修复。
 
 ## [2.0.35] - 2026-12-26
 
