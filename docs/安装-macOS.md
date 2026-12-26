@@ -11,7 +11,7 @@
 
 知识数据与索引在你自己的电脑上，不装系统级服务。2.0 保留的 LangBot 原生 Space / 市场 / 遥测模块会按配置联网，不需要时请关闭。
 
-当前版本 **2.0.51（个人版，2026-12-27）**：2.0.51 首次提供 Windows 源码安装器（S-662，需 Python 3.12、ONNX + PaddleOCR；无 Windows 桌面壳/实机验收），并让 Windows 自升级使用 Windows 依赖清单与 `Scripts/python.exe`（S-663，代码层；A-10 未关闭）。2.0.50 的 Windows 本地服务控制器与升级重启入口（S-661）保留。macOS 版继续使用 DMG；安装、数据根、截图与旧入口边界见下文与 CHANGELOG。
+当前版本 **2.0.52（个人版，2026-12-27）**：Windows 安装/升级链路的三处代码层修复（S-664 自升级重启不再误杀更新 worker、S-665 首装不再跳过智能体依赖、S-666 环境页按 Windows 首次安装器说明并补 PaddleOCR 探针；A-10 未关闭，无 Windows 桌面壳/实机验收）；2.0.51 的 Windows 源码安装器（S-662，需 Python 3.12、ONNX + PaddleOCR）与自升级 Windows 清单/`Scripts/python.exe`（S-663）保留。macOS 版继续使用 DMG；安装、数据根、截图与旧入口边界见下文与 CHANGELOG。
 
 ---
 
@@ -34,7 +34,7 @@
 
 <https://gitee.com/pcmsc/knowledge/releases>
 
-文件名形如 `知识中枢-<版本>-macOS.dmg`（当前 **2.0.51**）。下载完放在「下载」文件夹即可。
+文件名形如 `知识中枢-<版本>-macOS.dmg`（当前 **2.0.52**）。下载完放在「下载」文件夹即可。
 
 ## 三、安装
 

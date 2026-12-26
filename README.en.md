@@ -17,9 +17,9 @@
 
 `MIT licensed` · `macOS 13+` · `fnOS NAS` · `Linux` · `Windows: source installer (Python 3.12 required; no hardware acceptance yet)`
 
-> **Current version: 2.0.51 (Personal Edition, 2026-12-27).** 2.0.51 adds the first Windows source installer and launcher (S-662): `windows/setup.py`, four `.cmd` entry points and `deploy/requirements-windows.txt` choose the knowledge root first, create both venvs, install ONNX + PaddleOCR dependencies, verify the model and start all services. Windows self-update now uses the Windows requirements list and `Scripts/python.exe` (S-663). It still requires 64-bit Python 3.12; there is no Windows desktop shell, uninstaller or hardware acceptance yet, so A-10 remains open.
+> **Current version: 2.0.52 (Personal Edition, 2026-12-27).** 2.0.52 fixes three code-level issues in the Windows install/upgrade path (S-664 / S-665 / S-666): self-update restart no longer kills the updater worker; fresh-venv setup checks third-party packages for the agent dependencies instead of being fooled by local `langbot` source; the Windows environment page now follows the first-installer flow (read-only `managed`, start points at `windows\安装知识中枢.cmd`, probes include PaddleOCR). The Windows source installer and launcher added in 2.0.51 (S-662, Python 3.12 required) remain; there is still no Windows desktop shell, uninstaller or hardware acceptance, so A-10 remains open.
 >
-> 2.0.51 engineering evidence: 11 new installer/update regressions; uv resolves 110 base packages and 182 agent packages for Windows/Python 3.12; the installer downloader fetched and SHA-256-verified the tokenizer and ONNX model; `tests.test_self_update` 5, `test_archive_update` 24 and `test_update_engine` 11 passed; full `kb-next/scripts/check.sh` **1554+180 passed** (68s / 0.81GB); `windows/kbctl.py` also started four real services in 6.7s in an isolated macOS run. Still code-level/simulated plus a macOS isolation run, with no real Windows machine yet.
+> 2.0.52 engineering evidence: three new regressions (real app→worker→killer process tree, real fresh-venv agent dependency probe, three Windows environment page checks); targeted 26 passed; full `kb-next/scripts/check.sh` **1560+180 passed** (66.03s+2.08s; hv 71s / 0.87GB). Still code-level/simulated plus a macOS run, with no real Windows machine yet.
 
 ---
 

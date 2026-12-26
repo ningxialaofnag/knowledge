@@ -8,9 +8,9 @@
 **把散落各处的知识汇进一个库：自动整理、检索、编译成知识页，再让任何智能体调用它写东西。**
 文件在硬盘、文章在公众号、对话在豆包 / WorkBuddy / DSH、WPS 云文档里的文字都能收进来；知识数据与检索默认在本机完成，模型只用你自己配的端点。2.0 保留可选的 LangBot 原生 Space / 市场 / 遥测接线，不需要时请自行关闭。
 
-> **当前版本：2.0.51（个人版，2026-12-27）。** 2.0.51 首次提供 Windows 源码安装器与启动入口（S-662）：`windows/setup.py` + 四个 `.cmd` + `deploy/requirements-windows.txt`，先选知识根、建双 venv、装依赖（ONNX + PaddleOCR）、校验模型并启动四服务；自升级在 Windows 改用 Windows 依赖清单与 `Scripts/python.exe`（S-663）。仍需先装 64 位 Python 3.12，没有 Windows 桌面壳/卸载器/实机验收，A-10 未关闭。2.0.50 的 Windows 本地服务控制器与升级重启入口（S-661）保留。
+> **当前版本：2.0.52（个人版，2026-12-27）。** 2.0.52 修正 Windows 安装与升级链路的三处代码层问题（S-664 / S-665 / S-666）：自升级重启不再误杀更新 worker；全新 venv 首装按第三方包检查智能体依赖，不再被本地 `langbot` 源码骗过；Windows 环境页改为按首次安装器说明（只读 managed、start 指向 `windows\安装知识中枢.cmd`、探针含 PaddleOCR）。2.0.51 首次提供的 Windows 源码安装器与启动入口（S-662，需先装 64 位 Python 3.12）保留；仍无 Windows 桌面壳/卸载器/实机验收，A-10 未关闭。
 >
-> 2.0.51 工程证据：新增 11 条 Windows 安装器/更新回归；Windows 旧站 110 包、新智能体 182 包在 uv 的 Windows/Python 3.12 解析下通过；模型真实下载并 SHA-256 校验；`tests.test_self_update` 5、`test_archive_update` 24、`test_update_engine` 11 passed；完整 `kb-next/scripts/check.sh` **1554+180 passed**（68s / 0.81GB）；另用 `windows/kbctl.py` 拉起四个真实服务 6.7s 全健康。仍是代码层/模拟 + macOS 隔离验证，未在 Windows 实机运行。
+> 2.0.52 工程证据：三条新回归（真实 app→worker→killer 进程树、真实全新 venv 的智能体依赖探针、Windows 环境页 3 条）；本轮定点回归 26 passed；完整 `kb-next/scripts/check.sh` **1560+180 passed**（66.03s+2.08s，hv 71s / 0.87GB）。仍是代码层/模拟 + macOS 验证，未在 Windows 实机运行。
 
 | 项 | 现状 |
 |---|---|
@@ -574,7 +574,7 @@ static/ templates/    前端（无构建步骤，改完刷新即可）
 
 **飞牛 NAS 与 macOS 都出了包，我自己在日用，同事也在用。**（版本号与逐版变更见 [CHANGELOG](CHANGELOG.md)，包在[下载页](docs/下载.md)）
 
-2.0.51（个人版）首次提供 Windows 源码安装器（S-662）并修正 Windows 自升级的依赖清单/解释器入口（S-663）；仍需预装 Python 3.12，没有 Windows 桌面壳/卸载器/实机验收，A-10 未关闭。此前各版本的逐条变更见 [CHANGELOG.md](CHANGELOG.md)。
+2.0.52（个人版）修正 Windows 自升级重启误杀更新 worker（S-664）、首装跳过智能体依赖（S-665）与环境页旧文案（S-666，均为代码层）；Windows 源码安装器自 2.0.51 提供（S-662/S-663），仍需预装 Python 3.12，没有 Windows 桌面壳/卸载器/实机验收，A-10 未关闭。此前各版本的逐条变更见 [CHANGELOG.md](CHANGELOG.md)。
 
 - ✅ 飞牛 fnOS：应用中心装上就能用（fpk 在 [发行版](https://gitee.com/pcmsc/knowledge/releases)），
   Python/依赖/向量模型由安装包备好，装完开 `http://<NAS地址>:8765/`
