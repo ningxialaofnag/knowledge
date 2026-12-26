@@ -215,6 +215,28 @@ def main():
               r4['copied'] == 1 and (man_mid.get('files') or {}).get('c.md'), str(r4))
         check('未复制完的下一轮还会补', not (man_mid.get('files') or {}).get('d.txt'), str(man_mid))
         check('中断没有把其余来源记 removed', not (man_mid.get('removed') or {}), str(man_mid))
+
+        print('[5] Mac 应用内按频率自动同步（run_due_once）')
+        auto_dir = os.path.join(tmp, '自动同步目录')
+        os.makedirs(auto_dir)
+        with open(os.path.join(auto_dir, 'auto.md'), 'w', encoding='utf-8') as f:
+            f.write('自动同步来的文档')
+        dirsync.add_source(auto_dir, label='自动同步资料')
+        real_process = dirsync._process_inbox
+        inbox_calls = {'n': 0}
+
+        def fake_process(rounds=6):
+            inbox_calls['n'] += 1
+            return 1
+
+        dirsync._process_inbox = fake_process
+        try:
+            got = dirsync.run_due_once(limit=10)
+        finally:
+            dirsync._process_inbox = real_process
+        labels = [r.get('label') for r in got.get('sources', [])]
+        check('run_due_once 只扫到点来源并复制', '自动同步资料' in labels and got.get('copied') == 1, str(got))
+        check('复制后交给既有入库流水线', inbox_calls['n'] == 1, str(inbox_calls))
     finally:
         docroots.reset()
         if old_env is None:
