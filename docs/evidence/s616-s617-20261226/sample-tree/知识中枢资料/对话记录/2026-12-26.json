@@ -1,0 +1,6 @@
+{
+  "date": "2026-12-26",
+  "sessions": [
+    {"session": "示例会话", "messages": [{"role": "user", "text": "示例文本"}]}
+  ]
+}
