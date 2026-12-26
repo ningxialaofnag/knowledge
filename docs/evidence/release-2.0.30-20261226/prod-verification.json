@@ -1,0 +1,19 @@
+{
+  "archive_total": 27919,
+  "archive_unique_keys": 27919,
+  "duplicates": 0,
+  "by_source": {
+    "doubao": 20058,
+    "dsh": 7802,
+    "babi": 59
+  },
+  "wb_state": {
+    "at": "2026-12-26 17:08:02",
+    "added": 0,
+    "legacy_origins": 0,
+    "legacy_duplicates_removed": 1,
+    "origins_backfill_version": 3
+  },
+  "organized_conversation_md_total": 163,
+  "organized_legacy_workbuddy_md": 0
+}
