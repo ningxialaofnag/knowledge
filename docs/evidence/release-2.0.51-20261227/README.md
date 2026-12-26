@@ -63,8 +63,9 @@
   `KnowledgeHub-2.0.51-Windows-x64.zip` 93,208,371 B；旧 v2.0.50 发行版已清理。
 - Gitee release **1521660**（v2.0.51）：FPK、DMG、Windows zip 与源码包；三个用户
   附件的公网 HEAD Content-Length 均为 200 且与本地一致（`remote-release-verify.txt`）。
-- main 与 tag 在 Gitee/GitHub 均为 `b6358a12c` / annotated tag object
-  `a9c13a600eb226d79890acc5649e6bc1bdc65b08`（`remote-release-verify.txt`）。
+- 发布上传时 main 与 tag 在 Gitee/GitHub 均为 `b6358a12c` / annotated tag object
+  `a9c13a600eb226d79890acc5649e6bc1bdc65b08`（`remote-release-verify.txt`）；随后收口文档
+  提交使 main 前进，tag v2.0.51 仍固定指向发布提交 `b6358a12c`。
 - 旧 tag `v2.0.50` 已从本地、Gitee、GitHub 删除（`delete-old-tags.log`）；
   四个站点发行版只留 v2.0.51，`docs/下载.md` 已由脚本重新生成三平台表。
 - 上传日志：`release-upload.log`（GitHub/Gitee 各 3 个附件成功、旧发行版清理、下载页核对）；
