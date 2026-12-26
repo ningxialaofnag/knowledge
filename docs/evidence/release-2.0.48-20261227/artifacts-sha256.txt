@@ -1,0 +1,5 @@
+f80c7f55640ef902a9a42d109b82262b27f5229ef297c8d4fb99306e3dc86517  dist/kb-agent_2.0.48_all.fpk
+db1bfabf63ecf9528b264d32f02068b4ab7e09507989e0b6358c608eef53b312  dist/知识中枢-2.0.48-macOS.dmg
+deb0dddd6b1d4c1bdbbfa9195175e25a1e1aae8b905c1e7bfba8d7e0350e9878  mac/KBShell
+a83d024876cc1447dc054c1dc5b3549396173099d851941702cb83132d6f9b77  /Applications/知识中枢.app/Contents/MacOS/知识中枢
+a83d024876cc1447dc054c1dc5b3549396173099d851941702cb83132d6f9b77  /Users/kevin/Library/Application Support/知识中枢/mac/KBShell
