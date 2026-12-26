@@ -1,0 +1,18 @@
+---CLOSE_WINDOW---
+SHELL pid=3912 hwnd=67260
+---AFTER_CLOSE---
+PORT 8766 listening=False
+PORT 8767 listening=False
+PORT 8770 listening=False
+PORT 8771 listening=False
+---START_CMD---
+CMD_PID 1652
+---AFTER_START---
+PORT 8766 listening=True
+PORT 8767 listening=True
+PORT 8770 listening=True
+PORT 8771 listening=True
+PYW_AFTER 1300 hwnd=0 title=[]
+PYW_AFTER 6732 hwnd=1246674 title=[知识中枢]
+STATUS_EXIT 0
+ABOUT 2.0.60 True

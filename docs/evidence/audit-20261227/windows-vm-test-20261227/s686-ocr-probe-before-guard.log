@@ -1,0 +1,18 @@
+APP C:\kb60\知识中枢-2.0.60
+PY C:\kb60\知识中枢-2.0.60\runtime\venv\Scripts\python.exe 3.12.10 (tags/v3.12.10:0cc8128, Apr  8 2025, 12:21:36) [MSC v.1943 64 bit (AMD64)]
+PDF \\Mac\Home\kb2060-overlay\kb-ocr-scan.pdf bytes=3783566
+CWD C:\kb60\知识中枢-2.0.60
+HOME None
+PADDLE_HOME None
+PADDLE_PDX_CACHE_HOME None
+PADDLE_BOOT {'home': 'C:\\kb60\\知识中枢-2.0.60\\data\\home', 'paddle_home': 'C:\\kb60\\知识中枢-2.0.60\\data\\paddle-cache', 'paddlex': 'C:\\kb60\\知识中枢-2.0.60\\models\\paddlex-cache'}
+---IMPORT---
+OCR_IMPORT_OK 0.1s
+HAS_ALARM False
+---OCR---
+OCR_ELAPSED 8.6s
+OCR_CHARS 0
+---TEXT_START---
+
+---TEXT_END---
+OCR_PASS no

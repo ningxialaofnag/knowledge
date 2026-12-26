@@ -8,10 +8,27 @@
 
 计划中，没定日期：
 
-- Windows 10/ARM64/32 位、真实 PaddleOCR 与普通交互用户的完整日常流程验收（Windows 11 x64 已实机验证安装、官方升级、登录启动与卸载；2.0.60 的 WebView2 桌面窗口已在当前用户实机验证）
+- Windows 10、真正 x64 Windows、原生 ARM64/32 位、Windows 真实 PaddleOCR 与普通交互用户的完整日常流程验收（已在 Windows 11 ARM64 的 x64 模拟环境验证安装、官方升级、卸载、桌面窗口与 2.0.61 的兼容 guard；该环境无 AVX，真实 OCR 不可用）
 - `.pptx` 正文过短被误判为解析失败（当前阈值 30 字，PPT 正文常常更短）
 - 从目录清单里移除某个来源后，它已入库的文档怎么处理（现在只是标记“来源不存在”）
 - 安装器配置页的多目录交互，需要真机再点一遍
+
+## [2.0.61] - 2026-12-27
+
+### 更正
+
+- **Windows 实测环境误标（S-685）**：此前 2.0.54–2.0.60 的所有“Windows 11 x64 实机”记录，实际来自 **Windows 11 ARM64 主机上的 x64 模拟环境**（`Win32_OperatingSystem.OSArchitecture=ARM 64 位`、CPU=Apple Silicon ARMv8、CPUID=ARMv8；Python 3.12.10 AMD64 在模拟层运行）。真正 x86-64 Windows、Windows 10、原生 ARM64/32 位仍未验收。证据：`docs/evidence/audit-20261227/windows-vm-test-20261227/s685-architecture.txt`。
+
+### 修复
+
+- **Windows 真实 PaddleOCR 失败后把 app 服务带崩（S-686）**：该 x64 模拟层 `IsProcessorFeaturePresent(AVX)=False`，PaddlePaddle 3.3.1 的 `libpaddle.pyd` DLL 初始化失败（WinError 1114）→ `NameError: libpaddle`；旧安装器只 `find_spec`，`--check` 全 ✓，但上传无文字层扫描 PDF 后 OCR 返回 0 字、app 8770 进程消失、8766 `/api/about` 502、`kbctl status` 退出 1。修法：新增 `paddle_boot.runtime_problem()`；`ocr_engine.get_ocr()` 在导入 Paddle 前抛可读错误；`windows/setup.py` 新增真实 import 的 `paddle_ocr_problem()`，`inspect_install()/--check` 显示并计入“扫描件 OCR ✗”，`install()` 提前拒绝无 AVX 环境。覆盖后同一扫描 PDF 上传 0.4s 返回、app 不再崩溃、status 0、`/api/about` 200；`setup.py --check` 退出 1 并显示 AVX 原因。新增 7 条回归，Windows 相关 **119 passed**。
+- **Windows 四个后台服务各弹一个可见控制台黑窗（S-687）**：`DETACHED_PROCESS` 经 venv 的 `python.exe` launcher 转发给基解释器后仍会新建控制台；覆盖 `CREATE_NO_WINDOW | CREATE_NEW_PROCESS_GROUP` 后子进程 `GetConsoleWindow()` 从 133100 变 0。根与 `kb_core` 的 `detached_process_kwargs()` 同步修正；Windows 覆盖实测 `kbctl start` 四服务健康、所有 `python.exe` `MainWindowHandle=0`；WM_CLOSE 关闭窗口四端口全停，`windows\启动知识中枢.cmd` 重开后四服务与窗口恢复且无黑窗。
+
+### 工程验证
+
+- 新增 `kb-next/tests/product/test_windows_ocr_avx_s686.py` 7 条；`pytest -q tests/product -k windows` = **119 passed**。
+- 完整 `kb-next/scripts/check.sh`（hv `kb-check-2061`）：**1620 passed + 180 passed**（74.60s + 2.12s；hv 86s / 0.82GB / 98% 单核；rc=0，`docs/evidence/audit-20261227/full-check-2061-raw.log`）。
+- **边界不变**：Windows 11 ARM64 + x64 模拟层上的结果，不等于真正 x64 Windows/Windows 10/原生 ARM64/32 位；真实 OCR 在真正 x64 上仍未取得结果，A-10 未关闭；NAS/Hnas 未动，A-01/A-03/A-06/A-07/A-09/A-12/A-13 仍待用户。
 
 ## [2.0.60] - 2026-12-27
 
@@ -30,7 +47,7 @@
 
 - Windows 相关 `test_windows_*.py`：**109 passed**（8.20s）；覆盖 S-680 窗口壳 9 条、S-681 动态端口 6 条、S-682 CRLF 1 条、S-683 清理脚本 1 条、S-684 安装器壳探测 3 条及既有 Windows 回归。
 - 完整 `kb-next/scripts/check.sh`：S-680 代码树（hv `kb-check-shell-s680`）**1602 passed + 180 passed**；2.0.60 版本树（`kb-check-2060`）1602+180；S-681/S-682 后（hv `kb-check-2060b`）**1609 passed + 180 passed**；S-683 后（hv `kb-check-2060c`）1610+180；S-684 后（hv `kb-check-2060d`）**1613 passed + 180 passed**（117.42s + 2.83s；hv 126s / 0.82GB；rc=0，`full-check-2060d-raw.log`）。
-- **Windows 11 10.0.22000 x64 当前用户会话实测（`kevinfang4787\kevin`，console session 1）**：`kbshell --check` 返回 `KB_SHELL_CHECK_OK`；窗口标题「知识中枢」、WebView2 进程存在、界面显示在自定义端口 8766；第二次启动 PID 10132 退出 0、原窗口保留；关闭窗口后四服务全停（`status` 退出 1，仅剩输入法的 8765）；`--keep-running` 关闭后四服务保持（`status` 退出 0）再手工停止；CRLF 的 `.cmd` 通过 `Start-Process` 实际打开窗口。证据在 `docs/evidence/audit-20261227/windows-vm-test-20261227/`。
+- **Windows 11 10.0.22000 ARM64（x64 模拟）当前用户会话实测（`kevinfang4787\kevin`，console session 1）**：`kbshell --check` 返回 `KB_SHELL_CHECK_OK`；窗口标题「知识中枢」、WebView2 进程存在、界面显示在自定义端口 8766；第二次启动 PID 10132 退出 0、原窗口保留；关闭窗口后四服务全停（`status` 退出 1，仅剩输入法的 8765）；`--keep-running` 关闭后四服务保持（`status` 退出 0）再手工停止；CRLF 的 `.cmd` 通过 `Start-Process` 实际打开窗口。证据在 `docs/evidence/audit-20261227/windows-vm-test-20261227/`。
 - **卸载清理实机（S-683）**：覆盖带 S-683 的 uninstall.py 后，`uninstall.py --yes --remove-program` 退出 0、21 秒内删掉 `C:\kb60\知识中枢-2.0.60`；测试知识根 `C:\kb-root60` 与指针由测试脚本清理（S-679 的“不删知识根/指针”契约保留）。
 - `uv pip compile --python-platform windows --python-version 3.12` 解析通过：`pywebview==6.2.1`、`pythonnet==3.2.1`、`clr-loader==0.3.1`、`cffi==2.1.1` 等均能解析。
 - 2.0.59 真实生产 `--quick` UI 审计 8 页 × 6 档 **48 项全部 ok，FAIL: 0**（`docs/evidence/ui-audit-20261226/ui-audit-quick-2.0.59.log`）。
@@ -118,7 +135,7 @@
 - 定点回归：S-669 4 条 + S-670 9 条 + S-671 3 条，与既有 Windows 安装/控制相邻测试合计 **27 passed**（S-671 并入后 30 passed）；S-672 2 条 + S-673 4 条 + S-674 1 条；最终 `kb-next/tests/product/test_windows_*.py` **82 passed**（4.96s，`docs/evidence/audit-20261227/windows-vm-test-20261227/windows-regressions.txt`）；ruff、`py_compile` 通过。
 - S-669/S-670 后完整 `kb-next/scripts/check.sh`（hv `kb-check-after-s669-s670`，03:55:02 起）：**1576 passed + 180 passed**（63.16s + 1.99s；hv 71s / 0.82GB / 98% 单核，rc=0），原始日志 `docs/evidence/audit-20261227/full-check-s669-s670-raw.log`；S-671 后完整门禁（hv `kb-check-after-s669-s670-s671`，04:10:53 起）：**1579 passed + 180 passed**（75.97s + 2.21s；hv 83s / 0.82GB / 98%，rc=0），原始日志 `docs/evidence/audit-20261227/full-check-s671-raw.log`。
 - S-672/S-673/S-674 后完整门禁（hv `kb-check-after-s672-s674`，04:18:59 起）：**1586 passed + 180 passed**（59.59s + 1.68s；hv 64s / 0.79GB / 99%，rc=0），原始日志 `docs/evidence/audit-20261227/full-check-s672-s674-raw.log`。
-- Windows 11 x64 实机（Parallels，中文 Windows 11 10.0.22000）：旧 2.0.53 包在新系统缺 VC++ 运行库时先复现 S-673，安装微软 `vc_redist.x64.exe` 后复现 S-672（编码成功但 `if v` 报数组真值错误）；修后 `setup.py --check` 全项 ✓、`KB_ENCODER_OK 2 512`、`KB_AGENT_IMPORT_OK`。合入 S-671–S-674 的 2.0.54 源码在实机四服务全部健康（api/app/agent/gateway）、`kbctl status` rc=0、`/api/about` 200 / 2.0.54、根页面 HTTP 200；`autostart.py --status/--on/--off` 对真实 HKCU Run 读写通过。详见 `docs/evidence/audit-20261227/windows-vm-test-20261227/`。
+- Windows 11 ARM64（x64 模拟层） 实机（Parallels，中文 Windows 11 10.0.22000）：旧 2.0.53 包在新系统缺 VC++ 运行库时先复现 S-673，安装微软 `vc_redist.x64.exe` 后复现 S-672（编码成功但 `if v` 报数组真值错误）；修后 `setup.py --check` 全项 ✓、`KB_ENCODER_OK 2 512`、`KB_AGENT_IMPORT_OK`。合入 S-671–S-674 的 2.0.54 源码在实机四服务全部健康（api/app/agent/gateway）、`kbctl status` rc=0、`/api/about` 200 / 2.0.54、根页面 HTTP 200；`autostart.py --status/--on/--off` 对真实 HKCU Run 读写通过。详见 `docs/evidence/audit-20261227/windows-vm-test-20261227/`。
 - **A-10 仍未关闭**：仍无 Windows 桌面壳，也未完成整套 Windows 10/11 用户日常验收；NAS/Hnas 未动；A-01/A-03/A-06/A-07/A-09/A-12/A-13 留给用户。
 
 ## [2.0.53] - 2026-12-27

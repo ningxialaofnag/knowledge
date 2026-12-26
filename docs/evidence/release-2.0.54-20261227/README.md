@@ -49,7 +49,7 @@
   `audit-20261227/full-check-s672-s674-raw.log`）。
 - `kb_ver.sh --check` ✓ 2.0.54；`kb_release.py --check-docs` ✓；
   `deploy/check_release_integrity.sh . source` OK；`git diff --check` 干净。
-- **Windows 11 实机**（Parallels，中文 Windows 11 10.0.22000 x64，Python 3.12.10 x64）：
+- **Windows 11 实机**（Parallels，中文 Windows 11 10.0.22000；S-685 更正：实际是 ARM64 主机上的 x64 模拟环境，Python 3.12.10 AMD64，非真正 x64 硬件）：
   旧 2.0.53 包复现 S-671/S-673/S-672；装微软 vc_redist.x64 后 `onnxruntime 1.32.0`
   可导入；修好的 setup 实机输出 `KB_ENCODER_OK 2 512`、`KB_AGENT_IMPORT_OK`。
   合入 S-671–S-674 的 2.0.54 程序（源码 overlay，保留 venv/模型/根）四服务全部健康

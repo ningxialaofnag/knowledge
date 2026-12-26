@@ -1,0 +1,5 @@
+[kbctl] ֪ʶ����C:\kb-root60
+api      :8767  pid=1904     ����
+app      :8770  pid=8228     ����
+agent    :8771  pid=2472     ����
+gateway  :8766  pid=5064     ����

@@ -1,6 +1,6 @@
 # S-684：Windows 安装器误判缺 WebView2（2.0.60）
 
-日期：2026-12-27 06:24–06:42。Windows 11 x64 当前用户
+日期：2026-12-27 06:24–06:42。Windows 11 ARM64（x64 模拟层） 当前用户
 `kevinfang4787\kevin`（console session 1）。
 
 ## 现象

@@ -1,0 +1,46 @@
+APP C:\kb60\知识中枢-2.0.60
+---STOP_WITH_OLD_KBDCTL---
+[kbctl] ֹͣ gateway pid=9196
+[kbctl] ֹͣ agent pid=5596
+[kbctl] app û����
+[kbctl] ֹͣ api pid=3604
+STOP_EXIT 0
+PATCH_COPIED
+LOCAL_RAG_SHA 3D917EA36309E91401808D75448BB272D6FF794E4133D4B06CA7B84CB058A078
+LOCAL_OCR_SHA BE07587A1E85C099E2A74801FDF7C417C715CCF57EA6FFEF8FD43A7564CB053A
+---START_WITH_NEW_RAG_UTILS---
+[kbctl] api ������ pid=2832���Ƚ�����顭
+[kbctl] app ������ pid=744���Ƚ�����顭
+[kbctl] agent ������ pid=5784���Ƚ�����顭
+[kbctl] app ���� http://127.0.0.1:8770/
+[kbctl] api ���� http://127.0.0.1:8767/
+[kbctl] agent ���� http://127.0.0.1:8771/
+[kbctl] gateway ������ pid=3596���Ƚ�����顭
+[kbctl] gateway ���� http://127.0.0.1:8766/
+START_EXIT 0
+[kbctl] ֪ʶ����C:\kb-root60
+api      :8767  pid=2832     ����
+app      :8770  pid=744      ����
+agent    :8771  pid=5784     ����
+gateway  :8766  pid=3596     ����
+STATUS_EXIT 0
+---LISTENERS---
+LISTEN 8765 pid=9084
+LISTEN 8766 pid=7072
+LISTEN 8767 pid=8328
+LISTEN 8770 pid=1012
+LISTEN 8771 pid=9968
+---BASE_PYTHON_WINDOWS---
+PY 2832 hwnd=0 title=[]
+PY 8328 hwnd=0 title=[]
+PY 744 hwnd=0 title=[]
+PY 1012 hwnd=0 title=[]
+PY 5784 hwnd=0 title=[]
+PY 9968 hwnd=0 title=[]
+PY 7524 hwnd=0 title=[]
+PY 8344 hwnd=0 title=[]
+PY 3596 hwnd=0 title=[]
+PY 7072 hwnd=0 title=[]
+---SHELL_PROCESSES---
+PYW 3912 hwnd=67260 title=[知识中枢]
+PYW 5504 hwnd=0 title=[]

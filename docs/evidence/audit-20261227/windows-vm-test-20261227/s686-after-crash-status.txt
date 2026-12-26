@@ -1,0 +1,5 @@
+[kbctl] 知识根：C:\kb-root60
+api      :8767  pid=6476     正常
+app      :8770  pid=-        未运行
+agent    :8771  pid=8160     正常
+gateway  :8766  pid=1624     进程在但不健康

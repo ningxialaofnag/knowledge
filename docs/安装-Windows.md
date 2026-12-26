@@ -1,11 +1,11 @@
 # 在 Windows 10 / 11 上安装知识中枢
 
-> **当前状态（2.0.60）**：2.0.60 新增 **Windows 桌面窗口壳**（S-680，pywebview + Edge WebView2）：双击入口用 `pythonw.exe` 打开独立窗口，调用同一 `windows\kbctl.py` 启停四服务；关闭窗口默认停止服务，`--keep-running` 可保留；缺 WebView2 或窗口创建失败回退浏览器。同版修 8765 被输入法等程序占用时自动选空闲端口（S-681）与 `.cmd` CRLF（S-682）。Windows 11 x64 **当前用户会话**已实测窗口显示、单实例、关闭停服务、`--keep-running`，仍没有图形安装/卸载向导；Windows 10/ARM64/32 位、真实 OCR 等仍未验收。仍需预装 64 位 Python 3.12 与 VC++ 2015–2022 x64 运行库。实机记录见 `docs/evidence/audit-20261227/windows-vm-test-20261227/` 与 `docs/evidence/release-2.0.60-20261227/`。A-10 仍未关闭，不能把本节当作所有 Windows 10/11 设备的可用承诺。
+> **当前状态（2.0.61）**：先更正 2.0.54–2.0.60 的实测环境：此前写作“Windows 11 x64”的 VM 实际是 **Windows 11 ARM64 主机上的 x64 模拟环境**（`OSArchitecture=ARM 64 位`、CPU=Apple Silicon ARMv8、Python 为 3.12.10 AMD64），真正 x64 Windows 与 Windows 10 仍未验收。该模拟层没有 AVX，真实 PaddleOCR 会失败且此前会让 app 服务消失；2.0.61 的安装器现在会真实 import Paddle/PaddleOCR，`--check` 报“扫描件 OCR ✗”，无 AVX 时提前拒绝安装，运行时也不会再导入损坏的半初始化进程（S-686）。同版修掉四个后台服务各弹一个 `python.exe` 黑窗（S-687）。2.0.60 的 WebView2 窗口壳、动态端口、CRLF 与卸载修复保留；仍没有图形安装/卸载向导，**不支持 ARM64**，真实 OCR 与 Windows 10/真正 x64 未验收，A-10 未关闭。记录见 `docs/evidence/audit-20261227/windows-vm-test-20261227/` 与 `docs/evidence/release-2.0.61-20261227/`。
 > macOS 请看 [安装-macOS.md](安装-macOS.md)，飞牛 NAS 请看 [安装-飞牛NAS.md](安装-飞牛NAS.md)。
 
 ## 你需要准备
 
-- Windows 10 / 11 **x64**；
+- Windows 10 / 11 **x64（处理器支持 AVX）**；**不支持 ARM64**：ARM64 上的 x64 模拟层没有 AVX，安装器会明确拒绝；原生 ARM64 Python 也没有对应依赖轮子。也不要按本文给 ARM64 设备安装。
 - 64 位 **Python 3.12**（安装时勾选 “Add python.exe to PATH” 更方便）；
   - 官网：<https://www.python.org/downloads/windows/>
 - **Microsoft Visual C++ 2015–2022 x64 运行库**：ONNX Runtime 的 Windows 二进制依赖；
@@ -30,7 +30,7 @@
    - 装旧站依赖 `deploy\requirements-windows.txt`（含 ONNX 编码器与 PaddleOCR）
      和新智能体依赖 `deploy\requirements-agent.txt`；
    - 下载并校验 ONNX 向量模型与 tokenizer；
-   - 做一次实际编码/导入自检；
+   - 做一次实际编码/导入自检（含 Paddle/PaddleOCR 实际 import；无 AVX 会直接报错并停止）；
    - 调 `windows\kbctl.py start` 启动四个本地服务，再打开桌面窗口（WebView2）；
      窗口壳不可用时回退浏览器 `http://127.0.0.1:8765/`。
 5. 看到「安装完成」后即可使用；以后双击 `windows\启动知识中枢.cmd` 打开桌面窗口，
@@ -86,19 +86,21 @@
 
 ## 当前边界
 
-- **桌面窗口已提供并在 Windows 11 当前用户会话实测**：2.0.60 起入口是 `.cmd` 调
+- **桌面窗口已提供并在 Windows 11 ARM64 的 x64 模拟环境当前用户会话实测**：2.0.60 起入口是 `.cmd` 调
   WebView2 窗口壳；缺 WebView2 时回退浏览器。已有首次安装器、停止/查看状态、可选
-  登录启动与卸载脚本，**仍没有图形安装/卸载向导弹窗**；Windows 10/ARM64/32 位、
+  登录启动与卸载脚本，**仍没有图形安装/卸载向导弹窗**；Windows 10、真正 x64、
+  原生 ARM64/32 位、
   普通用户完整日常流程仍未验收。
 - **需要 Python 3.12 x64**：安装器不会自动下载 Python；Python 不在时 `.cmd` 会给出
   python.org 下载地址。
 - 自动升级（源码包模式）会使用 `windows\kbctl.py restart` 重启，并优先比对
   `deploy\requirements-windows.txt`；2.0.60 会把 pywebview / pythonnet / clr-loader
-  装入旧站 venv；Windows 11 实机记录见 2.0.60 发布证据。
-- Windows 11 实机上已验证：首次安装（需 VC++ 运行库）、四服务启动/状态/重启、
+  装入旧站 venv；Windows 11 ARM64 + x64 模拟记录见 2.0.60 发布证据。
+- Windows 11 ARM64 的 x64 模拟环境已验证：首次安装（需 VC++ 运行库）、四服务启动/状态/重启、
   `/api/about`、登录启动注册表开关、当前用户 WebView2 窗口显示/单实例/关闭停服务/
-  `--keep-running`/8765 被占时自动换端口。Windows 10、ARM64 与 32 位系统、杀毒软件
-  拦截、完整日常流程、真实 PaddleOCR 首次模型下载与识别仍未验收；ARM64 请勿按本文安装。
+  `--keep-running`/8765 被占时自动换端口，且 2.0.61 起服务不再弹黑窗。Windows 10、
+  真正 x64、原生 ARM64 与 32 位系统、杀毒软件拦截、完整日常流程、真实 PaddleOCR
+  首次模型下载与识别仍未验收；**ARM64 请勿按本文安装**。
 
 ## 故障排查
 
@@ -120,3 +122,8 @@
    `runtime\venv\Scripts\python.exe windows\kbshell.py --check`；缺组件时重跑安装器
    安装 pywebview，并按提示安装 Microsoft Edge WebView2 运行时。此时窗口壳会自动
    回退默认浏览器，服务仍可用；窗口没出现时不要重复启动多份服务。
+8. **提示“当前 Windows 环境的处理器（…）不提供 AVX，PaddleOCR 无法加载”**：
+   `windows\setup.py --check` 的“扫描件 OCR”会是 ✗，2.0.61 的安装器会拒绝继续，
+   因为 PaddlePaddle 3.3.1 的 `libpaddle.pyd` 需要 AVX。常见于 Windows 11 ARM64
+   的 x64 模拟层；请改用支持 AVX 的 Windows x64。不要绕过检查强行启动——旧版本
+   上传扫描 PDF 可能让 app 服务直接退出。

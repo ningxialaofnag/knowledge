@@ -47,7 +47,7 @@
 
 ## 验证汇总
 
-- Windows 11 x64 实机（旧 2.0.53 包）：S-671 先在 setup --check 复现，S-673 在首次安装
+- Windows 11 ARM64（x64 模拟层） 实机（旧 2.0.53 包）：S-671 先在 setup --check 复现，S-673 在首次安装
   复现，S-672 在装上 VC++ 后复现；逐项修复后首次安装成功、四服务健康。
 - 2.0.54 源码 overlay：`setup --check` 7 项 ✓、`KB_ENCODER_OK 2 512`、
   `KB_AGENT_IMPORT_OK`、`kbctl start/status/restart`、`/api/about`=2.0.54、`/` 200、

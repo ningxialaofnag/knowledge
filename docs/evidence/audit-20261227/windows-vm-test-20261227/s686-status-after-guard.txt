@@ -1,0 +1,5 @@
+[kbctl] 鐭ヨ瘑鏍癸細C:\kb-root60
+api      :8767  pid=4348     姝ｅ父
+app      :8770  pid=8816     姝ｅ父
+agent    :8771  pid=5916     姝ｅ父
+gateway  :8766  pid=9128     姝ｅ父

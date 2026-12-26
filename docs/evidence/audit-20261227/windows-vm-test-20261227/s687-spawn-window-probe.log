@@ -1,0 +1,18 @@
+SPAWNED venv_python_detached pid=5892 flags=0x208
+SPAWNED venv_python_nowindow pid=8380 flags=0x8000200
+SPAWNED venv_pythonw_detached pid=2896 flags=0x208
+SPAWNED venv_pythonw_nowindow pid=2724 flags=0x8000200
+SPAWNED base_python_detached pid=4844 flags=0x208
+SPAWNED base_python_nowindow pid=9640 flags=0x8000200
+POLL venv_python_detached rc=None
+  mode=venv_python_detached exe=C:\kb60\知识中枢-2.0.60\runtime\venv\Scripts\python.exe console_hwnd=133100 stdout=<_io.TextIOWrapper name='<stdout>' mode='w' encoding='utf-8'>
+POLL venv_python_nowindow rc=None
+  mode=venv_python_nowindow exe=C:\kb60\知识中枢-2.0.60\runtime\venv\Scripts\python.exe console_hwnd=0 stdout=<_io.TextIOWrapper name='<stdout>' mode='w' encoding='utf-8'>
+POLL venv_pythonw_detached rc=None
+  mode=venv_pythonw_detached exe=C:\kb60\知识中枢-2.0.60\runtime\venv\Scripts\pythonw.exe console_hwnd=0 stdout=<_io.TextIOWrapper name='<stdout>' mode='w' encoding='utf-8'>
+POLL venv_pythonw_nowindow rc=None
+  mode=venv_pythonw_nowindow exe=C:\kb60\知识中枢-2.0.60\runtime\venv\Scripts\pythonw.exe console_hwnd=0 stdout=<_io.TextIOWrapper name='<stdout>' mode='w' encoding='utf-8'>
+POLL base_python_detached rc=None
+  mode=base_python_detached exe=C:\Program Files\Python312\python.exe console_hwnd=0 stdout=<_io.TextIOWrapper name='<stdout>' mode='w' encoding='utf-8'>
+POLL base_python_nowindow rc=None
+  mode=base_python_nowindow exe=C:\Program Files\Python312\python.exe console_hwnd=0 stdout=<_io.TextIOWrapper name='<stdout>' mode='w' encoding='utf-8'>

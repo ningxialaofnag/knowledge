@@ -1,13 +1,26 @@
 # Windows 11 实机验证（Parallels Desktop，2026-12-27）
 
-目标：用真实 Windows 11 x64 复核 2.0.54 的 Windows 首次安装器、服务控制、读回和
+> **架构更正（2026-12-27 07:50，S-685）**：本目录 2.0.54–2.0.60 记录中的
+> “Windows 11 x64”是误标。本 VM 实际为 **Windows 11 ARM64**（Win32_OperatingSystem
+> OSArchitecture=ARM 64 位；CPU=Apple Silicon ARMv8），运行的是 **x64 Python 3.12.10
+> 在 x64 模拟层**。这些结果只证明该 ARM64+x64 模拟环境；真正的 x86-64 Windows、
+> Windows 10、原生 ARM64/32 位仍未验收，A-10 不关闭。证据见
+> [`s685-s687-windows-arm64-ocr-console.md`](s685-s687-windows-arm64-ocr-console.md)
+> 与 [`s685-architecture.txt`](s685-architecture.txt)。
+>
+> **续测（S-686 / S-687，2.0.61）**：该模拟层没有 AVX，旧 2.0.60 的真实
+> PaddleOCR 会失败并令 app 服务消失；覆盖后安装器明确报“扫描件 OCR ✗”且 app
+> 不再崩溃。同一轮还修了 `DETACHED_PROCESS` 经 venv 转发后四服务各弹一个
+> `python.exe` 黑窗的问题（`CREATE_NO_WINDOW`）。详见同一份续测记录。
+
+目标（旧标题，S-685 更正）：原写作 Windows 11 x64，实际为 ARM64 + x64 模拟；复核 2.0.54 的 Windows 首次安装器、服务控制、读回和
 登录启动；这只是本机 Parallels 的一台 Windows 11，不等于 Windows 10/ARM64/32 位或
 完整普通用户日常流程已验收，**A-10 仍未关闭**。
 
 ## 环境与操作边界
 
 - 宿主：这台 Mac；VM 名 `Windows 11`，Parallels Desktop 20.1.3；Guest：
-  Windows 11 10.0.22000.2538 x64（`system.txt`）。
+  Windows 11 10.0.22000.2538 ARM64（x64 模拟）（`system.txt`）。
 - 客户机预装 Python 3.12.10 x64（64 位确认见 `system.txt`）；旧站/智能体两个 venv
   是安装器创建的。
 - 为了绕过启动时一直等待的 macOS 摄像头/蓝牙隐私提示，**临时关闭了该 VM 的

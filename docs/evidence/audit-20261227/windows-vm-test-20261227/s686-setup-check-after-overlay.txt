@@ -1,0 +1,9 @@
+Python：3.12.10 ✓
+知识存储目录：C:\kb-root60 ✓
+旧站虚拟环境：C:\kb60\知识中枢-2.0.60\runtime\venv ✓
+新智能体虚拟环境：C:\kb60\知识中枢-2.0.60\runtime\agent-venv ✓
+旧站依赖：✓
+扫描件 OCR：✗
+  当前 Windows 环境的处理器（ARM64）不提供 AVX，PaddlePaddle/PaddleOCR 无法加载，扫描件 OCR 不可用。这常见于 Windows ARM64 上运行 x64 Python 的模拟层；请改用支持 AVX 的 Windows x64，或暂不使用扫描件 OCR。
+新智能体依赖：✓
+向量模型：✓（C:\kb60\知识中枢-2.0.60\runtime\models）

@@ -1,7 +1,7 @@
 # S-669 / S-670 / S-671：Windows 登录启动、卸载器与 UTF-8 输出（2.0.54）
 
 日期：2026-12-27 03:45–（Asia/Shanghai）。范围：只在代码/脚本层及 macOS 纯逻辑测试；
-Windows 11 x64 Parallels 实机验证另行记录在 `windows-vm-test-20261227/README.md`。
+Windows 11 ARM64（x64 模拟层） Parallels 实机验证另行记录在 `windows-vm-test-20261227/README.md`。
 A-10 仍未关闭（仍无 Windows 原生桌面壳，Windows 10/ARM64/32 位、完整普通用户日常流程未覆盖）。
 
 ## S-669：当前用户登录启动（可选）

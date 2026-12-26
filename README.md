@@ -8,14 +8,14 @@
 **把散落各处的知识汇进一个库：自动整理、检索、编译成知识页，再让任何智能体调用它写东西。**
 文件在硬盘、文章在公众号、对话在豆包 / WorkBuddy / DSH、WPS 云文档里的文字都能收进来；知识数据与检索默认在本机完成，模型只用你自己配的端点。2.0 保留可选的 LangBot 原生 Space / 市场 / 遥测接线，不需要时请自行关闭。
 
-> **当前版本：2.0.60（个人版，2026-12-27）。** 2.0.60 新增基于 Edge WebView2 的 Windows 桌面窗口壳（S-680）：启动/关闭随窗口管理四服务，单实例唤起，缺 WebView2 或窗口失败回退浏览器；Windows 11 当前用户会话实测了窗口显示、关闭停服务与 `--keep-running`。同版修 8765 被输入法等程序占用时自动选空闲端口（S-681）、`.cmd` 必须 CRLF（S-682）、中文程序目录退出后清理（S-683）与安装器误判缺 WebView2（S-684）。2.0.59 的卸载清理修复与 2.0.54–2.0.58 的 Windows 安装/登录启动/卸载器修复保留；Windows 10/ARM64/32 位、真实 PaddleOCR 与完整 GUI 流程仍未验收，A-10 未关闭。
+> **当前版本：2.0.61（个人版，2026-12-27）。** 2.0.61 纠正 Windows 实测环境：此前写作“Windows 11 x64”的 VM 实为 **Windows 11 ARM64 主机上的 x64 模拟环境**（真实 x64/Windows 10 仍未验收）。该环境无 AVX，真实 PaddleOCR 会失败并使 app 服务消失；现在安装器真实 import 检查并直接报“扫描件 OCR ✗”，运行时在导入 Paddle 前挡住（S-686）；同时修掉四服务各弹一个 `python.exe` 黑窗（S-687）。2.0.60 的 WebView2 桌面壳、动态端口、CRLF 与卸载修复保留；真实 Windows x64 OCR、Windows 10、原生 ARM64/32 位仍未验收，A-10 未关闭。
 >
-> 2.0.60 工程记录见 CHANGELOG 与 `docs/evidence/`（`release-2.0.60-20261227/`、`audit-20261227/windows-vm-test-20261227/`）。
+> 2.0.61 工程记录见 CHANGELOG 与 `docs/evidence/`（`release-2.0.61-20261227/`、`audit-20261227/windows-vm-test-20261227/`）。
 
 | 项 | 现状 |
 |---|---|
 | 下载 | [当前版本下载](docs/下载.md) —— 自动核对，只保留当前版本 |
-| 平台 | macOS 13+（Apple Silicon / Intel）· 飞牛 fnOS NAS · Linux（Docker / 源码）· Windows（源码安装器/可选登录启动/卸载，需 Python 3.12；无原生桌面壳，A-10 未关闭） |
+| 平台 | macOS 13+（Apple Silicon / Intel）· 飞牛 fnOS NAS · Linux（Docker / 源码）· Windows（源码安装器/可选登录启动/卸载，需 Python 3.12 x64；已有 WebView2 桌面壳，但真实 x64 环境未验收，A-10 未关闭） |
 | 许可 | MIT（可商用、可修改） |
 | 部署 | 自己的电脑或 NAS；知识库数据在本机，换程序不动 `data/` |
 | 文档 | [用户手册](docs/用户手册.md) · [技术架构](docs/知识中枢技术架构说明文档.md) · [常见问题](docs/faq.md) · [文档中心](docs/README.md) |
@@ -192,7 +192,7 @@ HuggingFace 国内镜像；离线机加 `--skip-model-download` 或先放好模�
 | **飞牛 fnOS（NAS，x86_64）** | `kb-agent_<版本>_all.fpk`（约 83 MB） | 应用中心先装 `nodejs_v22` · [安装说明](docs/安装-飞牛NAS.md) |
 | **macOS 13+**（Apple Silicon / Intel） | `知识中枢-<版本>-macOS.dmg`（约 56 MB） | 双击安装器；被拦一次去「隐私与安全性」放行 · [安装说明](docs/安装-macOS.md) |
 | **Linux**（Debian / Ubuntu / openSUSE） | Docker 镜像 / 源码 | [部署手册](deploy/README.md) |
-| **Windows 10 / 11** | `知识中枢-<版本>-Windows-x64.zip` | 先装 64 位 Python 3.12 与 VC++ 运行库；Windows 11 x64 已实机验证安装/升级/卸载，2.0.60 起有 WebView2 桌面窗口 · [安装说明](docs/安装-Windows.md) |
+| **Windows 10 / 11** | `知识中枢-<版本>-Windows-x64.zip` | 先装 64 位 Python 3.12 与 VC++ 运行库；在 Windows 11 ARM64 的 x64 模拟环境验证过安装/升级/卸载，**真正 x64 仍未验收**；2.0.60 起有 WebView2 桌面窗口 · [安装说明](docs/安装-Windows.md) |
 
 > 表格里**故意不写版本号**：版本号会过期，链接不会。附件名里的版本号是包自己的名字，
 > 发行版页面（或下载页）最上面那条就是最新版。**升级只换程序，`data/` 里的知识库不动**；
@@ -408,7 +408,7 @@ HuggingFace 国内镜像；离线机加 `--skip-model-download` 或先放好模�
 | **macOS 13+**（Apple Silicon / Intel） | DMG 安装包，自带 Python 与运行环境；也可以从源码跑 | ✅ 双击能装，安装包见上面的「下载」 |
 | **Linux**（Debian / Ubuntu 系） | Docker；或 `deploy/install.sh` + systemd | ✅ 可用，脚本按幂等写的，重复执行不会覆盖已有配置 |
 | **openSUSE MicroOS** | Docker（同 Linux 一路，容器方式最省事） | ✅ 实测可跑；源码安装也可 |
-| **Windows 10 / 11** | 源码安装器 `windows\安装知识中枢.cmd`（需 Python 3.12） | 🚧 安装器、登录启动、卸载器与 2.0.60 WebView2 桌面窗口已提供；Windows 11 x64 实机已验证安装/升级/卸载，桌面窗口真机验收仍待补 |
+| **Windows 10 / 11** | 源码安装器 `windows\安装知识中枢.cmd`（需 Python 3.12 x64） | 🚧 安装器、登录启动、卸载器与 WebView2 桌面窗口已提供；仅在 Windows 11 ARM64 的 x64 模拟环境验证过部分流程，真正 x64 与 Windows 10 未验收 |
 
 上面三路（NAS / macOS / Linux）都**同时提供安装包和源码**：NAS 用 fpk 或 Docker，Mac 用 DMG，Linux 用 Docker；不想用包的直接 `git clone` 从源码跑。
 
@@ -574,13 +574,13 @@ static/ templates/    前端（无构建步骤，改完刷新即可）
 
 **飞牛 NAS 与 macOS 都出了包，我自己在日用，同事也在用。**（版本号与逐版变更见 [CHANGELOG](CHANGELOG.md)，包在[下载页](docs/下载.md)）
 
-2.0.60（个人版）新增基于 Edge WebView2 的 Windows 桌面窗口壳（S-680）：用 pythonw 打开独立窗口，调用同一 kbctl 启停四服务，单实例唤起；缺 WebView2/窗口失败时回退浏览器。默认端口被其它程序占用时自动选空闲端口（S-681）；6 个 Windows `.cmd` 改为 CRLF（S-682）。2.0.59 的卸载清理修复与 2.0.54–2.0.58 的 Windows 安装/登录启动/卸载器修复保留。仍需预装 64 位 Python 3.12 与 VC++ 运行库；A-10 未关闭（Windows 10/ARM64/32 位、真实 PaddleOCR、完整 GUI 流程未验收）。
+2.0.61 更正 Windows 实测环境（Windows 11 ARM64 主机上的 x64 模拟环境，不是真正 x64 硬件），修复该环境无 AVX 时 PaddleOCR 失败导致 app 服务消失（S-686，安装器与运行时都提前明确拒绝），并修掉四个后台服务各弹一个 `python.exe` 黑窗（S-687）。2.0.60 的 WebView2 桌面壳、动态端口、CRLF 与卸载修复保留。仍需预装 64 位 Python 3.12 与 VC++ 运行库；A-10 未关闭（真正 x64/Windows 10、原生 ARM64/32 位、真实 PaddleOCR、完整 GUI 流程未验收）。
 
 - ✅ 飞牛 fnOS：应用中心装上就能用（fpk 在 [发行版](https://gitee.com/pcmsc/knowledge/releases)），
   Python/依赖/向量模型由安装包备好，装完开 `http://<NAS地址>:8765/`
 - ✅ macOS：能装、能配、能跑，DMG 在 [发行版](https://gitee.com/pcmsc/knowledge/releases)
 - ✅ Linux / NAS：Docker 和裸机脚本都在用（我自己的 NAS 上一直在用）
-- 🚧 Windows：安装器、登录启动、卸载器与 WebView2 桌面窗口已提供（需 Python 3.12 与 VC++ 运行库）；Windows 11 x64 已实机验证安装/升级/卸载与当前用户桌面窗口（窗口、单实例、关闭清理、`--keep-running`、端口自动切换），Windows 10/ARM64/32 位与真实 OCR 未验收
+- 🚧 Windows：安装器、登录启动、卸载器与 WebView2 桌面窗口已提供（需 Python 3.12 x64 与 VC++ 运行库）；在 Windows 11 ARM64 的 x64 模拟环境验证过安装/升级/卸载与当前用户桌面窗口（窗口、单实例、关闭清理、`--keep-running`、端口自动切换），真正 x64、Windows 10、原生 ARM64/32 位与真实 OCR 未验收
 - ⚠️ 接口和数据结构还会变，别把它当稳定协议
 
 ### 已知限制（先说清楚，省得你装完发现）

@@ -1,0 +1,43 @@
+PY 3.12.10 (tags/v3.12.10:0cc8128, Apr  8 2025, 12:21:36) [MSC v.1943 64 bit (AMD64)] C:\kb60\知识中枢-2.0.60\runtime\venv\Scripts\python.exe
+PKG paddlepaddle 3.3.1
+PKG paddleocr 3.8.0
+PKG paddlex 3.8.0
+BASE_DIR C:\kb60\知识中枢-2.0.60\runtime\venv\Lib\site-packages\paddle\base
+FILE core.py 21874
+FILE core.pyi 684
+FILE libpaddle.lib 3762028
+FILE libpaddle.pyd 134131712
+FILE libpaddle.pyi 684
+---IMPORT PADDLE---
+PADDLE_IMPORT_FAIL
+Traceback (most recent call last):
+  File "C:\kb60\知识中枢-2.0.60\runtime\venv\Lib\site-packages\paddle\base\core.py", line 267, in <module>
+    from . import libpaddle
+ImportError: DLL load failed while importing libpaddle: 动态链接库(DLL)初始化例程失败。
+
+During handling of the above exception, another exception occurred:
+
+Traceback (most recent call last):
+  File "\\Mac\Home\kb2060-overlay\paddle_diag.py", line 45, in <module>
+    import paddle
+  File "C:\kb60\知识中枢-2.0.60\runtime\venv\Lib\site-packages\paddle\__init__.py", line 44, in <module>
+    from .base import core  # noqa: F401
+    ^^^^^^^^^^^^^^^^^^^^^^
+  File "C:\kb60\知识中枢-2.0.60\runtime\venv\Lib\site-packages\paddle\base\__init__.py", line 38, in <module>
+    from . import (  # noqa: F401
+  File "C:\kb60\知识中枢-2.0.60\runtime\venv\Lib\site-packages\paddle\base\backward.py", line 28, in <module>
+    from . import core, framework, log_helper, unique_name
+  File "C:\kb60\知识中枢-2.0.60\runtime\venv\Lib\site-packages\paddle\base\core.py", line 388, in <module>
+    if not avx_supported() and libpaddle.is_compiled_with_avx():
+                               ^^^^^^^^^
+NameError: name 'libpaddle' is not defined
+
+---CTYPES---
+CTYPES_FAIL
+Traceback (most recent call last):
+  File "\\Mac\Home\kb2060-overlay\paddle_diag.py", line 57, in <module>
+    ctypes.WinDLL(pyd)
+  File "C:\Program Files\Python312\Lib\ctypes\__init__.py", line 379, in __init__
+    self._handle = _dlopen(self._name, mode)
+                   ^^^^^^^^^^^^^^^^^^^^^^^^^
+OSError: [WinError 1114] 动态链接库(DLL)初始化例程失败。

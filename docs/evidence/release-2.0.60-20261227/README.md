@@ -57,7 +57,12 @@ tag `v2.0.60`（annotated `56031390bd70765420c5e4816247e43d30a91964`）。
 
 ## Windows 11 实机（当前用户，不只是 SYSTEM）
 
-- VM：Parallels `Windows 11`，10.0.22000.2538 x64，console session 1，
+- **S-685 更正**：本节的 “x64” 当时按 Python AMD64 写成，实际 VM 是
+  **Windows 11 ARM64**（OSArchitecture=ARM 64 位，CPU Apple Silicon ARMv8）上运行
+  x64 Python 的模拟层，并非真正 x64 硬件。证据见
+  `audit-20261227/windows-vm-test-20261227/s685-architecture.txt`；真正 x64/Windows 10
+  仍未验收。
+- VM：Parallels `Windows 11`，10.0.22000.2538 ARM64，console session 1，
   用户 `kevinfang4787\kevin`；86/64-bit Python 3.12.10，VC++ 运行库仍在。
 - 首次装 2.0.60 初版（S-681 前）暴露 8765 被 BaiduPinyin 占、`WinError 10013`；
   S-681 overlay 后用 8766/8767/8770/8771 四服务全健康。

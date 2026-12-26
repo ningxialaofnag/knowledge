@@ -1,0 +1,4 @@
+PDF \\Mac\Home\kb2060-overlay\kb-ocr-scan.pdf 3783566
+ELAPSED 3.3s
+HTTP 200
+TEXT {"ok":true,"processed":{"deferred":false,"details":[{"chunks":null,"error":"\u89e3\u6790\u7ed3\u679c\u4e3a\u7a7a","file":"kb-ocr-scan.pdf","ok":false}],"ingested":0,"moved":1},"rejected":[],"saved":[{"folder":"","name":"kb-ocr-scan.pdf","size":3783566}]}
