@@ -1,0 +1,15 @@
+GET /api/version
+{"commit":"b87b685f16467da971e62f9f06c436c9c88b9940","ok":true,"owner":"\u65b9\u5fd7\u5b81","product":"\u77e5\u8bc6\u4e2d\u67a2","time":"2026-12-26 08:24:31","version":"2.0.7"}
+
+GET /api/health
+http=200
+GET /api/about
+{"product": "知识中枢", "version": "2.0.7", "commit": "b87b685f16467da971e62f9f06c436c9c88b9940"}
+GET /api/chat/models
+{"default_model_uuid": "d6cd4df0-f2e7-4647-b845-1b89b62cbb4b", "models": [["deepseek-flash", true], ["deepseek-v4-pro", false]]}
+GET /api/product/settings/models/provider-catalog
+providers= 40
+/ http=200
+/?page=settings http=200
+/?page=agent http=200
+/agent-settings?embed=1&only=agent http=200

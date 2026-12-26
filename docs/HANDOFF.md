@@ -4,7 +4,18 @@
 >
 > **当前批准范围（2026-12-25 21:05 用户最新指令）**：本项目从现在起由本机 DSH 正式接管全部开发，**唯一开发主线与权威源码是 Mac 仓库 `/Users/kevin/知识中枢` 的 `sync-055`**；NAS 及其 DSH 不再开发、不再改代码或配置，只作为生产部署环境（未经用户另行明确指令不改动）。后续需求只在本机主线开发、验证、提交并按流程发布；若发现 NAS 上有未入库的历史源码，只读取回主线审阅，不交回 NAS 开发。
 
-更新时间：**2026-12-26 07:56**（**2.0.6 已发布并升级本机生产**：W-72/S-583 归档自升级成功后只保留最近 2 个操作备份、失败/回滚不清理；W-73/S-580 旧站 DeepSeek 预设/默认模型改当前 deepseek-flash、deepseek-v4-pro；两站发行版 v2.0.6 附件 ✓、旧版已清、下载页 2.0.6；本机 2.0.5→2.0.6 官方自升级一次通过；实际执行了 2.0.6 清理逻辑一次：backups 863M→387M；仍待用户：S-566 B、S-573、S-561；未修：S-586 等；上次 **2.0.5 已发布并升级本机生产；用户 07:16 点名的两件事已交付并实测**：模型配置大号选择式（全部 40 个内置 LLM 适配器，Anthropic/Ollama/LM Studio 等，选完只填 Key/地址；S-584 / W-70）+ 写作输入框右侧 34px 齿轮「模型设置」按钮（窄屏可见、点击走 KB_ROOT 进设置模型页、读取失败不再禁用下拉；S-585 / W-71）；2.0.5 提交 `6f4e371f` / tag `v2.0.5`（tag 对象 `80b054f3`），FPK 87,569,862 B、DMG 57,110,351 B；Gitee+GitHub main/tag 已推、两站发行版 v2.0.5 两附件 ✓、旧 v2.0.4 已清、下载页 2.0.5；本机 2.0.4→2.0.5 官方自升级**一次通过**（op `20261226-073046-752f0f`；W-67 跳过悬空链接、W-69 新 pycheck、W-68 peeled 提交全部生效）→ `/api/about` & `/api/version` = **2.0.5 / 6f4e371f**、health 200、DeepSeek 配置保留、check **up_to_date**；生产 2.0.5 界面实测：服务商下拉 41 option（常用12+更多28+自定义）、输入框 50px、`#modelManage` 98×34 命中并跳 `?page=settings#agent_model`（on=agent_model）、控制台 0 错误；升级前备份 `...-backup-pre-2.0.5-20261226/`（534M）；仍待用户：S-566 B、S-573、S-561；S-580、S-583 未修）
+更新时间：**2026-12-26 08:30**（**2.0.7 已发布并升级本机生产**：W-74/S-586 旧站其它 7 个模块 8 处默认模型 `deepseek-v4-flash` → `deepseek-flash`；两站发行版 v2.0.7 附件 ✓（GitHub 497848388 / Gitee 1516420）、旧版已清、下载页 2.0.7；本机 2.0.6→2.0.7 官方自升级一次通过（op `20261226-081708-d35f55`），W-72 备份清理首次自动生效（剩 3 目录 387M）；仍待用户：S-566 B、S-573、S-561；无未修代码项。上一版 2.0.6：W-72/S-583 归档自升级成功后只保留最近 2 个操作备份、失败/回滚不清理；W-73/S-580 旧站 DeepSeek 预设/默认模型改当前 deepseek-flash、deepseek-v4-pro；2.0.6 本机 2.0.5→2.0.6 官方自升级一次通过并实测清理 backups 863M→387M）
+
+## 2026-12-26 08:30 发布 2.0.7；本机 2.0.6→2.0.7 官方自升级一次通过（W-72 清理首次自动生效）
+
+- **W-74 / S-586 已修并随 2.0.7 发布**：旧站其它 7 个模块 8 处兜底默认模型 `deepseek-v4-flash` → `deepseek-flash`（`config_manager.DEFAULT['ai']['model']`、`llm_client._openclaw_provider()`、`conv_graph`、`fast_compile`、`night_worker`×2、`insights`、`knot`）；新增 `tests/test_old_station_model_defaults.py` 3 条：先红 3 failed → 修后 3 passed；相关旧站测试全过；全量 `check.sh` **1461+173 passed**；不改调用结构、历史注释、`kb-next` 历史夹具与已保存配置。证据 [W-74/README.md](evidence/audit-fix-S511-S560/W-74/README.md)。
+- 2.0.7 发布：`kb_ver.sh` 2.0.6→2.0.7；CHANGELOG 2.0.7 写 W-74/S-586 + 待决说明；README.md / README.en.md / docs/README.md / 安装文档 → 2.0.7；`kb_ver --check` ✓、`kb_release --check-docs` ✓、integrity OK、secret_scan 工作区/`--rev HEAD` 阻断 0/提示 2。发布提交 `b87b685f`，注释 tag `v2.0.7`（tag 对象 `4643a22e…`）。
+- 两包：FPK **87,582,771 B** sha256 `aab8f04f…`；DMG **58,578,500 B** sha256 `497c6813…`；两次构建 rc=0。
+- 推送/发行版：Gitee main `e6f3ef79..b87b685f` + tag v2.0.7；GitHub main+tag；`python3 scripts/kb_release.py` 最终一次成功——GitHub release **497848388**（两附件 state=uploaded，清旧 v2.0.6×2）、Gitee release **1516420**（两附件 ✓，清旧 1516382）；下载页 2.0.7、`--check` ✓。
+  - 如实记录：`kb_release.py` 前 3 次因通道问题失败（首次 GitHub DMG/FPK 各 900s 超时留 starter 附件、Gitee 创建空响应；两次后台重跑快速失败）；已删除未完成的 starter 附件与 13B 探针附件，未删任何已完成附件；第 4 次前台重跑一次成功。详见 [release README](evidence/release-2.0.7-20261226/README.md)。
+- 本机升级（先备份 `...-backup-pre-2.0.7-20261226/` 394M）：`POST /api/update/check` → latest 2.0.7 / remote `b87b685f…` / local `1badefe0…` / newer, can_apply；`apply` op **`20261226-081708-d35f55`** → 08:17:08 → 08:18:04 **done 2.0.7**；`/api/version` & `/api/about` = **2.0.7 / b87b685f…**；health 200；再 check = **up_to_date（remote=local=b87b685f…）**；模型保留 `deepseek-flash`（默认）+ `deepseek-v4-pro`、provider-catalog 40；主页面/settings/agent/agent-settings 全 200。
+- **W-72 备份清理首次自动生效**：升级日志「已清理旧程序备份 1 个：20261226-073046-752f0f」；升级后 `data/update/backups/` = `20261226-074940-2fe141`、`20261226-081708-d35f55`、`install-20261218-140346`，**387M**。
+- 边界：未动 NAS；待用户 S-566 B / S-573 / S-561 不变；旧站说明性注释（`tools/classify/p1_probe.py:77`、`insights.py:765`）与 kb-next 历史夹具仍保留旧模型名（历史记录，非默认值）。
 
 ## 2026-12-26 07:56 发布 2.0.6；本机 2.0.5→2.0.6 官方自升级一次通过；W-72 清理实际执行一次
 
