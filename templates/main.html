@@ -7247,8 +7247,9 @@ async function csDbTick(){
         }
         if(l.state==='expired'||l.state==='error'||l.state==='idle'){
           csQrActive=false;
+          const qi=$('csQrImg');if(qi)qi.style.display='none';
           if(st){st.innerHTML='<b>'+esc(l.message||'二维码已失效')+'</b>';}
-        }else if(st){st.textContent=l.message||'请用手机抖音扫码，并在手机上确认登录';}
+        }else if(st){st.textContent=l.message||'请用手机抖音或豆包 App 扫码，并在手机上确认登录';}
       }
     }
     const db=await csDbRefresh();
@@ -7263,7 +7264,7 @@ async function csDoubaoLogin(){
     const d=await api('/api/conv/sync/doubao/login/start',{method:'POST',headers:{'Content-Type':'application/json'},body:'{}'});
     if(!d.ok)throw new Error(d.error||'获取二维码失败');
     csQrActive=true;
-    openModal('登录豆包','<div class="mb-qr"><img id="csQrImg" alt="豆包登录二维码" src="'+esc(d.qr_data_url)+'"><div class="t"><b>请用手机抖音扫码，并在手机上确认</b></div><div class="t" id="csQrStatus">'+esc(d.message||'等待扫码…')+'</div><small>手机抖音扫一扫确认即可（豆包账号通用），电脑上不用安装豆包。知识中枢只保存登录态，不保存你的密码，也不会把登录信息发给其它人。</small></div>',[{t:'重新获取二维码',fn:function(){closeModal();csDoubaoLogin();}}]);
+    openModal('登录豆包','<div class="mb-qr"><img id="csQrImg" alt="豆包登录二维码" src="'+esc(d.qr_data_url)+'"><div class="t"><b>请用手机抖音或豆包 App 扫码，并在手机上确认</b></div><div class="t" id="csQrStatus">'+esc(d.message||'等待扫码…')+'</div><small>手机抖音或豆包 App 扫一扫，再在手机上点确认即可（豆包账号通用），电脑上不用安装豆包。知识中枢只保存登录态，不保存你的密码，也不会把登录信息发给其它人。</small></div>',[{t:'重新获取二维码',fn:function(){closeModal();csDoubaoLogin();}}]);
     csDbEnsurePoll();
   }catch(e){toast('登录豆包失败：'+e.message,'err');}
 }

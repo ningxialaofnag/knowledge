@@ -54,16 +54,21 @@ class FakeLoginSession:
     block_after_enter = False
     block_started = None
     block_release = None
+    busy_after_scan = 0
+    hard_error = None
+    qr_ttl = 120
 
     def __init__(self):
         self.headers = {}
         self.cookies = {}
         self.calls = []
+        self.requests = []
         self.poll = 0
         FakeLoginSession.instances.append(self)
 
     def get(self, url, params=None, headers=None, timeout=None, allow_redirects=True):
         self.calls.append(url)
+        self.requests.append((url, dict(params or {}), dict(headers or {})))
         if url.endswith('/login'):
             self.cookies['ttwid'] = 'ttwid-test'
             return Resp(200, text='')
@@ -73,7 +78,8 @@ class FakeLoginSession:
         if 'get_qrcode' in url:
             return Resp(200, payload={'data': {
                 'error_code': 0, 'token': 'qr-token-test',
-                'qrcode': 'data:image/png;base64,FAKEQR', 'expire_time': time.time() + 120,
+                'qrcode': 'data:image/png;base64,FAKEQR',
+                'expire_time': time.time() + FakeLoginSession.qr_ttl,
             }, 'message': 'success'})
         if 'check_qrconnect' in url:
             if FakeLoginSession.block_after_enter:
@@ -82,10 +88,19 @@ class FakeLoginSession:
                 if FakeLoginSession.block_release is not None:
                     FakeLoginSession.block_release.wait(3)
             self.poll += 1
+            if FakeLoginSession.hard_error:
+                return Resp(200, payload={'data': {
+                    'error_code': FakeLoginSession.hard_error,
+                    'description': '非法请求',
+                }, 'message': 'error'})
             if self.poll == 1:
                 d = {'error_code': 0, 'status': 'new'}
             elif self.poll == 2:
                 d = {'error_code': 0, 'status': 'scanned'}
+            elif FakeLoginSession.busy_after_scan > 0:
+                FakeLoginSession.busy_after_scan -= 1
+                # 手机端确认后官方短暂返回服务繁忙：没有 status 字段
+                d = {'error_code': 2156, 'description': '服务繁忙'}
             else:
                 d = {'error_code': 0, 'status': 'confirmed',
                      'redirect_url': 'https://www.doubao.com/passport/web/web_login_success?x=1'}
@@ -188,10 +203,30 @@ def test_login_and_status(ds, base):
         check('start_login 返回二维码且状态 waiting_scan',
               r.get('ok') and r.get('state') == 'waiting_scan' and str(r.get('qr_data_url', '')).startswith('data:image/png'),
               str({k: v for k, v in (r or {}).items() if k != 'qr_data_url'}))
+        inst = FakeLoginSession.instances[-1]
+        qr_req = next(((u, p, h) for u, p, h in inst.requests if 'get_qrcode' in u), None)
+        check('取二维码前先访问 /chat/ 落地设备 Cookie',
+              bool(inst.calls) and inst.calls[0].endswith('/chat/'), str(inst.calls[:3]))
+        check('取二维码参数与豆包网页版一致',
+              bool(qr_req) and qr_req[1].get('aid') == '497858'
+              and qr_req[1].get('device_platform') == 'web'
+              and qr_req[1].get('account_sdk_source') == 'web'
+              and qr_req[1].get('multi_login') == '1'
+              and qr_req[1].get('ts', '').isdigit()
+              and qr_req[2].get('x-tt-passport-csrf-token') == 'csrf-test',
+              str(qr_req))
         deadline = time.time() + 3
         while time.time() < deadline and not ds.connected():
             time.sleep(0.02)
         check('轮询拿到 sessionid 后保存登录态', ds.connected(), ds.login_public())
+        poll_req = next(((u, p, h) for u, p, h in inst.requests if 'check_qrconnect' in u), None)
+        check('轮询带同一套网页参数与 csrf 头',
+              bool(poll_req) and poll_req[1].get('aid') == '497858'
+              and poll_req[1].get('token') == 'qr-token-test'
+              and poll_req[1].get('device_platform') == 'web'
+              and poll_req[1].get('ts', '').isdigit()
+              and poll_req[2].get('x-tt-passport-csrf-token') == 'csrf-test',
+              str(poll_req))
         sf = ds._session_file()
         check('登录态文件 0600', oct(os.stat(sf).st_mode & 0o777) == '0o600', oct(os.stat(sf).st_mode & 0o777))
         sess = json.loads(Path(sf).read_text(encoding='utf-8'))
@@ -244,6 +279,63 @@ def test_cancel_inflight(ds, base):
         FakeLoginSession.block_after_enter = False
         FakeLoginSession.block_started = None
         FakeLoginSession.block_release = None
+        ds.POLL_INTERVAL = old_interval
+        ds.LOGIN_TIMEOUT = old_timeout
+        ds._new_http_session = old_factory
+        ds.cancel_login()
+
+
+def test_login_busy_and_error(ds, base):
+    print('[1c] 手机确认后短暂 2156 服务繁忙要继续等；其它错误要明确显示；过期要及时变 expired')
+    reset_env(ds, base)
+    FakeLoginSession.instances.clear()
+    old_interval, old_timeout = ds.POLL_INTERVAL, ds.LOGIN_TIMEOUT
+    old_factory = ds._new_http_session
+    ds.POLL_INTERVAL = 0.01
+    ds.LOGIN_TIMEOUT = 5
+    ds._new_http_session = lambda with_api_headers=False: FakeLoginSession()
+    try:
+        FakeLoginSession.busy_after_scan = 1
+        r = ds.start_login()
+        check('忙时启动登录成功', r.get('ok'), str(r))
+        deadline = time.time() + 3
+        while time.time() < deadline and not ds.connected():
+            time.sleep(0.02)
+        check('确认后遇到 2156 仍继续轮询并最终登录成功',
+              ds.connected() and ds.login_public().get('state') == 'done', str(ds.login_public()))
+        FakeLoginSession.busy_after_scan = 0
+        reset_env(ds, os.path.join(base, 'error'))
+        FakeLoginSession.hard_error = 2035
+        r = ds.start_login()
+        check('非零错误时启动仍能拿到二维码', r.get('ok'), str(r))
+        deadline = time.time() + 2
+        st = {}
+        while time.time() < deadline:
+            st = ds.login_public()
+            if st.get('state') == 'error':
+                break
+            time.sleep(0.02)
+        check('2035 非法请求明确显示 error 和原因，不继续假装等待',
+              st.get('state') == 'error' and '2035' in str(st.get('message')) and not ds.connected(), str(st))
+        FakeLoginSession.hard_error = None
+        reset_env(ds, os.path.join(base, 'expired'))
+        # 已到期的二维码：后台第一轮就应标 expired（旧实现会走到 confirmed
+        # 之前的假成功或一直等到 LOGIN_TIMEOUT）
+        FakeLoginSession.qr_ttl = -1
+        r = ds.start_login()
+        check('过期测试启动成功', r.get('ok'), str(r))
+        deadline = time.time() + 2
+        while time.time() < deadline:
+            st = ds.login_public()
+            if st.get('state') == 'expired':
+                break
+            time.sleep(0.02)
+        check('二维码到期立即变 expired，不等到 120 秒总超时',
+              st.get('state') == 'expired' and '过期' in str(st.get('message')), str(st))
+    finally:
+        FakeLoginSession.busy_after_scan = 0
+        FakeLoginSession.hard_error = None
+        FakeLoginSession.qr_ttl = 120
         ds.POLL_INTERVAL = old_interval
         ds.LOGIN_TIMEOUT = old_timeout
         ds._new_http_session = old_factory
@@ -447,6 +539,7 @@ def main():
         import doubao_sync as ds
         dirs = test_login_and_status(ds, os.path.join(tmp, 'case_login'))
         test_cancel_inflight(ds, os.path.join(tmp, 'case_cancel'))
+        test_login_busy_and_error(ds, os.path.join(tmp, 'case_busy_error'))
         test_sync_kb(ds, os.path.join(tmp, 'case_kb'))
         test_sync_folder_and_offline(ds, os.path.join(tmp, 'case_folder'))
         test_chunking(ds)
