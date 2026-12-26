@@ -59,8 +59,18 @@ DOUBAO_MD = """# 豆包 · 2026-10（第 1/2 部分）
 def main():
     tmp = tempfile.mkdtemp(prefix='conv_src_')
     old_dir = config.CONV_DIR
+    old_sources = config.SOURCES_DIR
+    old_doubao_env = os.environ.get('KB_DOUBAO_DIR')
     try:
         config.CONV_DIR = tmp
+        # 2.0.24 起豆包导入的源目录跟随知识根（config.SOURCES_DIR），
+        # 可用 KB_DOUBAO_DIR 覆盖。测试必须同时隔离两者，不能只改旧 imp.BASE，
+        # 否则会去扫正式源目录而不是这个临时目录。
+        tmp_sources = os.path.join(tmp, 'sources')
+        os.makedirs(tmp_sources, exist_ok=True)
+        config.SOURCES_DIR = tmp_sources
+        os.environ['KB_DOUBAO_DIR'] = tmp_sources
+        check('导入源目录已隔离到临时目录', imp.src_root() == tmp_sources, imp.src_root())
         cs._cache.update({'sig': None, 'data': None})
 
         print('\n== classify 来源判定 ==')
@@ -106,13 +116,8 @@ def main():
         src_dir = os.path.join(tmp, 'sources', '2026-12')
         os.makedirs(src_dir, exist_ok=True)
         shutil.copy(md, os.path.join(src_dir, '2026-10 豆包.md'))
-        old_base = imp.BASE
-        imp.BASE = tmp
-        try:
-            r1 = imp.run(verbose=False)
-            r2 = imp.run(verbose=False)
-        finally:
-            imp.BASE = old_base
+        r1 = imp.run(verbose=False)
+        r2 = imp.run(verbose=False)
         check('首轮写入 3 条', r1['added'] == 3, r1)
         check('二轮幂等 0 条', r2['added'] == 0, r2)
         day_file = os.path.join(tmp, '2026-10-02.json')
@@ -142,6 +147,11 @@ def main():
         check('路径穿越返回 None', cs.detail('../etc') is None)
     finally:
         config.CONV_DIR = old_dir
+        config.SOURCES_DIR = old_sources
+        if old_doubao_env is None:
+            os.environ.pop('KB_DOUBAO_DIR', None)
+        else:
+            os.environ['KB_DOUBAO_DIR'] = old_doubao_env
         cs._cache.update({'sig': None, 'data': None})
         shutil.rmtree(tmp, ignore_errors=True)
 
