@@ -216,9 +216,7 @@ def main():
         rows_dup = json.load(open(os.path.join(config.CONV_DIR, day + '.json'), encoding='utf-8'))
         orig_u = [m for m in rows_dup if m.get('session') == 'xiaomi:' + sid_u[:8]
                   and m.get('origin_id') == oa['id'] and m.get('role') == 'user'][0]
-        dup = dict(orig_u)
-        dup.pop('origin_id', None)
-        dup.pop('origin_label', None)
+        dup = dict(orig_u)   # 模拟 2.0.27 的结果：两条都已经带同一 origin
         rows_dup.append(dup)
         with open(os.path.join(config.CONV_DIR, day + '.json'), 'w', encoding='utf-8') as f:
             json.dump(rows_dup, f, ensure_ascii=False)

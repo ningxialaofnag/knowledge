@@ -68,7 +68,7 @@ MAX_TEXT = 4000
 STATE_NAME = 'wb_conv_state.json'
 SELECTION_FILE = os.path.join(config.DATA_DIR, 'config', 'workbuddy_sources.json')
 # 补旧消息来源规则变化时 +1：即使来源映射签名没变，也要对旧状态重跑一次。
-ORIGINS_BACKFILL_VERSION = 2
+ORIGINS_BACKFILL_VERSION = 3
 
 
 def _wb_candidates():
@@ -395,20 +395,28 @@ def _backfill_legacy(use_homes):
                 continue
             if not isinstance(rows, list):
                 continue
-            seen = {(m.get('session'), m.get('seq'), str(m.get('origin_id') or ''))
-                    for m in rows if isinstance(m, dict) and m.get('origin_id')}
+            # 先对“已经带来源”的消息查重：2.0.27 已把旧消息补成 origin_id，
+            # 2.0.29 再补时不能再只检查没有 origin 的行，否则重复副本永远清不掉。
+            seen = set()
             kept = []
             dirty = False
             for m in rows:
-                if not isinstance(m, dict):
-                    kept.append(m)
-                    continue
-                if m.get('origin_id'):
-                    kept.append(m)
+                if isinstance(m, dict) and m.get('origin_id'):
+                    key = (m.get('session'), m.get('seq'), str(m.get('origin_id')))
+                    if key in seen:
+                        removed += 1
+                        dirty = True
+                        continue
+                    seen.add(key)
+                kept.append(m)
+            final = []
+            for m in kept:
+                if not isinstance(m, dict) or m.get('origin_id'):
+                    final.append(m)
                     continue
                 hit = mapping.get(str(m.get('session') or ''))
                 if not hit:
-                    kept.append(m)
+                    final.append(m)
                     continue
                 key = (m.get('session'), m.get('seq'), hit[0])
                 if key in seen:
@@ -421,7 +429,8 @@ def _backfill_legacy(use_homes):
                 m['origin_id'], m['origin_label'] = hit
                 updated += 1
                 dirty = True
-                kept.append(m)
+                final.append(m)
+            kept = final
             if dirty:
                 tmp = path + '.tmp'
                 with open(tmp, 'w', encoding='utf-8') as fh:
