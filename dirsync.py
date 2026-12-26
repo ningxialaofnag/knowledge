@@ -33,6 +33,7 @@ import os
 import shutil
 import stat
 import sys
+import tempfile
 import threading
 import time
 
@@ -577,13 +578,26 @@ def scan_source(src, limit=DEFAULT_LIMIT):
             res['offline'] = True
             res['interrupted'] = True
             break
+        tmp_dst = None
         try:
             d = os.path.dirname(rel)
             ddir = ru.ensure_under(os.path.join(dest_root, d), inbox) if d else dest_root
             _ensure_dir(ddir)
             dst = ru.ensure_under(os.path.join(ddir, os.path.basename(rel)), inbox)
-            shutil.copy2(p, dst)
+            # S-601：先复制到隐藏临时文件，完整写完才原子改名成正式文件名。
+            # 中途拔盘/磁盘满时最多留下 .kbpart-*.tmp（入库扫描明确跳过），
+            # 不会把半截 PDF/Word 当成完整文档搬进工作目录。
+            fd, tmp_dst = tempfile.mkstemp(dir=ddir, prefix='.kbpart-', suffix='.tmp')
+            os.close(fd)
+            shutil.copy2(p, tmp_dst)
+            os.replace(tmp_dst, dst)
+            tmp_dst = None
         except (OSError, ValueError) as e:
+            if tmp_dst:
+                try:
+                    os.unlink(tmp_dst)
+                except OSError:
+                    pass
             res['errors'].append('%s：复制失败（%s）' % (rel, e))
             if not os.path.isdir(root) or getattr(e, 'errno', None) in (
                     errno.ENOENT, errno.EIO, errno.ENODEV, errno.ESTALE):

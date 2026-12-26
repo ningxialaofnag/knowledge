@@ -55,6 +55,7 @@ if not os.path.exists(PY):
 HOME = os.path.expanduser('~')
 
 _LOCK = threading.Lock()
+# S-604: simplified conversation-sync setup
 _PROCS = {}            # key -> {'p': Popen, 'start': ts, 'lines': []}
 
 bp = Blueprint('conv_sync', __name__)
@@ -93,6 +94,15 @@ def _wb_projects(d):
     return ''
 
 
+def _wb_root(d):
+    """规范化成真正含 projects/ 的 .workbuddy 目录（dsh_conv_sync 用 WB_HOME 直接读它）。"""
+    if d and os.path.isdir(os.path.join(d, 'projects')):
+        return d
+    if d and os.path.isdir(os.path.join(d, '.workbuddy', 'projects')):
+        return os.path.join(d, '.workbuddy')
+    return d or ''
+
+
 def _wb_candidates():
     """WorkBuddy 的 .workbuddy 目录可能在哪（跨 /vol* 布局与 macOS 桌面版）。"""
     out = []
@@ -111,10 +121,10 @@ def _wb_candidates():
 def _pick_wb(saved=''):
     """选一个真正含 projects/ 的 WorkBuddy 目录；都不在就返回用户填的那个。"""
     if saved and _wb_projects(saved):
-        return saved
+        return _wb_root(saved)
     for c in _wb_candidates():
         if _wb_projects(c):
-            return c
+            return _wb_root(c)
     return saved or ''
 
 
@@ -162,6 +172,29 @@ def _first_existing(paths):
     return ''
 
 
+def _default_choice(src):
+    """默认候选里有数据的优先（例如豆包导出在下载目录，而 sources 只是空壳）。
+
+    旧实现只取第一个存在的目录，sources 永远存在，于是下载目录里真有导出文件时
+    状态也一直显示「没有」。现在先挑 check() 能找到文件的目录，实在没有才退回
+    第一个存在且可用的目录。
+    """
+    first_ok = ''
+    for p in src.get('defaults') or []:
+        try:
+            if not p or not os.path.isdir(p):
+                continue
+            ok, n, _note = src['check'](p)
+            if ok and n > 0:
+                return p
+            if ok and not first_ok:
+                first_ok = p
+        except Exception:
+            continue
+    return first_ok
+
+
+# 来源的默认目录里，有些旧机路径是按 OS 写死的；运行时统一从当前用户目录判断存在性。
 SOURCES = [
     {
         'key': 'doubao', 'name': '豆包', 'icon': '◈', 'color': '#4dabf7',
@@ -275,6 +308,22 @@ def _auto_info():
             'last_ok': st.get('last_ok'), 'upstream': 'dsh_conv_sync.py'}
 
 
+def _run_env_for(cfg):
+    env = dict(os.environ)
+    env['HF_HUB_OFFLINE'] = '1'
+    env.setdefault('PYTHONUNBUFFERED', '1')
+    for key, envname in (('doubao', 'KB_DOUBAO_DIR'), ('babi', 'WB_HOME')):
+        raw = str((cfg.get(key) or {}).get('dir') or '').strip()
+        if not raw:
+            continue
+        p = os.path.abspath(os.path.expanduser(raw))
+        if key == 'babi':
+            p = _wb_root(p)
+        if os.path.isdir(p):
+            env[envname] = p
+    return env
+
+
 def _data_updated():
     """对话归档最新一条数据的落盘时间（与状态文件独立的事实口径）。"""
     try:
@@ -295,7 +344,7 @@ def status():
     for src in SOURCES:
         k = src['key']
         saved = (cfg.get(k) or {}).get('dir') or ''
-        used = _pick_wb(saved) if src['kind'] == 'wb' else (saved or _first_existing(src.get('defaults') or []))
+        used = _pick_wb(saved) if src['kind'] == 'wb' else (saved or _default_choice(src))
         item = {
             'key': k, 'name': src['name'], 'icon': src['icon'], 'color': src['color'],
             'desc': src['desc'], 'steps': src['steps'], 'help': src.get('help') or '',
@@ -362,7 +411,7 @@ def run_source(key, wait=False):
                 'error': '另一轮同步正在跑（多半是自动同步），等它结束后再点'}
     cfg = _load()
     saved = (cfg.get(key) or {}).get('dir') or ''
-    used = _pick_wb(saved) if src['kind'] == 'wb' else (saved or _first_existing(src.get('defaults') or []))
+    used = _pick_wb(saved) if src['kind'] == 'wb' else (saved or _default_choice(src))
     ok, n, note = src['check'](used)
     if not ok:
         return {'ok': False, 'error': note}
@@ -397,9 +446,7 @@ def run_now():
     if _sync_lock_busy():
         return {'ok': False, 'busy': True,
                 'error': '另一轮同步正在跑（多半是自动同步），等它结束后再点'}
-    env = dict(os.environ)
-    env['HF_HUB_OFFLINE'] = '1'
-    env.setdefault('PYTHONUNBUFFERED', '1')
+    env = _run_env_for(_load())
     t0 = time.time()
     try:
         p = subprocess.Popen([PY, 'dsh_conv_sync.py', '--force'], cwd=BASE, env=env,
@@ -502,6 +549,7 @@ if bp is not None:
                     cands.append({'dir': p, 'ok': ok, 'files': n, 'note': note})
             except Exception:
                 continue
+        cands.sort(key=lambda c: (1 if c.get('ok') else 0, c.get('files') or 0), reverse=True)
         best = cands[0] if cands else None
         return jsonify({'ok': True, 'key': key, 'found': bool(cands),
                         'candidates': cands, 'best': best})
@@ -525,9 +573,71 @@ if bp is not None:
             item['saved_at'] = time.strftime('%Y-%m-%d %H:%M:%S')
             _save(cfg)
         ok, n, note = src['check'](path or _first_existing(src['defaults']))
+        if not path and src['kind'] != 'wb':
+            ok, n, note = src['check'](_default_choice(src))
         return jsonify({'ok': True, 'key': key, 'dir': path, 'files': n,
                         'state': 'ready' if ok and n else ('empty' if ok else 'missing'),
                         'note': note})
+
+    @bp.route('/api/conv/sync/import_doubao', methods=['POST'])
+    def api_conv_sync_import_doubao():
+        """用户从豆包 App 导出的聊天记录：直接选文件，不用找目录、不用填路径。"""
+        files = request.files.getlist('files') or []
+        if not files:
+            return jsonify({'ok': False, 'error': '没有收到文件。请先在豆包 App 导出聊天记录，再选择导出的 .md 文件。'}), 400
+        dest = os.path.join(config.SOURCES_DIR, '对话', '豆包导入')
+        try:
+            os.makedirs(dest, exist_ok=True)
+        except OSError as exc:
+            return jsonify({'ok': False, 'error': '创建导入目录失败：%s' % exc}), 500
+        saved, skipped = [], []
+        for fs in files:
+            raw = os.path.basename(str(fs.filename or '').replace('\\', '/')).strip()
+            if not raw or raw in ('.', '..') or not raw.lower().endswith(('.md', '.markdown')):
+                skipped.append(raw or '（未命名文件）')
+                continue
+            name = re.sub(r'[\\/:*?"<>|\x00-\x1f]', '_', raw).strip().strip('.')
+            if not name:
+                skipped.append(raw)
+                continue
+            if '豆包' not in name:
+                name = '豆包-' + name
+            if len(name) > 160:
+                stem, ext = os.path.splitext(name)
+                name = stem[:160 - len(ext)] + ext
+            tmp = os.path.join(dest, '.%s.uploading-%d-%d' % (name, os.getpid(), threading.get_ident()))
+            final = os.path.join(dest, name)
+            try:
+                fs.save(tmp)
+                if os.path.getsize(tmp) > 200 * 1024 * 1024:
+                    raise ValueError('文件超过 200MB，暂不支持')
+                os.replace(tmp, final)
+                saved.append(name)
+            except Exception:
+                try:
+                    os.unlink(tmp)
+                except OSError:
+                    pass
+                skipped.append(raw or name)
+        if not saved:
+            return jsonify({'ok': False, 'error': '没有可导入的 .md 聊天记录文件；请选择豆包导出的 Markdown 文件。'}), 400
+        with _LOCK:
+            cfg = _load()
+            item = cfg.setdefault('doubao', {})
+            item['dir'] = dest
+            item['saved_at'] = time.strftime('%Y-%m-%d %H:%M:%S')
+            _save(cfg)
+        # 保存完直接同步全部：用户选完文件就看到「已导入并同步」，不用再找路径。
+        sync = run_now()
+        msg = '已导入 %d 个豆包文件' % len(saved)
+        if skipped:
+            msg += '（跳过 %d 个非 Markdown/超限文件）' % len(skipped)
+        if sync.get('ok'):
+            msg += '并同步完成：' + (sync.get('msg') or '完成')
+        else:
+            msg += '；自动同步未完成：' + (sync.get('error') or sync.get('msg') or '请点「立即同步全部」再试')
+        return jsonify({'ok': True, 'saved': saved, 'skipped': skipped,
+                        'msg': msg, 'sync': sync})
 
     @bp.route('/api/conv/sync/now', methods=['POST'])
     def api_conv_sync_now():

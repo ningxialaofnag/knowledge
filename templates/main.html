@@ -1189,6 +1189,19 @@ input[type=range]::-webkit-slider-thumb{-webkit-appearance:none;width:14px;heigh
 .cs-steps li{margin:2px 0}
 .cs-help{font-size:10.5px;color:var(--dim2);line-height:1.7;margin-top:5px}
 .cs-wb{display:flex;align-items:center;gap:10px;margin-top:10px;padding-top:10px;border-top:1px solid rgba(31,37,45,.06);font-size:11px;color:var(--dim2);flex-wrap:wrap}
+.cs-simple{padding:16px 16px 14px}
+.cs-simple .mb-hd{font-size:14px}
+.cs-simple-act{display:flex;gap:10px;align-items:center;flex-wrap:wrap;margin-top:11px}
+.cs-simple-act .dim{font-size:11px;color:var(--dim2)}
+.cs-row{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:12px 14px;border:1px solid rgba(31,37,45,.06);border-radius:11px;background:rgba(255,255,255,.018);flex-wrap:wrap}
+.cs-row .cs-row-main{flex:1;min-width:220px;min-width:min(220px,100%)}
+.cs-row b{font-size:13px;color:var(--txt);font-weight:600}
+.cs-row .cs-line{font-size:11px;line-height:1.75;color:var(--dim);margin-top:3px}
+.cs-row .cs-acts{display:flex;gap:7px;align-items:center;flex-wrap:wrap}
+.cs-advanced{margin-top:2px}
+.cs-adv-row{padding:9px 0;border-top:1px solid rgba(31,37,45,.05)}
+.cs-adv-row:first-child{border-top:0}
+.cs-adv-row .cs-adv-label{font-size:11px;color:var(--dim);margin-bottom:5px}
 @media(max-width:760px){.cs-path input{min-width:100%}}
 /* 手机档：单列；标题右侧那句提示在 390px 上会被挤成三行折字，直接收掉 */
 @media(max-width:760px){.mb-grid{grid-template-columns:1fr}.mb-qr img{width:200px;height:200px}#mbHint{display:none}}
@@ -2368,9 +2381,9 @@ body.docs-page:not(.graph-page):not(.agent-page) .content{padding-bottom:0}
              2026-12-26 用户纠正：不能绑定 NAS /vol2，Mac、Windows、移动硬盘、U盘都要能选。 -->
         <div class="set-panel" data-sec="dirsync">
           <div class="sp-head">
-            <div><h2>资料目录</h2><p>把能访问的文件夹挂进来，自动复制进知识库 · 本机、移动硬盘、U盘、网络盘都可以</p></div>
+            <div><h2>资料目录</h2><p>把能访问的文件夹挂进来，点「立即同步」才复制进知识库 · 本机、移动硬盘、U盘、网络盘都可以</p></div>
             <div class="sp-act">
-              <button class="btn sm primary" onclick="dsAdd()"><svg class="ui-ic" viewBox="0 0 24 24" aria-hidden="true"><use href="#i-plus"></use></svg>添加目录</button>
+              <button class="btn sm primary" onclick="dsAdd()"><svg class="ui-ic" viewBox="0 0 24 24" aria-hidden="true"><use href="#i-plus"></use></svg>添加资料目录</button>
               <button class="btn sm" onclick="dsScanAll()">▶ 立即同步全部</button>
             </div>
           </div>
@@ -2396,12 +2409,12 @@ body.docs-page:not(.graph-page):not(.agent-page) .content{padding-bottom:0}
           <div class="card">
             <div class="card-hd"><h3><span class="bar"></span>文件从哪进来</h3><span class="sub">三条路，按方便挑</span></div>
             <div class="ds-way">
-              <div><b>本机 / 移动硬盘 / U盘 / NAS 目录</b><span>本页挂目录，按频率自动扫；只读原文件，复制新增或改过的文档</span></div>
+              <div><b>本机 / 移动硬盘 / U盘 / NAS 目录</b><span>本页挂目录，点「立即同步」才复制；只读原文件，只复制新增或改过的文档</span></div>
               <div><b>电脑里的文件夹</b><span>「文件上传」里选文件夹，传一次算一次</span></div>
               <div><b>电脑里的文件</b><span>「文件上传」里拖几个文件进来</span></div>
             </div>
             <div class="ds-note">同步分三步，不是一点就立刻能检索：① 先复制新增/改过的文档（界面显示数量、大小和预计剩余时间）；② 再解析、切块、建索引；③ 全部完成后才能检索。解析耗时取决于文档大小、数量；扫描 PDF/图片要走 OCR，会更慢，以页面实际进度和预计时间为准。</div>
-            <div class="ds-note">原文件不改也不删：源里删掉文件，知识库里那份还在（要下架去「文档管理」）；同名文件只有内容改过才重传。移动硬盘/U盘同步时请保持连接；中途拔掉会自动暂停，不把文件当成“已删除”，重新接上后再点同步或等自动重试。</div>
+            <div class="ds-note">原文件不改也不删：源里删掉文件，知识库里那份还在（要下架去「文档管理」）；同名文件只有内容改过才重传。移动硬盘/U盘同步时请保持连接；中途拔掉会自动暂停，不把文件当成“已删除”，重新接上后再点「立即同步」继续。</div>
           </div>
         </div>
 
@@ -2578,7 +2591,7 @@ body.docs-page:not(.graph-page):not(.agent-page) .content{padding-bottom:0}
                   <button class="btn sm" onclick="showOpenHint('doc')">路径</button>
                 </div>
               </div>
-              <div class="ds-note">已经有一整批文件在某个文件夹（本机、移动硬盘、U盘、NAS 都可以）？不用一个个传——挂到「资料目录」里，先复制再自动入库。</div>
+              <div class="ds-note">已经有一整批文件在某个文件夹（本机、移动硬盘、U盘、NAS 都可以）？不用一个个传——挂到「资料目录」里，点「立即同步」后才复制并入库。</div>
               <div class="sp-act" style="justify-content:flex-start;margin-top:9px"><button class="btn sm primary" onclick="setSec('dirsync',1)">去资料目录 →</button></div>
             </div>
           </div>
@@ -2587,13 +2600,13 @@ body.docs-page:not(.graph-page):not(.agent-page) .content{padding-bottom:0}
         <!-- 对话记录：豆包 / 巴比 / DSH 的聊天怎么进来 -->
         <div class="set-panel" data-sec="convsync">
           <div class="sp-head">
-            <div><h2>对话记录</h2><p>豆包 / 巴比 / DSH：数据在哪、同步没有、一键同步</p></div>
+            <div><h2>对话记录</h2><p>点一下「立即同步全部」就行；DSH 和 WorkBuddy 会自动找到，豆包选一次导出的文件</p></div>
             <div class="sp-act"><button class="btn sm" onclick="csLoad(true)"><svg class="ui-ic" viewBox="0 0 24 24" aria-hidden="true"><use href="#i-refresh"></use></svg>刷新状态</button></div>
           </div>
           <div class="card">
             <div class="card-hd">
               <h3><span class="bar"></span>来源</h3>
-              <div class="pill-row"><span class="sub" id="csHint">四个来源各自独立，点「立即同步」只跑当前这一个</span></div>
+              <div class="pill-row"><span class="sub" id="csHint">不用先配置：先点「立即同步全部」，没找到的再展开下面「高级」</span></div>
             </div>
             <div id="convSyncBox" class="cs-grid"><div class="loading"><span class="spinner"></span>读取同步状态...</div></div>
             <div class="cs-wb" id="csWbRow"></div>
@@ -7125,54 +7138,79 @@ async function csLoad(force){
     if(box)box.innerHTML='<div class="mb-desc" style="color:var(--red)">读取失败：'+esc(e.message)+'</div>';
   }
 }
-function csStateMeta(s){
-  if(s.kind==='channel')return ['◍ 随通道','off'];
-  if(s.running)return ['◌ 同步中','wait'];
-  if(s.state==='ready')return ['✓ '+(s.files||0)+' 个文件','on'];
-  if(s.state==='empty')return ['○ 目录在 · 没找到文件','warn'];
-  return ['! 目录不存在','err'];
-}
 function csRender(){
   const box=$('convSyncBox');if(!box||!CS_DATA)return;
-  box.innerHTML=(CS_DATA.sources||[]).map(s=>{
-    const m=csStateMeta(s);
-    const last=s.last_run
-      ?('<span>最后同步 <b>'+esc(String(s.last_run).slice(5,16))+'</b>'+(s.last_ok===false?'（失败）':'')+'</span>')
-      :'<span>还没同步过</span>';
-    const pathRow=s.kind==='channel'?'':`<div class="cs-path">
-        <input id="csPath-${esc(s.key)}" value="${esc(s.dir||s.used||'')}" placeholder="数据目录（点「自动探测」或自己填）">
-        <button class="btn sm" data-key="${esc(s.key)}" onclick="csDetect(this.dataset.key)">自动探测</button>
-        <button class="btn sm" data-key="${esc(s.key)}" onclick="csSave(this.dataset.key)">保存</button>
-        <button class="btn sm primary" data-key="${esc(s.key)}" onclick="csRun(this.dataset.key)">立即同步</button>
-      </div>
-      <div class="cs-meta">
-        <span>已归档 <b>${nfmt(s.archived||0)}</b> 条</span>
-        ${s.files!=null?`<span>目录里 <b>${nfmt(s.files)}</b> 个文件</span>`:''}
-        ${last}
-        ${s.note?`<span>${esc(s.note)}</span>`:''}
-      </div>`;
-    return `<div class="cs-card" data-k="${esc(s.key)}">
-      <div class="mb-hd">
-        <span style="color:${esc(s.color)};font-size:13px">${esc(s.icon)}</span>
-        <b>${esc(s.name)}</b>
-        <span class="mb-st ${m[1]}" id="csST-${esc(s.key)}">${esc(m[0])}</span>
-      </div>
-      <div class="mb-desc">${esc(s.desc)}</div>
-      ${pathRow}
-      <details class="cs-steps">
-        <summary>怎么配（点开看）</summary>
-        <ol>${(s.steps||[]).map(x=>'<li>'+esc(x)+'</li>').join('')}</ol>
-        ${s.help?`<div class="cs-help">提示：${esc(s.help)}</div>`:''}
-      </details>
-    </div>`;
-  }).join('');
+  const by={};(CS_DATA.sources||[]).forEach(s=>{by[s.key]=s;});
+  const auto=CS_DATA.auto||{}, now=CS_DATA.now_run||{};
+  const last=now.at?('上次同步 '+esc(String(now.at).slice(5,16))+(now.ok===false?'（失败）':(now.new!=null?' · 新增 '+now.new+' 条':''))):'还没同步过，点一下就行';
+  const autoText=auto.enabled?('自动同步开着 · 每 '+(auto.interval_min||30)+' 分钟'):'自动同步已关闭';
+  let h='<div class="cs-card cs-simple">'
+    +'<div class="mb-hd"><b>点一下就行</b><span class="mb-st '+(auto.enabled?'on':'warn')+'">'+esc(autoText)+'</span></div>'
+    +'<div class="mb-desc">DeepSeek Harness 和 WorkBuddy 会自动找到，不用填路径；豆包选一次导出的聊天记录文件就行。每次都会自动去重，重复点不会多算。</div>'
+    +'<div class="cs-simple-act"><button class="btn primary" id="csRunAllBtn" onclick="csRunAll()">立即同步全部</button><span class="dim">'+last+'</span></div>'
+    +'</div>';
+  const dsh=by.dsh,babi=by.babi,db=by.doubao;
+  if(dsh){
+    const ok=dsh.state==='ready';
+    h+='<div class="cs-row"><div class="cs-row-main"><b>DeepSeek Harness 聊天记录</b>'
+      +'<div class="cs-line">'+(ok?('已自动找到 '+nfmt(dsh.files||0)+' 个会话，不用设置。'+(dsh.archived?' 已归档 '+nfmt(dsh.archived)+' 条。':'')):'还没找到，打开过 DeepSeek Harness 后这里会自动出现；如果装在特别的位置，到下面“高级”里手动选一次。')+'</div></div>'
+      +'<span class="mb-st '+(ok?'on':'warn')+'">'+esc(dsh.running?'正在同步…':(ok?'已找到':'没找到'))+'</span></div>';
+  }
+  if(babi){
+    const ok=babi.state==='ready';
+    h+='<div class="cs-row"><div class="cs-row-main"><b>WorkBuddy 聊天记录</b>'
+      +'<div class="cs-line">'+(ok?('已自动找到 '+nfmt(babi.files||0)+' 个会话文件，不用设置。'+(babi.archived?' 已归档 '+nfmt(babi.archived)+' 条。':'')):'还没找到，打开过 WorkBuddy 后这里会自动出现；装在特别的位置时到下面“高级”里手动选。')+'</div></div>'
+      +'<span class="mb-st '+(ok?'on':'warn')+'">'+esc(babi.running?'正在同步…':(ok?'已找到':'没找到'))+'</span></div>';
+  }
+  if(db){
+    const ok=db.state==='ready';
+    h+='<div class="cs-row"><div class="cs-row-main"><b>豆包聊天记录</b>'
+      +'<div class="cs-line">'+(ok?('已找到 '+nfmt(db.files||0)+' 个导出文件，已归档 '+nfmt(db.archived||0)+' 条；要补新的再选一次文件。'):'还没导入。在豆包 App 里导出聊天记录（Markdown），下载后点右边按钮选文件；选完会自动同步。')+'</div></div>'
+      +'<div class="cs-acts"><label class="btn sm primary" for="csDoubaoFiles">选择豆包导出的文件…</label>'
+      +'<input type="file" id="csDoubaoFiles" accept=".md,.markdown,text/markdown" multiple hidden onchange="csUploadDoubao(this)"></div></div>';
+  }
+  h+='<div class="cs-row"><div class="cs-row-main"><b>微信聊天</b><div class="cs-line">不用在这里配置。先在「系统设置 → 渠道」里连接微信；之后微信里的聊天会跟着 DeepSeek Harness / WorkBuddy 一起进对话记录。</div></div>'
+    +'<div class="cs-acts"><button class="btn sm" type="button" onclick="csOpenChannels()">去渠道连接 →</button></div></div>';
+  let adv='';
+  [dsh,babi,db].forEach(function(s){
+    if(!s)return;
+    adv+='<div class="cs-adv-row"><div class="cs-adv-label">'+esc(s.name)+'</div><div class="cs-path">'
+      +'<input id="csPath-'+esc(s.key)+'" value="'+esc(s.dir||s.used||'')+'" placeholder="文件夹路径（一般不用改）">'
+      +'<button class="btn sm" type="button" data-key="'+esc(s.key)+'" onclick="csDetect(this.dataset.key)">自动找</button>'
+      +'<button class="btn sm" type="button" data-key="'+esc(s.key)+'" onclick="csSave(this.dataset.key)">保存</button>'
+      +'<button class="btn sm" type="button" data-key="'+esc(s.key)+'" onclick="csRun(this.dataset.key)">只同步这个</button>'
+      +'</div></div>';
+  });
+  h+='<details class="cs-steps cs-advanced"><summary>高级：没自动找到，或想换一个记录文件夹</summary>'
+    +'<div class="cs-help">平时不用打开。只有装在非默认位置、或想换一个记录文件夹时才用；改完点「保存」，手动指定位置的来源点旁边「只同步这个」，自动找到的位置直接点上面的「立即同步全部」。</div>'
+    +adv+'</details>';
+  box.innerHTML=h;
   const wb=$('csWbRow');
-  if(wb&&CS_DATA.wb_files){
+  if(wb){
     const w=CS_DATA.wb_files;
-    wb.innerHTML=`<span>WorkBuddy 附件同步：${w.count?('<b style="color:var(--cyan)">'+w.count+'</b> 个文件 · '+esc(w.at||'')):'还没同步过'}</span>
-      <button class="btn sm" onclick="csRun('wb_files')">同步附件</button>`;
+    wb.innerHTML=(w&&w.count)?('<span>WorkBuddy 里的附件已同步 <b style="color:var(--cyan)">'+nfmt(w.count)+'</b> 个 · '+esc(w.at||'')+'</span><button class="btn sm" type="button" onclick="csRun(\'wb_files\')">同步附件</button>'):'';
   }
 }
+async function csRunAll(){
+  const b=$('#csRunAllBtn');if(!b||b.disabled)return;
+  const old=b.textContent;b.disabled=true;b.textContent='正在同步…';
+  try{
+    const d=await api('/api/conv/sync/now',{method:'POST',headers:{'Content-Type':'application/json'},body:'{}'});
+    toast(d.msg||'同步完成','ok');await csLoad(true);
+  }catch(e){toast('同步失败：'+e.message,'err');}
+  finally{if(document.body.contains(b)){b.disabled=false;b.textContent=old;}}
+}
+async function csUploadDoubao(inp){
+  const files=Array.from(inp.files||[]);if(!files.length)return;
+  toast('正在导入豆包记录并同步，请稍等…','ok');
+  const fd=new FormData();files.forEach(f=>fd.append('files',f,f.name));
+  try{
+    const d=await api('/api/conv/sync/import_doubao',{method:'POST',body:fd});
+    toast(d.msg||'已导入并同步','ok');await csLoad(true);
+  }catch(e){toast('导入失败：'+e.message,'err');}
+  finally{try{inp.value='';}catch(e){}}
+}
+function csOpenChannels(){setSec('agent_channels',1);}
 async function csDetect(k){
   try{
     const d=await api('/api/conv/sync/detect',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({key:k})});

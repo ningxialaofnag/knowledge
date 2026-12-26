@@ -1,0 +1,201 @@
+===== tests/test_workdir.py =====
+[1] 工作目录：状态与安全切换
+  ok   默认当前=保存位置
+  ok   复制了全部 2 个文件
+  ok   新目录里内容一致
+  ok   旧目录原样保留
+  ok   清单首行换新，只读附加来源保留
+  ok   system.json 的上传文档库目录跟随新工作目录
+  ok   重启前状态标为待生效
+  ok   重启前 docroots 不把新首行误当只读来源
+  ok   模拟重启后主目录/只读来源正确
+  ok   重启后 pending 消失
+  ok   重启后 load 也把旧 upload.doc_dir 跟到清单新目录
+[2] 工作目录：拒绝会弄混资料的选区
+  ok   拒绝 已经有文件
+  ok   拒绝 绝对路径
+  ok   拒绝 已经是当前工作目录
+  ok   拒绝 不能放在当前工作目录里面
+  ok   拒绝 软件自己的
+  ok   拒绝 
+  ok   拒绝后当前目录未变
+[3] 工作目录：复制失败不动旧设置/不删旧资料
+  ok   复制失败要报错
+  ok   失败后清单未改
+  ok   失败后旧目录仍在
+  ok   失败后目标仍是空目录
+  ok   失败后临时目录已清
+[4] 可移动来源：拔掉不删、恢复后续传
+  ok   第一次同步复制 2 个
+  ok   结果带文档数/字节数/耗时
+  ok   进度文件写入复制统计
+  ok   估算接口给出文档数/字节数
+  ok   拔掉后标记离线而非删光
+  ok   离线没有清空清单
+  ok   离线不算成功，last_scan 保留让下一轮自动重试
+  ok   重新接上后自动继续，无需重新添加
+  ok   恢复后 last_scan 有值
+  ok   空挂载点按离线处理，不改清单、不记 removed
+  ok   复制中断被标为离线/中断
+  ok   已复制的保留、未完成的留待下轮
+  ok   未复制完的下一轮还会补
+  ok   中断没有把其余来源记 removed
+  ok   复制到一半断开会被标为离线/中断
+  ok   半截文件没有占用收件箱正式文件名
+  ok   收件箱里没有会被入库扫描拿走的 e.md
+  ok   失败后临时文件已清理
+[5] Mac 应用内按频率自动同步（run_due_once）
+  ok   run_due_once 只扫到点来源并复制
+  ok   复制后交给既有入库流水线
+
+== 通过 43 项 / 失败 0 项 ==
+===== tests/test_conv_sync_simplify.py =====
+[1] 默认目录选择：有导出文件的目录优先于空壳 sources
+  ok   选中有豆包文件的下载目录
+[2] 选文件导入豆包：不填目录也能保存并触发一键同步
+  ok   返回 200 且文件已改名并落到豆包导入目录
+  ok   非 Markdown 被跳过且在返回中说明
+  ok   保存的豆包目录指向导入位置
+  ok   导入后触发一次立即同步全部
+  ok   一键同步把豆包目录传给后台脚本
+  ok   WorkBuddy 父目录会规范化成 .workbuddy
+[3] 上传失败与没有文件有明确提示
+  ok   没选文件返回 400 与中文提示
+  ok   只选非 Markdown 返回 400 且不触发同步
+[4] 模板只保留一个主操作，路径输入收进高级
+  ok   界面包含 id="csRunAllBtn"
+  ok   界面包含 立即同步全部
+  ok   界面包含 选择豆包导出的文件…
+  ok   界面包含 csUploadDoubao(this)
+  ok   界面包含 csOpenChannels()
+  ok   界面包含 高级：没自动找到
+  ok   界面不再出现 怎么配（点开看）
+  ok   界面不再出现 四个来源各自独立
+  ok   界面不再出现 自动探测</button>
+  ok   一对一来源的写入按钮放在可展开的高级区里
+
+== 通过 19 项 / 失败 0 项 ==
+===== tests/test_dirsync.py =====
+[1] 添加校验
+  ok   拒绝 目录不存在
+  ok   拒绝 只能挂
+  ok   拒绝 只能挂
+  ok   拒绝知识库自己的目录
+  ok   添加成功
+  ok   名字净化
+  ok   重复目录被拒
+  ok   相互包含被拒
+[2] 增量扫描
+  ok   首次扫描：新增 2
+  ok   只搬文档类型
+  ok   收件箱保留层级
+  ok   图片不搬
+  ok   改内容：更新 1、其余不变
+  ok   没变：一个都不搬
+[3] 改名 / 删除
+  ok   改名算新增一条
+  ok   旧名留在清单 removed
+  ok   知识库文件没被删
+[4] 单轮上限
+  ok   limited=True 且剩 3
+  ok   下一轮接着搬完
+[5] 目录浏览
+  ok   空路径返回根目录
+  ok   列子目录
+  ok   子目录带文档数
+  ok   越界浏览被拒
+  ok   根目录可给上一级
+[6] 状态与删除
+  ok   状态带上次结果
+  ok   改了频率立刻 due
+  ok   删除后清单没了
+  ok   删除后状态为空
+  ok   删不存在的源报错
+
+== 通过 29 项 / 失败 0 项 ==
+===== tests/test_conv_auto.py =====
+  ok   没有记录时自动轮该跑
+  ok   刚跑过没过间隔，不跑
+  ok   过 31 分钟，应跑
+  ok   失败后 5 分钟重试
+  ok   关闭自动同步后不跑
+  ok   状态文件写了 _run.now
+  ok   状态文件写了 per-source dsh
+  ok   auto 状态写了 last_run/last_attempt
+  ok   _auto_info 读到开关与间隔
+  ok   _auto_info 读到上次成功
+  ok   _data_updated 能算数据新鲜度
+  ok   探测到 cron 持有同步锁
+  ok   锁占用时一键同步不报成功
+  ok   释放锁后探测为闲
+
+all passed
+===== tests/test_conv_sync_lock.py =====
+  ok   第一个实例拿到锁
+  ok   第二个实例拿不到锁
+  ok   释放后可以再拿
+
+all passed
+===== tests/test_conv_sources.py =====
+
+== classify 来源判定 ==
+  ok   doubao
+  ok   dsh
+  ok   bus
+  ok   xiaomi
+  ok   uuid → 巴比
+  ok   未知 → other
+  ok   空 → other
+
+== 豆包解析 ==
+  ok   解析出 3 条
+  ok   会话 id 正确
+  ok   角色：我=user
+  ok   角色：豆包=assistant
+  ok   ### 不打断分段（第二条含小标题全文）
+  ok   无会话 ID 的文件跳过
+
+== 导入（幂等） ==
+  ok   首轮写入 3 条
+  ok   二轮幂等 0 条
+  ok   落到 2026-10-02
+  ok   按时间排序
+
+== summarize / detail ==
+  ok   总数 4
+  ok   豆包 3 / DSH 1
+  ok   按来源过滤：豆包 3 条
+  ok   预览只留该来源
+  ok   详情过滤 DSH 1 条
+  ok   详情带 sender
+  ok   未知日期返回 None
+  ok   路径穿越返回 None
+
+ALL PASS
+===== tests/test_conv_dedupe.py =====
+  ok   naive/aware 同 seq
+  ok   同一毫秒
+  ok   标题前缀不影响内容身份
+  ok   分隔线/图片标记不影响内容身份
+  ok   扫描发现 2 条重复
+  ok   唯一消息数 2
+  ok   merge_days 按内容挡住旧 seq
+  ok   合并后文件不变
+  ok   去重后剩 2 条
+  ok   唯一消息未丢
+  ok   重复正文只留一条
+  ok   保留更完整的标题版本
+  ok   生成备份
+  ok   备份含被删的 2 条
+
+all passed
+===== tests/test_paths_env_1212.py =====
+  ok   wb_files_sync.CONV_DIR 跟随 RAG_WORKDOCS_DIR
+  ok   wb_files_sync.INDEX 跟随 RAG_DATA_DIR
+  ok   rag_utils.LOG_DIR 跟随 RAG_LOG_DIR
+  ok   nebula_tree.CLASSIFY 跟随 RAG_DATA_DIR
+  ok   nebula_tree.DOC_ROOTS 跟随 RAG_WORKDOCS_DIR/RAG_SOURCES_DIR
+  ok   conv_sync 豆包默认目录跟随 RAG_SOURCES_DIR
+  ok   /convfile 从临时 workdocs 读取附件
+  ok   库刷新返回的日志路径跟随 RAG_LOG_DIR
+ALL PASS
