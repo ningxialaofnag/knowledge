@@ -1,0 +1,50 @@
+--- gitee main
+remote: Powered by [01;33mGITEE.COM [0m[1.1.23]        
+remote: Set trace flag a443d6b3        
+To https://gitee.com/pcmsc/knowledge.git
+   67a9bcfd3..a6fdb401a  sync-055 -> main
+gitee_main_rc=0
+--- gitee tag
+remote: Powered by [01;33mGITEE.COM [0m[1.1.23]        
+remote: Set trace flag e34cc4ae        
+To https://gitee.com/pcmsc/knowledge.git
+ * [new tag]             v2.0.46 -> v2.0.46
+gitee_tag_rc=0
+--- gitee del old
+remote: Powered by [01;33mGITEE.COM [0m[1.1.23]        
+remote: Set trace flag 6344e090        
+To https://gitee.com/pcmsc/knowledge.git
+ - [deleted]             v2.0.45
+gitee_del_rc=0
+--- gh
+[gh] 通道：SSH over 443 → ssh.github.com
+[gh] 推 sync-055 → main
+To ssh://ssh.github.com:443/ningxialaofnag/knowledge.git
+   67a9bcfd3..a6fdb401a  sync-055 -> main
+[gh] 补推 tag
+To ssh://ssh.github.com:443/ningxialaofnag/knowledge.git
+ * [new tag]             v2.0.46 -> v2.0.46
+[gh] ✓ 已同步 → https://github.com/ningxialaofnag/knowledge
+[gh]   远端 main = a6fdb401aaca957e764d5430e04f2d3cd1490791（与本地 HEAD 一致）
+[gh]   版本 2.0.46
+gh_push_rc=0
+--- gh del old
+git@ssh.github.com: Permission denied (publickey).
+fatal: Could not read from remote repository.
+
+Please make sure you have the correct access rights
+and the repository exists.
+gh_del_rc=128
+--- gh del old retry
+To ssh://ssh.github.com:443/ningxialaofnag/knowledge.git
+ - [deleted]             v2.0.45
+gh_del_retry_rc=0
+Deleted tag 'v2.0.45' (was 124aa2b1c)
+local_del_rc=0
+[gh] 通道：SSH over 443 → ssh.github.com
+[gh] 远端现状：
+a6fdb401aaca957e764d5430e04f2d3cd1490791	refs/heads/main
+[gh] 待推提交：
+a6fdb401a 发布 2.0.46：Windows 文本编码与跨盘符路径兜底（S-646/S-647）
+[gh] 版本：2.0.46
+gh_dry_rc=0

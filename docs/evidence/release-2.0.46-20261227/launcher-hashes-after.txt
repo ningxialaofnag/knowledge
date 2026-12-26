@@ -1,0 +1,3 @@
+db3606be60371b7800b2c93509765253fe53f31cc2d15b5a4c30ed0de0a3abbd  /Applications/知识中枢.app/Contents/MacOS/知识中枢
+db3606be60371b7800b2c93509765253fe53f31cc2d15b5a4c30ed0de0a3abbd  /Users/kevin/Library/Application Support/知识中枢/mac/KBShell
+db3606be60371b7800b2c93509765253fe53f31cc2d15b5a4c30ed0de0a3abbd  mac/KBShell
