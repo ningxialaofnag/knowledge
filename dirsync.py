@@ -1,13 +1,8 @@
 #!/usr/bin/env python3
-"""NAS 目录同步：把「NAS 上的指定目录」增量同步进知识库（可同时挂多个）。
+"""资料目录同步：把任意能读到的文件夹增量复制进知识库（可同时挂多个）。
 
-用户 2026-12-13：
-  「文件上传这个地方，应该怎么设置可以上传目录？或者是指定目录，或者是可以同时
-    指多个目录上传……这个指定目录主要是指定 NAS 里面的目录，而不是指定电脑里边的目录，
-    电脑里面的叫文件夹上传。」
-
-所以这里只管「NAS 目录 → 知识库」；「电脑里的文件夹」走浏览器上传（/api/fs/upload），
-两件事分开，界面上也分开写清楚。
+不绑定 NAS 或 /vol2：本机文件夹、移动硬盘、U 盘、网络盘都可以。用户 2026-12-26
+纠正过「别人装 NAS / Mac / Windows，目录必须能灵活选择」。
 
 设计要点
 --------
@@ -15,11 +10,13 @@
 - 增量：每个源一份清单（data/dirsync/manifests/<id>.json）记 相对路径 → 大小/改时/哈希。
   先比 大小+改时，变了才算 md5；内容没变只刷新时间戳，不再复制。
   源里删掉的文件只记账（removed），**不**自动从知识库删——下架与否由用户决定。
-- 落地：新文件复制到 收件箱/<名字>/<相对路径>，交给既有入库流水线搬进文档库并解析
+- 落地：新文件复制到 收件箱/<名字>/<相对路径>，交给既有入库流水线搬进工作目录并解析
   （去重、下架名单、配额、内存闸门全部沿用原来的，不另造一套入库）。
 - 并发：同一时刻只允许一个进程扫（flock），cron 与网页点了「立即同步」不会互相踩。
-- 安全：只允许浏览/挂载允许根目录（默认 /vol2，可用 RAG_DIRSYNC_ROOTS 覆盖），
-  且不允许把知识库自己的目录当同步源（否则收件箱搬进搬出自己）。
+- 安全：默认从当前用户主目录和文件系统根开始浏览；部署方可用 RAG_DIRSYNC_ROOTS
+  显式限定范围。不允许把知识库自己的目录当同步源（否则收件箱搬进搬出自己）。
+- 断连：移动硬盘/U 盘在扫描或复制中拔掉时，立刻停止这一轮，不把源文件当成
+  「被删除」，也不改知识库里的已有文件；重连后下一次同步自动继续。
 
 CLI（cron 用；页面调的是 app.py 里的 /api/dirsync/*）
     python dirsync.py --if-due     到点的源才扫（按各自的检查频率），扫完把收件箱入库
@@ -29,6 +26,7 @@ CLI（cron 用；页面调的是 app.py 里的 /api/dirsync/*）
 from __future__ import annotations
 
 import argparse
+import errno
 import hashlib
 import json
 import os
@@ -48,9 +46,30 @@ STATE = os.path.join(DS_DIR, 'state.json')
 MAN_DIR = os.path.join(DS_DIR, 'manifests')
 LOCKF = os.path.join(config.LOG_DIR, '.dirsync.lock')
 
-# 「NAS 上的目录」默认只认数据盘；别的盘/目录用环境变量加白
-DEFAULT_ROOTS = (os.environ.get('RAG_DIRSYNC_ROOTS') or '/vol2').split(':')
-ROOTS = [os.path.realpath(p) for p in DEFAULT_ROOTS if p.strip()]
+def _platform_roots():
+    """没有显式配置时的可选目录：用户主目录 + 文件系统根（Windows 为各盘符）。"""
+    home = os.path.realpath(os.path.expanduser('~'))
+    if os.name == 'nt':
+        drives = []
+        for letter in 'ABCDEFGHIJKLMNOPQRSTUVWXYZ':
+            drive = letter + ':\\'
+            if os.path.isdir(drive):
+                drives.append(os.path.realpath(drive))
+        return drives if drives else [home]
+    root = os.path.realpath(os.sep)
+    return [home, root] if home != root else [root]
+
+
+def _roots_from_env():
+    raw = os.environ.get('RAG_DIRSYNC_ROOTS') or os.environ.get('KB_DIRSYNC_ROOTS') or ''
+    if raw.strip():
+        return [os.path.realpath(os.path.expanduser(p))
+                for p in raw.split(os.pathsep) if p.strip()]
+    return _platform_roots()
+
+
+ROOTS = _roots_from_env()
+DEFAULT_ROOTS = ROOTS
 
 # 这些目录不往里走：系统回收站/缩略图/版本库/依赖包
 SKIP_DIRS = {'@eaDir', '#recycle', '$RECYCLE.BIN', 'System Volume Information',
@@ -93,6 +112,64 @@ def _under(path, root):
 def _ensure_dir(p):
     os.makedirs(p, exist_ok=True)
     return p
+
+
+def _progress_path():
+    # 跟 STATE 同一个目录，测试把 STATE 换到临时目录时进度也自动隔离。
+    return os.path.join(os.path.dirname(STATE), 'progress.json')
+
+
+def _pid_alive(pid):
+    try:
+        pid = int(pid)
+        if pid <= 0:
+            return False
+        os.kill(pid, 0)
+        return True
+    except (OSError, ValueError):
+        return False
+
+
+def read_progress():
+    """读当前/上一轮复制进度；没有或损坏返回 None。"""
+    try:
+        with open(_progress_path(), encoding='utf-8') as f:
+            data = json.load(f)
+        if not isinstance(data, dict):
+            return None
+        if data.get('active') and not _pid_alive(data.get('pid')):
+            data['active'] = False
+            data['stale'] = True
+        return data
+    except (OSError, ValueError):
+        return None
+
+
+def _write_progress(data):
+    try:
+        _ensure_dir(os.path.dirname(_progress_path()))
+        tmp = _progress_path() + '.tmp'
+        with open(tmp, 'w', encoding='utf-8') as f:
+            json.dump(data, f, ensure_ascii=False)
+            f.flush()
+            os.fsync(f.fileno())
+        os.replace(tmp, _progress_path())
+    except OSError:
+        # 进度只是提示，写不了不能影响真正的同步。
+        pass
+
+
+def _live_payload(src, **extra):
+    data = {
+        'active': False, 'pid': os.getpid(), 'source_id': src.get('id'),
+        'label': src.get('label', ''), 'path': src.get('path', ''),
+        'phase': '', 'total_docs': 0, 'total_bytes': 0,
+        'copy_total': 0, 'copy_bytes_total': 0, 'copy_done': 0,
+        'copy_bytes_done': 0, 'started_at': time.time(), 'updated_at': time.time(),
+        'eta_sec': None, 'offline': False, 'message': '',
+    }
+    data.update(extra)
+    return data
 
 
 def in_allowed_root(path):
@@ -160,7 +237,7 @@ def _drop_manifest(sid):
         pass
 
 
-# ── 目录浏览（给页面选 NAS 目录用）─────────────────────────────────────
+# ── 目录浏览（给页面选资料目录用；不绑定 NAS）────────────────────────
 def browse(path=''):
     """列一层目录。path 为空 → 返回允许的根目录；否则列出它的子目录。
 
@@ -171,7 +248,7 @@ def browse(path=''):
         return {'path': '', 'parent': '', 'roots': ROOTS, 'dirs': []}
     real = os.path.realpath(str(path))
     if not in_allowed_root(real):
-        raise ValueError('只能浏览 %s 下的目录' % '、'.join(ROOTS))
+        raise ValueError('只能浏览允许范围内的目录：%s' % '、'.join(ROOTS))
     if not os.path.isdir(real):
         raise ValueError('目录不存在：%s' % real)
     dirs = []
@@ -198,6 +275,49 @@ def browse(path=''):
     if not in_allowed_root(parent) or parent == real:
         parent = ''
     return {'path': real, 'parent': parent, 'roots': ROOTS, 'dirs': dirs}
+
+
+def estimate(path, recursive=True, max_files=5000, max_seconds=3.0):
+    """给所选目录粗估文档数和大小，供界面提前告知「先复制、后入库」。
+
+    不检查哈希、不复制文件；最多数 max_files 个、约 max_seconds 秒，超大目录
+    会带 partial=True，界面按「至少这么多」提示。
+    """
+    raw = str(path or '').strip()
+    if not raw:
+        raise ValueError('请填目录')
+    real = os.path.realpath(os.path.expanduser(raw))
+    if not in_allowed_root(real):
+        raise ValueError('这个位置不在允许浏览的范围内：%s' % '、'.join(ROOTS))
+    if not os.path.isdir(real):
+        raise ValueError('目录不存在：%s' % real)
+    files = 0
+    total = 0
+    partial = False
+    deadline = time.time() + max(0.2, float(max_seconds))
+    for dp, dns, fns in os.walk(real, followlinks=False):
+        dns[:] = [d for d in dns if d not in SKIP_DIRS and not d.startswith('.')]
+        if not recursive:
+            dns[:] = []
+        for fn in fns:
+            if time.time() > deadline or files >= max_files:
+                partial = True
+                break
+            if fn.startswith('.') or fn.startswith('~$'):
+                continue
+            if not fn.lower().endswith(DOC_EXTS):
+                continue
+            try:
+                st = os.lstat(os.path.join(dp, fn))
+            except OSError:
+                continue
+            if not stat.S_ISREG(st.st_mode):
+                continue
+            files += 1
+            total += int(st.st_size)
+        if partial:
+            break
+    return {'ok': True, 'path': real, 'files': files, 'bytes': total, 'partial': partial}
 
 
 # ── 增删改 ────────────────────────────────────────────────────────────
@@ -230,7 +350,7 @@ def add_source(path, label='', recursive=True, recheck_min=60,
     if not os.path.isdir(path):
         raise ValueError('目录不存在：%s' % path)
     if not in_allowed_root(path):
-        raise ValueError('只能挂 %s 下的目录（NAS 数据盘）' % '、'.join(ROOTS))
+        raise ValueError('只能挂这些位置里的目录：%s' % '、'.join(ROOTS))
     if is_inside_kb(path):
         raise ValueError('这是知识库自己的目录（收件箱/文档库），不能当同步源')
     with _state_lock:
@@ -247,7 +367,7 @@ def add_source(path, label='', recursive=True, recheck_min=60,
             'recursive': bool(recursive), 'recheck_min': _norm_recheck(recheck_min),
             'auto_ingest': bool(auto_ingest), 'keep_original': bool(keep_original),
             'enabled': bool(enabled), 'created_at': _now(),
-            'last_scan': None, 'last_result': None,
+            'last_scan': None, 'last_attempt': None, 'last_result': None,
         }
         st['sources'].append(src)
         st['updated'] = _now()
@@ -292,10 +412,20 @@ def remove_source(sid):
 
 
 # ── 扫描（核心）────────────────────────────────────────────────────────
-def _iter_docs(root, recursive=True):
-    """列出 root 下的文档文件：(相对路径, 绝对路径, 大小, 改时)。"""
+def _iter_docs(root, recursive=True, errors=None):
+    """列出 root 下的文档文件：(相对路径, 绝对路径, 大小, 改时)。
+
+    ``errors`` 传入列表时，把遍历/stat 过程中的 OSError 记下来。调用方看到
+    任何错误都不会把“没遍历到的文件”当成源里已删除——U 盘/硬盘拔掉时这是
+    必须守住的底线。
+    """
     out = []
-    for dp, dns, fns in os.walk(root, followlinks=False):
+
+    def _onerror(exc):
+        if errors is not None:
+            errors.append('%s' % exc)
+
+    for dp, dns, fns in os.walk(root, followlinks=False, onerror=_onerror):
         dns[:] = [d for d in dns if d not in SKIP_DIRS and not d.startswith('.')]
         if not recursive:
             dns[:] = []
@@ -307,7 +437,9 @@ def _iter_docs(root, recursive=True):
             p = os.path.join(dp, fn)
             try:
                 st = os.lstat(p)
-            except OSError:
+            except OSError as exc:
+                if errors is not None:
+                    errors.append('%s：%s' % (fn, exc))
                 continue
             if not stat.S_ISREG(st.st_mode):
                 continue
@@ -315,6 +447,25 @@ def _iter_docs(root, recursive=True):
             out.append((rel, p, int(st.st_size), int(st.st_mtime)))
     out.sort(key=lambda x: x[0])
     return out
+
+
+def _source_offline(root, files):
+    """来源是否像被拔掉了；返回 (offline, 给用户看的原因)。
+
+    没有挂载点时目录不存在；有的 U 盘/硬盘在 macOS 上会留下空的挂载点，
+    而以前有清单记录（之前扫到过文件），这时不能把“空目录”当成用户删光了
+    文件，更不能去改清单——先按离线暂停，等设备回来再同步。
+    """
+    if not os.path.isdir(root):
+        return True, '来源设备未连接或目录暂时不可用：%s' % root
+    try:
+        visible = [n for n in os.listdir(root) if not n.startswith('.')]
+    except OSError as exc:
+        return True, '读不了来源目录：%s' % exc
+    if files and not visible:
+        return True, ('来源目录现在看不到任何文件，可能移动硬盘/U 盘已断开或文件被移走。'
+                      '已暂停同步，没有改动知识库里的已有文件。')
+    return False, ''
 
 
 def _inbox_root():
@@ -325,20 +476,41 @@ def _inbox_root():
 def scan_source(src, limit=DEFAULT_LIMIT):
     """扫一个源：只把新增/变化的文件复制进收件箱。返回统计。"""
     import upload_handler as uh
+    started = time.time()
     res = {'id': src['id'], 'label': src['label'], 'path': src['path'],
            'scanned': 0, 'new': 0, 'updated': 0, 'unchanged': 0, 'skipped': 0,
            'removed': 0, 'copied': 0, 'limited': False, 'remaining': 0,
+           'copy_total': 0, 'round_total': 0, 'copied_bytes': 0,
+           'offline': False, 'interrupted': False,
+           'elapsed_sec': 0.0, 'eta_sec': None,
            'errors': [], 'at': _now()}
     root = src['path']
-    if not os.path.isdir(root):
-        res['errors'].append('目录不在了：%s' % root)
-        return res
     man = load_manifest(src['id'])
     files = man.get('files') if isinstance(man.get('files'), dict) else {}
+    offline, why = _source_offline(root, files)
+    if offline:
+        res['offline'] = True
+        res['errors'].append(why)
+        res['elapsed_sec'] = round(time.time() - started, 3)
+        _write_progress(_live_payload(
+            src, active=False, phase='offline', offline=True, message=why,
+            started_at=started, updated_at=time.time()))
+        return res
     seen = set()
     todo = []
-    entries = _iter_docs(root, src.get('recursive', True))
+    walk_errors = []
+    entries = _iter_docs(root, src.get('recursive', True), errors=walk_errors)
+    if walk_errors:
+        res['offline'] = True
+        res['errors'].append('读取来源时出错，已停止本轮：%s' % walk_errors[0][:160])
+        res['elapsed_sec'] = round(time.time() - started, 3)
+        _write_progress(_live_payload(
+            src, active=False, phase='offline', offline=True,
+            message=res['errors'][-1], started_at=started, updated_at=time.time()))
+        return res
     res['scanned'] = len(entries)
+    res['total_docs'] = len(entries)
+    res['total_bytes'] = sum(int(x[2]) for x in entries)
     for rel, p, size, mtime in entries:
         seen.add(rel)
         if size > MAX_FILE_MB * 1024 * 1024:
@@ -352,6 +524,12 @@ def scan_source(src, limit=DEFAULT_LIMIT):
             h = _sha(p)
         except OSError as e:
             res['errors'].append('%s：读不了（%s）' % (rel, e))
+            if not os.path.isdir(root) or getattr(e, 'errno', None) in (
+                    errno.ENOENT, errno.EIO, errno.ENODEV, errno.ESTALE):
+                res['offline'] = True
+                res['interrupted'] = True
+                res['errors'].append('来源设备已断开，已停止本轮同步')
+                break
             continue
         if old and old.get('sha') == h:
             # 内容没变（只是改时/大小记录旧了）：更新清单，不搬文件
@@ -359,6 +537,12 @@ def scan_source(src, limit=DEFAULT_LIMIT):
             res['unchanged'] += 1
             continue
         todo.append((rel, p, size, mtime, h))
+    if res['offline']:
+        res['elapsed_sec'] = round(time.time() - started, 3)
+        _write_progress(_live_payload(
+            src, active=False, phase='offline', offline=True,
+            message=res['errors'][-1], started_at=started, updated_at=time.time()))
+        return res
     # 源里删掉的：只记账，不动知识库
     gone = [r for r in files if r not in seen]
     if gone:
@@ -374,11 +558,25 @@ def scan_source(src, limit=DEFAULT_LIMIT):
     dest_root = ru.ensure_under(os.path.join(inbox, label), inbox)
     cap = max(1, int(limit))
     old_rels = set(files)
+    res['copy_total'] = len(todo)
+    res['copy_total_bytes'] = sum(int(x[2]) for x in todo)
     if len(todo) > cap:
         res['limited'] = True
         res['remaining'] = len(todo) - cap
         todo = todo[:cap]
-    for rel, p, size, mtime, h in todo:
+    res['round_total'] = len(todo)
+    _write_progress(_live_payload(
+        src, active=True, phase='copying', total_docs=res['total_docs'],
+        total_bytes=res['total_bytes'], copy_total=res['copy_total'],
+        copy_bytes_total=res['copy_total_bytes'], copy_done=0, copy_bytes_done=0,
+        started_at=started, updated_at=time.time(), message='正在复制新增/变化的文件'))
+    done = 0
+    for idx, (rel, p, size, mtime, h) in enumerate(todo):
+        if not os.path.isdir(root):
+            res['errors'].append('来源设备已断开，已停止本轮同步；已复制的文件保留')
+            res['offline'] = True
+            res['interrupted'] = True
+            break
         try:
             d = os.path.dirname(rel)
             ddir = ru.ensure_under(os.path.join(dest_root, d), inbox) if d else dest_root
@@ -387,17 +585,52 @@ def scan_source(src, limit=DEFAULT_LIMIT):
             shutil.copy2(p, dst)
         except (OSError, ValueError) as e:
             res['errors'].append('%s：复制失败（%s）' % (rel, e))
+            if not os.path.isdir(root) or getattr(e, 'errno', None) in (
+                    errno.ENOENT, errno.EIO, errno.ENODEV, errno.ESTALE):
+                res['offline'] = True
+                res['interrupted'] = True
+                res['errors'].append('来源设备已断开，已停止本轮同步；已复制的文件保留')
+                break
             continue
         files[rel] = {'size': size, 'mtime': mtime, 'sha': h, 'synced_at': _now()}
         res['copied'] += 1
+        res['copied_bytes'] += size
+        done += 1
         if rel in old_rels:
             res['updated'] += 1
         else:
             res['new'] += 1
+        elapsed = max(0.05, time.time() - started)
+        remain = max(0, res['copy_total'] - done)
+        eta = int(round(elapsed / done * remain)) if done > 0 and remain > 0 else (0 if remain == 0 else None)
+        _write_progress(_live_payload(
+            src, active=True, phase='copying', total_docs=res['total_docs'],
+            total_bytes=res['total_bytes'], copy_total=res['copy_total'],
+            copy_bytes_total=res['copy_total_bytes'], copy_done=done,
+            copy_bytes_done=res['copied_bytes'], started_at=started,
+            updated_at=time.time(), eta_sec=eta,
+            message='正在复制新增/变化的文件'))
+    if res['interrupted']:
+        res['remaining'] = max(0, res['copy_total'] - done)
+        res['limited'] = False
+        res['eta_sec'] = None
+    else:
+        res['eta_sec'] = 0 if res['remaining'] == 0 else (
+            int(round(max(0.05, time.time() - started) / max(1, done) * res['remaining']))
+            if done else None)
+    res['elapsed_sec'] = round(time.time() - started, 3)
     man['path'] = root
     man['files'] = files
     man['updated_at'] = _now()
     save_manifest(src['id'], man)
+    _write_progress(_live_payload(
+        src, active=False, phase='offline' if res['offline'] else 'done',
+        offline=bool(res['offline']), total_docs=res['total_docs'],
+        total_bytes=res['total_bytes'], copy_total=res['copy_total'],
+        copy_bytes_total=res['copy_total_bytes'], copy_done=done,
+        copy_bytes_done=res['copied_bytes'], started_at=started,
+        updated_at=time.time(), eta_sec=res['eta_sec'],
+        message=res['errors'][-1] if res['offline'] and res['errors'] else '复制阶段完成'))
     return res
 
 
@@ -429,14 +662,19 @@ def scan_many(ids=None, limit=DEFAULT_LIMIT, only_due=False):
         except Exception as e:  # noqa: BLE001 单个源炸了不能拖垮其它源
             ru.log.exception('目录同步失败 %s', s.get('path'))
             r = {'id': s['id'], 'label': s['label'], 'path': s['path'],
-                 'errors': ['%s' % e], 'scanned': 0, 'copied': 0, 'at': _now()}
+                 'errors': ['%s' % e], 'scanned': 0, 'copied': 0, 'at': _now(),
+                 'offline': False, 'interrupted': False}
         r['ok'] = not r.get('errors')
         results.append(r)
         with _state_lock:
             st2 = load_state()
             for x in st2['sources']:
                 if x.get('id') == s['id']:
-                    x['last_scan'] = r['at']
+                    x['last_attempt'] = r['at']
+                    # 离线不是一次“成功的检查”：保留上次成功时间，让 due 仍为真；
+                    # 设备重新接上后，下一轮自动重试，不必等用户手动点。
+                    if not r.get('offline'):
+                        x['last_scan'] = r['at']
                     x['last_result'] = r
             st2['updated'] = _now()
             save_state(st2)
@@ -469,27 +707,67 @@ def _process_inbox(rounds=6):
 
 
 # ── 对外：状态 / 异步扫 ────────────────────────────────────────────────
+def _ingest_for(label, smap):
+    if not label:
+        return {'total': 0, 'completed': 0, 'processing': 0, 'pending': 0,
+                'failed': 0, 'failed_files': []}
+    prefix = label + '/'
+    rows = [row for path, row in (smap or {}).items()
+            if path == label or path.startswith(prefix)]
+    counts = {'total': len(rows), 'completed': 0, 'processing': 0, 'pending': 0,
+              'failed': 0, 'failed_files': []}
+    for row in rows:
+        state = str(row.get('status') or 'pending')
+        if state not in counts:
+            state = 'pending'
+        counts[state] += 1
+        if state == 'failed' and len(counts['failed_files']) < 5:
+            counts['failed_files'].append({
+                'path': row.get('path'),
+                'note': row.get('status_note') or '',
+            })
+    return counts
+
+
 def status():
     st = load_state()
+    try:
+        from docindex import status_map
+
+        smap = status_map()
+    except Exception:  # noqa: BLE001 - 入库状态只是附加信息
+        smap = {}
     out = []
     for s in st['sources']:
         last = s.get('last_scan')
         iv = int(s.get('recheck_min') or 0)
-        out.append({
+        man = load_manifest(s['id'])
+        files = man.get('files') if isinstance(man.get('files'), dict) else {}
+        offline, why = _source_offline(s['path'], files)
+        item = {
             'id': s['id'], 'path': s['path'], 'label': s['label'],
             'enabled': s.get('enabled', True), 'recursive': s.get('recursive', True),
             'recheck_min': iv, 'auto_ingest': s.get('auto_ingest', True),
             'keep_original': s.get('keep_original', True),
             'created_at': s.get('created_at'),
-            'last_scan': last, 'last_result': s.get('last_result'),
+            'last_scan': last, 'last_attempt': s.get('last_attempt'),
+            'last_result': s.get('last_result'),
+            'offline': offline, 'offline_reason': why,
+            'ingest': _ingest_for(str(s.get('label') or ''), smap),
             'due': (iv > 0 and (not last or _age_min(last) >= iv)) or not last,
-        })
+        }
+        out.append(item)
     with _run_lock:
         running = dict(_run_state)
-    return {'ok': True, 'sources': out, 'running': running.get('running'),
+    live = read_progress()
+    return {'ok': True, 'sources': out,
+            'running': bool(running.get('running') or (live and live.get('active'))),
             'current': running.get('current'), 'result': running.get('result'),
             'error': running.get('error'), 'roots': ROOTS,
-            'hint': 'NAS 上的目录；电脑里的文件夹请在「文件上传」里选文件夹'}
+            'live': live,
+            'hint': '可添加本机、移动硬盘、U 盘或网络盘里的文件夹。先复制新增/变化的文档，'
+                    '再解析、切块、建索引；全部完成后才能检索。硬盘/U 盘请保持连接，'
+                    '断开时会自动暂停，重连后再同步。'}
 
 
 def _age_min(ts):

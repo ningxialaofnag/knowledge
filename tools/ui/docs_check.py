@@ -357,15 +357,11 @@ def main() -> int:
         check('1440 上传页无横向溢出', u['docOverflow'] <= 0, str(u['docOverflow']))
         check_console(pg, '1440 上传')
 
-        # 来源面板的添加按钮也必须可用（这几个函数在旧页没有挂到 window 上）
-        pg.locator('#dsPanel button', has_text='添加 NAS 目录').click()
+        # 资料目录统一入口：一个弹窗里可选「复制入库」或「只读引用」。
+        pg.locator('#dsPanel button', has_text='添加资料目录').click()
         pg.wait_for_timeout(400)
-        check('1440 NAS 目录添加弹窗可打开', pg.locator('#modalTitle').inner_text() == '添加 NAS 目录', pg.locator('#modalTitle').inner_text())
-        pg.keyboard.press('Escape')
-        pg.wait_for_timeout(300)
-        pg.locator('#arPanel button', has_text='添加文件夹').click()
-        pg.wait_for_timeout(400)
-        check('1440 对话助手资料文件夹添加弹窗可打开', pg.locator('#modalTitle').inner_text() == '添加对话助手资料文件夹', pg.locator('#modalTitle').inner_text())
+        check('1440 资料目录添加弹窗可打开', pg.locator('#modalTitle').inner_text() == '添加资料目录', pg.locator('#modalTitle').inner_text())
+        check('1440 资料目录有复制入库/只读引用两种用途', pg.locator('#dsKind option').count() == 2, str(pg.locator('#dsKind option').all_inner_texts()))
         pg.keyboard.press('Escape')
         pg.wait_for_timeout(300)
 

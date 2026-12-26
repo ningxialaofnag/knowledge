@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 import json
+import os
 import time
 from pathlib import Path
 
@@ -108,6 +109,44 @@ def test_browse_lists_only_dirs_and_counts_documents(env, monkeypatch):
         dirsync.browse('/etc')
     with pytest.raises(ValueError, match='目录不存在'):
         dirsync.browse(str(env['nas'] / '不存在'))
+
+
+def test_default_roots_are_not_hardcoded_to_nas_and_support_any_local_folder(env, monkeypatch):
+    monkeypatch.delenv('KB_DIRSYNC_ROOTS', raising=False)
+    monkeypatch.delenv('RAG_DIRSYNC_ROOTS', raising=False)
+    roots = dirsync.allowed_roots()
+    assert '/vol2' not in roots
+    assert any(r == '/' for r in roots) or os.name == 'nt'
+    # 本机临时目录（不在 /vol2）现在也能浏览。
+    data = dirsync.browse(str(env['docs']))
+    assert data['path'] == str(env['docs'].resolve())
+
+
+def test_estimate_reports_docs_and_bytes(env):
+    data = dirsync.estimate(str(env['docs']))
+    assert data['ok'] is True and data['files'] == 2
+    assert data['bytes'] == len('通知正文'.encode()) + len('说明'.encode())
+    assert data['partial'] is False
+
+
+def test_status_marks_missing_or_empty_external_source_offline(env):
+    src = dirsync.add_source(str(env['docs']), label='移动硬盘')
+    dirsync.save_manifest(src['id'], {'files': {
+        '通知.md': {'size': 12, 'mtime': 1, 'sha': 'x'},
+    }})
+    hidden = env['nas'] / '制度文件-已拔掉'
+    env['docs'].rename(hidden)
+    offline = dirsync.status(with_progress=False)['sources'][0]
+    assert offline['offline'] is True
+    assert '未连接' in offline['offline_reason'] or '不可用' in offline['offline_reason']
+    # 空的挂载点也不能被当成“源里删光了”：仍有清单记录时是离线。
+    hidden.rename(env['docs'])
+    (env['docs'] / '通知.md').unlink()
+    (env['docs'] / 'sub' / '说明.txt').unlink()
+    (env['docs'] / 'sub').rmdir()
+    empty = dirsync.status(with_progress=False)['sources'][0]
+    assert empty['offline'] is True
+    assert '可能移动硬盘/U 盘已断开' in empty['offline_reason']
 
 
 def test_status_progress_groups_by_source_label(env, monkeypatch):

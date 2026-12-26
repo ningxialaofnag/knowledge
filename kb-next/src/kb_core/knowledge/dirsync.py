@@ -1,15 +1,16 @@
-"""NAS 目录来源（文档管理第三步，与旧 dirsync 共用状态与清单）。
+"""资料目录来源（与旧 dirsync 共用状态与清单；不绑定 NAS 或 /vol2）。
 
-本模块只做四件事：浏览允许的 NAS 目录、管理来源配置、汇总状态/入库进度、
+本模块只做四件事：浏览可选目录、管理来源配置、汇总状态/入库进度、
 在用户点「立即同步」时调用既有目录同步工人做一次扫描。复制文件、收件箱交接、
 解析与入库仍全部由旧仓库 ``dirsync.py`` / 入库守护完成；这里不新建队列、不常驻
-进程，也不复制重活。状态文件与清单保持旧格式：
+进程，也不复制重活。本机、移动硬盘、U 盘、NAS 目录都可添加；原目录只读不改。
+状态文件与清单保持旧格式：
 
     <KB_DATA_ROOT>/dirsync/state.json
     <KB_DATA_ROOT>/dirsync/manifests/<id>.json
 
-目录来源只能是允许根目录（默认 ``/vol2``，可用 ``KB_DIRSYNC_ROOTS`` 或旧变量
-``RAG_DIRSYNC_ROOTS`` 覆盖）里的目录，且不能是知识库自己的目录。
+目录默认从当前用户主目录和文件系统根开始浏览；部署方可用 ``KB_DIRSYNC_ROOTS``
+或旧变量 ``RAG_DIRSYNC_ROOTS`` 显式限定范围。不能把知识库自己的目录当来源。
 """
 from __future__ import annotations
 
@@ -59,10 +60,27 @@ def _under(path: str, root: str) -> bool:
         return False
 
 
+def _platform_roots() -> list[str]:
+    """没有显式配置时的可选目录：用户主目录 + 文件系统根（Windows 为各盘符）。"""
+    home = os.path.realpath(os.path.expanduser('~'))
+    if os.name == 'nt':
+        drives = []
+        for letter in 'ABCDEFGHIJKLMNOPQRSTUVWXYZ':
+            drive = letter + ':\\'
+            if os.path.isdir(drive):
+                drives.append(os.path.realpath(drive))
+        return drives if drives else [home]
+    root = os.path.realpath(os.sep)
+    return [home, root] if home != root else [root]
+
+
 def allowed_roots() -> list[str]:
-    """允许浏览/挂载的 NAS 根目录；每次调用重新读取，方便部署与测试覆盖。"""
-    raw = (os.environ.get('KB_DIRSYNC_ROOTS') or os.environ.get('RAG_DIRSYNC_ROOTS') or '/vol2')
-    return [os.path.realpath(p) for p in raw.split(':') if p.strip()]
+    """允许浏览/挂载的目录根；每次调用重新读取，默认全盘可选（由用户主动操作）。"""
+    raw = (os.environ.get('KB_DIRSYNC_ROOTS') or os.environ.get('RAG_DIRSYNC_ROOTS') or '')
+    if raw.strip():
+        return [os.path.realpath(os.path.expanduser(p))
+                for p in raw.split(os.pathsep) if p.strip()]
+    return _platform_roots()
 
 
 def _ds_dir() -> str:
@@ -162,7 +180,7 @@ def browse(path: str = '') -> dict:
         return {'path': '', 'parent': '', 'roots': roots, 'dirs': []}
     real = _real(raw)
     if not in_allowed_root(real):
-        raise ValueError('只能浏览 %s 下的目录' % '、'.join(roots))
+        raise ValueError('只能浏览允许范围内的目录：%s' % '、'.join(roots))
     if not os.path.isdir(real):
         raise ValueError('目录不存在：%s' % real)
     dirs = []
@@ -189,6 +207,46 @@ def browse(path: str = '') -> dict:
     if not in_allowed_root(parent) or parent == real:
         parent = ''
     return {'path': real, 'parent': parent, 'roots': roots, 'dirs': dirs}
+
+
+def estimate(path: str, recursive: bool = True, max_files: int = 5000,
+             max_seconds: float = 3.0) -> dict:
+    """给所选目录粗估文档数和大小，供界面提前告知「先复制、后入库」。"""
+    raw = str(path or '').strip()
+    if not raw:
+        raise ValueError('请填目录')
+    real = _real(raw)
+    if not in_allowed_root(real):
+        raise ValueError('只能浏览允许范围内的目录：%s' % '、'.join(allowed_roots()))
+    if not os.path.isdir(real):
+        raise ValueError('目录不存在：%s' % real)
+    files = 0
+    total = 0
+    partial = False
+    deadline = time.time() + max(0.2, float(max_seconds))
+    for dp, dns, fns in os.walk(real, followlinks=False):
+        dns[:] = [d for d in dns if d not in SKIP_DIRS and not d.startswith('.')]
+        if not recursive:
+            dns[:] = []
+        for fn in fns:
+            if time.time() > deadline or files >= max_files:
+                partial = True
+                break
+            if fn.startswith('.') or fn.startswith('~$'):
+                continue
+            if not fn.lower().endswith(DOC_EXTS):
+                continue
+            try:
+                st = os.lstat(os.path.join(dp, fn))
+            except OSError:
+                continue
+            if not os.path.isfile(os.path.join(dp, fn)):
+                continue
+            files += 1
+            total += int(st.st_size)
+        if partial:
+            break
+    return {'ok': True, 'path': real, 'files': files, 'bytes': total, 'partial': partial}
 
 
 # ── 配置增删改 ────────────────────────────────────────────────────────
@@ -233,7 +291,7 @@ def add_source(path: str, label: str = '', recursive: bool = True, recheck_min=6
     if not os.path.isdir(real):
         raise ValueError('目录不存在：%s' % real)
     if not in_allowed_root(real):
-        raise ValueError('只能挂 %s 下的目录（NAS 数据盘）' % '、'.join(allowed_roots()))
+        raise ValueError('只能挂这些位置里的目录：%s' % '、'.join(allowed_roots()))
     if is_inside_kb(real):
         raise ValueError('这是知识库自己的目录（收件箱/文档库），不能当同步源')
     with _state_lock:
@@ -332,6 +390,48 @@ def _running() -> bool:
     return _lock_held()
 
 
+def _progress_path() -> str:
+    return os.path.join(_ds_dir(), 'progress.json')
+
+
+def _pid_alive(pid) -> bool:
+    try:
+        pid = int(pid)
+        if pid <= 0:
+            return False
+        os.kill(pid, 0)
+        return True
+    except (OSError, ValueError):
+        return False
+
+
+def read_progress() -> dict | None:
+    try:
+        with open(_progress_path(), encoding='utf-8') as f:
+            data = json.load(f)
+        if not isinstance(data, dict):
+            return None
+        if data.get('active') and not _pid_alive(data.get('pid')):
+            data['active'] = False
+            data['stale'] = True
+        return data
+    except (OSError, ValueError):
+        return None
+
+
+def _source_offline(path: str, files: dict) -> tuple[bool, str]:
+    if not os.path.isdir(path):
+        return True, '来源设备未连接或目录暂时不可用：%s' % path
+    try:
+        visible = [n for n in os.listdir(path) if not n.startswith('.')]
+    except OSError as exc:
+        return True, '读不了来源目录：%s' % exc
+    if files and not visible:
+        return True, ('来源目录现在看不到任何文件，可能移动硬盘/U 盘已断开或文件被移走。'
+                      '已暂停同步，没有改动知识库里的已有文件。')
+    return False, ''
+
+
 def _progress_for(label: str, status_map: dict | None = None) -> dict:
     """按来源在文档库里的落点（顶层目录=来源标签）汇总入库状态。"""
     if not label:
@@ -369,13 +469,18 @@ def status(with_progress: bool = False) -> dict:
     for src in state['sources']:
         last = src.get('last_scan')
         interval = int(src.get('recheck_min') or 0)
+        man = load_manifest(src['id'])
+        files = man.get('files') if isinstance(man.get('files'), dict) else {}
+        offline, why = _source_offline(src.get('path') or '', files)
         item = {
             'id': src['id'], 'path': src['path'], 'label': src['label'],
             'enabled': src.get('enabled', True), 'recursive': src.get('recursive', True),
             'recheck_min': interval, 'auto_ingest': src.get('auto_ingest', True),
             'keep_original': src.get('keep_original', True),
             'created_at': src.get('created_at'),
-            'last_scan': last, 'last_result': src.get('last_result'),
+            'last_scan': last, 'last_attempt': src.get('last_attempt'),
+            'last_result': src.get('last_result'),
+            'offline': offline, 'offline_reason': why,
             'due': (interval > 0 and (not last or _age_min(last) >= interval)) or not last,
         }
         if with_progress:
@@ -383,11 +488,16 @@ def status(with_progress: bool = False) -> dict:
         out.append(item)
     with _state_lock:
         run_state = dict(_run_state)
+    live = read_progress()
     return {
-        'ok': True, 'sources': out, 'running': running or bool(run_state.get('running')),
+        'ok': True, 'sources': out,
+        'running': bool(running or run_state.get('running') or (live and live.get('active'))),
         'current': run_state.get('current'), 'result': run_state.get('result'),
         'error': run_state.get('error'), 'roots': allowed_roots(),
-        'hint': 'NAS 上的目录；电脑里的文件夹请在「添加文件 / 上传整个文件夹」里选',
+        'live': live,
+        'hint': '可添加本机、移动硬盘、U 盘或网络盘里的文件夹。先复制新增/变化的文档，'
+                '再解析、切块、建索引；全部完成后才能检索。硬盘/U 盘请保持连接，'
+                '断开时会自动暂停，重连后再同步。',
     }
 
 

@@ -26,8 +26,31 @@ KB_DATA_ROOT = _env("KB_DATA_DIR", "KB_DATA_ROOT", "RAG_DATA_DIR",
                     default=os.path.join(KB_ROOT, "data"))
 KB_SOURCES_ROOT = _env("KB_SOURCES_DIR", "KB_SOURCES_ROOT", "RAG_SOURCES_DIR",
                        default=os.path.join(KB_ROOT, "sources"))
-KB_WORKDOCS_DIR = _env("KB_WORKDOCS_DIR", "RAG_WORKDOCS_DIR",
-                       default=os.path.join(KB_SOURCES_ROOT, "workdocs"))
+
+
+def _workdocs_from_list(data_dir: str, explicit: str = "") -> str:
+    """``知识库位置.txt`` 第一行是用户选定的工作目录（安装器/设置页写它）。"""
+    path = (explicit or "").strip()
+    if not path:
+        path = os.path.join(os.path.dirname(os.path.abspath(data_dir)), "知识库位置.txt")
+    try:
+        with open(path, encoding="utf-8") as f:
+            for line in f:
+                raw = line.strip()
+                if raw and not raw.startswith("#"):
+                    return os.path.realpath(os.path.expanduser(raw))
+    except OSError:
+        pass
+    return ""
+
+
+_WORKDOCS_SAVED = _workdocs_from_list(
+    KB_DATA_ROOT,
+    os.environ.get("RAG_WORKDOCS_LIST") or os.environ.get("KB_WORKDOCS_LIST") or "",
+)
+KB_WORKDOCS_DIR = _WORKDOCS_SAVED or _env(
+    "KB_WORKDOCS_DIR", "RAG_WORKDOCS_DIR", default=os.path.join(KB_SOURCES_ROOT, "workdocs")
+)
 KB_INBOX_DIR = _env("KB_INBOX_DIR", "RAG_INBOX_DIR",
                     default=os.path.join(KB_ROOT, "inbox"))
 KB_LOG_DIR = _env("KB_LOG_DIR", "RAG_LOG_DIR", default=os.path.join(KB_ROOT, "logs"))

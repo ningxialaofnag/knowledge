@@ -90,6 +90,63 @@ def register_routes(app, ap=None) -> None:
             data = await _run(dirsync.status, progress_flag())
             return jsonify({'ok': True, 'source': src, **data})
 
+    if not has_rule(app, '/api/dirsync/estimate'):
+        @app.get('/api/dirsync/estimate')
+        async def user_dirsync_estimate():
+            dirsync = core()
+            path = (request.args.get('path') or '').strip()
+            recursive = (request.args.get('recursive') or '1') not in ('0', 'false', 'no')
+            try:
+                data = await _run(dirsync.estimate, path, recursive)
+            except ValueError as exc:
+                return json_error(str(exc))
+            except Exception as exc:  # noqa: BLE001
+                return json_error(f'估算资料目录失败：{str(exc)[:160]}', 500)
+            return jsonify(data)
+
+    def workdir_core():
+        from kb_core.knowledge import workdir
+
+        return workdir
+
+    if not has_rule(app, '/api/workdir'):
+        @app.get('/api/workdir')
+        async def user_workdir_status():
+            try:
+                data = await _run(workdir_core().status)
+            except Exception as exc:  # noqa: BLE001
+                return json_error(f'读取工作目录失败：{str(exc)[:160]}', 500)
+            return jsonify(data)
+
+    if not has_rule(app, '/api/workdir/browse'):
+        @app.get('/api/workdir/browse')
+        async def user_workdir_browse():
+            dirsync = core()
+            path = (request.args.get('path') or '').strip()
+            try:
+                data = await _run(dirsync.browse, path)
+            except ValueError as exc:
+                return json_error(str(exc))
+            except Exception as exc:  # noqa: BLE001
+                return json_error(f'目录浏览失败：{str(exc)[:160]}', 500)
+            return jsonify({'ok': True, **data})
+
+    if not has_rule(app, '/api/workdir/set', 'POST'):
+        @app.post('/api/workdir/set')
+        async def user_workdir_set():
+            body = await request.get_json(silent=True) or {}
+            if not isinstance(body, dict):
+                return json_error('请求体必须是 JSON 对象')
+            try:
+                data = await _run(workdir_core().set_primary, str(body.get('path') or ''))
+            except ValueError as exc:
+                return json_error(str(exc))
+            except RuntimeError as exc:
+                return json_error(str(exc), 500)
+            except Exception as exc:  # noqa: BLE001
+                return json_error(f'更换工作目录失败：{str(exc)[:160]}', 500)
+            return jsonify(data)
+
     if not has_rule(app, '/api/dirsync/update', 'POST'):
         @app.post('/api/dirsync/update')
         async def user_dirsync_update():

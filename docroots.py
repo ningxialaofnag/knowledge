@@ -78,7 +78,9 @@ def _top_names(primary: str) -> set[str]:
 def _build() -> list[dict]:
     primary = _abs(config.WORKDOCS_DIR)
     picked = [primary]
-    for p in _read_lines(list_file()):
+    # 清单第一行永远是「保存的工作目录」。进程重启前 config 还是旧主目录，
+    # 这时第一行可能已经是待生效的新主目录，不能把它误当成一个只读附加来源。
+    for p in _read_lines(list_file())[1:]:
         a = _abs(p)
         if a not in picked:
             picked.append(a)
