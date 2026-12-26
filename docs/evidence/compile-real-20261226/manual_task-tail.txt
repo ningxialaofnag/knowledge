@@ -1,0 +1,15 @@
+769:}
+770:[2026-12-26T13:50:51Z WARN  lancedb::docs] Table has 1707 small fragments (<100k rows each), which can degrade query performance. Run optimize() to compact fragments. See https://docs.lancedb.com/performance?utm_source=lancedb_sdk&utm_medium=warning&utm_campaign=compaction&utm_content=python-0.42.1#compaction-and-cleanup
+771:[2026-12-26 21:50:51] === 快速编译 === 待处理=1 已编译=0 并发=3
+772:[2026-12-26 21:50:59] [1/1] ✓ 国电电力北京分公司科技信息部大数据中心运维服务单一来源.pdf 实体7 概念8 关系10
+773:[2026-12-26 21:50:59] === 完成 === 成功1 失败0 节点16 边25 耗时0.1min
+774:[kpage] 总298 已完成0 本轮3
+775:[1/3] ✗ 0000test.txt 内容不足
+776:[2026-12-26 21:53:41,339] INFO rag: 知识页解析失败 附件1数据同步与调度建设项目可研报告.docx: No module named 'markitdown'
+777:/Users/kevin/Library/Application Support/知识中枢/kpage_quality.py:10: SyntaxWarning: invalid escape sequence '\['
+778:  return re.sub(r'[\s，。、；：""''（）()【】\[\]|]+', '', s or '')
+779:[2/3] ✓ 全量数据贯通可研 (6要点,质量100)
+780:[2026-12-26 21:53:47,920] INFO rag: 知识页解析失败 附件2网络安全和信息化项目费用编制.docx: No module named 'markitdown'
+781:[2026-12-26 21:54:03,992] WARNING rag: LLM 空回复：思维链吃满 4000 tokens，预算翻到 8000 重试
+782:[3/3] ✓ 信息化项目费用造价表 (6要点,质量100)
+783:[kpage] 完成 成功2 失败1

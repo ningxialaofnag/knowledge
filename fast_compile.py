@@ -59,9 +59,13 @@ def read_text(path):
                 return text
         except Exception:
             pass
+    # S-631：文档管线走「无 OCR」解析。旧实现只试 markitdown，但运行环境没有装它
+    # （不在最小依赖里），docx/xlsx/pptx 全被当成空文本 → 内容过短。
+    # convert_to_md 在 markitdown 缺失/为空时会直读 OOXML 部件；allow_ocr=False
+    # 保持 fast_compile「跳过扫描件 OCR」的原意，不引入额外耗时。
     try:
-        from markitdown import MarkItDown
-        return MarkItDown().convert(path).text_content or ''
+        import doc_pipeline
+        return doc_pipeline.convert_to_md(path, allow_ocr=False) or ''
     except Exception as e:
         ru.log.info('fast parse fail %s: %s', os.path.basename(path), str(e)[:100])
         return ''
