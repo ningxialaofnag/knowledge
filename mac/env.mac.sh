@@ -33,9 +33,9 @@ export KB_LOG_DIR="$RAG_LOG_DIR"
 export KB_AGENT_HOME="${KB_AGENT_HOME:-$KB_DATA_DIR/agent}"
 export LANGBOT_DATA_ROOT="${LANGBOT_DATA_ROOT:-$KB_DATA_DIR/product}"
 export KB_AGENT_IM_INBOX="${KB_AGENT_IM_INBOX:-$KB_DATA_DIR/product/im_inbox}"
-# 2026-12-26 用户纠偏（S-600）：资料目录只在用户点「立即同步」时才复制；
-# macOS 不再默认起后台定时扫描（NAS 的系统 cron 不受影响）。
-export KB_DIRSYNC_IN_APP="${KB_DIRSYNC_IN_APP:-0}"
+# 2026-12-26 用户纠偏（S-600）：资料目录只在用户点「立即同步」时才复制。
+# 强制覆盖从旧进程继承的 1；NAS 的系统 cron 不受影响。
+export KB_DIRSYNC_IN_APP=0
 mkdir -p "$KB_LOG_DIR" "$KB_DATA_DIR" "$KB_SOURCES_DIR" 2>/dev/null
 mkdir -p "${RAG_WORKDOCS_DIR:-$KB_SOURCES_DIR/workdocs}" 2>/dev/null
 

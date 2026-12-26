@@ -2704,10 +2704,8 @@ def _dirsync_auto_loop():
 if __name__ == '__main__':
     print('[app] bind first, warm up in background...', flush=True)
     threading.Thread(target=_warm_all, daemon=True).start()
-    if os.environ.get('KB_DIRSYNC_IN_APP', '').lower() in ('1', 'true', 'yes', 'on'):
-        threading.Thread(target=_dirsync_auto_loop, daemon=True,
-                         name='dirsync-auto').start()
-        print('[app] 资料目录自动同步线程已启动（应用内调度）', flush=True)
+    # 2026-12-26 用户明确：资料目录只在点「立即同步」时才复制（S-600）。
+    # 不再在应用进程内自动启动目录同步线程；NAS 仍由系统 cron 走 dirsync CLI。
     if not ru.auth_enabled() and config.HOST not in ('127.0.0.1', 'localhost'):
         ru.log.warning('服务监听 %s 且未启用认证; 可设置 RAG_AUTH_USER/RAG_AUTH_PASS 开启 Basic Auth',
                        config.HOST)
