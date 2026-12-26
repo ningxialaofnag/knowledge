@@ -13,6 +13,19 @@
 - 从目录清单里移除某个来源后，它已入库的文档怎么处理（现在只是标记“来源不存在”）
 - 安装器配置页的多目录交互，需要真机再点一遍
 
+## [2.0.33] - 2026-12-26
+
+### 修复
+
+- **桌面壳现在也随归档自升级更新（S-627）**：此前归档自升级只改 `~/Applications/知识中枢.app` 的 Info.plist 版本号和图标，壳二进制仍是旧版；从 2.0.24 之前升级上来的机器会出现版本号显示新、退出后服务仍留在后台的情况。现在预编译的通用壳 `mac/KBShell` 随源码归档分发，升级预检先验证 Mach-O，替换前把旧 app 可执行文件备份到本次升级目录，再用同目录临时文件 + fsync + `os.replace` 原子替换，随后原子写 Info.plist、刷新图标；原 bundle 有签名目录时最后重新 ad-hoc 签名并校验。新版启动失败会自动回滚旧壳与旧 Info.plist。旧版 2.0.32 更新器不会调用新逻辑，因此新版本启动时还会对账已安装 app 的壳体，下一次重新打开 App 即运行新壳。
+- **API 的 PID 文件跟随知识根（S-616 残留）**：已配置知识根后，API 以前仍往程序目录相对 `logs/api.pid` 写文件，导致 `storage/status` 一直报 `legacy_present=true`；现在写到 `config.LOG_DIR`（未配置知识根的旧安装仍是程序目录 `logs`），不再在程序目录重建旧日志目录。
+
+### 工程验证
+
+- `tests/test_archive_update.py` **23/0**（归档带壳成功替换与备份、失败回滚旧壳/旧 plist、坏壳预检拒绝、无壳旧归档兼容、启动对账及非本产品/非 Support 目录跳过、签名 bundle 重签）；`tests/test_update_engine.py` **10/0**。
+- `deploy/tests/test_release_integrity.sh` **22 passed, 0 failed**；`tests/test_storage_root.py` **40/0**；`tools/pycheck.py` OK（587 个文件）；`bash deploy/check_release_integrity.sh . source/mac` OK；`git diff --check` clean。
+- `UV_NO_SYNC=1 hv kb-full-check-2033 bash kb-next/scripts/check.sh`：**1479 passed + 180 passed**，rc=0，耗时 102s，峰值内存 0.88GB，峰值 CPU 97%（单核算 100%）。
+
 ## [2.0.32] - 2026-12-26
 
 ### 新增
