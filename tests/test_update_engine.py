@@ -174,6 +174,28 @@ class UpdateEngineTest(unittest.TestCase):
         # 后台默认：启动后首查一次，之后每天一次；页面打开不再额外触发。
         self.assertEqual(ue.CHECK_INTERVAL, 86400)
 
+    def test_update_log_dir_follows_base_pointer_when_root_configured(self):
+        # S-616/S-627：有知识根时，升级子进程的 stdout 日志也进 <根>/日志。
+        import tempfile
+        tmp = tempfile.mkdtemp(prefix='kb-update-logdir-')
+        old = {k: os.environ.pop(k, None) for k in
+               ('KB_KNOWLEDGE_ROOT', 'KB_STORAGE_ROOT', 'KB_STORAGE_ROOT_FILE')}
+        try:
+            base = os.path.join(tmp, 'base')
+            root = os.path.join(tmp, '知识根')
+            os.makedirs(base)
+            os.makedirs(root)
+            with open(os.path.join(base, '知识存储位置.txt'), 'w', encoding='utf-8') as f:
+                f.write(root + '\n')
+            self.assertEqual(ue._knowledge_log_dir(base), os.path.join(root, '日志'))
+            os.remove(os.path.join(base, '知识存储位置.txt'))
+            self.assertEqual(ue._knowledge_log_dir(base), os.path.join(base, 'logs'))
+        finally:
+            for k, v in old.items():
+                if v is not None:
+                    os.environ[k] = v
+            shutil.rmtree(tmp, ignore_errors=True)
+
 
 if __name__ == '__main__':
     unittest.main(verbosity=2)

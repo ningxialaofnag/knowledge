@@ -828,7 +828,7 @@ def _launch_detached(base, job_path):
         return None, 'systemd-run:' + unit
 
     # 非 systemd 安装（Mac 源码 / Docker / 裸机）：setsid 脱离当前会话
-    log_path = os.path.join(base, 'logs', 'update.log')
+    log_path = os.path.join(_knowledge_log_dir(base), 'update.log')
     try:
         os.makedirs(os.path.dirname(log_path), exist_ok=True)
         out = open(log_path, 'ab', buffering=0)  # noqa: SIM115
@@ -890,6 +890,27 @@ def _make_job(base, data_dir, check_status, reason):
         'reason': reason,
         'verify_url': _verify_url(),
     }
+
+
+def _knowledge_log_dir(base):
+    """S-616/S-627：有知识根时升级日志写 <根>/日志，不再在程序目录重建 logs/。"""
+    root = (os.environ.get('KB_KNOWLEDGE_ROOT') or os.environ.get('KB_STORAGE_ROOT') or '').strip()
+    if not root:
+        pointer = (os.environ.get('KB_STORAGE_ROOT_FILE') or '').strip()
+        if not pointer:
+            pointer = os.path.join(base, '知识存储位置.txt')
+        try:
+            with open(pointer, encoding='utf-8') as f:
+                for line in f:
+                    raw = line.strip()
+                    if raw and not raw.startswith('#'):
+                        root = raw
+                        break
+        except OSError:
+            pass
+    if root:
+        return os.path.join(os.path.expanduser(root), '日志')
+    return os.path.join(base, 'logs')
 
 
 def trigger_apply(reason='manual', base=None, data_dir=None, current_version=None):
