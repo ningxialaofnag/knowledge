@@ -4,9 +4,9 @@
 >
 > **当前批准范围（2026-12-25 21:05 用户最新指令）**：本项目从现在起由本机 DSH 正式接管全部开发，**唯一开发主线与权威源码是 Mac 仓库 `/Users/kevin/知识中枢` 的 `sync-055`**；NAS 及其 DSH 不再开发、不再改代码或配置，只作为生产部署环境（未经用户另行明确指令不改动）。后续需求只在本机主线开发、验证、提交并按流程发布；若发现 NAS 上有未入库的历史源码，只读取回主线审阅，不交回 NAS 开发。
 
-更新时间：**2026-12-26 08:30**（**2.0.7 已发布并升级本机生产**：W-74/S-586 旧站其它 7 个模块 8 处默认模型 `deepseek-v4-flash` → `deepseek-flash`；两站发行版 v2.0.7 附件 ✓（GitHub 497848388 / Gitee 1516420）、旧版已清、下载页 2.0.7；本机 2.0.6→2.0.7 官方自升级一次通过（op `20261226-081708-d35f55`），W-72 备份清理首次自动生效（剩 3 目录 387M）；仍待用户：S-566 B、S-573、S-561；无未修代码项。上一版 2.0.6：W-72/S-583 归档自升级成功后只保留最近 2 个操作备份、失败/回滚不清理；W-73/S-580 旧站 DeepSeek 预设/默认模型改当前 deepseek-flash、deepseek-v4-pro；2.0.6 本机 2.0.5→2.0.6 官方自升级一次通过并实测清理 backups 863M→387M）
+更新时间：**2026-12-26 08:26**（**2.0.7 已发布并升级本机生产**：W-74/S-586 旧站其它 7 个模块 8 处默认模型 `deepseek-v4-flash` → `deepseek-flash`；两站发行版 v2.0.7 附件 ✓（GitHub 497848388 / Gitee 1516420）、旧版已清、下载页 2.0.7；本机 2.0.6→2.0.7 官方自升级一次通过（op `20261226-081708-d35f55`），W-72 备份清理首次自动生效（剩 3 目录 387M）；仍待用户：S-566 B、S-573、S-561；无未修代码项。上一版 2.0.6：W-72/S-583 归档自升级成功后只保留最近 2 个操作备份、失败/回滚不清理；W-73/S-580 旧站 DeepSeek 预设/默认模型改当前 deepseek-flash、deepseek-v4-pro；2.0.6 本机 2.0.5→2.0.6 官方自升级一次通过并实测清理 backups 863M→387M）
 
-## 2026-12-26 08:30 发布 2.0.7；本机 2.0.6→2.0.7 官方自升级一次通过（W-72 清理首次自动生效）
+## 2026-12-26 08:26 发布 2.0.7；本机 2.0.6→2.0.7 官方自升级一次通过（W-72 清理首次自动生效）
 
 - **W-74 / S-586 已修并随 2.0.7 发布**：旧站其它 7 个模块 8 处兜底默认模型 `deepseek-v4-flash` → `deepseek-flash`（`config_manager.DEFAULT['ai']['model']`、`llm_client._openclaw_provider()`、`conv_graph`、`fast_compile`、`night_worker`×2、`insights`、`knot`）；新增 `tests/test_old_station_model_defaults.py` 3 条：先红 3 failed → 修后 3 passed；相关旧站测试全过；全量 `check.sh` **1461+173 passed**；不改调用结构、历史注释、`kb-next` 历史夹具与已保存配置。证据 [W-74/README.md](evidence/audit-fix-S511-S560/W-74/README.md)。
 - 2.0.7 发布：`kb_ver.sh` 2.0.6→2.0.7；CHANGELOG 2.0.7 写 W-74/S-586 + 待决说明；README.md / README.en.md / docs/README.md / 安装文档 → 2.0.7；`kb_ver --check` ✓、`kb_release --check-docs` ✓、integrity OK、secret_scan 工作区/`--rev HEAD` 阻断 0/提示 2。发布提交 `b87b685f`，注释 tag `v2.0.7`（tag 对象 `4643a22e…`）。
