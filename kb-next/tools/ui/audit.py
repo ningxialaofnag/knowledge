@@ -104,6 +104,20 @@ FREEZE_CSS = """
 }
 """
 
+# 页面里的星云/粒子效果靠 requestAnimationFrame 自己跑循环，光冻 CSS 管不住。
+# 审计只需要静态布局，把 rAF 降到约 2 帧/秒即可，布局初始化照常能跑完。
+THROTTLE_RAF_JS = """
+(() => {
+  const SLOW_MS = 500;
+  let last = 0;
+  window.requestAnimationFrame = (cb) => window.setTimeout(() => {
+    last = performance.now();
+    cb(last);
+  }, SLOW_MS);
+  window.cancelAnimationFrame = (id) => window.clearTimeout(id);
+})();
+"""
+
 
 def _chromium(playwright):
     candidates = [
@@ -146,6 +160,10 @@ def run(url: str, profiles: list[tuple[int, int]], out_dir: Path, only: set[str]
                     if only and name not in only:
                         continue
                     page = context.new_page()
+                    try:
+                        page.add_init_script(THROTTLE_RAF_JS)
+                    except Exception:
+                        pass
                     errors: list[str] = []
                     page.on(
                         'console',
