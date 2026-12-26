@@ -1,0 +1,10 @@
+== local WorkBuddy roots ==
+/Users/kevin/.workbuddy: jsonl=4
+/Users/kevin/.workbuddy-ai: jsonl=0
+== dry run ==
+[wb] 会话文件 4 个，有消息 4 个，消息 33 条，涉及 4 天（/Users/kevin/.workbuddy）
+[wb] 新增入库 0 条
+== conv sync tests ==
+  ok   微信同步请求明确拒绝且不跳去渠道
+
+== 通过 31 项 / 失败 0 项 ==

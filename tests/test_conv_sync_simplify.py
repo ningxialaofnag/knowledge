@@ -121,6 +121,14 @@ def main():
         check('一对一来源的写入按钮放在可展开的高级区里',
               'id="csPath-\'+esc(s.key)' in tmpl and 'cs-advanced' in tmpl,
               'csPath marker missing')
+        print('[4b] WorkBuddy 只宣称读取这台电脑，并给出官方迁移路线')
+        for must in ('WorkBuddy（这台电脑）', '其他电脑的本地记录不会自动过来',
+                     '设置 → 数据与安全 → 电脑数据迁移', '手机上的云电脑任务不在这份本机记录里'):
+            check('界面包含 %s' % must, must in tmpl)
+        st = client.get('/api/conv/sync/status').get_json()
+        wb = next(s for s in st.get('sources', []) if s.get('key') == 'babi')
+        check('WorkBuddy 来源描述说明只读这台电脑',
+              '这台电脑' in str(wb.get('desc')) and '不会自动' in str(wb.get('desc')), str(wb.get('desc')))
         print('[5] 微信渠道不是个人微信聊天记录同步')
         st = client.get('/api/conv/sync/status').get_json()
         wx = next(s for s in st.get('sources', []) if s.get('key') == 'wechat')
