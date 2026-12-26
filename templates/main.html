@@ -4391,7 +4391,7 @@ async function dupeDelete(){
   const paths=[...DUPES.del];
   if(!paths.length)return toast('先勾选要删的（或点「采纳全部建议」）','err');
   const disk=!!DUPES.disk;
-  if(!confirm(`将从知识库删除 ${paths.length} 份重复文件${disk?'，并删除磁盘文件（不可恢复）':'（保留原始文件）'}，然后重编译留下的知识页。继续？`))return;
+  if(!await kbConfirm(`将从知识库删除 ${paths.length} 份重复文件${disk?'，并删除磁盘文件（不可恢复）':'（保留原始文件）'}，然后重编译留下的知识页。继续？`))return;
   try{
     const r=await api('/api/docs/delete',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({paths,delete_files:disk})});
     toast(`已处理 ${r.deleted} 份${disk?'（含文件）':''}，正在更新知识库…`,'ok');
@@ -4403,7 +4403,7 @@ async function dupeDelete(){
 async function fsReindex(){
   const paths=FS.sel.size?[...FS.sel]:(FS.data&&FS.data.path?(FS.data.files||[]).map(f=>f.path):[]);
   if(!paths.length)return toast('先选文件（或在文件多的目录里直接用）','err');
-  if(!confirm(`让选中的 ${paths.length} 个文件重新解析入库并重编译知识页？\n（只影响已入库的内容，磁盘文件不动）`))return;
+  if(!await kbConfirm(`让选中的 ${paths.length} 个文件重新解析入库并重编译知识页？\n（只影响已入库的内容，磁盘文件不动）`))return;
   try{
     const r=await api('/api/docs/reindex',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({paths})});
     toast(`已清掉 ${r.dropped} 个来源、${r.kpages_removed} 个知识页，编译已启动`,'ok');
@@ -4488,7 +4488,7 @@ async function openDocDetail(path){
       :[{t:'改名',fn:()=>{closeModal();fsRename(r.path,r.name);}}]);
 }
 async function reprocessDoc(path){
-  if(!confirm('重新解析该异常文档？后台将尝试 OCR 兜底并生成知识页，可能耗时数分钟。'))return;
+  if(!await kbConfirm('重新解析该异常文档？后台将尝试 OCR 兜底并生成知识页，可能耗时数分钟。'))return;
   try{
     const r=await api('/api/reprocess',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({path})});
     toast('已提交重新处理，完成后刷新查看','ok');
@@ -7090,7 +7090,7 @@ function renderMissingKpages(rows){
   $('missingKpages').innerHTML=rows.map(r=>`<div class="eval-doc-row"><span class="eval-dot tone-alert"></span><div class="eval-doc-main"><div class="eval-doc-name" title="${esc(r.path)}">${esc(r.name)}</div></div><button class="btn sm" onclick="locateDoc('${encodeURIComponent(r.name)}')">定位</button></div>`).join('');
 }
 async function reprocessFromEval(path){
-  if(!confirm('重新处理该异常文档？'))return;
+  if(!await kbConfirm('重新处理该异常文档？'))return;
   try{const r=await api('/api/reprocess',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({path})});toast('已提交重新处理，完成后刷新查看','ok');}
   catch(e){toast('提交失败：'+e.message,'err');}
 }
@@ -7356,7 +7356,7 @@ async function toggleProvider(pid,el){
   }catch(e){el.classList.toggle('on',!on);toast('操作失败：'+e.message,'err');}
 }
 async function deleteProvider(pid){
-  if(!confirm(`确认删除模型服务「${pid}」？该操作不会删除 OpenClaw 中的原始配置。`))return;
+  if(!await kbConfirm(`确认删除模型服务「${pid}」？该操作不会删除 OpenClaw 中的原始配置。`))return;
   try{
     MODEL_SERVICES=await api('/api/models/'+encodeURIComponent(pid),{method:'DELETE'});
     renderProviders(MODEL_SERVICES);renderActiveModelBadge(MODEL_SERVICES);populateModelSelect(APP_CFG?.ai?.model,MODEL_SERVICES);
@@ -7452,7 +7452,7 @@ async function clearProviderKey(){
     if($('msKey'))$('msKey').value='';if($('msRef'))$('msRef').value='';
     toast('已清空输入框；保存后生效','ok');return;
   }
-  if(!confirm('确认清除该服务商已保存的 API Key / 密钥引用？'))return;
+  if(!await kbConfirm('确认清除该服务商已保存的 API Key / 密钥引用？'))return;
   try{
     MODEL_SERVICES=await api('/api/models',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({id:PROVIDER_EDIT_PID,clearKey:true})});
     closeModal();renderProviders(MODEL_SERVICES);renderActiveModelBadge(MODEL_SERVICES);populateModelSelect(APP_CFG?.ai?.model,MODEL_SERVICES);
@@ -7719,7 +7719,7 @@ async function dsSave(){
 }
 async function dsRemove(id){
   const s=((DS&&DS.sources)||[]).filter(x=>x.id===id)[0]||{};
-  if(!confirm('不再同步「'+(s.label||id)+'」？\n\n知识库里已经收进来的文件不会删；只是以后不再从这个目录搬。'))return;
+  if(!await kbConfirm('不再同步「'+(s.label||id)+'」？\n\n知识库里已经收进来的文件不会删；只是以后不再从这个目录搬。'))return;
   try{
     DS=await api('/api/dirsync/remove',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({id:id})});
     dsRender();toast('已移除','ok');
@@ -7775,7 +7775,7 @@ async function wdSave(){
   if(WD_SAVING)return;
   const path=($('dsPath')?.value||'').trim();
   if(!path)return toast('请选择新的工作目录','err');
-  if(!confirm('确认更换工作目录？\n\n会先把现有文档完整复制到新文件夹，旧目录保留不删；复制完成后保存新位置，关闭并重新打开知识中枢后生效。'))return;
+  if(!await kbConfirm('确认更换工作目录？\n\n会先把现有文档完整复制到新文件夹，旧目录保留不删；复制完成后保存新位置，关闭并重新打开知识中枢后生效。'))return;
   WD_SAVING=true;
   const btn=document.querySelector('#modalFt .btn.primary');
   const old=btn?btn.textContent:'';
@@ -8718,6 +8718,28 @@ async function doSearch(){
    弹窗
    ===================================================================== */
 let modalReturnFocus=null;
+/* 桌面壳的 WKWebView 没有接入 JS 原生 confirm/alert，直接调用会没有任何反应。
+   需要确认的操作统一用页面内自建的确认框（返回 Promise<boolean>），浏览器/桌面壳一致。 */
+function kbConfirm(message, okText='确定', cancelText='取消'){
+  return new Promise(resolve=>{
+    const mask=document.createElement('div');
+    mask.setAttribute('role','dialog');mask.setAttribute('aria-modal','true');
+    mask.style.cssText='position:fixed;inset:0;z-index:2147483000;background:rgba(15,23,42,.42);display:flex;align-items:center;justify-content:center;padding:20px;box-sizing:border-box';
+    const box=document.createElement('div');
+    box.style.cssText='max-width:min(460px,100%);background:#fff;color:#1f2933;border-radius:16px;box-shadow:0 18px 60px rgba(0,0,0,.28);padding:22px 22px 16px;font:14px/1.75 -apple-system,BlinkMacSystemFont,"PingFang SC",sans-serif;white-space:pre-wrap;word-break:break-word';
+    box.textContent=message;
+    const foot=document.createElement('div');
+    foot.style.cssText='display:flex;justify-content:flex-end;gap:10px;margin-top:18px';
+    const onKey=e=>{if(e.key==='Escape')done(false);};
+    const done=val=>{try{mask.remove();}catch(e){}document.removeEventListener('keydown',onKey);resolve(val);};
+    const mk=(text,primary,fn)=>{const b=document.createElement('button');b.type='button';b.textContent=text;b.style.cssText='cursor:pointer;border-radius:9px;padding:8px 16px;font:13px -apple-system,BlinkMacSystemFont,"PingFang SC",sans-serif;border:1px solid '+(primary?'#2f5d7c':'#cbd5df')+';background:'+(primary?'#2f5d7c':'#fff')+';color:'+(primary?'#fff':'#27323d');b.onclick=fn;return b;};
+    const cancel=mk(cancelText||'取消',false,()=>done(false));
+    const ok=mk(okText||'确定',true,()=>done(true));
+    foot.appendChild(cancel);foot.appendChild(ok);box.appendChild(foot);mask.appendChild(box);
+    document.body.appendChild(mask);document.addEventListener('keydown',onKey);
+    setTimeout(()=>cancel.focus(),0);
+  });
+}
 function openModal(title,body,actions){
   const mask=$('modalMask');
   if(!mask.classList.contains('show'))modalReturnFocus=document.activeElement;

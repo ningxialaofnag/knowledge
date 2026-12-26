@@ -1100,6 +1100,22 @@ function showReadiness(readiness){
   scrollBottom();
 }
 
+/* 桌面壳的 WKWebView 没有接入原生 alert/confirm；上传/素材错误用页面内提示。 */
+function kbNotice(message, ms=4500){
+  let box = document.getElementById('kbNoticeBox');
+  if (!box) {
+    box = document.createElement('div');
+    box.id = 'kbNoticeBox';
+    box.setAttribute('role', 'alert');
+    box.style.cssText = 'position:fixed;left:50%;bottom:96px;transform:translateX(-50%);z-index:2147483000;max-width:min(560px,calc(100vw - 32px));padding:12px 16px;border-radius:12px;background:#232324;border:1px solid rgba(255,255,255,.18);color:#f6f5f4;font:13px/1.6 -apple-system,BlinkMacSystemFont,"PingFang SC",sans-serif;box-shadow:0 12px 40px rgba(0,0,0,.35);white-space:pre-wrap;word-break:break-word;pointer-events:none';
+    document.body.appendChild(box);
+  }
+  box.textContent = String(message || '操作失败');
+  box.style.display = 'block';
+  clearTimeout(kbNotice._t);
+  kbNotice._t = setTimeout(() => { box.style.display = 'none'; }, ms);
+}
+
 function addToolsBlock(){
   const wrap = document.createElement('details');
   wrap.className = 'tools';
@@ -1146,8 +1162,8 @@ async function uploadFiles(files){
       const r = await fetch('/api/chat/upload', {method:'POST', body: fd});
       const d = await r.json();
       if (d.ok) attachments.push(d.attachment);
-      else alert('上传失败：' + (d.error || '未知'));
-    } catch(e) { alert('上传失败：' + e.message); }
+      else kbNotice('上传失败：' + (d.error || '未知'));
+    } catch(e) { kbNotice('上传失败：' + e.message); }
   }
   renderAttachments();
 }
@@ -1199,10 +1215,10 @@ async function matUpload(files){
   try{
     const r = await fetch('/api/agent/materials/upload', {method:'POST', body: fd});
     const d = await r.json();
-    if (!d.ok){ alert('没能加进来：' + (d.error || '未知')); return; }
-    (d.failed || []).forEach(f => alert('《' + f.name + '》没能加进来：' + f.error));
+    if (!d.ok){ kbNotice('没能加进来：' + (d.error || '未知')); return; }
+    (d.failed || []).forEach(f => kbNotice('《' + f.name + '》没能加进来：' + f.error));
     matRender(d);
-  }catch(e){ alert('没能加进来：' + e.message); }
+  }catch(e){ kbNotice('没能加进来：' + e.message); }
 }
 
 async function matAddText(){
@@ -1214,9 +1230,9 @@ async function matAddText(){
       headers:{'Content-Type':'application/json'},
       body: JSON.stringify({sid: matSid(), text})});
     const d = await r.json();
-    if (!d.ok){ alert('没能加进来：' + (d.error || '未知')); return; }
+    if (!d.ok){ kbNotice('没能加进来：' + (d.error || '未知')); return; }
     ta.value = ''; matRender(d);
-  }catch(e){ alert('没能加进来：' + e.message); }
+  }catch(e){ kbNotice('没能加进来：' + e.message); }
 }
 
 async function matRemove(id){

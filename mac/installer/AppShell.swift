@@ -461,6 +461,65 @@ final class Shell: NSObject, NSApplicationDelegate, WKNavigationDelegate, WKUIDe
         if let u = navigationAction.request.url { webView.load(URLRequest(url: u)) }
         return nil
     }
+
+    // 页面里的 alert/confirm/prompt 需要 WKUIDelegate 才会显示；缺失时 confirm()
+    // 会静默返回、按钮看起来毫无反应（S-598：更换工作目录「保存并复制资料」）。
+    func webView(_ webView: WKWebView,
+                 runJavaScriptAlertPanelWithMessage message: String,
+                 initiatedByFrame frame: WKFrameInfo,
+                 completionHandler: @escaping () -> Void) {
+        let a = NSAlert()
+        a.messageText = "知识中枢"
+        a.informativeText = message
+        a.addButton(withTitle: "好")
+        if win != nil {
+            a.beginSheetModal(for: win) { _ in completionHandler() }
+        } else {
+            a.runModal()
+            completionHandler()
+        }
+    }
+
+    func webView(_ webView: WKWebView,
+                 runJavaScriptConfirmPanelWithMessage message: String,
+                 initiatedByFrame frame: WKFrameInfo,
+                 completionHandler: @escaping (Bool) -> Void) {
+        let a = NSAlert()
+        a.messageText = "请确认"
+        a.informativeText = message
+        a.addButton(withTitle: "确定")
+        a.addButton(withTitle: "取消")
+        if win != nil {
+            a.beginSheetModal(for: win) { r in
+                completionHandler(r == .alertFirstButtonReturn)
+            }
+        } else {
+            completionHandler(a.runModal() == .alertFirstButtonReturn)
+        }
+    }
+
+    func webView(_ webView: WKWebView,
+                 runJavaScriptTextInputPanelWithPrompt prompt: String,
+                 defaultText: String?,
+                 initiatedByFrame frame: WKFrameInfo,
+                 completionHandler: @escaping (String?) -> Void) {
+        let a = NSAlert()
+        a.messageText = "请输入"
+        a.informativeText = prompt
+        a.addButton(withTitle: "确定")
+        a.addButton(withTitle: "取消")
+        let field = NSTextField(frame: NSRect(x: 0, y: 0, width: 260, height: 24))
+        field.stringValue = defaultText ?? ""
+        a.accessoryView = field
+        let finish: (NSApplication.ModalResponse) -> Void = { r in
+            completionHandler(r == .alertFirstButtonReturn ? field.stringValue : nil)
+        }
+        if win != nil {
+            a.beginSheetModal(for: win, completionHandler: finish)
+        } else {
+            finish(a.runModal())
+        }
+    }
 }
 
 // MARK: - 入口
