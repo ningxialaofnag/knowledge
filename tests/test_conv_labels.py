@@ -82,12 +82,14 @@ def main():
         'dsh_sessions': dsh.SESSIONS_DIR,
         'dsh_conv': dsh.CONV_DIR,
         'read_events': dsh.read_session_events,
+        'wb_state': wbx.STATE,
     }
     try:
         root = os.path.join(tmp, 'root')
         os.makedirs(os.path.join(root, '对话记录'), exist_ok=True)
         config.KNOWLEDGE_ROOT = root
         config.CONV_DIR = os.path.join(root, '对话记录')
+        wbx.STATE = os.path.join(tmp, 'wb_conv_state.json')
         conv_sources._cache.update({'sig': None, 'data': None})
 
         print('\n== 来源身份与改名备注的持久化 ==')
@@ -138,40 +140,61 @@ def main():
         check('改名后重同步仍保留', conv_labels.get(oa['id'], 'xiaomi:' + sid[:8])['display_name'] == '老版里的预算讨论')
         check('新增消息也带来源', any(m.get('text') == '老版新说的一句' and m.get('origin_id') == oa['id'] for m in rows2))
 
+        # 旧 md 路径导入的消息没有来源字段：按能唯一对应的 session 补身份，不新增消息。
+        sid_u = '87654321-1234-4234-8234-123456789abc'
+        ts_u = ts + 20000
+        make_wb_home(home_a, sid_u, [wb_message('user', '唯一会话里的问题', ts_u),
+                                     wb_message('assistant', '唯一会话里的回答', ts_u + 1000)])
+        legacy = {'session': 'xiaomi:' + sid_u[:8], 'seq': 777, 'role': 'user',
+                  'time': '10:10:00', 'ts': ts_u - 5000, 'text': '旧导出的同一会话'}
+        rows_legacy = json.load(open(os.path.join(config.CONV_DIR, day + '.json'), encoding='utf-8'))
+        rows_legacy.append(legacy)
+        with open(os.path.join(config.CONV_DIR, day + '.json'), 'w', encoding='utf-8') as f:
+            json.dump(rows_legacy, f, ensure_ascii=False)
+        r4 = wbx.run(dry_run=False, verbose=False, homes=[home_a, home_b])
+        rows3 = json.load(open(os.path.join(config.CONV_DIR, day + '.json'), encoding='utf-8'))
+        lg = [m for m in rows3 if m.get('seq') == 777]
+        check('旧导出消息能唯一归属时补来源身份',
+              r4.get('legacy_origins') == 1 and lg and lg[0].get('origin_id') == oa['id'],
+              (r4, lg))
+        check('补来源不新增重复消息', r4.get('added') == 2, r4)
+        r5 = wbx.run(dry_run=False, verbose=False, homes=[home_a, home_b])
+        check('来源映射未变时不重复扫描补写', r5.get('legacy_origins') == 0 and r5.get('added') == 0, r5)
+
         print('\n== 对话详情：按来源列出会话并可改名 ==')
         d = conv_sources.detail(day)
         ss = d.get('sessions') or []
-        check('同一天列出两个来源的会话', len(ss) == 2, ss)
-        one_a = [s for s in ss if s['origin_id'] == oa['id']]
+        check('同一天列出三个来源会话（两来源同名 + 一个唯一会话）', len(ss) == 3, ss)
+        one_a = [s for s in ss if s['origin_id'] == oa['id'] and s['session'] == 'xiaomi:' + sid[:8]]
         one_b = [s for s in ss if s['origin_id'] == ob['id']]
-        check('两个会话互不混淆且计数正确',
+        check('两个同名会话互不混淆且计数正确',
               len(one_a) == 1 and len(one_b) == 1 and one_a[0]['count'] == 3 and one_b[0]['count'] == 2, ss)
         check('只有改名的来源显示自定义名与备注',
               one_a[0]['display_name'] == '老版里的预算讨论' and one_a[0]['note'] == '来自 Mac 老版'
               and one_b[0]['display_name'] == '' and one_b[0]['note'] == '', ss)
         check('消息带来源显示名', all(m.get('origin_label') for m in d['messages']))
-        check('详情不影响 summary 缓存口径', conv_sources.summarize()['total'] == len(rows2))
+        check('详情不影响 summary 缓存口径', conv_sources.summarize()['total'] == len(rows3))
 
         print('\n== 整理副本跟随改名，原件不动 ==')
         orig_json = os.path.join(config.CONV_DIR, day + '.json')
         before_json = open(orig_json, 'rb').read()
         before_src = open(os.path.join(home_a, 'projects', 'p1', sid + '.jsonl'), 'rb').read()
         org1 = organizer.organize_conversations(root=root)
-        check('整理出两个来源会话副本', org1.get('sessions') == 2, org1)
+        check('整理出三个来源会话副本', org1.get('sessions') == 3, org1)
         folder = os.path.join(root, '整理库', '对话记录', str(datetime.fromtimestamp(ts / 1000).year))
         names = sorted(x for x in os.listdir(folder) if x.endswith('.md'))
-        check('两份副本文件存在', len(names) == 2, names)
+        check('三份副本文件存在', len(names) == 3, names)
         custom_name = [x for x in names if '老版里的预算讨论' in x]
         check('自定义显示名进入整理副本文件名', len(custom_name) == 1, names)
         if custom_name:
             body = open(os.path.join(folder, custom_name[0]), encoding='utf-8').read()
             check('整理副本含来源与备注', 'WorkBuddy 老版（这台 Mac）' in body and '来自 Mac 老版' in body, body[:400])
         org2 = organizer.organize_conversations(root=root)
-        check('重复整理幂等', org2.get('sessions') == 0 and org2.get('skipped') == 2, org2)
+        check('重复整理幂等', org2.get('sessions') == 0 and org2.get('skipped') == 3, org2)
         conv_labels.save_entry(oa['id'], 'xiaomi:' + sid[:8], '老版预算（新名）', '第二次备注')
         org3 = organizer.organize_conversations(root=root)
         names3 = sorted(x for x in os.listdir(folder) if x.endswith('.md'))
-        check('改名只更新对应会话副本', org3.get('sessions') == 1 and len(names3) == 2, (org3, names3))
+        check('改名只更新对应会话副本', org3.get('sessions') == 1 and len(names3) == 3, (org3, names3))
         check('旧自定义名文件被新名替换', not any('老版里的预算讨论' in x for x in names3) and
               any('老版预算（新名）' in x for x in names3), names3)
         check('原件 JSON 与 WorkBuddy 原件未改',
@@ -181,7 +204,7 @@ def main():
         org4 = organizer.organize_conversations(root=root)
         names4 = sorted(x for x in os.listdir(folder) if x.endswith('.md'))
         check('清空自定义名恢复默认整理文件名', org4.get('sessions') == 1 and
-              not any('老版预算（新名）' in x for x in names4) and len(names4) == 2, (org4, names4))
+              not any('老版预算（新名）' in x for x in names4) and len(names4) == 3, (org4, names4))
 
         print('\n== DSH：本机 + 跨设备同名会话分开 ==')
         conv2 = os.path.join(tmp, 'dsh-conv')
@@ -275,6 +298,7 @@ def main():
         dsh.SESSIONS_DIR = old['dsh_sessions']
         dsh.CONV_DIR = old['dsh_conv']
         dsh.read_session_events = old['read_events']
+        wbx.STATE = old['wb_state']
         conv_sources._cache.update({'sig': None, 'data': None})
         shutil.rmtree(tmp, ignore_errors=True)
 
