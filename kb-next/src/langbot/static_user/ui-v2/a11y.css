@@ -13,6 +13,16 @@
   outline-offset: 2px !important;
 }
 
+/* 智能写作的输入框位于圆角输入卡 #box 内，外框的 :focus-within 已经画了
+   自己的焦点环。内部 textarea 再套一圈方框会变成“方框套圆框”（用户反馈），
+   因此这里只去掉内部的方框，焦点仍由外框的蓝色圆角环表示；焦点可见性不降级。 */
+#box > #input:focus,
+#box > #input:focus-visible {
+  outline: none !important;
+  outline-offset: 0 !important;
+  box-shadow: none !important;
+}
+
 @media (max-width: 900px) {
   /* 按钮、标签页、行入口统一给到 44px 触控目标；图标按钮同时补宽。 */
   button,

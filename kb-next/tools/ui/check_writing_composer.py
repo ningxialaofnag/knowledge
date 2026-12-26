@@ -47,6 +47,29 @@ STATE_JS = """() => {
   };
 }"""
 
+FOCUS_STATE_JS = """async () => {
+  const input = document.querySelector('#input');
+  const box = document.querySelector('#box');
+  if (!input || !box) return {ok: false, reason: 'missing #input/#box'};
+  input.blur();
+  await new Promise(resolve => setTimeout(resolve, 200));
+  const before = getComputedStyle(box).boxShadow;
+  input.focus();
+  await new Promise(resolve => setTimeout(resolve, 220));
+  const after = getComputedStyle(box).boxShadow;
+  const style = getComputedStyle(input);
+  return {
+    ok: true,
+    focused: document.activeElement === input,
+    inputOutlineStyle: style.outlineStyle,
+    inputOutlineWidth: style.outlineWidth,
+    inputOutlineOffset: style.outlineOffset,
+    boxShadowBefore: before,
+    boxShadowAfter: after,
+    boxFocusRing: after !== before && after !== 'none',
+  };
+}"""
+
 
 def _chromium(playwright):
     candidates = [os.environ.get('KB_CHROMIUM'), '/usr/bin/chromium',
@@ -94,6 +117,21 @@ def _case(browser, base: str, width: int, embed: bool, out: Path) -> dict:
         page.wait_for_timeout(800)
         before = page.evaluate(STATE_JS)
         result['initial'] = before
+        focus = page.evaluate(FOCUS_STATE_JS)
+        result['focus'] = focus
+        if not focus.get('ok'):
+            result['failures'].append('无法验证输入框焦点样式：' + str(focus.get('reason')))
+        else:
+            if not focus.get('focused'):
+                result['failures'].append('输入框没有获得焦点')
+            if focus.get('inputOutlineStyle') != 'none' and focus.get('inputOutlineWidth') != '0px':
+                result['failures'].append(
+                    '输入框聚焦仍画了内层方框：outline=%s/%s offset=%s'
+                    % (focus.get('inputOutlineStyle'), focus.get('inputOutlineWidth'),
+                       focus.get('inputOutlineOffset'))
+                )
+            if not focus.get('boxFocusRing'):
+                result['failures'].append('圆角输入卡聚焦时没有可见的焦点环')
         for cond, label in [
             (before['modelInBar'], '模型选择不在输入条内'),
             (before['skillInBar'], '技能按钮不在输入条内'),
@@ -109,6 +147,8 @@ def _case(browser, base: str, width: int, embed: bool, out: Path) -> dict:
             if not before['model']['right'] <= before['send']['left'] + 1:
                 result['failures'].append('桌面端模型控件没有排在发送按钮左侧')
         if width == 1440 and embed:
+            page.locator('#input').focus()
+            page.wait_for_timeout(120)
             page.screenshot(path=str(out / 'composer-1440.png'), full_page=False)
         page.locator('#skillBtn').click()
         page.wait_for_timeout(300)
