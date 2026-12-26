@@ -52,3 +52,15 @@
 待上传后补：GitHub/Gitee release ID、公网附件核对、本机官方自升级读回与壳哈希、
 Windows 11 2.0.54→2.0.58 官方自动升级（含旧 worker 引导 + 旧端口 env）、卸载记录、
 清理结果。A-10 仍未关闭（无 Windows 原生桌面壳；Windows 10/ARM64/32 位、OCR 等未验收）。
+
+
+## 2.0.58 实际上传与 Windows 11 升级结果（后被 2.0.59 取代）
+
+- Gitee `--site gitee`（05:05:38 起 46s）成功；GitHub `--site github`（05:06:25 起
+  67s）成功，各三附件、清理 2.0.57 旧发行版，下载页一致。
+- **Windows 11 实机官方升级 2.0.54→2.0.58 成功**：operation state=done，
+  version=2.0.58、commit `582de2c401be`，`/api/about`=2.0.58、`/api/health` ok、
+  `/` HTTP 200、四服务健康；update-wait-2.0.58.txt / update-status-wait-2.0.58.jsonl
+  记录旧 worker→新 kbctl 兼容（S-677/S-678）与 UTF-8 子进程（S-676）全部生效。
+- 随后在 2.0.58 上测试卸载发现退出后清理 cmd 卡住（S-679），立即发 2.0.59；2.0.58
+  由 2.0.59 清理。A-10 仍未关闭。

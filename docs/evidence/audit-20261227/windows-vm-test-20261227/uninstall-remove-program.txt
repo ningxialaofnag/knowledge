@@ -1,0 +1,10 @@
+知识中枢卸载计划：
+程序目录：C:\kbinst\kbapp
+知识存储根（始终保留）：C:\kb-root
+知识根指针（始终保留）：C:\Windows\system32\config\systemprofile\AppData\Roaming\知识中枢\知识存储位置.txt
+会停止服务、移除登录启动项，并在进程退出后删除整个程序目录：C:\kbinst\kbapp
+知识存储根目录和其中的全部知识数据会保留。
+没有可用的 runtime venv，跳过停止服务（服务通常也未运行）。
+已安排退出后删除程序目录（不会删除知识根）：C:\kbinst\kbapp
+清理脚本：C:\Windows\TEMP\kb-uninstall-wu0vd69y\cleanup.cmd
+卸载完成。知识根保持不动：C:\kb-root

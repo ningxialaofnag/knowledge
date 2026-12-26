@@ -1,0 +1,12 @@
+知识中枢卸载计划：
+程序目录：C:\kbinst\kbapp
+知识存储根（始终保留）：C:\kb-root
+知识根指针（始终保留）：C:\Windows\system32\config\systemprofile\AppData\Roaming\知识中枢\知识存储位置.txt
+会停止服务、移除登录启动项，并删除运行环境：C:\kbinst\kbapp\runtime
+知识存储根目录和其中的全部知识数据会保留。
+[kbctl] 停止 gateway pid=1580
+[kbctl] 停止 agent pid=5960
+[kbctl] 停止 app pid=6928
+[kbctl] 停止 api pid=200
+已安排退出后删除 runtime：C:\kbinst\kbapp\runtime
+卸载完成。知识根保持不动：C:\kb-root

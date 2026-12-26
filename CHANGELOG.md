@@ -13,6 +13,19 @@
 - 从目录清单里移除某个来源后，它已入库的文档怎么处理（现在只是标记“来源不存在”）
 - 安装器配置页的多目录交互，需要真机再点一遍
 
+## [2.0.59] - 2026-12-27
+
+### 修复
+
+- **Windows 卸载器退出后清理批处理卡住（S-679，Windows 11 实机复现）**：2.0.58 的 `windows\卸载知识中枢.cmd --yes` 输出「已安排退出后删除 runtime」后，8 秒/90 秒后 `runtime\` 与 `--remove-program` 的程序目录仍在：退出后清理的 .cmd 用 `tasklist /FI "PID eq <pid>" | find <pid>` 轮询父进程，父进程退出后循环仍不结束（手动 `rmdir` 即时成功）。修法：`cleanup_batch_text()` 去掉 tasklist/标签/变量循环，固定 `ping` 等约 3 秒后对每个目标线性最多 4 次 `if exist ... rmdir /s /q`；保留先删深目录再删程序目录与自删。`test_windows_uninstall_s670.py` 同步改为无 tasklist/find、固定等待、4 次 rmdir 的契约。复测：实机 `--remove-program` 15 秒内删除 `C:\kbinst\kbapp`，`C:\kb-root` 与指针保留。
+
+### 工程验证
+
+- Windows 相关 `test_windows_*.py`：**89 passed**（8.00s，`docs/evidence/audit-20261227/windows-vm-test-20261227/windows-regressions-2.0.59.txt`）。
+- 完整 `kb-next/scripts/check.sh`（hv `kb-check-after-s679`）：**1593 passed + 180 passed**（65.88s + 1.98s；rc=0，`docs/evidence/audit-20261227/full-check-s679-raw.log`）。
+- 2.0.58 正式包在 Windows 11 的官方升级 **2.0.54→2.0.58 成功**（`windows-vm-test-20261227/update-wait-2.0.58.txt`，operation state=done，version=2.0.58）；S-679 修复后的 `--remove-program` 实机删除程序目录并保留知识根（`uninstall-remove-program-fixed.txt`）。
+- Windows 11 实机仍为 SYSTEM、非交互桌面；A-10 未关闭（无原生桌面壳，Windows 10/ARM64/32 位、OCR 等未验收）。
+
 ## [2.0.58] - 2026-12-27
 
 ### 修复
