@@ -11,8 +11,9 @@
 | `dist/` 2.0.0–2.0.6 的 FPK + DMG（14 个文件） | 删除；保留 **2.0.7 的两包**与 `用户手册.pdf` |
 | `知识中枢-backup-pre-2.0.1..2.0.6-20261226`（6 份，当日升级前手动备份，仅含 `config.py` + `data/`） | 删除；保留 **pre-2.0.7（394M，最新回滚快照）** |
 | `/private/tmp/kb-prod-205`、`/private/tmp/kb-dmg-202` | 删除；保留 `/private/tmp/kb-cg-backup-20261226`（2.8M，S-577 的备份） |
+| 被忽略的构建中转目录 `deploy/.build`（238M）、`mac/installer/.build`（4.1M） | 删除（构建脚本会重新生成），见 [removed-build-staging.txt](removed-build-staging.txt) |
 
-约释放 **3.6 GB**；未触碰其它路径，未动生产/版本/发布状态/NAS。
+约释放 **3.85 GB**；未触碰其它路径，未动生产/版本/发布状态/NAS。
 
 ## 实际清理时遇到的两件事（记下来防复现）
 
