@@ -1,0 +1,11 @@
+[gitee] 工作区不干净，先提交（./scripts/kbc.sh "标题"）再推：
+?? docs/evidence/release-2.0.7-20261226/push-gitee.txt
+remote: Powered by [01;33mGITEE.COM [0m[1.1.23]        
+remote: Set trace flag 2d430c92        
+To https://gitee.com/pcmsc/knowledge.git
+ * [new tag]           v2.0.7 -> v2.0.7
+[gitee] 推送 sync-055 → gitee/main
+remote: Powered by [01;33mGITEE.COM [0m[1.1.23]        
+remote: Set trace flag d54c0aaa        
+To https://gitee.com/pcmsc/knowledge.git
+   e6f3ef79..b87b685f  HEAD -> main
