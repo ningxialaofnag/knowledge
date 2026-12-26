@@ -57,9 +57,40 @@ SRC_ROOT = src_root()
 
 
 def find_files(root=None):
+    """找出豆包对话 md。
+
+    实时同步守护按会话标题命名文件（如「2026-12-25 解决MacBook访问GitHub问题.md」），
+    文件名里不一定有「豆包」两字；只看文件名会漏掉大多数实时同步会话。
+    因此：文件名带「豆包」的仍算候选；其它 .md 只要开头含「会话 ID: 数字」
+    也认（只读文件头 8KB，不把整个大文件读进内存）。
+    """
     base = root or src_root()
-    return sorted(glob.glob(os.path.join(base, '**', '*豆包*.md'),
-                            recursive=True))
+    out = []
+    for f in sorted(glob.glob(os.path.join(base, '**', '*.md'), recursive=True)):
+        if '豆包' in os.path.basename(f):
+            out.append(f)
+            continue
+        try:
+            with open(f, encoding='utf-8', errors='ignore') as fh:
+                head = fh.read(8192)
+        except OSError:
+            continue
+        if _SESSION.search(head):
+            out.append(f)
+    return out
+
+
+def count_transcripts(root=None):
+    """真正能解析的对话文件数（列表页说真话，不把普通 md 算成聊天记录）。"""
+    n = 0
+    for f in find_files(root):
+        try:
+            with open(f, encoding='utf-8', errors='ignore') as fh:
+                if _SESSION.search(fh.read(8192)):
+                    n += 1
+        except OSError:
+            continue
+    return n
 
 
 def session_id(text, path):

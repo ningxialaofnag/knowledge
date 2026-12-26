@@ -79,8 +79,12 @@ def _save(cfg):
 def _count_doubao(d):
     if not d or not os.path.isdir(d):
         return False, 0, '目录不存在'
-    n = len(glob.glob(os.path.join(d, '**', '*豆包*.md'), recursive=True))
-    return True, n, ('找到 %d 个豆包导出文件' % n) if n else '目录在，但里面没有「*豆包*.md」'
+    try:
+        import conv_import_doubao as _doubao
+        n = _doubao.count_transcripts(d)
+    except Exception:
+        n = len(glob.glob(os.path.join(d, '**', '*豆包*.md'), recursive=True))
+    return True, n, ('找到 %d 个豆包对话文件' % n) if n else '目录在，但里面没有可识别的豆包对话'
 
 
 _BABI_NAME = __import__('re').compile(r'^\d{4}-\d{2}-\d{2}#[0-9a-fA-F]{8}-p\d+\.md$')

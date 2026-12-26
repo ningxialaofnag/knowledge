@@ -86,6 +86,21 @@ def main():
         open(noid, 'w', encoding='utf-8').write('# 豆包文件-飞书链接索引\n')
         check('无会话 ID 的文件跳过', imp.parse_file(noid) == [])
 
+        print('\n== 实时同步目录：文件名不含豆包也能识别 ==')
+        # 实时守护按会话标题命名：2026-12-25 解决MacBook访问GitHub问题.md
+        # 旧 find_files 只认文件名里的「豆包」，会漏掉 17/61 个真实会话。
+        rt = os.path.join(tmp, 'realtime')
+        os.makedirs(rt)
+        title_md = os.path.join(rt, '2026-10-02 方案讨论.md')
+        shutil.copy(md, title_md)
+        open(os.path.join(rt, '普通笔记.md'), 'w', encoding='utf-8').write('# 普通笔记\n没有会话 ID\n')
+        found = imp.find_files(rt)
+        check('按会话 ID 找到标题命名的对话', found == [title_md], found)
+        check('普通 md 不计入对话文件数', imp.count_transcripts(rt) == 1, imp.count_transcripts(rt))
+        import conv_sync as sync_api
+        ok, n, note = sync_api._count_doubao(rt)
+        check('状态计数同样认导出文件', ok and n == 1, (ok, n, note))
+
         print('\n== 导入（幂等） ==')
         # 用临时 sources 目录模拟导出目录
         src_dir = os.path.join(tmp, 'sources', '2026-12')
