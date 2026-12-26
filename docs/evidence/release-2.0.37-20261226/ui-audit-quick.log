@@ -1,0 +1,7 @@
+
+== hv 账单 ==
+耗时      : 263s
+退出码    : 1
+峰值内存  : 0.86 GB
+峰值 CPU  : 69%  （macOS 单核算 100%，M4 Pro 共 1200%）
+日志      : /Users/kevin/Library/Logs/heavy/20261226-212233_kb-ui-audit-2037.log

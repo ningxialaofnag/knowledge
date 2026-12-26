@@ -1,14 +1,12 @@
 {
   "url": "http://127.0.0.1:8765",
-  "passed": 0,
-  "failed": 10,
+  "passed": 10,
+  "failed": 0,
   "cases": [
     {
       "name": "embed-1440",
-      "ok": false,
-      "failures": [
-        "输入框聚焦仍画了内层方框：outline=solid/2px offset=2px"
-      ],
+      "ok": true,
+      "failures": [],
       "errors": [],
       "initial": {
         "bar": {
@@ -63,9 +61,9 @@
       "focus": {
         "ok": true,
         "focused": true,
-        "inputOutlineStyle": "solid",
-        "inputOutlineWidth": "2px",
-        "inputOutlineOffset": "2px",
+        "inputOutlineStyle": "none",
+        "inputOutlineWidth": "0px",
+        "inputOutlineOffset": "0px",
         "boxShadowBefore": "rgb(200, 176, 138) 0px 0px 0px 1.5px, rgba(200, 176, 138, 0.12) 0px 0px 0px 4px, rgba(27, 36, 48, 0.5) 0px 22px 50px -30px",
         "boxShadowAfter": "rgb(49, 90, 125) 0px 0px 0px 1.5px, rgba(49, 90, 125, 0.12) 0px 0px 0px 4px, rgba(27, 36, 48, 0.5) 0px 22px 50px -30px",
         "boxFocusRing": true
@@ -79,10 +77,8 @@
     },
     {
       "name": "standalone-1440",
-      "ok": false,
-      "failures": [
-        "输入框聚焦仍画了内层方框：outline=solid/2px offset=2px"
-      ],
+      "ok": true,
+      "failures": [],
       "errors": [],
       "initial": {
         "bar": {
@@ -137,9 +133,9 @@
       "focus": {
         "ok": true,
         "focused": true,
-        "inputOutlineStyle": "solid",
-        "inputOutlineWidth": "2px",
-        "inputOutlineOffset": "2px",
+        "inputOutlineStyle": "none",
+        "inputOutlineWidth": "0px",
+        "inputOutlineOffset": "0px",
         "boxShadowBefore": "rgb(200, 176, 138) 0px 0px 0px 1.5px, rgba(200, 176, 138, 0.12) 0px 0px 0px 4px, rgba(27, 36, 48, 0.5) 0px 22px 50px -30px",
         "boxShadowAfter": "rgb(49, 90, 125) 0px 0px 0px 1.5px, rgba(49, 90, 125, 0.12) 0px 0px 0px 4px, rgba(27, 36, 48, 0.5) 0px 22px 50px -30px",
         "boxFocusRing": true
@@ -153,10 +149,8 @@
     },
     {
       "name": "embed-1024",
-      "ok": false,
-      "failures": [
-        "输入框聚焦仍画了内层方框：outline=solid/2px offset=2px"
-      ],
+      "ok": true,
+      "failures": [],
       "errors": [],
       "initial": {
         "bar": {
@@ -211,9 +205,9 @@
       "focus": {
         "ok": true,
         "focused": true,
-        "inputOutlineStyle": "solid",
-        "inputOutlineWidth": "2px",
-        "inputOutlineOffset": "2px",
+        "inputOutlineStyle": "none",
+        "inputOutlineWidth": "0px",
+        "inputOutlineOffset": "0px",
         "boxShadowBefore": "rgb(200, 176, 138) 0px 0px 0px 1.5px, rgba(200, 176, 138, 0.12) 0px 0px 0px 4px, rgba(27, 36, 48, 0.5) 0px 22px 50px -30px",
         "boxShadowAfter": "rgb(49, 90, 125) 0px 0px 0px 1.5px, rgba(49, 90, 125, 0.12) 0px 0px 0px 4px, rgba(27, 36, 48, 0.5) 0px 22px 50px -30px",
         "boxFocusRing": true
@@ -227,10 +221,8 @@
     },
     {
       "name": "standalone-1024",
-      "ok": false,
-      "failures": [
-        "输入框聚焦仍画了内层方框：outline=solid/2px offset=2px"
-      ],
+      "ok": true,
+      "failures": [],
       "errors": [],
       "initial": {
         "bar": {
@@ -285,9 +277,9 @@
       "focus": {
         "ok": true,
         "focused": true,
-        "inputOutlineStyle": "solid",
-        "inputOutlineWidth": "2px",
-        "inputOutlineOffset": "2px",
+        "inputOutlineStyle": "none",
+        "inputOutlineWidth": "0px",
+        "inputOutlineOffset": "0px",
         "boxShadowBefore": "rgb(200, 176, 138) 0px 0px 0px 1.5px, rgba(200, 176, 138, 0.12) 0px 0px 0px 4px, rgba(27, 36, 48, 0.5) 0px 22px 50px -30px",
         "boxShadowAfter": "rgb(49, 90, 125) 0px 0px 0px 1.5px, rgba(49, 90, 125, 0.12) 0px 0px 0px 4px, rgba(27, 36, 48, 0.5) 0px 22px 50px -30px",
         "boxFocusRing": true
@@ -301,10 +293,8 @@
     },
     {
       "name": "embed-768",
-      "ok": false,
-      "failures": [
-        "输入框聚焦仍画了内层方框：outline=solid/2px offset=2px"
-      ],
+      "ok": true,
+      "failures": [],
       "errors": [],
       "initial": {
         "bar": {
@@ -359,9 +349,9 @@
       "focus": {
         "ok": true,
         "focused": true,
-        "inputOutlineStyle": "solid",
-        "inputOutlineWidth": "2px",
-        "inputOutlineOffset": "2px",
+        "inputOutlineStyle": "none",
+        "inputOutlineWidth": "0px",
+        "inputOutlineOffset": "0px",
         "boxShadowBefore": "rgb(200, 176, 138) 0px 0px 0px 1.5px, rgba(200, 176, 138, 0.12) 0px 0px 0px 4px, rgba(27, 36, 48, 0.5) 0px 22px 50px -30px",
         "boxShadowAfter": "rgb(49, 90, 125) 0px 0px 0px 1.5px, rgba(49, 90, 125, 0.12) 0px 0px 0px 4px, rgba(27, 36, 48, 0.5) 0px 22px 50px -30px",
         "boxFocusRing": true
@@ -375,10 +365,8 @@
     },
     {
       "name": "standalone-768",
-      "ok": false,
-      "failures": [
-        "输入框聚焦仍画了内层方框：outline=solid/2px offset=2px"
-      ],
+      "ok": true,
+      "failures": [],
       "errors": [],
       "initial": {
         "bar": {
@@ -433,9 +421,9 @@
       "focus": {
         "ok": true,
         "focused": true,
-        "inputOutlineStyle": "solid",
-        "inputOutlineWidth": "2px",
-        "inputOutlineOffset": "2px",
+        "inputOutlineStyle": "none",
+        "inputOutlineWidth": "0px",
+        "inputOutlineOffset": "0px",
         "boxShadowBefore": "rgb(200, 176, 138) 0px 0px 0px 1.5px, rgba(200, 176, 138, 0.12) 0px 0px 0px 4px, rgba(27, 36, 48, 0.5) 0px 22px 50px -30px",
         "boxShadowAfter": "rgb(49, 90, 125) 0px 0px 0px 1.5px, rgba(49, 90, 125, 0.12) 0px 0px 0px 4px, rgba(27, 36, 48, 0.5) 0px 22px 50px -30px",
         "boxFocusRing": true
@@ -449,10 +437,8 @@
     },
     {
       "name": "embed-390",
-      "ok": false,
-      "failures": [
-        "输入框聚焦仍画了内层方框：outline=solid/2px offset=2px"
-      ],
+      "ok": true,
+      "failures": [],
       "errors": [],
       "initial": {
         "bar": {
@@ -507,9 +493,9 @@
       "focus": {
         "ok": true,
         "focused": true,
-        "inputOutlineStyle": "solid",
-        "inputOutlineWidth": "2px",
-        "inputOutlineOffset": "2px",
+        "inputOutlineStyle": "none",
+        "inputOutlineWidth": "0px",
+        "inputOutlineOffset": "0px",
         "boxShadowBefore": "rgb(200, 176, 138) 0px 0px 0px 1.5px, rgba(200, 176, 138, 0.12) 0px 0px 0px 4px, rgba(27, 36, 48, 0.5) 0px 22px 50px -30px",
         "boxShadowAfter": "rgb(49, 90, 125) 0px 0px 0px 1.5px, rgba(49, 90, 125, 0.12) 0px 0px 0px 4px, rgba(27, 36, 48, 0.5) 0px 22px 50px -30px",
         "boxFocusRing": true
@@ -523,10 +509,8 @@
     },
     {
       "name": "standalone-390",
-      "ok": false,
-      "failures": [
-        "输入框聚焦仍画了内层方框：outline=solid/2px offset=2px"
-      ],
+      "ok": true,
+      "failures": [],
       "errors": [],
       "initial": {
         "bar": {
@@ -581,9 +565,9 @@
       "focus": {
         "ok": true,
         "focused": true,
-        "inputOutlineStyle": "solid",
-        "inputOutlineWidth": "2px",
-        "inputOutlineOffset": "2px",
+        "inputOutlineStyle": "none",
+        "inputOutlineWidth": "0px",
+        "inputOutlineOffset": "0px",
         "boxShadowBefore": "rgb(200, 176, 138) 0px 0px 0px 1.5px, rgba(200, 176, 138, 0.12) 0px 0px 0px 4px, rgba(27, 36, 48, 0.5) 0px 22px 50px -30px",
         "boxShadowAfter": "rgb(49, 90, 125) 0px 0px 0px 1.5px, rgba(49, 90, 125, 0.12) 0px 0px 0px 4px, rgba(27, 36, 48, 0.5) 0px 22px 50px -30px",
         "boxFocusRing": true
@@ -597,10 +581,8 @@
     },
     {
       "name": "embed-320",
-      "ok": false,
-      "failures": [
-        "输入框聚焦仍画了内层方框：outline=solid/2px offset=2px"
-      ],
+      "ok": true,
+      "failures": [],
       "errors": [],
       "initial": {
         "bar": {
@@ -655,9 +637,9 @@
       "focus": {
         "ok": true,
         "focused": true,
-        "inputOutlineStyle": "solid",
-        "inputOutlineWidth": "2px",
-        "inputOutlineOffset": "2px",
+        "inputOutlineStyle": "none",
+        "inputOutlineWidth": "0px",
+        "inputOutlineOffset": "0px",
         "boxShadowBefore": "rgb(200, 176, 138) 0px 0px 0px 1.5px, rgba(200, 176, 138, 0.12) 0px 0px 0px 4px, rgba(27, 36, 48, 0.5) 0px 22px 50px -30px",
         "boxShadowAfter": "rgb(49, 90, 125) 0px 0px 0px 1.5px, rgba(49, 90, 125, 0.12) 0px 0px 0px 4px, rgba(27, 36, 48, 0.5) 0px 22px 50px -30px",
         "boxFocusRing": true
@@ -671,10 +653,8 @@
     },
     {
       "name": "standalone-320",
-      "ok": false,
-      "failures": [
-        "输入框聚焦仍画了内层方框：outline=solid/2px offset=2px"
-      ],
+      "ok": true,
+      "failures": [],
       "errors": [],
       "initial": {
         "bar": {
@@ -729,9 +709,9 @@
       "focus": {
         "ok": true,
         "focused": true,
-        "inputOutlineStyle": "solid",
-        "inputOutlineWidth": "2px",
-        "inputOutlineOffset": "2px",
+        "inputOutlineStyle": "none",
+        "inputOutlineWidth": "0px",
+        "inputOutlineOffset": "0px",
         "boxShadowBefore": "rgb(200, 176, 138) 0px 0px 0px 1.5px, rgba(200, 176, 138, 0.12) 0px 0px 0px 4px, rgba(27, 36, 48, 0.5) 0px 22px 50px -30px",
         "boxShadowAfter": "rgb(49, 90, 125) 0px 0px 0px 1.5px, rgba(49, 90, 125, 0.12) 0px 0px 0px 4px, rgba(27, 36, 48, 0.5) 0px 22px 50px -30px",
         "boxFocusRing": true
@@ -744,16 +724,5 @@
       ]
     }
   ],
-  "failures": [
-    "输入框聚焦仍画了内层方框：outline=solid/2px offset=2px",
-    "输入框聚焦仍画了内层方框：outline=solid/2px offset=2px",
-    "输入框聚焦仍画了内层方框：outline=solid/2px offset=2px",
-    "输入框聚焦仍画了内层方框：outline=solid/2px offset=2px",
-    "输入框聚焦仍画了内层方框：outline=solid/2px offset=2px",
-    "输入框聚焦仍画了内层方框：outline=solid/2px offset=2px",
-    "输入框聚焦仍画了内层方框：outline=solid/2px offset=2px",
-    "输入框聚焦仍画了内层方框：outline=solid/2px offset=2px",
-    "输入框聚焦仍画了内层方框：outline=solid/2px offset=2px",
-    "输入框聚焦仍画了内层方框：outline=solid/2px offset=2px"
-  ]
+  "failures": []
 }

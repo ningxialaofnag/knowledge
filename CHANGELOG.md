@@ -24,7 +24,7 @@
 ### 工程验证
 
 - 网关新增回归：修复前 `missing = ['static/cosmos-agent.css', 'static/ui-v2/agent-light.css', 'static/ui-v2/agent-embed.css', 'static/ui-v2/a11y.css']` → 1 failed；修后 1 passed（`gateway-red.txt` / `gateway-green.txt`）。
-- 2.0.37 生产实测：8765 的 `a11y.css` 含新规则；`check_writing_composer.py` 10/10 PASS，两个 1440 用例 `outline-style=none`、`boxFocusRing=true`，截图见 `docs/evidence/release-2.0.37-20261226/`。
+- 2.0.37 生产实测：8765 的 `a11y.css` 含新规则（2750 字节、`has_rule=2`）；`check_writing_composer.py` **10/10 PASS**，全部 `outline-style=none`、`outline-width=0px`、`boxFocusRing=true`；`tools/ui/audit.py --quick --pages agent,settings` 6 档 **FAIL:0**；完整门禁 **1484+180 passed**（65s/0.81GB）。截图见 `docs/evidence/writing-focus-composer-20261226/green/composer-1440.png`，发布与本机升级见 `docs/evidence/release-2.0.37-20261226/`。
 
 ## [2.0.36] - 2026-12-26
 
