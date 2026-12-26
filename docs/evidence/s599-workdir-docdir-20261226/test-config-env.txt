@@ -1,0 +1,14 @@
+  ok   config.DATA_DIR 跟随 RAG_DATA_DIR
+  ok   config.SOURCES_DIR 跟随 RAG_SOURCES_DIR
+  ok   config.WORKDOCS_DIR 跟随 RAG_SOURCES_DIR
+  ok   CM.CFG 跟随 RAG_DATA_DIR
+  ok   DEFAULT 收件箱跟随 RAG_INBOX_DIR
+  ok   DEFAULT 文档目录跟随 RAG_SOURCES_DIR
+  ok   load() 收件箱跟随 RAG_INBOX_DIR
+  ok   load() 文档目录跟随 RAG_SOURCES_DIR
+  ok   _inbox() 跟随 RAG_INBOX_DIR
+  ok   _docdir() 跟随 RAG_SOURCES_DIR
+  ok   init() 写入临时数据目录
+  ok   init() 写出临时 system.json
+  ok   仓库 data/config/system.json 未被改写
+ALL PASS

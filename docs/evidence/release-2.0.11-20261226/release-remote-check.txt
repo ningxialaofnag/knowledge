@@ -1,0 +1,7 @@
+GitHub releases: v2.0.11
+  v2.0.11 kb-agent_2.0.11_all.fpk size=87652064 state=uploaded
+  v2.0.11 KnowledgeHub-2.0.11-macOS.dmg size=59141316 state=uploaded
+GitHub main: 1612aca5ec6c640b2822abadabeb827cabd466c9
+Gitee releases: v2.0.11
+gitee 1612aca5ec6c640b2822abadabeb827cabd466c9	refs/heads/main
+gitee 6a440f1f153449a6e36d9a810b46a2ae7aedf24a	refs/tags/v2.0.11
