@@ -13,6 +13,20 @@
 - 从目录清单里移除某个来源后，它已入库的文档怎么处理（现在只是标记“来源不存在”）
 - 安装器配置页的多目录交互，需要真机再点一遍
 
+## [2.0.46] - 2026-12-27
+
+### 修复
+
+- **Windows 文本默认编码（S-646，低）**：逐文件复核生产源码 31 个文件、66 处文本 `open()` 未指定编码；Windows 非中文代码页下，稳定性 JSONL、编译/批处理进度、界面审计与分类 JSON、模型配置读取等可能在写入或读回中文时抛 `UnicodeEncodeError`/`UnicodeDecodeError`。全部补 `encoding='utf-8'`；锁/pid 仍可照常加锁。`kb-next` 的 `bm25_build.py` 按抽取脚本重抽，`dirsync.py`、SDK `pkgmgr.py`、LangBot `alembic_runner.py` 同步。
+- **Windows 跨盘符路径兜底（S-647，低，代码层部分修复）**：程序在 C:、知识根在 D: 时 `os.path.relpath` 会抛 `ValueError`。为 `conv_sync.status().state_file`、`model_manager` 的 `apiKeyRef`/`configFile`、`night_worker.prune_failed_set()` 的 compiled 比对、`bulk_ingest.rel_of()`、`fast_compile.apply_one()` 的图谱 source path、`wb_files_sync` 的 INDEX 展示补绝对路径回退（6 个文件/7 处）；已有目录边界拒绝不放宽。**Windows 安装包/桌面壳、S-653 的 bash 编译触发、Windows updater 重启入口仍未做，A-10 未关闭，不宣称 Windows 实机可用。**
+
+### 工程验证
+
+- 新增 `test_windows_utf8_s646.py` 2 条：静态门禁扫描生产源码文本 `open()` 必须显式 encoding；ASCII 默认编码下读回中文 `stability` 样本。先红 2 failed（66 处 + `UnicodeDecodeError`）→ 修后 2 passed。
+- 新增 `test_windows_paths_s647.py` 4 条：模拟跨盘符 `relpath` 抛 `ValueError`，旧代码 4 failed → 修后 4 passed。
+- 全量门禁 **1516+180 passed**（`full-check-s647.log`，71s / 0.82GB）；证据 `docs/evidence/audit-20261227/s646-utf8.md`、`s647-windows-paths.md`。
+- 这是代码层 + 默认编码模拟验证，不等于 Windows 实机验收；A-10 仍待 Windows 机器、安装包与真机回归。
+
 ## [2.0.45] - 2026-12-27
 
 ### 修复
