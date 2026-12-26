@@ -273,6 +273,19 @@ def set_primary(path):
         except OSError as exc:
             raise RuntimeError('资料已复制到新目录，但保存设置失败（%s）；'
                                '当前仍使用原目录，资料没有丢失' % exc) from exc
+        # S-599：旧 config/system.json 里常存着出厂默认的 upload.doc_dir；
+        # 只改知识库位置.txt 会让目录同步/上传解析继续往旧工作目录搬。两处
+        # 一起改；失败则把清单首行改回去，保持当前工作目录不变。
+        try:
+            import config_manager as cm
+            cm.follow_workdir(cur, target)
+        except Exception as exc:  # noqa: BLE001
+            try:
+                _write_primary(cur)
+            except Exception:
+                pass
+            raise RuntimeError('资料已复制到新目录，但同步保存上传文档库设置失败（%s）；'
+                               '当前仍使用原目录，资料没有丢失' % exc) from exc
         return dict(status(), ok=True, old_dir=cur, new_dir=target,
                     copied_files=files, copied_bytes=total,
                     skipped_special=skipped,

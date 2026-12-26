@@ -13,6 +13,7 @@ ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 sys.path.insert(0, ROOT)
 
 import config  # noqa: E402
+import config_manager as cm  # noqa: E402
 import dirsync  # noqa: E402
 import docroots  # noqa: E402
 import workdir  # noqa: E402
@@ -59,6 +60,10 @@ def main():
     config.INBOX_DIR = inbox
     config.LOG_DIR = logs
     config.OUTPUT_DIR = outputs
+    # 与真实安装一致：data/config/system.json 里存着出厂默认的 upload.doc_dir。
+    cm.CFG = os.path.join(data, 'config', 'system.json')
+    cm.save({'upload': {'inbox_dir': inbox, 'doc_dir': workdocs,
+                        'auto_ingest': True, 'keep_original': True}})
     dirsync.STATE = os.path.join(data, 'dirsync', 'state.json')
     dirsync.MAN_DIR = os.path.join(data, 'dirsync', 'manifests')
     dirsync.LOCKF = os.path.join(logs, '.dirsync.lock')
@@ -81,6 +86,10 @@ def main():
         lines = open(list_file, encoding='utf-8').read().splitlines()
         check('清单首行换新，只读附加来源保留',
               lines == [os.path.realpath(target), os.path.realpath(readonly)], str(lines))
+        # S-599：旧配置里的 upload.doc_dir 不能继续指回旧工作目录。
+        check('system.json 的上传文档库目录跟随新工作目录',
+              cm.get('upload.doc_dir') == os.path.realpath(target),
+              str(cm.get('upload.doc_dir')))
         check('重启前状态标为待生效', workdir.status()['pending'] is True)
         docroots.reset()
         roots = docroots.roots()
@@ -94,6 +103,13 @@ def main():
               roots[0]['path'] == os.path.realpath(target)
               and roots[1]['path'] == os.path.realpath(readonly), str(roots))
         check('重启后 pending 消失', workdir.status()['pending'] is False)
+        # 兼容已经踩过坑的状态：旧版只改知识库位置.txt，system.json 还留着旧目录。
+        cm.save({'upload': {'inbox_dir': inbox, 'doc_dir': workdocs,
+                            'auto_ingest': True, 'keep_original': True}})
+        config._WORKDOCS_SAVED = target
+        check('重启后 load 也把旧 upload.doc_dir 跟到清单新目录',
+              cm.get('upload.doc_dir') == os.path.realpath(target),
+              str(cm.get('upload.doc_dir')))
 
         print('[2] 工作目录：拒绝会弄混资料的选区')
         nonempty = os.path.join(tmp, '非空')
