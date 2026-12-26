@@ -1,0 +1,2 @@
+266e690819fa5d8fd219713fb3a8d267bdb80dbcaec05ff09633e3d3ecb1ebfd  kb-agent_2.0.15_all.fpk
+edc4a8df457c0043cb35ad8f4292ea7dd2f3bc6ae16969e40ef872fc56d35a75  知识中枢-2.0.15-macOS.dmg
