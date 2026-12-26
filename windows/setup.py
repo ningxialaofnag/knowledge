@@ -423,8 +423,9 @@ def ensure_models(layout) -> None:
             _download_file(name, dest, required=False)
 
 
-def _encoder_probe(layout, env) -> None:
-    code = (
+def _encoder_probe_code(layout) -> str:
+    """生成编码自检脚本；单独成函数，方便回归测到 numpy 数组的真值判断。"""
+    return (
         'import os, sys\n'
         'sys.path.insert(0, %r)\n'
         'os.environ["RAG_ONNX_MODEL"] = %r\n'
@@ -434,9 +435,13 @@ def _encoder_probe(layout, env) -> None:
         'if enc is None:\n'
         '    raise SystemExit("make_encoder 返回 None")\n'
         'v = enc.encode(["知识中枢 Windows 安装自检", "second check sentence"])\n'
-        'print("KB_ENCODER_OK", len(v), len(v[0]) if v else 0)\n'
+        'print("KB_ENCODER_OK", len(v), len(v[0]) if len(v) else 0)\n'
     ) % (str(layout['base']), str(layout['onnx']), str(layout['tokenizer_dir']),
          str(layout['tokenizer_dir']), str(layout['onnx']))
+
+
+def _encoder_probe(layout, env) -> None:
+    code = _encoder_probe_code(layout)
     r = subprocess.run([str(layout['venv_python']), '-c', code],
                        cwd=str(layout['base']), env=env, timeout=180)
     if r.returncode != 0:
