@@ -22,6 +22,7 @@ os.environ.setdefault('HF_HUB_OFFLINE', '1')
 sys.path.insert(0, BASE)
 
 import config
+import conv_origins
 import rag_utils as ru
 
 DSH_HOME = os.environ.get('DSH_HOME') or os.path.join(config.DSH_HOME, '.dsh')
@@ -227,71 +228,154 @@ def day_of(ts_ms):
 
 
 def append_to_day(day, entries):
-    """把条目并进按天文件（按 session+seq 去重，按 ts 排序）。返回新增条数。"""
+    """把条目并进按天文件（按 session+seq+来源 去重，按 ts 排序）。返回新增条数。"""
     os.makedirs(CONV_DIR, exist_ok=True)
     path = os.path.join(CONV_DIR, f'{day}.json')
     existing = ru.read_json(path, []) or []
     if not isinstance(existing, list):
         existing = []
-    seen = {(m.get('session'), m.get('seq')) for m in existing if isinstance(m, dict)}
-    n = 0
-    for m in entries:
-        if (m['session'], m['seq']) in seen:
+    seen_origin = set()
+    seen_any = set()
+    legacy = {}
+    for m in existing:
+        if not isinstance(m, dict):
             continue
-        existing.append(m)
-        seen.add((m['session'], m['seq']))
-        n += 1
+        k = (m.get('session'), m.get('seq'))
+        seen_any.add(k)
+        oid = str(m.get('origin_id') or '').strip()
+        if oid:
+            seen_origin.add((k, oid))
+        else:
+            legacy.setdefault(k, []).append(m)
+    n = 0
+    dirty = False
+    for m in entries:
+        k = (m.get('session'), m.get('seq'))
+        oid = str(m.get('origin_id') or '').strip()
+        if oid:
+            if (k, oid) in seen_origin:
+                continue
+            pending = legacy.get(k)
+            if pending:
+                old = pending.pop(0)
+                if not pending:
+                    legacy.pop(k, None)
+                old['origin_id'] = oid
+                if m.get('origin_label'):
+                    old['origin_label'] = m.get('origin_label')
+                seen_origin.add((k, oid))
+                dirty = True
+                continue
+            seen_origin.add((k, oid))
+            seen_any.add(k)
+            existing.append(m)
+            n += 1
+        else:
+            if k in seen_any:
+                continue
+            seen_any.add(k)
+            existing.append(m)
+            n += 1
     if n:
         existing.sort(key=lambda x: x.get('ts', 0) or 0)
+        ru.write_json(path, existing)
+    elif dirty:
         ru.write_json(path, existing)
     return n
 
 
-def _session_files():
-    """本机 DSH + 已拉回的跨设备 DSH staging 的会话文件列表。"""
-    dirs = [SESSIONS_DIR]
+def _session_entries():
+    """本机 DSH + 已拉回的跨设备 DSH staging：(文件, 来源身份, 数据根)。"""
+    homes = [(DSH_HOME, conv_origins.dsh_origin(DSH_HOME))]
     try:
         import remote_sources
         for home in remote_sources.staged_homes('dsh'):
-            dirs.append(os.path.join(home, 'sessions'))
+            homes.append((home, conv_origins.dsh_origin(home)))
     except Exception:
         pass
-    files = []
+    out = []
     seen = set()
-    for d in dirs:
-        for p in glob.glob(os.path.join(d, '*', 'session-*', 'session.v4.jsonl.zstd')):
+    for home, origin in homes:
+        sessions = os.path.join(home, 'sessions')
+        for p in glob.glob(os.path.join(sessions, '*', 'session-*', 'session.v4.jsonl.zstd')):
             rp = os.path.realpath(p)
             if rp not in seen and not os.path.islink(p):
                 seen.add(rp)
-                files.append(p)
-    return sorted(files, key=lambda p: os.path.getmtime(p), reverse=True)
+                out.append((p, origin, home))
+    return sorted(out, key=lambda x: os.path.getmtime(x[0]), reverse=True)
+
+
+def _session_files():
+    """兼容旧调用：只返回会话文件路径。"""
+    return [p for p, _origin, _home in _session_entries()]
+
+
+def backfill_origins(state, verbose=True):
+    """S-622：把历史 DSH 归档尽量补上本机/跨设备来源身份（只做一次）。
+
+    只有当前仍能唯一对应到一个来源的会话才补；两台电脑恰好同名的历史会话
+    无法判断归属，保留“历史归档”，不猜测。旧 message 的 session 不变。
+    """
+    if state.get('origins_backfilled'):
+        return 0
+    by_session = {}
+    for f, origin, _home in _session_entries():
+        sid = os.path.basename(os.path.dirname(f))
+        sname = 'dsh:' + sid.replace('session-', '')[:13]
+        by_session.setdefault(sname, set()).add((origin['id'], origin['label']))
+    unique = {k: next(iter(v)) for k, v in by_session.items() if len(v) == 1}
+    n = 0
+    if unique:
+        for path in sorted(glob.glob(os.path.join(CONV_DIR, '*.json'))):
+            msgs = ru.read_json(path, []) or []
+            if not isinstance(msgs, list):
+                continue
+            dirty = False
+            for m in msgs:
+                if not isinstance(m, dict) or m.get('origin_id'):
+                    continue
+                hit = unique.get(str(m.get('session') or ''))
+                if not hit:
+                    continue
+                m['origin_id'], m['origin_label'] = hit
+                dirty = True
+                n += 1
+            if dirty:
+                ru.write_json(path, msgs)
+    state['origins_backfilled'] = True
+    if verbose and n:
+        print(f'[sessions] 历史归档补来源身份 {n} 条')
+    return n
 
 
 def sync_sessions(state, verbose=True):
-    files = _session_files()
+    files = _session_entries()
     touched = {}   # (day, sid) -> [msg...]
     total_new = 0
-    for f in files:
+    for f, origin, _home in files:
         sid = os.path.basename(os.path.dirname(f))
-        last = state['sessions'].get(sid, -1)
+        # 本机沿用旧 state 的裸 sid，避免已有会话重新扫一遍；跨设备按来源分开，
+        # 不同电脑恰好同 sid 时不互相推进进度。
+        stkey = sid if not origin.get('remote') else origin['id'] + ':' + sid
+        last = state['sessions'].get(stkey, -1)
         try:
             mt = os.path.getmtime(f)
         except OSError:
             continue
         # 便宜的短路：文件没变且已处理过就跳过
-        if last >= 0 and mt <= state['sessions'].get(sid + ':mtime', 0):
+        if last >= 0 and mt <= state['sessions'].get(stkey + ':mtime', 0):
             continue
         evs = read_session_events(f)
         if not evs:
             continue
         msgs = collect_messages(evs)
         if not msgs:
-            state['sessions'][sid + ':mtime'] = mt
+            state['sessions'][stkey + ':mtime'] = mt
             continue
         fresh = [m for m in msgs if (m['seq'] or 0) > last]
         # 首次见到的老会话：全部收（last = -1）
         if not fresh:
-            state['sessions'][sid + ':mtime'] = mt
+            state['sessions'][stkey + ':mtime'] = mt
             continue
         by_day = {}
         for m in fresh:
@@ -303,13 +387,14 @@ def sync_sessions(state, verbose=True):
                 'session': 'dsh:' + sid.replace('session-', '')[:13],
                 'seq': m['seq'], 'role': m['role'], 'time': hhmmss,
                 'ts': m['ts'], 'text': m['text'],
+                'origin_id': origin['id'], 'origin_label': origin['label'],
             })
         for day, entries in by_day.items():
             n = append_to_day(day, entries)
             total_new += n
             touched.setdefault((day, 'dsh:' + sid.replace('session-', '')[:13]), []).extend(entries)
-        state['sessions'][sid] = max(m['seq'] or 0 for m in msgs)
-        state['sessions'][sid + ':mtime'] = mt
+        state['sessions'][stkey] = max(m['seq'] or 0 for m in msgs)
+        state['sessions'][stkey + ':mtime'] = mt
     if verbose:
         print(f'[sessions] 新增 {total_new} 条消息，涉及 {len(touched)} 个会话日')
     return touched, total_new
@@ -591,6 +676,7 @@ def main():
         _sync_remote_sources()
     prune_noise(verbose='--quiet' not in args)
     touched, new_msgs = sync_sessions(state, verbose='--quiet' not in args)
+    backfill_origins(state, verbose='--quiet' not in args)
     _, bus_new = sync_bus(state, verbose='--quiet' not in args)
     wb_new = sync_wb(state, verbose='--quiet' not in args)
     xmi_new = sync_xiaomi(state, verbose='--quiet' not in args)

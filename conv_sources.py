@@ -24,6 +24,7 @@ import re
 import time
 
 import config
+import conv_labels
 import rag_utils as ru
 
 # 顺序即页面 Tab 顺序：常用在前
@@ -195,6 +196,8 @@ def detail(day: str, source: str | None = None):
         rows.append({'seq': m.get('seq'), 'role': m.get('role'),
                      'time': m.get('time'), 'session': m.get('session'),
                      'source': k, 'sender': SOURCE_NAME.get(k, '其他'),
+                     'origin_id': m.get('origin_id') or '',
+                     'origin_label': m.get('origin_label') or '',
                      'text': str(m.get('text') or '')[:2000],
                      '_raw': str(m.get('text') or '')})
     # 2026-12-08：巴比对话里生成的文件（PPT/PDF/表格/图）也挂到当天的对话里，
@@ -211,6 +214,8 @@ def detail(day: str, source: str | None = None):
         r.pop('_raw', None)
     if not rows:
         return {'day': day, 'count': 0, 'messages': [], 'source': key,
-                'files': files, 'orphan': files}
+                'files': files, 'orphan': files, 'sessions': []}
+    sessions = conv_labels.annotate_detail(
+        rows, root=(getattr(config, 'KNOWLEDGE_ROOT', '') or None))
     return {'day': day, 'count': len(rows), 'messages': rows, 'source': key,
-            'files': files, 'orphan': orphan}
+            'files': files, 'orphan': orphan, 'sessions': sessions}
