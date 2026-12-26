@@ -120,6 +120,99 @@ def build_mappings(old_base: str, root: str) -> list[dict]:
     return out
 
 
+def _remap_string(value, replacements):
+    if not isinstance(value, str):
+        return value
+    for old, new in replacements:
+        if value == old:
+            return new
+        if value.startswith(old + os.sep):
+            return os.path.join(new, value[len(old) + 1:])
+    return value
+
+
+def _remap_json(value, replacements):
+    if isinstance(value, dict):
+        return {k: _remap_json(v, replacements) for k, v in value.items()}
+    if isinstance(value, list):
+        return [_remap_json(v, replacements) for v in value]
+    return _remap_string(value, replacements)
+
+
+def rewrite_migrated_paths(old_base: str, root: str) -> list[str]:
+    """把配置/状态 JSON 里指向旧知识位置的绝对路径改到新根（不改索引/蓝表）。
+
+    例如 conv_sync.json 的豆包导入目录、doubao_sync_state 的 dest、旧 system.json
+    的 upload 目录。否则复制完成后虽然进程用了新根，旧状态文件还可能把读写
+    引回旧目录。只改写前缀确实等于旧知识目录的字符串，不碰 runtime 路径、
+    外部只读来源或用户自己的其它目录。
+    """
+    old_base = _abs(old_base)
+    root = _abs(root)
+    p = storage_root.paths(root)
+    old_workdocs = _old_workdocs(old_base)
+    builtin_workdocs = _abs(os.path.join(old_base, 'sources', 'workdocs'))
+    pairs = [
+        (os.path.join(old_base, 'data', 'extlib'), p['ext']),
+        (os.path.join(old_base, 'data', 'conversations'), p['conv']),
+        (old_workdocs, p['workdocs']),
+        (builtin_workdocs, os.path.join(p['sources'],
+                                        '旧版我的文档' if old_workdocs != builtin_workdocs
+                                        else '我的文档')),
+        (os.path.join(old_base, 'sources'), p['sources']),
+        (os.path.join(old_base, 'data'), p['data']),
+        (os.path.join(old_base, 'inbox'), p['inbox']),
+        (os.path.join(old_base, 'exports'), p['output']),
+        (os.path.join(old_base, 'logs'), p['logs']),
+        (os.path.join(old_base, 'wiki'), p['wiki']),
+    ]
+    # 越具体的前缀越先匹配。
+    replacements = sorted([(a, b) for a, b in pairs if a and b],
+                          key=lambda x: len(x[0]), reverse=True)
+    candidates = []
+    sd = os.path.join(root, '系统数据')
+    for dirpath in (sd, os.path.join(sd, 'config'), os.path.join(sd, 'wps_sync')):
+        try:
+            names = sorted(os.listdir(dirpath))
+        except OSError:
+            continue
+        for name in names:
+            if name.endswith('.json'):
+                candidates.append(os.path.join(dirpath, name))
+    changed = []
+    for path in candidates:
+        # 跳过体积过大的非配置 JSON，避免误处理索引/缓存
+        try:
+            if os.path.getsize(path) > 8 * 1024 * 1024:
+                continue
+            with open(path, encoding='utf-8') as f:
+                data = json.load(f)
+        except (OSError, ValueError):
+            continue
+        new = _remap_json(data, replacements)
+        if new != data:
+            _write_json_atomic(path, new)
+            changed.append(_rel(root, path))
+    return changed
+
+
+def _write_json_atomic(path, data):
+    tmp = path + '.tmp'
+    with open(tmp, 'w', encoding='utf-8') as f:
+        json.dump(data, f, ensure_ascii=False, indent=2)
+        f.write('\n')
+        f.flush()
+        os.fsync(f.fileno())
+    os.replace(tmp, path)
+
+
+def _rel(root, path):
+    try:
+        return os.path.relpath(path, root)
+    except ValueError:
+        return path
+
+
 def _iter_files(src: str, skip_top=(), filter_mode='all'):
     """逐个产出 (相对路径, 绝对路径, 大小)。目录不存在/符号链接/垃圾/不认识类型跳过。"""
     if os.path.isfile(src):
@@ -277,6 +370,7 @@ def migrate(old_base: str, root: str, *, dry_run: bool = False) -> dict:
         'old_data_kept': True,
         'elapsed_sec': round(time.time() - started, 2),
     }
+    manifest['config_paths_rewritten'] = rewrite_migrated_paths(old_base, root)
     marker_dir = os.path.join(root, '系统数据', '迁移')
     os.makedirs(marker_dir, exist_ok=True)
     stamp = time.strftime('%Y%m%d-%H%M%S')
