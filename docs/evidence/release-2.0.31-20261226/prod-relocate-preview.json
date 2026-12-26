@@ -1,0 +1,47 @@
+{
+  "allowed": true,
+  "bytes": 1408229081,
+  "current_root": "/Users/kevin/知识中枢资料",
+  "directories": 1976,
+  "enough_space": true,
+  "exists": false,
+  "files": 24570,
+  "free_bytes": 1272747855872,
+  "ok": true,
+  "required_bytes": 1475337945,
+  "rewrite_files": 6,
+  "shortfall_bytes": 0,
+  "skipped": [
+    {
+      "path": ".knowledgehub-root.json",
+      "reason": "根目录标记（在新根重新生成）"
+    },
+    {
+      "path": "日志/agent-8768.pid",
+      "reason": "进程号文件（重启后重新生成）"
+    },
+    {
+      "path": "日志/api-8766.pid",
+      "reason": "进程号文件（重启后重新生成）"
+    },
+    {
+      "path": "日志/app-8767.pid",
+      "reason": "进程号文件（重启后重新生成）"
+    },
+    {
+      "path": "日志/gateway-8765.pid",
+      "reason": "进程号文件（重启后重新生成）"
+    },
+    {
+      "path": "日志/ingest.pid",
+      "reason": "进程号文件（重启后重新生成）"
+    },
+    {
+      "path": "日志/kb.sock",
+      "reason": "套接字/设备等非普通文件"
+    }
+  ],
+  "symlinks": 0,
+  "target": "/private/tmp/kb-relocate-prod-preview-2031-not-created",
+  "warnings": []
+}

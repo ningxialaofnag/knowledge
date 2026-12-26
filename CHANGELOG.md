@@ -27,7 +27,8 @@
 
 - `tests/test_storage_relocate.py` **37/0**（空目标/程序目录/缺挂载父目录拒绝、完整复制、旧根与历史清单/正文不动、配置与 YAML/清单路径改写、符号链接、pid/套接字跳过、旧指针不一致拒绝、成功/回滚/复制失败三种任务状态）。
 - `tests/test_storage_relocate_e2e.py` **11/0**（真实接口 → 独立进程 → 停服/复制/切指针/重启 → 页面同一路径重连，隔离最小服务和假 kbctl，不碰生产端口与真实知识根）。
-- `tests/test_storage_relocate_kbctl.py` **3/0**（迁移中拒绝外部启动、放行命令可用、`quiesce` 停掉后台提取）；既有 `test_storage_root.py` 39/0、`test_storage_migrate.py` 26/0。
+- `tests/test_storage_relocate_kbctl.py` **3/0**（迁移中拒绝外部启动、放行命令可用、`quiesce` 停掉后台提取）；既有 `test_storage_root.py` 39/0、`test_storage_migrate.py` 26/0；`kb-next/scripts/check.sh` **1479 + 180 passed**。
+- 生产 2.0.31 升级后（操作 `20261226-174603-1d58d7`）：`/api/storage/status` 根 `/Users/kevin/知识中枢资料` 可用，`/api/storage/relocate/status` 返回 `supported=true`；只读预检 24570 文件 / 1,408,229,081 B、空间足且未创建目标；设置页快速巡检 6 档 **FAIL:0**、`settings_check.py` **107 ok / SETTINGS: OK**；未实际搬动生产根，旧数据保留。
 
 ## [2.0.30] - 2026-12-26
 
