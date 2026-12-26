@@ -20,6 +20,7 @@ import json
 import os
 import sys
 import argparse
+import glob
 from playwright.sync_api import sync_playwright
 
 BASE = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
@@ -352,13 +353,16 @@ def run(a):
 
     with sync_playwright() as p:
         # 本机不一定是 Linux：按顺序找一个能用的 Chrome（KB_CHROMIUM 可显式指定）。
+        # Playwright 缓存目录的版本号随 playwright 升级而变化（1208 → 1259 …），
+        # 不能写死；在 ms-playwright 下按 glob 找当前安装的 headless shell。
+        _pw_shell = next((g for g in glob.glob(os.path.join(
+            os.path.expanduser('~'), 'Library/Caches/ms-playwright',
+            'chromium_headless_shell-*', '*', 'chrome-headless-shell')) if os.path.exists(g)), '')
         exe = next((c for c in (
             os.environ.get('KB_CHROMIUM'),
             '/usr/bin/chromium',
             '/Applications/Google Chrome.app/Contents/MacOS/Google Chrome',
-            os.path.join(os.path.expanduser('~'),
-                         'Library/Caches/ms-playwright/chromium_headless_shell-1208/'
-                         'chrome-headless-shell-mac-arm64/chrome-headless-shell'),
+            _pw_shell,
         ) if c and os.path.exists(c)), '/usr/bin/chromium')
         gpu = os.environ.get('KB_AUDIT_GPU') == '1'
         launch_args = ['--no-sandbox', '--disable-dev-shm-usage']

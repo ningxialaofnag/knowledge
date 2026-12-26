@@ -4,7 +4,7 @@
 可用 KB_WEB_BASE 指向隔离 dev（默认 http://127.0.0.1:8765）。
 输出: docs/shots/ui-matrix/<width>_<page>.png 与 matrix.json
 """
-import os, sys, json, argparse
+import os, sys, json, argparse, glob
 from playwright.sync_api import sync_playwright
 
 BASE = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
@@ -81,9 +81,9 @@ def _chromium():
         os.environ.get('KB_CHROMIUM'),
         '/usr/bin/chromium',
         '/Applications/Google Chrome.app/Contents/MacOS/Google Chrome',
-        os.path.join(os.path.expanduser('~'), 'Library/Caches/ms-playwright',
-                     'chromium_headless_shell-1208', 'chrome-headless-shell-mac-arm64',
-                     'chrome-headless-shell'),
+        next((g for g in glob.glob(os.path.join(
+            os.path.expanduser('~'), 'Library/Caches/ms-playwright',
+            'chromium_headless_shell-*', '*', 'chrome-headless-shell')) if os.path.exists(g)), ''),
     ]
     return next((c for c in cands if c and os.path.exists(c)), '/usr/bin/chromium')
 

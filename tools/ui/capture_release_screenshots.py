@@ -15,6 +15,7 @@
 from __future__ import annotations
 
 import argparse
+import glob
 import os
 from pathlib import Path
 
@@ -25,14 +26,14 @@ DEFAULT_OUT = ROOT / "docs" / "screenshots"
 
 
 def chromium_path() -> str:
+    pw_shell = next((g for g in glob.glob(os.path.expanduser(
+        "~/Library/Caches/ms-playwright/chromium_headless_shell-*/*/chrome-headless-shell"
+    )) if os.path.exists(g)), "")
     candidates = (
         os.environ.get("KB_CHROMIUM"),
         "/usr/bin/chromium",
         "/Applications/Google Chrome.app/Contents/MacOS/Google Chrome",
-        os.path.expanduser(
-            "~/Library/Caches/ms-playwright/chromium_headless_shell-1208/"
-            "chrome-headless-shell-mac-arm64/chrome-headless-shell"
-        ),
+        pw_shell,
     )
     for candidate in candidates:
         if candidate and os.path.exists(candidate):
