@@ -203,11 +203,13 @@ def detached_process_kwargs():
     """Popen 关键字：子进程脱离当前终端/进程组，重启父进程不带走它。
 
     POSIX 用 start_new_session；Windows 没有 setsid，且传 start_new_session
-    会直接 ValueError。Windows 改用 DETACHED_PROCESS + CREATE_NEW_PROCESS_GROUP。
+    会直接 ValueError。Windows 用 CREATE_NO_WINDOW + CREATE_NEW_PROCESS_GROUP。
+    S-687：DETACHED_PROCESS 经 venv 的 python.exe 转发后，基解释器仍会新建
+    可见控制台窗口；CREATE_NO_WINDOW 不产生窗口。
     调用方仍应自行重定向 stdin/stdout/stderr；本函数只返回平台相关参数。
     """
     if _IS_WINDOWS:
-        flags = (getattr(subprocess, 'DETACHED_PROCESS', 0x00000008)
+        flags = (getattr(subprocess, 'CREATE_NO_WINDOW', 0x08000000)
                  | getattr(subprocess, 'CREATE_NEW_PROCESS_GROUP', 0x00000200))
         return {'creationflags': flags}
     return {'start_new_session': True}

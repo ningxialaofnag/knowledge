@@ -32,7 +32,7 @@ def test_detached_kwargs_use_creationflags_on_windows(monkeypatch):
     for module in (ru, core_ru):
         monkeypatch.setattr(module, "_IS_WINDOWS", True)
         assert module.detached_process_kwargs() == {
-            "creationflags": 0x00000008 | 0x00000200
+            "creationflags": 0x08000000 | 0x00000200
         }
 
 
@@ -57,7 +57,7 @@ def test_update_engine_launches_windows_worker_without_start_new_session(
     pid, how = ue._launch_detached(str(tmp_path), "job.json")
     assert pid == 4321 and how == "setsid"
     assert "start_new_session" not in captured
-    assert captured["creationflags"] == 0x00000008 | 0x00000200
+    assert captured["creationflags"] == 0x08000000 | 0x00000200
 
 
 def test_background_task_call_sites_use_cross_platform_spawn():
