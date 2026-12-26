@@ -103,8 +103,12 @@ def is_agent_path(path: bytes) -> bool:
     if path == b"/api/v1/platform/adapters/slack/setup/callback":
         return True
     if path in (
+        b"/static/cosmos-agent.css",
+        b"/static/ui-v2/agent-light.css",
+        b"/static/ui-v2/agent-embed.css",
         b"/static/ui-v2/agent-premium.css",
         b"/static/ui-v2/agent-round2.css",
+        b"/static/ui-v2/a11y.css",
         b"/static/ui-v2/docs.css",
         b"/static/ui-v2/settings-agent.js",
         b"/static/ui-v2/settings-wps.js",

@@ -3,6 +3,7 @@ from __future__ import annotations
 import asyncio
 import importlib.util
 import os
+import re
 import shutil
 import signal
 import socket
@@ -67,6 +68,23 @@ def test_gateway_routes_new_shell_docs_api_only_with_shell_header() -> None:
     # 旧站自己的 /api/docs 精确路径与设置页上传，不带标记时不能被误接管。
     assert not module.is_shell_docs_api(b'/api/docs', b'1')
     assert not module.is_shell_docs_api(b'/api/fs/upload', b'0')
+
+
+def test_gateway_routes_every_writing_stylesheet_to_product() -> None:
+    """S-629：/writing 的样式不能一半来自旧站、一半来自新产品。"""
+    spec = importlib.util.spec_from_file_location(
+        'kb_gateway_writing_css_routing', str(ROOT / 'gateway' / 'kb_gateway.py')
+    )
+    assert spec and spec.loader
+    module = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(module)
+    template = (
+        ROOT / 'src' / 'langbot' / 'templates_user' / 'writing.html'
+    ).read_text(encoding='utf-8')
+    assets = re.findall(r'<link[^>]+rel="stylesheet"[^>]+href="(static/[^"?]+)', template)
+    assert assets, 'writing.html 里没有找到样式表'
+    missing = [a for a in assets if not module.is_agent_path(('/' + a).encode())]
+    assert not missing, f'这些样式仍会被旧站接管：{missing}'
 
 
 def _free_port() -> int:
