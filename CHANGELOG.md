@@ -13,6 +13,19 @@
 - 从目录清单里移除某个来源后，它已入库的文档怎么处理（现在只是标记“来源不存在”）
 - 安装器配置页的多目录交互，需要真机再点一遍
 
+## [2.0.53] - 2026-12-27
+
+### 修复
+
+- **Windows 安装自检同时校验 Python 3.12 与 64 位（S-667，代码层；A-10 未关闭）**：`windows/setup.py` 新增 `python_problem()`；实际安装与 `setup.py --check` 使用同一判断。32 位 Python 3.12 旧版也能通过版本字符串检查并显示 ✓，但 `requirements-windows.txt` 只有 win_amd64 轮子，要到 pip 安装才失败；现在入口直接说明需要 64 位，`inspect_install()` 的 `ok` 不再为错版本返回 true。新增 3 条回归。
+- **Windows `kbctl status` 在服务异常时返回非零（S-668，代码层；A-10 未关闭）**：`windows/kbctl.py status` 以前只要知识根无错就返回 0，四服务全停/不健康时「查看状态.cmd」因只在非零时 `pause` 而一闪而过。现在任一服务不健康或未运行返回 1，窗口会停住展示「未运行 / 进程在但不健康」。
+
+### 工程验证
+
+- 定点回归：新增 `test_windows_setup_python_s667.py` 3 条 + `test_windows_kbctl_s661.py` 生命周期补 1 条断言；新组合 12 passed。旧源码 worktree 上 S-667 3 failed、S-668 lifecycle 1 failed，修复后全过。
+- 完整 `kb-next/scripts/check.sh`（hv，03:25:08 起）：**1563 passed + 180 passed**（72.96s + 2.74s；hv 80s / 0.79GB / 97% 单核，rc=0），证据 `docs/evidence/audit-20261227/full-check-s667-s668-raw.log`。
+- 仅 Windows 安装器自检与状态退出码的代码层修复；没有在 Windows 实机运行，未改桌面壳/卸载器/开机启动，**A-10 仍未关闭**。
+
 ## [2.0.52] - 2026-12-27
 
 ### 修复
