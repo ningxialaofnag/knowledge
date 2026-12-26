@@ -4,3 +4,6 @@ FPK:
 DMG:
 -rw-r--r--@ 1 kevin  staff  55632432 Dec 26 11:06 dist/知识中枢-2.0.10-macOS.dmg
 77c0e1cdb5130b96995dd8d747b6cad56eca809900985b02ff2798d06d66e808  dist/知识中枢-2.0.10-macOS.dmg
+包内抽查：
+FPK payload kb/mac/kbctl：S-597 注释与 ensure_agent_deps.sh 调用均在（第 149/152/153 行）；kb/mac/ensure_agent_deps.sh 可执行；kb/deploy/requirements-agent.txt 含 pyobjc-framework-vision 5 处命中（含注释与 via）。
+DMG Info.plist：CFBundleShortVersionString=2.0.10；payload/mac/ensure_agent_deps.sh 存在；payload/mac/kbctl 含 S-597 1 处。

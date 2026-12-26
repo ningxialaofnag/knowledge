@@ -1,0 +1,21 @@
+python: /Users/kevin/Library/Application Support/知识中枢/runtime/venv/bin/python
+/Users/kevin/Library/Application Support/知识中枢/runtime/venv/lib/python3.12/site-packages/fitz/__init__.py:17: FutureWarning: The `fitz` API is deprecated and will be removed in future. Use `import pymupdf` instead.
+  warnings.warn(
+pdf: /var/folders/qf/qzxyhpbj3qz00pl25dhhhmxh0000gn/T/kb-scanpdf-03221gik/扫描测试-系统设置.pdf bytes: 3891569 pages: 1 embedded_text_chars: 0
+seconds: 0.80
+chars: 667 lines: 42
+--- text head ---
+知识中枢 三管理／系统设置 Q. 搜索知识或跳转 ● 服务正常 C 本地工作区
+KNOWLEDGE HUB
+Y 知识图谱 07 SYSTEM SETTINGS
+包 对话记录 系统，按你的方式运转
+管理 数据从哪里进来，知识怎么生成、什么时候自己跑；每个分节都能单独保存。
+享 评估优化
+ON THIS PAGE ｜模型
+冰系統设置
+本页分节 选服务商，填 APIKey 或地址，勾选要用的模型井设默认
+概览
+总览
+•内容来源
+--- checks ---
+has_知识中枢: True has_系统设置: True

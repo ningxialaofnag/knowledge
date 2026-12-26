@@ -1,0 +1,18 @@
+python: /Users/kevin/Library/Application Support/知识中枢/runtime/agent-venv/bin/python
+Vision/Quartz: OK
+image: /Users/kevin/知识中枢/docs/evidence/release-2.0.5-20261226/prod-settings.png 281513 bytes
+seconds: 0.66
+chars: 653 lines: 42
+--- text head ---
+三管理／系统设置 Q 搜索知识或跳转 HK ● 服务正常 C 本地工作区
+知识中枢
+KNOWLEDGE HUB
+° 知识图谱 SYSTEM SETTINGS
+对话记录
+系统，按你方式运转
+管理 数据从哪里进来、知识怎么生成、什么时候自己跑；每个分节都能单独保存。
+g 评估优化
+ON THIS PAGE ｜模型
+※ 系统设置
+本页分节 选服务商、填 API Key或地址，勾选要用的模型井设默认
+概览

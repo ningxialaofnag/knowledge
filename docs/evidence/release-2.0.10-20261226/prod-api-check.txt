@@ -1,0 +1,17 @@
+check_time=2026-12-26 11:10:23
+200 /api/about :: {"commit":"da50849c88b35e13792120b7e6de3aebec76b43e","contact":"","copyright":"\u00a9 2026 \u65b9\u5fd7\u5b81 \u00b7 \u77e5\u8bc6\u4e2d\u67a2","copyright_line":"\u00a9 2026 \u65b9\u5fd7\u5b81 \u00b7 \
+200 /api/health :: {"chunks":0,"copyright":"\u00a9 2026 \u65b9\u5fd7\u5b81 \u00b7 \u77e5\u8bc6\u4e2d\u67a2","docs":0,"edges":0,"index_sources":0,"mobile":"","nodes":0,"owner":"\u65b9\u5fd7\u5b81","rss_mb":null,"service"
+200 /api/version :: {"commit":"da50849c88b35e13792120b7e6de3aebec76b43e","ok":true,"owner":"\u65b9\u5fd7\u5b81","product":"\u77e5\u8bc6\u4e2d\u67a2","time":"2026-12-26 11:10:23","version":"2.0.10"} 
+200 /api/workdir :: {"current":"/Users/kevin/Library/Application Support/\u77e5\u8bc6\u4e2d\u67a2/sources/workdocs","data_dir":"/Users/kevin/Library/Application Support/\u77e5\u8bc6\u4e2d\u67a2/data","exists":true,"hint"
+200 /api/classify/status :: {"current":null,"draft":null,"formula":"k = round(\u221a(\u7bc7\u6570 / 30))\uff0c\u8303\u56f4 6\u201340","k_mode":"auto","manual_k":null,"mechanism":"fast","mechanisms":[{"desc":"\u7eaf\u5411\u91cf\u
+200 /?page=settings :: <!DOCTYPE html> <html lang="zh-CN"> <head> <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Ccircle cx='16' cy='16' r='14' fill='%23060606'/%
+200 /agent-settings?embed=1&only=classify :: <!DOCTYPE html> <html lang="zh-CN"> <head> <meta charset="utf-8"> <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"> <link rel="icon" href="data:image/svg+xml,%3Csv
+--- processes ---
+ 9068 /Users/kevin/Applications/知识中枢.app/Contents/MacOS/知识中枢
+94587 /Users/kevin/Library/Application Support/知识中枢/runtime/venv/bin/python app.py
+94589 /Users/kevin/Library/Application Support/知识中枢/runtime/venv/bin/python api_server.py
+94868 /Users/kevin/Library/Application Support/知识中枢/runtime/agent-venv/bin/python main.py --host 127.0.0.1 --port 8768 --profile prod
+94964 /Users/kevin/Library/Application Support/知识中枢/runtime/agent-venv/bin/python -m langbot_plugin.cli.__init__ rt -s --ws-debug-port 5401
+95011 /Users/kevin/Library/Application Support/知识中枢/runtime/agent-venv/bin/python /Users/kevin/Library/Application Support/知识中枢/kb-next/gateway/kb_gateway.py /Users/kevin/Library/Application Support/知识中枢/logs/kb.sock --prefix=/app/kb-agent
+--- Vision/Quartz ---
+Vision/Quartz OK
