@@ -531,7 +531,7 @@
                 </div>
                 <div class="fs-drop" id="fsDrop">松开即上传到 <b id="fsDropPath">文档库</b></div>
               </div>
-              <div class="docs-sect"><b>入库进度与来源</b><span>看后台入库状态；NAS 目录会复制进文档库，对话助手资料文件夹是只读引用。</span></div>
+              <div class="docs-sect"><b>入库进度与资料目录</b><span>看后台入库进度；一个入口添加资料目录，可选「复制入库」或「只读引用」。本机、移动硬盘、U盘、网络盘都可以。</span></div>
               <div class="card ds-panel" id="dsPanel">
                 <div class="ds-ingest">
                   <div class="ip-row">
@@ -542,25 +542,15 @@
                   <div class="ip-sub" id="ipSub">正在读取入库进度…</div>
                 </div>
                 <div class="ds-hd">
-                  <div class="ds-title"><span class="ds-badge on">NAS</span> 目录来源 <span class="ds-count" id="dsCount">—</span></div>
+                  <div class="ds-title"><span class="ds-badge on">目录</span> 资料目录 <span class="ds-count" id="dsCount">—</span></div>
                   <div class="ds-hd-acts">
                     <span class="ds-state" id="dsState"></span>
                     <button type="button" class="btn sm" onclick="dsLoad()">刷新</button>
-                    <button type="button" class="btn sm primary" onclick="dsAdd()">添加 NAS 目录</button>
+                    <button type="button" class="btn sm primary" onclick="dsAdd()">添加资料目录</button>
                   </div>
                 </div>
-                <div class="ds-body" id="dsBody"><div class="ds-empty">读取目录来源…</div></div>
-              </div>
-              <div class="card ds-panel" id="arPanel">
-                <div class="ds-hd">
-                  <div class="ds-title"><span class="ds-badge">AI</span> 对话助手资料文件夹 <span class="ds-count" id="arCount">—</span></div>
-                  <div class="ds-hd-acts">
-                    <span class="ds-state" id="arState"></span>
-                    <button type="button" class="btn sm" onclick="arLoad()">刷新</button>
-                    <button type="button" class="btn sm primary" onclick="arAdd()">添加文件夹</button>
-                  </div>
-                </div>
-                <div class="ds-body" id="arBody"><div class="ds-empty">读取对话助手资料文件夹…</div></div>
+                <div class="ds-body" id="dsBody"><div class="ds-empty">读取资料目录…</div></div>
+                <div class="ds-note" style="margin:10px 2px 0">「复制入库」会把新增或改过的文档先复制到工作目录，再解析、切块、建索引；全部完成后才能检索，页面会显示复制数量、大小、预计剩余时间与入库进度。「只读引用」不复制、不改原文件，只给对话助手直接读取。移动硬盘/U盘请保持连接；中途拔掉会自动暂停，不会把文件当成“已删除”。</div>
               </div>
             </div>
             <input type="file" id="fsFileInput" multiple hidden onchange="fsUploadFiles(this)">
@@ -620,7 +610,7 @@
           <div class="page-head">
             <div class="pk"><span class="pk-num">!</span> NOT AVAILABLE</div>
             <h1>这个入口，<em>还没有接入</em></h1>
-            <p class="lead">用户壳保留知识概览、检索、文档管理、知识页、深色图谱、智能写作与系统设置。NAS 目录来源已接入「文档管理」；外部采集与旧对话同步按计划暂缓；管理端已收敛到系统设置，原生 /api/v1 与 /mcp 已恢复。</p>
+            <p class="lead">用户壳保留知识概览、检索、文档管理、知识页、深色图谱、智能写作与系统设置。资料目录已接入「文档管理」；外部采集与旧对话同步按计划暂缓；管理端已收敛到系统设置，原生 /api/v1 与 /mcp 已恢复。</p>
           </div>
           <div class="card">
             <div class="section-title" style="margin-top:0"><span class="bar"></span>请求的页面</div>
@@ -643,7 +633,7 @@
             <button type="button" data-set="gen" onclick="setSettingsTab('gen')">生成设置</button>
             <button type="button" data-set="graph" onclick="setSettingsTab('graph')">知识图谱</button>
             <button type="button" data-set="task" onclick="setSettingsTab('task')">自动任务</button>
-            <button type="button" data-set="dirsync" onclick="setSettingsTab('dirsync')">采集与同步</button>
+            <button type="button" data-set="dirsync" onclick="setSettingsTab('dirsync')">目录与存储</button>
             <button type="button" data-set="wps" onclick="setSettingsTab('wps')">WPS同步</button>
             <button type="button" data-set="classify" onclick="setSettingsTab('classify')">分类设置</button>
             <span class="set-tab-sep" aria-hidden="true">智能写作</span>
@@ -697,9 +687,24 @@
           </div>
 
           <div class="set-panel" data-set="dirsync">
+            <div class="card set-card" id="wdCard">
+              <h3 style="margin:0 0 10px;font-size:14px">工作目录</h3>
+              <p style="margin:0 0 10px;font-size:12.5px;line-height:1.9;color:var(--dim)">上传和扫描进来的原件副本、整理后的可读文档都保存在这里；知识索引、配置等运行数据仍在应用数据目录。点「更换工作目录」会先把现有文档完整复制到新目录，旧目录保留不删；重启后生效。</p>
+              <div class="ds-workdir" style="display:flex;gap:10px;align-items:flex-start;flex-wrap:wrap">
+                <div style="min-width:0;flex:1">
+                  <div class="ds-path" id="wdPath" style="font-size:12px;word-break:break-all">读取中…</div>
+                  <div class="ds-note" id="wdNote" style="margin:6px 0 0"></div>
+                  <div class="ds-note" id="wdExtra" style="margin:4px 0 0"></div>
+                </div>
+                <div class="ds-acts">
+                  <button type="button" class="btn sm" onclick="wdLoad()">刷新</button>
+                  <button type="button" class="btn sm primary" id="wdBtn" onclick="wdPick()">更换工作目录…</button>
+                </div>
+              </div>
+            </div>
             <div class="card set-card">
-              <h3 style="margin:0 0 10px;font-size:14px">目录来源 / 外部采集</h3>
-              <p style="margin:0 0 12px;font-size:12.5px;line-height:1.9;color:var(--dim)">NAS 目录来源（旧“目录同步”）已迁入<b>文档管理</b>页：添加 / 编辑 / 删除来源、查看同步与入库进度、立即同步都在那里完成；配置仍保存在 <code>data/dirsync/</code>，与旧目录同步工人共用。外部采集与旧对话同步仍按计划暂缓，当前不挂载 <code>/api/extlib*</code>。</p>
+              <h3 style="margin:0 0 10px;font-size:14px">资料目录</h3>
+              <p style="margin:0 0 12px;font-size:12.5px;line-height:1.9;color:var(--dim)">在<b>文档管理</b>页统一添加资料目录：可选「复制入库」（先复制到工作目录，再解析、切块、建索引）或「只读引用」（不复制，只给对话助手直接读取）。本机、移动硬盘、U盘、网络盘都可以；源文件只读不改。外部采集与旧对话同步仍按计划暂缓。</p>
               <button type="button" class="btn primary" onclick="go('docs')">去文档管理 →</button>
             </div>
           </div>
@@ -1103,7 +1108,7 @@
     settings: {title:'系统设置', sub:'知识生成、采集同步与图谱参数', group:'管理'},
     unavailable: {title:'入口暂缓', sub:'该页面尚未接入或已按计划暂缓', group:'提示'}
   };
-  const SET_TITLES = {general:'概览', gen:'生成设置', graph:'知识图谱', task:'自动任务', dirsync:'采集与同步', wps:'WPS同步', classify:'分类设置', agent_model:'模型', agent_chat:'对话助手', agent_channels:'渠道', agent_flow:'流程与角色', agent_ext:'插件与技能', agent_policy:'权限与出站', about:'关于与版权'};
+  const SET_TITLES = {general:'概览', gen:'生成设置', graph:'知识图谱', task:'自动任务', dirsync:'目录与存储', wps:'WPS同步', classify:'分类设置', agent_model:'模型', agent_chat:'对话助手', agent_channels:'渠道', agent_flow:'流程与角色', agent_ext:'插件与技能', agent_policy:'权限与出站', about:'关于与版权'};
   let current = 'agent';
   let cfg = null;
   let inflight = false;
@@ -1368,6 +1373,7 @@
     if (window.KB_AGENT_LOAD && key.indexOf('agent_') === 0) window.KB_AGENT_LOAD(key);
     if (key === 'wps' && window.loadWps) window.loadWps();
     if (key === 'classify' && window.loadClassify) window.loadClassify();
+    if (key === 'dirsync') { if (typeof dsLoad === 'function') dsLoad(); if (typeof wdLoad === 'function') wdLoad(); }
     if (!EMBED) try { history.replaceState(null, '', location.pathname + '?page=settings#' + key); } catch(e){}
   }
   window.addEventListener('hashchange', () => {
@@ -1502,13 +1508,13 @@ async function fsEnsure(){
   docsTab(DOCS_TAB);
   refreshUnlistedCount();
   dsLoad();
-  arLoad();
 }
 
 /* =====================================================================
-   文档管理 —— 入库进度与 NAS 目录来源（配置与状态在本页，扫描仍由旧工人）
+   文档管理 —— 入库进度与资料目录（统一入口：复制入库 / 只读引用）
    ===================================================================== */
-let DS=null, DS_EDIT='', DS_POLL=null, DS_INGEST=null, DS_BR={path:'',parent:'',dirs:[]};
+let DS=null, AR=null, DS_EDIT='', DS_POLL=null, DS_INGEST=null,
+    DS_BR={path:'',parent:'',dirs:[]}, DS_ADD_KIND='sync';
 function dsFreqText(m){
   m=Number(m||0);
   if(!m)return '只手动';
@@ -1526,9 +1532,23 @@ function dsAgo(s){
   if(d<86400)return Math.floor(d/3600)+' 小时前';
   return String(s).slice(5,16);
 }
+function dsBytes(n){
+  n=Number(n||0);
+  if(n>=1073741824)return (n/1073741824).toFixed(1)+' GB';
+  if(n>=1048576)return (n/1048576).toFixed(1)+' MB';
+  if(n>=1024)return Math.max(1,Math.round(n/1024))+' KB';
+  return n+' B';
+}
+function dsDur(sec){
+  sec=Math.max(0,Number(sec)||0);
+  if(sec<60)return Math.max(1,Math.round(sec))+' 秒';
+  if(sec<3600)return Math.floor(sec/60)+' 分 '+Math.round(sec%60)+' 秒';
+  return Math.floor(sec/3600)+' 小时 '+Math.round((sec%3600)/60)+' 分';
+}
 function dsSchedule(){
   clearTimeout(DS_POLL);
-  const busy=(DS&&DS.running)||(DS_INGEST&&(DS_INGEST.running||DS_INGEST.starting));
+  const syncBusy=((DS&&DS.sources)||[]).some(s=>s.ingest&&(Number(s.ingest.pending)||Number(s.ingest.processing)));
+  const busy=(DS&&DS.running)||syncBusy||(DS_INGEST&&(DS_INGEST.running||DS_INGEST.starting));
   if(!busy||current!=='docs')return;
   DS_POLL=setTimeout(async()=>{
     if(current!=='docs'||!$('#dsBody'))return;
@@ -1558,8 +1578,10 @@ async function ipLoad(){
   if(sub)sub.textContent=bits.join(' · ');
 }
 async function dsLoad(){
-  try{DS=await api('/api/dirsync');}
-  catch(e){
+  try{
+    const both=await Promise.all([api('/api/dirsync'),api('/api/agentroots')]);
+    DS=both[0];AR=both[1];
+  }catch(e){
     const b=$('#dsBody');
     if(b)b.innerHTML='<div class="ds-empty" style="color:var(--red)">读取失败：'+esc(e.message)+'</div>';
     return;
@@ -1568,39 +1590,61 @@ async function dsLoad(){
   await ipLoad();
   dsSchedule();
 }
+async function arLoad(){return dsLoad();}
 function dsRender(){
   const box=$('#dsBody');if(!box)return;
-  const list=(DS&&DS.sources)||[];
-  setText('dsCount',list.length?(list.length+' 个来源 · '+list.filter(s=>s.enabled).length+' 个开着'):'还没有');
-  setText('dsState',DS&&DS.running?'正在同步…':'');
-  if(!list.length){
-    box.innerHTML='<div class="ds-empty">还没有挂 NAS 目录。点右上角「添加 NAS 目录」，选一个 NAS 上的文件夹（例如 <span class="mono">/vol2/共享/制度文件</span>）；电脑里的文件夹请用上方「上传整个文件夹」。</div>';
+  const syncList=(DS&&DS.sources)||[];
+  const roList=(AR&&AR.sources)||[];
+  const total=syncList.length+roList.length;
+  setText('dsCount',total?(total+' 个目录 · '+syncList.filter(s=>s.enabled).length+' 个复制入库开着'):'还没有');
+  setText('dsState',(DS&&DS.running)||(DS&&DS.live&&DS.live.active)?'正在复制…':'');
+  let running='';
+  if(DS&&((DS.running)||(DS.live&&DS.live.active))){
+    const lv=DS.live||{};
+    if(lv.active&&lv.phase==='copying'){
+      const eta=(lv.eta_sec!=null)?(' · 按已复制速度约还需 '+dsDur(lv.eta_sec)):' · 正在估算剩余时间';
+      running='<div class="ds-empty" style="text-align:left"><span class="spinner" style="width:11px;height:11px;display:inline-block;vertical-align:-1px"></span> 正在复制：'+(Number(lv.copy_done)||0)+'/'+(Number(lv.copy_total)||0)+' 个文档（'+dsBytes(lv.copy_bytes_done)+' / '+dsBytes(lv.copy_bytes_total)+'）'+eta+'。复制完成后还要解析入库，才能检索。</div>';
+    }else{
+      running='<div class="ds-empty" style="text-align:left"><span class="spinner" style="width:11px;height:11px;display:inline-block;vertical-align:-1px"></span> 正在检查文件、计算变化并准备复制…</div>';
+    }
+  }
+  if(!total){
+    box.innerHTML=running+'<div class="ds-empty">还没有添加资料目录。点右上角「添加资料目录」，选任意能访问的文件夹（本机、移动硬盘、U盘、网络盘都可以）：<br>· <b>复制入库</b>：先复制到工作目录，再解析、切块、建索引，完成后才能检索；<br>· <b>只读引用</b>：不复制、不改原文件，只给对话助手直接读取。</div>';
     return;
   }
-  box.innerHTML=(DS&&DS.running?'<div class="ds-empty" style="text-align:left"><span class="spinner" style="width:11px;height:11px;display:inline-block;vertical-align:-1px"></span> 正在同步…（只搬新增/改过的文件，没改的跳过）</div>':'')+list.map(dsCard).join('');
+  box.innerHTML=running+syncList.map(dsCard).join('')+roList.map(arCard).join('');
 }
 function dsCard(s){
   const r=s.last_result||{};
   const ing=s.ingest||{};
   const bits=[];
+  if(s.offline)bits.push('<span style="color:var(--red)">'+esc(s.offline_reason||'来源设备未连接，已暂停同步')+'</span>');
   if(r.at){
-    bits.push('上次 '+dsAgo(r.at));
-    if(Number(r.copied))bits.push('搬进 <b>'+(Number(r.new)||0)+'</b> 新 · <b>'+(Number(r.updated)||0)+'</b> 更新');
-    else if(r.scanned!=null)bits.push('没有变化');
-    bits.push('共 <b>'+(r.scanned||0)+'</b> 个文档');
-    if(r.remaining)bits.push('还有 '+r.remaining+' 个下一轮');
-  }
+    bits.push('上次检查 '+dsAgo(r.at));
+    if(r.scanned!=null&&!r.offline)bits.push('共 <b>'+(Number(r.scanned)||0)+'</b> 个文档');
+    if(Number(r.total_bytes))bits.push(dsBytes(r.total_bytes));
+    if(Number(r.copied))bits.push('本轮复制 <b>'+(Number(r.copied)||0)+'</b> 个（'+(Number(r.new)||0)+' 新 · '+(Number(r.updated)||0)+' 更新，'+dsBytes(r.copied_bytes)+'）');
+    else if(r.scanned!=null&&!r.offline)bits.push('没有新增或变化');
+    if(r.elapsed_sec!=null&&Number(r.copied))bits.push('复制阶段 '+Number(r.elapsed_sec).toFixed(1)+' 秒');
+    if(r.limited)bits.push('到本轮上限，还有 '+r.remaining+' 个下一轮');
+    else if(r.interrupted)bits.push('本轮中断，还剩 '+r.remaining+' 个待同步');
+  }else if(!s.offline){bits.push('还没同步过');}
+  if(s.last_scan)bits.push('上次成功 '+dsAgo(s.last_scan));
   if(r.errors&&r.errors.length)bits.push('<span style="color:var(--red)">'+esc(r.errors[0])+'</span>');
-  const ip=ing.total
-    ?'入库 <b>'+(Number(ing.completed)||0)+'/'+(Number(ing.total)||0)+'</b> 份 · 处理中 '+(Number(ing.processing)||0)+' · 待处理 '+(Number(ing.pending)||0)+' · 异常 '+(Number(ing.failed)||0)
-    :'文档库暂无这个来源的文件';
+  let ip='';
+  if(ing.total)ip='入库 <b>'+(Number(ing.completed)||0)+'/'+(Number(ing.total)||0)+'</b> 可检索 · 处理中 '+(Number(ing.processing)||0)+' · 待处理 '+(Number(ing.pending)||0)+' · 异常 '+(Number(ing.failed)||0);
+  else if(Number(r.copied))ip='已复制，等待解析、切块、建索引；完成前还不能检索';
+  else ip='还没有入库记录';
   const fails=(ing.failed_files||[]).map(x=>'<div class="ds-err">异常：'+esc(x.path||'')+(x.note?' · '+esc(x.note):'')+'</div>').join('');
   return '<div class="ds-src'+(s.enabled?'':' off')+'">'
     +'<div class="ds-main">'
     +'<div class="ds-name">'+esc(s.label)
     +(s.enabled?'<span class="ds-badge on">开着</span>':'<span class="ds-badge">已暂停</span>')
+    +'<span class="ds-badge">复制入库</span>'
     +'<span class="ds-badge">'+(s.recursive?'含子目录':'只看这一层')+'</span>'
-    +'<span class="ds-badge">'+esc(dsFreqText(s.recheck_min))+'</span></div>'
+    +'<span class="ds-badge">'+esc(dsFreqText(s.recheck_min))+'</span>'
+    +(s.offline?'<span class="ds-badge err">设备未连接/来源不可用</span>':'')
+    +'</div>'
     +'<div class="ds-path" title="'+esc(s.path)+'">'+esc(s.path)+'</div>'
     +'<div class="ds-meta">'+(bits.join(' · ')||'还没同步过')+'</div>'
     +'<div class="ds-meta">'+ip+'</div>'+fails
@@ -1611,33 +1655,60 @@ function dsCard(s){
     +'<button class="btn sm danger" data-id="'+esc(s.id)+'" onclick="dsRemove(this.dataset.id)">删除</button>'
     +'</div></div>';
 }
-function dsForm(s){
-  s=s||{};
-  const roots=((DS&&DS.roots)||[]).join(' · ');
+function arCard(s,i){
+  return '<div class="ds-src">'
+    +'<div class="ds-main">'
+    +'<div class="ds-name">'+esc(s.label||'资料')
+    +'<span class="ds-badge">只读引用</span>'
+    +(s.exists?'<span class="ds-badge on">可读</span>':'<span class="ds-badge err">目录不存在</span>')
+    +'</div>'
+    +'<div class="ds-path" title="'+esc(s.path||'')+'">'+esc(s.path||'')+'</div>'
+    +'<div class="ds-meta">不复制、不改原文件；对话助手直接读取和检索这个文件夹。</div>'
+    +'</div>'
+    +'<div class="ds-acts"><button class="btn sm danger" onclick="arRemove('+i+')">移除</button></div>'
+    +'</div>';
+}
+function dsForm(s,kind){
+  s=s||{};kind=kind||'sync';
+  const editing=!!s.id;
   return '<div class="ds-form">'
-    +'<label class="ds-lbl">NAS 上的目录<small>只能选数据盘（'+esc(roots)+'）里的目录</small></label>'
-    +'<div class="ds-pathrow"><input class="input" id="dsPath" value="'+esc(s.path||'')+'" placeholder="/vol2/共享/制度文件" '+(s.id?'readonly':'')+'>'
+    +(!editing?'<label class="ds-lbl">这个目录怎么用<select class="input" id="dsKind" onchange="dsKindChange()"><option value="sync" '+(kind==='sync'?'selected':'')+'>复制入库（推荐）：复制到工作目录后解析检索</option><option value="ro" '+(kind==='ro'?'selected':'')+'>只读引用：不复制，只给对话助手直接读</option></select></label>':'')
+    +'<label class="ds-lbl">文件夹<small>填绝对路径，或点「浏览…」逐级选择；本机、移动硬盘、U盘、网络盘都可以，原文件只读不改</small></label>'
+    +'<div class="ds-pathrow"><input class="input" id="dsPath" value="'+esc(s.path||'')+'" onchange="dsEstimate()" placeholder="选择或填写文件夹路径" '+(editing?'readonly':'')+'>'
     +'<button class="btn sm" type="button" onclick="dsBrowse(\'\')">浏览…</button></div>'
     +'<div id="dsBrowse" class="ds-browse" style="display:none"></div>'
+    +'<div id="dsEst" class="ds-note"></div>'
+    +'<div id="dsSyncFields" style="'+(!editing&&kind==='ro'?'display:none':'')+'">'
     +'<label class="ds-lbl">在知识库里叫什么<small>不填就用目录名</small></label>'
     +'<input class="input" id="dsLabel" value="'+esc(s.label||'')+'" placeholder="制度文件">'
     +'<div class="ds-checks">'
     +'<label><input type="checkbox" id="dsRec" '+(s.recursive!==false?'checked':'')+'> 含子目录</label>'
-    +(s.id?'<label><input type="checkbox" id="dsOn" '+(s.enabled!==false?'checked':'')+'> 启用（关掉只是不自动扫）</label>':'')
+    +(editing?'<label><input type="checkbox" id="dsOn" '+(s.enabled!==false?'checked':'')+'> 启用（关掉只是不自动扫）</label>':'')
     +'</div>'
     +'<label class="ds-lbl">多久检查一次<select class="input" id="dsFreq">'
     +[['10','每 10 分钟'],['60','每小时'],['360','每 6 小时'],['1440','每天'],['0','只手动']].map(([v,t])=>
       '<option value="'+v+'" '+(String(s.recheck_min==null?60:s.recheck_min)===v?'selected':'')+'>'+t+'</option>').join('')
     +'</select></label>'
-    +'<div class="ds-note">先把目录挂上，点「立即同步」会立刻扫一遍；之后由旧目录同步工人按上面的频率自己扫。只认 PDF / Word / Excel / PPT / Markdown 这些能解析的文档；同名文件内容变了会按版本保留旧文件，内容没变不会重复复制；路径重叠或同名来源会被明确拒绝。</div>'
+    +'<div class="ds-note">保存后先扫一遍，把新增或改过的文档复制到工作目录，再交给后台解析入库；复制完成不等于能检索。只收 PDF / Word / Excel / PPT / Markdown 等可解析文档；同名文件内容变了才重传，内容没变跳过；路径重叠或同名来源会被拒绝。</div>'
+    +'</div>'
+    +'<div id="dsRoNote" class="ds-note" style="'+(!editing&&kind==='ro'?'':'display:none')+'">只读引用不复制文件、不改原文件；对话助手的知识库检索和「读取文档」会直接覆盖这个文件夹，后台入库任务也会自动扫描收录。与文档主目录或已登记目录重叠会被拒绝。</div>'
     +'</div>';
 }
-function dsAdd(){DS_EDIT='';openModal('添加 NAS 目录',dsForm(null),[{t:'保存并开始同步',cls:'primary',fn:()=>dsSave()}]);}
+function dsKindChange(){
+  const kind=$('#dsKind')?.value||'sync';
+  const sf=$('#dsSyncFields'),rn=$('#dsRoNote');
+  if(sf)sf.style.display=kind==='sync'?'':'none';
+  if(rn)rn.style.display=kind==='ro'?'':'none';
+}
+function dsAdd(kind){
+  DS_EDIT='';DS_ADD_KIND=kind||'sync';
+  openModal('添加资料目录',dsForm(null,DS_ADD_KIND),[{t:'保存',cls:'primary',fn:()=>dsSave()}]);
+}
 function dsEdit(id){
   const s=((DS&&DS.sources)||[]).filter(x=>x.id===id)[0];
   if(!s)return;
   DS_EDIT=id;
-  openModal('改同步目录',dsForm(s),[{t:'保存',cls:'primary',fn:()=>dsSave()}]);
+  openModal('编辑资料目录（复制入库）',dsForm(s,'sync'),[{t:'保存',cls:'primary',fn:()=>dsSave()}]);
 }
 async function dsBrowse(path){
   const box=$('#dsBrowse');if(!box)return;
@@ -1671,18 +1742,41 @@ function dsPickHere(){
   if(!DS_BR.path)return toast('先点进一个目录','err');
   const p=$('#dsPath');if(p)p.value=DS_BR.path;
   const b=$('#dsBrowse');if(b)b.style.display='none';
+  if($('#modalTitle')&&$('#modalTitle').textContent.indexOf('工作目录')>=0){
+    const st=$('#wdStep');if(st)st.textContent='已选择：'+DS_BR.path+'。保存后会先把现有文档复制到这里。';
+  }else{
+    dsEstimate();
+  }
+}
+async function dsEstimate(){
+  const box=$('#dsEst');if(!box)return;
+  const p=($('#dsPath')?.value||'').trim();
+  if(!p){box.textContent='';return;}
+  const kind=$('#dsKind')?.value||'sync';
+  box.textContent='正在估算文档数量与大小…';
+  try{
+    const d=await api('/api/dirsync/estimate?recursive=1&path='+encodeURIComponent(p));
+    box.innerHTML='找到 <b>'+d.files+'</b> 个可入库文档，约 '+dsBytes(d.bytes)+(d.partial?'（目录很大，先数到这里）':'')+'。'+(kind==='ro'?'只读引用不复制这些文件。':'保存后先复制这些文档，再解析入库；复制只搬文件，解析/OCR 可能更久，以实际进度为准。');
+  }catch(e){box.textContent=e.message;}
 }
 async function dsSave(){
   const path=($('#dsPath')?.value||'').trim();
-  if(!path)return toast('请选一个 NAS 目录','err');
-  const body={
-    path:path,
-    label:($('#dsLabel')?.value||'').trim(),
-    recursive:!!($('#dsRec')&&$('#dsRec').checked),
-    recheck_min:parseInt(($('#dsFreq')?.value||'60'),10)||0
-  };
-  if($('#dsOn'))body.enabled=!!$('#dsOn').checked;
+  if(!path)return toast('请选择一个文件夹','err');
+  const kind=DS_EDIT?'sync':(($('#dsKind')?.value)||DS_ADD_KIND||'sync');
   try{
+    if(kind==='ro'){
+      await api('/api/agentroots/add',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({path:path})});
+      closeModal();await dsLoad();
+      toast('已添加只读资料目录；对话助手会直接读取，后台入库任务会自动扫描','ok');
+      return;
+    }
+    const body={
+      path:path,
+      label:($('#dsLabel')?.value||'').trim(),
+      recursive:!!($('#dsRec')&&$('#dsRec').checked),
+      recheck_min:parseInt(($('#dsFreq')?.value||'60'),10)||0
+    };
+    if($('#dsOn'))body.enabled=!!$('#dsOn').checked;
     const wasEdit=DS_EDIT;
     const r=wasEdit?await api('/api/dirsync/update',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(Object.assign({id:wasEdit},body))})
                    :await api('/api/dirsync/add',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(body)});
@@ -1708,72 +1802,70 @@ async function dsScan(id){
     if(r&&r.already)toast('上一轮同步还在跑','ok');
     else if(r&&r.started===false)toast(r.note||'没有可同步的目录来源','err');
     else toast(id?'开始同步这个目录…':'开始同步全部目录…','ok');
-    setTimeout(dsLoad,600);
+    setTimeout(dsLoad,300);
   }catch(e){toast('启动失败：'+e.message,'err');}
-}
-
-/* =====================================================================
-   文档管理 —— 对话助手资料文件夹（只读附加来源，与 docroots 共用 知识库位置.txt）
-   ===================================================================== */
-let AR=null;
-async function arLoad(){
-  try{AR=await api('/api/agentroots');}
-  catch(e){
-    const b=$('#arBody');
-    if(b)b.innerHTML='<div class="ds-empty" style="color:var(--red)">读取失败：'+esc(e.message)+'</div>';
-    return;
-  }
-  arRender();
-}
-function arRender(){
-  const box=$('#arBody');if(!box)return;
-  const list=(AR&&AR.sources)||[];
-  setText('arCount',list.length?(list.length+' 个文件夹'):'还没有');
-  const note='这些文件夹只读使用：对话助手的知识库检索和「读取文档」会覆盖它们，原文件不会被改名、移动或删除；后台入库任务会自动扫描。';
-  if(!list.length){
-    box.innerHTML='<div class="ds-empty">还没有登记对话助手资料文件夹。点右上角「添加文件夹」，选一个 NAS 上只读给对话助手使用的文件夹（例如 <span class="mono">/vol2/共享/制度文件</span>）。<br><span style="color:var(--dim)">'+esc(note)+'</span></div>';
-    return;
-  }
-  box.innerHTML=list.map(function(s,i){
-    return '<div class="ds-src">'
-      +'<div class="ds-main">'
-      +'<div class="ds-name">'+esc(s.label||'资料')
-      +(s.exists?'<span class="ds-badge on">可读</span>':'<span class="ds-badge">目录不存在</span>')
-      +'</div>'
-      +'<div class="ds-path" title="'+esc(s.path||'')+'">'+esc(s.path||'')+'</div>'
-      +'</div>'
-      +'<div class="ds-acts"><button class="btn sm danger" onclick="arRemove('+i+')">移除</button></div>'
-      +'</div>';
-  }).join('')+'<div class="ds-note" style="margin:10px 2px 0">'+esc(note)+'</div>';
-}
-function arForm(){
-  const roots=((AR&&AR.roots)||[]).join(' · ');
-  return '<div class="ds-form">'
-    +'<label class="ds-lbl">NAS 上的文件夹<small>只能选数据盘（'+esc(roots)+'）里的目录</small></label>'
-    +'<div class="ds-pathrow"><input class="input" id="dsPath" value="" placeholder="/vol2/共享/制度文件">'
-    +'<button class="btn sm" type="button" onclick="dsBrowse(\'\')">浏览…</button></div>'
-    +'<div id="dsBrowse" class="ds-browse" style="display:none"></div>'
-    +'<div class="ds-note">添加后对话助手的知识库检索和「读取文档」会覆盖这个文件夹；后台入库任务自动扫描（旧工人每 15 分钟一轮），首次收录可能等一会儿。不会复制或改动原文件；与文档主目录或已登记文件夹重叠会被拒绝。</div>'
-    +'</div>';
-}
-function arAdd(){openModal('添加对话助手资料文件夹',arForm(),[{t:'保存',cls:'primary',fn:()=>arSave()}]);}
-async function arSave(){
-  const path=($('#dsPath')?.value||'').trim();
-  if(!path)return toast('请选一个 NAS 文件夹','err');
-  try{
-    AR=await api('/api/agentroots/add',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({path:path})});
-    closeModal();arRender();
-    toast('已添加，后台入库任务会自动扫描这个文件夹','ok');
-  }catch(e){toast(e.message,'err');}
 }
 async function arRemove(i){
   const s=((AR&&AR.sources)||[])[i];
   if(!s)return;
   if(!confirm('不再让对话助手使用「'+(s.label||s.path)+'」？\n\n已经入库的内容不会删；只是以后不再从这个文件夹读取和收录。'))return;
   try{
-    AR=await api('/api/agentroots/remove',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({path:s.path})});
-    arRender();toast('已移除','ok');
+    await api('/api/agentroots/remove',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({path:s.path})});
+    await dsLoad();toast('已移除','ok');
   }catch(e){toast('移除失败：'+e.message,'err');}
+}
+
+/* =====================================================================
+   设置 —— 工作目录（先复制后保存；旧目录保留；重启后生效）
+   ===================================================================== */
+let WD=null, WD_SAVING=false;
+async function wdLoad(){
+  try{WD=await api('/api/workdir');}
+  catch(e){setText('wdPath','读取工作目录失败');setText('wdNote',e.message);return;}
+  wdRender();
+}
+function wdRender(){
+  if(!WD)return;
+  setText('wdPath',WD.current||'—');
+  setText('wdNote',WD.note||'');
+  setText('wdExtra','知识索引和配置仍在应用数据目录：'+(WD.data_dir||'—')+' · 生成/交付文件位置：'+(WD.output_dir||'—'));
+  const b=$('#wdBtn');
+  if(b){b.disabled=!!WD.pending;b.textContent=WD.pending?'请重启后生效':'更换工作目录…';}
+}
+function wdPick(){
+  if(!WD)return toast('工作目录还没读取完成','err');
+  if(WD.pending)return toast('新工作目录已保存，请关闭并重新打开知识中枢，重启后再更换','err');
+  const body='<div class="ds-form">'
+    +'<div class="ds-note">当前：<span class="mono">'+esc(WD.current||'—')+'</span><br>上传和扫描的原件副本、整理后的文档都会放在选定的工作目录；知识索引、配置仍在应用数据目录。</div>'
+    +'<label class="ds-lbl">新的工作目录<small>请选择一个空文件夹；本机、移动硬盘、U盘、网络盘都可以</small></label>'
+    +'<div class="ds-pathrow"><input class="input" id="dsPath" value="" placeholder="选择或填写文件夹路径">'
+    +'<button class="btn sm" type="button" onclick="dsBrowse(\'\')">浏览…</button></div>'
+    +'<div id="dsBrowse" class="ds-browse" style="display:none"></div>'
+    +'<div class="ds-note">保存后会先把现有文档完整复制到新文件夹，再记住新位置；旧目录原样保留、不删除。复制期间请不要上传或同步。完成后请关闭并重新打开软件；重启前仍使用原目录。</div>'
+    +'<div class="ds-note" id="wdStep">文件多或在外接硬盘上时，复制需要一些时间；请不要在复制中拔掉硬盘。</div>'
+    +'</div>';
+  openModal('更换工作目录',body,[{t:'保存并复制资料',cls:'primary',fn:()=>wdSave()}]);
+}
+async function wdSave(){
+  if(WD_SAVING)return;
+  const path=($('#dsPath')?.value||'').trim();
+  if(!path)return toast('请选择新的工作目录','err');
+  if(!confirm('确认更换工作目录？\n\n会先把现有文档完整复制到新文件夹，旧目录保留不删；复制完成后保存新位置，关闭并重新打开知识中枢后生效。'))return;
+  WD_SAVING=true;
+  const btn=document.querySelector('#modalFt .btn.primary');
+  const old=btn?btn.textContent:'';
+  if(btn){btn.disabled=true;btn.textContent='正在复制…';}
+  const st=$('#wdStep');
+  if(st)st.textContent='正在复制现有文档到新目录，请不要关闭软件或拔掉硬盘…';
+  try{
+    const r=await api('/api/workdir/set',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({path:path})});
+    WD=r;closeModal();wdRender();
+    toast('已复制 '+r.copied_files+' 个文件（'+dsBytes(r.copied_bytes)+'）。请关闭并重新打开知识中枢后生效；旧目录保留未删。','ok');
+  }catch(e){
+    if(st)st.textContent='没有改成：'+e.message+'（当前工作目录和旧资料未动）';
+    toast('更换工作目录失败：'+e.message,'err');
+    if(btn){btn.disabled=false;btn.textContent=old;}
+  }finally{WD_SAVING=false;}
 }
 
 /* =====================================================================
@@ -3044,7 +3136,8 @@ Object.assign(window, {
   docsTab, docsShowFiles, docsClearDirFilter, dirUploadHere, fileLoad, fileLoadMore,
   fileRender, filePills, docsRefreshAll, doDirDelete,
   dsLoad, dsAdd, dsEdit, dsRemove, dsScan, dsBrowse, dsBrowseAt, dsBrowseUp,
-  dsPickHere, dsSave, arLoad, arAdd, arRemove, arSave,
+  dsPickHere, dsSave, dsKindChange, dsEstimate, arLoad, arRemove,
+  wdLoad, wdRender, wdPick, wdSave,
   wpsDocsLoad, wpsDocsMore, wpsDocsSyncNow, wpsDocsSettings, wpsDocsGuide, onWpsDocSearch
 });
 

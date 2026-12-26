@@ -16,7 +16,28 @@ def _env(name, default):
 # ---- 目录 ----
 DATA_DIR = _env('RAG_DATA_DIR', os.path.join(BASE, 'data'))
 SOURCES_DIR = _env('RAG_SOURCES_DIR', os.path.join(BASE, 'sources'))
-WORKDOCS_DIR = _env('RAG_WORKDOCS_DIR', os.path.join(SOURCES_DIR, 'workdocs'))
+
+
+def _workdocs_from_list(data_dir, explicit=''):
+    """``知识库位置.txt`` 第一行是用户选定的工作目录（安装器/设置页写它）。"""
+    path = (explicit or '').strip()
+    if not path:
+        path = os.path.join(os.path.dirname(os.path.abspath(data_dir)), '知识库位置.txt')
+    try:
+        with open(path, encoding='utf-8') as f:
+            for line in f:
+                raw = line.strip()
+                if raw and not raw.startswith('#'):
+                    return os.path.realpath(os.path.expanduser(raw))
+    except OSError:
+        pass
+    return ''
+
+
+_WORKDOCS_SAVED = _workdocs_from_list(
+    DATA_DIR, os.environ.get('RAG_WORKDOCS_LIST') or os.environ.get('KB_WORKDOCS_LIST') or '')
+WORKDOCS_DIR = _WORKDOCS_SAVED or _env(
+    'KB_WORKDOCS_DIR', _env('RAG_WORKDOCS_DIR', os.path.join(SOURCES_DIR, 'workdocs')))
 WIKI_DIR = _env('RAG_WIKI_DIR', os.path.join(BASE, 'wiki'))
 CONV_DIR = _env('RAG_CONV_DIR', os.path.join(DATA_DIR, 'conversations'))
 KPAGE_DIR = _env('RAG_KPAGE_DIR', os.path.join(DATA_DIR, 'knowledge_pages'))

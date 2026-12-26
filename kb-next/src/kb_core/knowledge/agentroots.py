@@ -77,7 +77,7 @@ def _check(path: str) -> str:
     if not os.path.isdir(real):
         raise ValueError('目录不存在：%s' % real)
     if not dirsync.in_allowed_root(real):
-        raise ValueError('只能选数据盘（%s）里的目录' % '、'.join(dirsync.allowed_roots()))
+        raise ValueError('只能选这些位置里的目录：%s' % '、'.join(dirsync.allowed_roots()))
     kb_roots = [config.KB_ROOT, config.KB_DATA_ROOT, config.KB_SOURCES_ROOT, config.KB_INBOX_DIR]
     if any(_under(real, _abs(item)) for item in kb_roots if item):
         raise ValueError('知识库自己的目录不能当资料文件夹：%s' % real)
@@ -118,11 +118,11 @@ def status() -> dict:
 def add(path: str) -> dict:
     real = _check(path)
     lines = _read_lines()
-    if not lines:
-        lines = [primary()]
-    # 保持「第一行 = 主目录」的清单约定；已有文件不重排、不丢注释。
-    if not any(_abs(ln) == primary() for ln in lines if ln.strip() and not ln.strip().startswith('#')):
-        lines.insert(0, primary())
+    # 保持「第一行 = 保存的主目录」的清单约定；已有文件不重排、不丢注释。
+    # 已经选了新工作目录但还没重启时，第一行是新目录；不能因为当前进程
+    # 还在用旧目录就把旧目录插回第一行，把新目录误降成只读来源。
+    if not any(ln.strip() and not ln.strip().startswith('#') for ln in lines):
+        lines = [primary()] + lines
     lines.append(real)
     _write_lines(lines)
     return {'ok': True, 'path': real}

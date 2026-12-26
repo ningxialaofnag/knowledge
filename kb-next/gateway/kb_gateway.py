@@ -137,6 +137,8 @@ def is_shell_docs_api(path: bytes, shell: bytes) -> bool:
         return True
     if path == b"/api/dirsync" or path.startswith(b"/api/dirsync/"):
         return True
+    if path == b"/api/workdir" or path.startswith(b"/api/workdir/"):
+        return True
     if path == b"/api/ingest/progress":
         return True
     if path == b"/api/reprocess":

@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 from pathlib import Path
+from urllib.parse import quote
 
 import pytest
 
@@ -169,3 +170,28 @@ async def test_ingest_progress_route_returns_worker_snapshot(client, monkeypatch
     assert response.status_code == 200 and data['ok'] is True
     assert data['total'] == 3 and data['pending'] == 1
     assert data['compile']['backlog'] == 1
+
+
+async def test_estimate_and_workdir_routes(client, tmp_path):
+    http, env = client
+    response = await http.get(f'/api/dirsync/estimate?path={quote(str(env["docs"]))}')
+    data = await response.get_json()
+    assert response.status_code == 200
+    assert data['ok'] is True and data['files'] == 1 and data['bytes'] == len('通知'.encode())
+
+    response = await http.get('/api/workdir')
+    data = await response.get_json()
+    assert response.status_code == 200 and data['ok'] is True
+    assert data['current'] == str(env['docs'].parent.parent.joinpath('kb', 'sources', 'workdocs').resolve())
+
+    response = await http.post('/api/workdir/set', json={'path': 'relative-path'})
+    assert response.status_code == 400
+    assert '绝对路径' in (await response.get_json())['error']
+
+    target = tmp_path / '新工作目录'
+    target.mkdir()
+    response = await http.post('/api/workdir/set', json={'path': str(target)})
+    data = await response.get_json()
+    assert response.status_code == 200 and data['ok'] is True
+    assert data['old_dir'] == str(env['docs'].parent.parent.joinpath('kb', 'sources', 'workdocs').resolve())
+    assert data['pending'] is True and data['saved'] == str(target.resolve())

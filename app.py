@@ -1685,6 +1685,57 @@ def api_dirsync_status():
     return jsonify(ds.status())
 
 
+@app.route('/api/dirsync/estimate')
+def api_dirsync_estimate():
+    """选目录后先告诉用户有多少文档、多大，后面再复制和入库。"""
+    import dirsync as ds
+    try:
+        return jsonify(ds.estimate(
+            request.args.get('path') or '',
+            recursive=(request.args.get('recursive') or '1') not in ('0', 'false', 'no'),
+        ))
+    except ValueError as e:
+        return jsonify({'ok': False, 'error': str(e)}), 400
+    except Exception as e:  # noqa: BLE001
+        ru.log.exception('估算资料目录失败')
+        return jsonify({'ok': False, 'error': str(e)[:200]}), 500
+
+
+@app.route('/api/workdir')
+def api_workdir_get():
+    import workdir
+    return jsonify(workdir.status())
+
+
+@app.route('/api/workdir/browse')
+def api_workdir_browse():
+    import dirsync as ds
+    try:
+        return jsonify({'ok': True, **ds.browse(request.args.get('path') or '')})
+    except ValueError as e:
+        return jsonify({'ok': False, 'error': str(e)}), 400
+    except Exception as e:  # noqa: BLE001
+        ru.log.exception('目录浏览失败')
+        return jsonify({'ok': False, 'error': str(e)[:200]}), 500
+
+
+@app.route('/api/workdir/set', methods=['POST'])
+def api_workdir_set():
+    if not _rate_ok('wd:' + (request.remote_addr or '?'), limit=20, window=60):
+        return jsonify({'ok': False, 'error': '操作过于频繁'}), 429
+    d = request.get_json(silent=True) or {}
+    import workdir
+    try:
+        return jsonify(workdir.set_primary(d.get('path') or ''))
+    except ValueError as e:
+        return jsonify({'ok': False, 'error': str(e)}), 400
+    except RuntimeError as e:
+        return jsonify({'ok': False, 'error': str(e)}), 500
+    except Exception:  # noqa: BLE001
+        ru.log.exception('更换工作目录失败')
+        return jsonify({'ok': False, 'error': '更换失败，原目录未改动'}), 500
+
+
 @app.route('/api/config')
 def api_config_get():
     import config_manager as cm

@@ -60,7 +60,7 @@ def test_add_remove_writes_shared_list_and_docroots_sees_extra(env):
 
 def test_rejects_outside_inside_overlap_and_duplicates(env, monkeypatch, tmp_path):
     (tmp_path / 'outside').mkdir()
-    with pytest.raises(ValueError, match='只能选数据盘'):
+    with pytest.raises(ValueError, match='只能选'):
         agentroots.add(str(tmp_path / 'outside'))
 
     monkeypatch.setenv('KB_DIRSYNC_ROOTS', str(env['kb_root']))
