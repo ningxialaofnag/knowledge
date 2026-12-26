@@ -33,6 +33,12 @@ OCR_DPI = int(os.environ.get('RAG_OCR_DPI', '150'))
 def get_ocr():
     global _ocr
     if _ocr is None:
+        # S-686：Windows ARM64 的 x64 模拟层没有 AVX。先在导入 Paddle 前挡住，
+        # 否则 libpaddle.pyd 的初始化失败会把进程留在半初始化状态并触发
+        # 0xC0000005 退出（实测扫描件上传后 app 服务直接消失）。
+        problem = paddle_boot.runtime_problem()
+        if problem:
+            raise RuntimeError(problem)
         # 关键: paddle 不认 OMP_NUM_THREADS, 必须调用 core API
         try:
             import paddle.base.core as _pdcore

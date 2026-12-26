@@ -33,6 +33,7 @@ BASE = Path(__file__).resolve().parent.parent
 if str(BASE) not in sys.path:
     sys.path.insert(0, str(BASE))
 
+import paddle_boot  # noqa: E402
 import storage_root  # noqa: E402
 from windows import kbctl  # noqa: E402
 from windows.console import use_utf8_stdio  # noqa: E402
@@ -452,6 +453,41 @@ def onnxruntime_problem(layout, env) -> str:
             '后重跑安装器（已装好的 venv 与模型会复用）。' % ('：' + detail if detail else ''))
 
 
+def paddle_ocr_problem(layout, env) -> str:
+    """真实 import 一次 Paddle/PaddleOCR；只看 find_spec 会把 DLL 初始化失败误报为就绪。
+
+    S-686：Windows 11 ARM64 的 x64 模拟层不提供 AVX，PaddlePaddle 3.3.1 的
+    libpaddle.pyd 在 import 时 DLL 初始化失败（WinError 1114），随后进程以
+    0xC0000005 退出。安装器此前只 find_spec，所以 --check 全 ✓；真实上传扫描件
+    时 app 服务直接消失。这里先在支持 AVX 的环境里真 import，失败就明确报错，
+    不让“能查到包”冒充“OCR 可用”。
+    """
+    pre = paddle_boot.runtime_problem()
+    if pre:
+        return pre
+    py = Path(layout['venv_python'])
+    if not py.is_file():
+        return '旧站虚拟环境不存在，无法检查扫描件 OCR。'
+    code = ('import paddle, paddleocr\n'
+            'print("KB_PADDLEOCR_OK", paddle.__version__, paddleocr.__version__)\n')
+    try:
+        r = subprocess.run(
+            [str(py), '-c', code], cwd=str(layout['base']), env=env,
+            capture_output=True, text=True, encoding='utf-8', errors='replace',
+            timeout=240,
+        )
+    except (OSError, subprocess.SubprocessError) as exc:
+        return '无法运行旧站 Python 检查 PaddleOCR：%s' % str(exc)[:200]
+    if r.returncode == 0 and 'KB_PADDLEOCR_OK' in (r.stdout or ''):
+        return ''
+    lines = [ln.strip() for ln in ((r.stderr or '') + '\n' + (r.stdout or '')).splitlines()
+             if ln.strip()]
+    detail = ' / '.join(lines[-2:])[:300]
+    return ('PaddleOCR 无法加载%s。扫描件 OCR 不可用；需要支持 AVX 的 Windows x64 '
+            '与 Microsoft Visual C++ 2015–2022 x64 运行库。'
+            % ('：' + detail if detail else ''))
+
+
 def _encoder_probe_code(layout) -> str:
     """生成编码自检脚本；单独成函数，方便回归测到 numpy 数组的真值判断。"""
     return (
@@ -516,6 +552,9 @@ def verify_runtime(layout, env) -> None:
     ort_problem = onnxruntime_problem(layout, env)
     if ort_problem:
         raise SetupError(ort_problem)
+    ocr_problem = paddle_ocr_problem(layout, env)
+    if ocr_problem:
+        raise SetupError(ocr_problem)
     _encoder_probe(layout, env)
     agent_miss = agent_deps_missing(layout, env)
     if agent_miss:
@@ -591,20 +630,27 @@ def inspect_install(base, env) -> dict:
     ort_problem = ''
     if not base_missing and Path(layout['venv_python']).is_file():
         ort_problem = onnxruntime_problem(layout, env)
+    ocr_problem = ''
+    if not base_missing and Path(layout['venv_python']).is_file():
+        ocr_problem = paddle_ocr_problem(layout, env)
+    ocr_ready = (not base_missing and Path(layout['venv_python']).is_file()
+                 and not ocr_problem)
     steps = {
         'root': root_ok,
         'venv': Path(layout['venv_python']).is_file(),
         'agent_venv': Path(layout['agent_python']).is_file(),
         'base_deps': not base_missing,
+        'ocr': ocr_ready,
         'agent_deps': not agent_missing,
         'models': model['ok'],
     }
     return {
-        'ok': all(steps.values()) and not py_problem and not ort_problem,
+        'ok': all(steps.values()) and not py_problem and not ort_problem and not ocr_problem,
         'python': '%d.%d.%d' % sys.version_info[:3],
         'python_bits': struct.calcsize('P') * 8,
         'python_problem': py_problem,
         'onnxruntime_problem': ort_problem,
+        'ocr_problem': ocr_problem,
         'root': root,
         'pointer': str(pointer),
         'venv': str(layout['venv']),
@@ -628,6 +674,9 @@ def print_inspect(st: dict) -> None:
     say('旧站虚拟环境：%s %s' % (st['venv'], mark(st['steps']['venv'])))
     say('新智能体虚拟环境：%s %s' % (st['agent_venv'], mark(st['steps']['agent_venv'])))
     say('旧站依赖：%s' % mark(st['steps']['base_deps']))
+    say('扫描件 OCR：%s' % mark(st.get('steps', {}).get('ocr', False)))
+    if st.get('ocr_problem'):
+        say('  ' + st['ocr_problem'])
     say('新智能体依赖：%s' % mark(st['steps']['agent_deps']))
     say('向量模型：%s（%s）' % (mark(st['steps']['models']), st['model_root']))
     if st['missing_modules']:
@@ -648,6 +697,9 @@ def set_login_autostart(base, env, enabled: bool) -> str:
 def install(base, env, root=None, yes=False, start=True) -> dict:
     base = Path(base).resolve()
     ensure_python()
+    pre = paddle_boot.runtime_problem()
+    if pre:
+        raise SetupError(pre)
     root_abs, pointer = configure_root(base, env, root=root, yes=yes)
     say('知识存储目录：%s' % root_abs)
     layout = runtime_paths(base, env)

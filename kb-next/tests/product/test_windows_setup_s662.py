@@ -83,7 +83,7 @@ def test_inspect_install_is_read_only_and_reports_missing(tmp_path):
     assert st['ok'] is False
     assert st['steps'] == {
         'root': False, 'venv': False, 'agent_venv': False,
-        'base_deps': False, 'agent_deps': False, 'models': False,
+        'base_deps': False, 'ocr': False, 'agent_deps': False, 'models': False,
     }
     assert not (base / 'runtime').exists()
     assert 'flask' in st['missing_modules']

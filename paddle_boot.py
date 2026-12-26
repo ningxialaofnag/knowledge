@@ -26,6 +26,7 @@ cron 起入库守护时，HOME 取自 passwd：本机是 `/home/trim.openclaw`�
 from __future__ import annotations
 
 import os
+import sys
 
 
 def _data_dir() -> str:
@@ -38,6 +39,40 @@ def _data_dir() -> str:
 def _usable(p: str) -> bool:
     """目录存在且可写（不创建）。"""
     return bool(p) and os.path.isdir(p) and os.access(p, os.W_OK)
+
+
+def windows_avx_available() -> bool:
+    """Windows x64 上 PaddlePaddle 能否初始化：先看 AVX 能力位。
+
+    S-686：Windows 11 ARM64 上以 x64 模拟层运行 AMD64 Python 时，
+    ``import paddle`` 的 C 扩展会以 WinError 1114（DLL 初始化例程失败）
+    崩掉，进程随后 `0xC0000005`；而 ``find_spec`` 仍能看到安装好的包。
+    ARM64 的 x64 模拟层不提供 AVX，Paddle 3.3.1 的 win_amd64 轮子就卡在这里。
+    """
+    if sys.platform != 'win32':
+        return True
+    try:
+        import ctypes
+        k32 = ctypes.windll.kernel32
+        k32.IsProcessorFeaturePresent.argtypes = [ctypes.c_uint]
+        k32.IsProcessorFeaturePresent.restype = ctypes.c_int
+        return bool(k32.IsProcessorFeaturePresent(39))  # PF_AVX_INSTRUCTIONS_AVAILABLE
+    except Exception:  # noqa: BLE001 查不到能力位时不挡；setup 会真正 import 再判
+        return True
+
+
+def runtime_problem() -> str:
+    """返回 Windows PaddleOCR 无法加载的环境原因；可用或非 Windows 返回空串。"""
+    if sys.platform != 'win32' or windows_avx_available():
+        return ''
+    try:
+        import platform
+        arch = platform.machine() or '未知架构'
+    except Exception:  # noqa: BLE001
+        arch = '未知架构'
+    return ('当前 Windows 环境的处理器（%s）不提供 AVX，PaddlePaddle/PaddleOCR '
+            '无法加载，扫描件 OCR 不可用。这常见于 Windows ARM64 上运行 x64 Python '
+            '的模拟层；请改用支持 AVX 的 Windows x64，或暂不使用扫描件 OCR。' % arch)
 
 
 def _ensure_dir(p: str) -> bool:
