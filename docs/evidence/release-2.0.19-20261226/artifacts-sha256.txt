@@ -1,0 +1,2 @@
+04f5db4e4b0a21402a9e77976306a55c43a1760cb4c7ade0a862cb4f9bf61c8b  dist/kb-agent_2.0.19_all.fpk
+693acd73316424ef40acf0e7279c783aaca25d3c5b3cb41a3c49f3a16659f5a5  dist/知识中枢-2.0.19-macOS.dmg
