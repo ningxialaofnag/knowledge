@@ -1,0 +1,11 @@
+GitHub releases: v2.0.10
+  v2.0.10 kb-agent_2.0.10_all.fpk size=87650341 state=uploaded
+  v2.0.10 KnowledgeHub-2.0.10-macOS.dmg size=55632432 state=uploaded
+GitHub main: da50849c88b35e13792120b7e6de3aebec76b43e
+Gitee releases: v2.0.10
+  v2.0.10 知识中枢-2.0.10-macOS.dmg size=None
+  v2.0.10 kb-agent_2.0.10_all.fpk size=None
+  v2.0.10 v2.0.10.zip size=None
+  v2.0.10 v2.0.10.tar.gz size=None
+gitee da50849c88b35e13792120b7e6de3aebec76b43e	refs/heads/main
+gitee d3b38c004ddb1b5e1ad00a7f904d56c27fed081c	refs/tags/v2.0.10

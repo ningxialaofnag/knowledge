@@ -8,6 +8,18 @@
 
 > **最新（2026-12-26 10:57）：2.0.9 已发布、双镜像已同步、本机生产已通过官方自升级到 2.0.9；详见下方「2026-12-26 10:57 发布 2.0.9」一节。下面 10:40 的更新时间为历史。**
 
+> **最新（2026-12-26 11:12）：2.0.10 已发布、双站只保留 v2.0.10、本机 2.0.9→2.0.10 官方自升级完成，并在生产验证了截图 OCR 与扫描 PDF 入库 OCR；详见下方「2026-12-26 11:12 发布 2.0.10」。上面 10:57/10:40 均为历史。**
+
+## 2026-12-26 11:12 发布 2.0.10（S-597）与本机官方自升级/真实 OCR 验证
+
+- **新发现并修复 S-597**：本机从 2.0.7 直接官方自升级到 2.0.9 后，`runtime/agent-venv` 仍缺 Vision/Quartz，`doc_read._read_image` 实测报 `Vision OCR 失败：No module named 'Vision'`。根因：S-588 的依赖同步写在“正在运行的那一版”的 `self_update.py` 里，2.0.7 的旧升级器没有这段逻辑，跨过 2.0.8 首次升级时不会安装新增 PyObjC。修复：新增 `mac/ensure_agent_deps.sh`，新版 `mac/kbctl` 启动新智能体前做 `import Vision, Quartz` 探针，缺失才按 `requirements-agent.txt` 依次用清华/阿里/PyPI 补装并复验；失败只告警、不阻断其它功能启动；已装齐不跑 pip。代码 `9ff681d3`、版本与文档 `a428cc86`、证据 `da50849c`（tag `v2.0.10` 指向，注释 tag 对象 `d3b38c00…`）。
+- **门禁**：`kb-next/scripts/check.sh` **1466 + 180 passed，rc=0**（67s，峰值内存 0.94G，CPU 102%）；`deploy/check_release_integrity.sh . source` OK；`secret_scan.sh` 工作区与 `--rev HEAD` 阻断 0/提示 2；新增 `test_agent_deps_bootstrap.py` 4 条回归，克隆生产 agent-venv 演练补装后 `Vision/Quartz 13.1` 可导入（约 6s，副本已删）。
+- **两包/双站**：FPK **87,650,341 B** / SHA-256 `03b6f78ce5e28dcaecf3b0b6ae91a7794e05da5d24a290655ff53f278cc2faae`；DMG **55,632,432 B** / SHA-256 `77c0e1cdb5130b96995dd8d747b6cad56eca809900985b02ff2798d06d66e808`（Info.plist 2.0.10）。GitHub release 497984422 两附件 `uploaded`；Gitee release 1516991 两附件已上传；Gitee 实际下载 Content-Length 与本地字节数一致；两站均只剩 v2.0.10，旧 v2.0.9 已清理；`docs/下载.md` 自动更新为 2.0.10 并通过核对。
+- **本机升级**：升级前备份 `~/Library/Application Support/知识中枢-backup-pre-2.0.10-20261226`（`.kb-release.json` + `config.py` + `data/`，394M，0700）。`POST /api/update/check` → latest 2.0.10 / remote `da50849c…` / can_apply true；`POST /api/update/apply` → 操作 **`20261226-110906-a601a5`**，11:09:06 → 11:09:53 **done 2.0.10**。升级日志在新版启动阶段显示 `[agent-deps] 新智能体缺少图像文字识别组件（Vision/Quartz），尝试按依赖清单补齐…` → `新智能体依赖补齐完成（https://pypi.tuna.tsinghua.edu.cn/simple）`（11:09:40–11:09:45），随后健康检查 `ok=True version=2.0.10 commit=da50849c88b3`。升级后 `/api/about` = 2.0.10 / da50849c，`/api/health`、`/api/version`、`/api/workdir`、`/api/classify/status`、`/?page=settings`、`/agent-settings?embed=1&only=classify` 全部 200，再查更新状态 = `up_to_date`。
+- **真实 OCR 验证（生产运行时）**：生产 `runtime/agent-venv` `import Vision, Quartz` OK（pyobjc-framework-vision 13.1）；截图 `prod-settings.png`（281,513 B）经 `doc_read._read_image` → **0.66s / 653 字 / 42 行**，含「知识中枢」「系统设置」；把同一截图做成纯图片 PDF（1 页、3,891,569 B、内嵌文本 0 字），经生产旧站 `doc_pipeline.convert_to_md(allow_ocr=True)` → **0.80s / 667 字 / 42 行**，含「知识中枢」「系统设置」。PDF 样例与临时目录用完即删，未写入知识库。
+- **证据**：[release-2.0.10-20261226/README.md](evidence/release-2.0.10-20261226/README.md)（含 full-check、integrity、secret-scan、build-fpk/dmg、artifacts、发布上传、远端核对、升级状态、生产 API 与 OCR 文本）。
+- **仍未做/待用户**：A-01 主壳统一、A-03 旧文件上传去留、A-06 旧网络采集/旧对话入口去留；A-10 Windows 安装包/验证；A-13 真实 WPS/模型成稿/外部渠道；A-12 旧工作目录清理策略；`tools/ui/settings_check.py` 高 CPU/隔离实例就绪超时治理。NAS 未改。
+
 ## 2026-12-26 10:57 发布 2.0.9（S-589~S-596）与官方自升级
 
 - **版本/提交**：`kb_ver.sh` 2.0.8→2.0.9；发布提交 `26cd981c4436943b2035d4321a214ecb9194593c`，注释 tag `v2.0.9`（对象 `d375a1ed3db60e2c9e7dad896cdccca66f4155db`）。`kb_ver.sh --check` ✓、`kb_release.py --check-docs` ✓。
