@@ -1,0 +1,4 @@
+9ab8f5c81dae5b2f22159a36e8d74a19c73db76945c7a213d810a83e4a75d71a  dist/kb-agent_2.0.23_all.fpk
+77cef4b53d45bbf9387ece7e6050364ebba48afb9fd9f6a53127bab4c743ba27  dist/知识中枢-2.0.23-macOS.dmg
+-rw-r--r--@ 1 kevin  staff  88071181 Dec 26 15:07 dist/kb-agent_2.0.23_all.fpk
+-rw-r--r--@ 1 kevin  staff  57946562 Dec 26 15:08 dist/知识中枢-2.0.23-macOS.dmg

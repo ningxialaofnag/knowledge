@@ -1,0 +1,16 @@
+{
+ "pending": false,
+ "fingerprint": "cf0073da4a1eb13a049b02fa50277c84",
+ "last_sync_at": "2026-12-26 15:12:32",
+ "last_ok": true,
+ "last_error": "",
+ "last_new": 0,
+ "last_chunks": 8,
+ "last_secs": 2.3,
+ "last_homes": [
+  "/Users/kevin/.workbuddy",
+  "/Users/kevin/.workbuddy-ai"
+ ],
+ "last_trigger": "live",
+ "last_output": "ngest] 待写入 8 块，加载模型 ...\n[2026-12-26 15:12:30,437] INFO rag: 查询编码器: ONNX (device=cpu)\n[embed] 推理设备: CPUExecutionProvider（threads=2）\n[2026-12-26T07:12:31Z WARN  lancedb::docs] Table has 354 small fragments (<100k rows each), which can degrade query performance. Run optimize() to compact fragments. See https://docs.lancedb.com/performance?utm_source=lancedb_sdk&utm_medium=warning&utm_campaign=compaction&utm_content=python-0.42.1#compaction-and-cleanup\n[ingest] 本次写入 8 块\n[done-wb] 2.1s  已入库块 8  新消息 0"
+}
