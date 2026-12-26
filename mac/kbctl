@@ -146,6 +146,14 @@ start_agent() {
     echo "[kbctl] 缺少新智能体代码：$AGENT_ROOT/main.py" >&2
     return 1
   fi
+  # S-597：从还没有 S-588 的旧版直接自升级时，旧版升级器不会安装
+  # requirements-agent.txt 新增的包（例如 S-194 的 PyObjC）；新版启动器
+  # 在这里补一次便宜的导入探针，缺了才装，装不上不阻断其它功能启动。
+  if [ -f "$ROOT/mac/ensure_agent_deps.sh" ]; then
+    if ! bash "$ROOT/mac/ensure_agent_deps.sh"; then
+      echo "[kbctl] 新智能体依赖自检未通过；先照常启动，读图 OCR 可能暂不可用" >&2
+    fi
+  fi
   stop_one "$name" "$port"
   (
     cd "$AGENT_ROOT" || exit 1
