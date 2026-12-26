@@ -1,0 +1,145 @@
+== hv ==
+名字  : kb-check-2043
+命令  : bash kb-next/scripts/check.sh
+开始  : 2026-12-26 23:23:21
+预检  : 内存空闲 95%  swap 已用 0.00M  超时 3600s
+
+All checks passed!
+OK: 79 个 kb_core 文件，无 Flask/Quart/LangBot/旧模型管理器/自调用
+OK: 扫描产品壳 53 个文件，无云端跳转；首屏无上游品牌
+........................................................................ [  4%]
+........................................................................ [  9%]
+........................................................................ [ 14%]
+........................................................................ [ 19%]
+........................................................................ [ 24%]
+........................................................................ [ 28%]
+........................................................................ [ 33%]
+........................................................................ [ 38%]
+........................................................................ [ 43%]
+........................................................................ [ 48%]
+........................................................................ [ 52%]
+........................................................................ [ 57%]
+........................................................................ [ 62%]
+........................................................................ [ 67%]
+................................F....................................... [ 72%]
+........................................................................ [ 77%]
+........................................................................ [ 81%]
+........................................................................ [ 86%]
+........................................................................ [ 91%]
+........................................................................ [ 96%]
+.......................................................                  [100%]
+=================================== FAILURES ===================================
+_________ test_writing_ui_matches_docs_real_entry_and_no_dead_branches _________
+
+    def test_writing_ui_matches_docs_real_entry_and_no_dead_branches():
+        template = (
+            KB_ROOT / 'src' / 'langbot' / 'templates_user' / 'writing.html'
+        ).read_text(encoding='utf-8')
+        assert 'class="pr-source"' in template and 'sourceLabels' in template
+        assert "if (name === 'sk'){ loadSkillOptions();" in template
+        assert "case 'skill':" not in template
+        assert "case 'materials':" not in template
+        assert "case 'writing_readiness':" not in template
+        assert 'kb_agent_prompt' not in template
+>       guide = (REPO_ROOT / 'docs' / '界面一览-2.0.0.md').read_text(encoding='utf-8')
+                ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+tests/product/test_writing_ui_alignment.py:17: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+../../.local/share/uv/python/cpython-3.12.13-macos-aarch64-none/lib/python3.12/pathlib.py:1027: in read_text
+    with self.open(mode='r', encoding=encoding, errors=errors) as f:
+         ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+self = PosixPath('/Users/kevin/知识中枢/docs/界面一览-2.0.0.md'), mode = 'r'
+buffering = -1, encoding = 'utf-8', errors = None, newline = None
+
+    def open(self, mode='r', buffering=-1, encoding=None,
+             errors=None, newline=None):
+        """
+        Open the file pointed to by this path and return a file object, as
+        the built-in open() function does.
+        """
+        if "b" not in mode:
+            encoding = io.text_encoding(encoding)
+>       return io.open(self, mode, buffering, encoding, errors, newline)
+               ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+E       FileNotFoundError: [Errno 2] No such file or directory: '/Users/kevin/知识中枢/docs/界面一览-2.0.0.md'
+
+../../.local/share/uv/python/cpython-3.12.13-macos-aarch64-none/lib/python3.12/pathlib.py:1013: FileNotFoundError
+=============================== warnings summary ===============================
+sdk/src/langbot_plugin/api/entities/builtin/provider/session.py:25
+  /Users/kevin/知识中枢/kb-next/sdk/src/langbot_plugin/api/entities/builtin/provider/session.py:25: PydanticDeprecatedSince20: Support for class-based `config` is deprecated, use ConfigDict instead. Deprecated in Pydantic V2.0 to be removed in V3.0. See Pydantic V2 Migration Guide at https://errors.pydantic.dev/2.14/migration/
+    class Conversation(pydantic.BaseModel):
+
+sdk/src/langbot_plugin/api/entities/builtin/provider/session.py:71
+  /Users/kevin/知识中枢/kb-next/sdk/src/langbot_plugin/api/entities/builtin/provider/session.py:71: PydanticDeprecatedSince20: Support for class-based `config` is deprecated, use ConfigDict instead. Deprecated in Pydantic V2.0 to be removed in V3.0. See Pydantic V2 Migration Guide at https://errors.pydantic.dev/2.14/migration/
+    class Session(WorkspaceExecutionScope):
+
+sdk/src/langbot_plugin/api/entities/builtin/resource/tool.py:8
+  /Users/kevin/知识中枢/kb-next/sdk/src/langbot_plugin/api/entities/builtin/resource/tool.py:8: PydanticDeprecatedSince20: Support for class-based `config` is deprecated, use ConfigDict instead. Deprecated in Pydantic V2.0 to be removed in V3.0. See Pydantic V2 Migration Guide at https://errors.pydantic.dev/2.14/migration/
+    class LLMTool(pydantic.BaseModel):
+
+sdk/src/langbot_plugin/api/definition/abstract/platform/adapter.py:21
+  /Users/kevin/知识中枢/kb-next/sdk/src/langbot_plugin/api/definition/abstract/platform/adapter.py:21: PydanticDeprecatedSince20: Support for class-based `config` is deprecated, use ConfigDict instead. Deprecated in Pydantic V2.0 to be removed in V3.0. See Pydantic V2 Migration Guide at https://errors.pydantic.dev/2.14/migration/
+    class AbstractMessagePlatformAdapter(pydantic.BaseModel, metaclass=abc.ABCMeta):
+
+sdk/src/langbot_plugin/api/entities/builtin/pipeline/query.py:17
+  /Users/kevin/知识中枢/kb-next/sdk/src/langbot_plugin/api/entities/builtin/pipeline/query.py:17: PydanticDeprecatedSince20: Support for class-based `config` is deprecated, use ConfigDict instead. Deprecated in Pydantic V2.0 to be removed in V3.0. See Pydantic V2 Migration Guide at https://errors.pydantic.dev/2.14/migration/
+    class Query(WorkspaceExecutionScope):
+
+src/langbot/pkg/platform/adapters/aiocqhttp/adapter.py:28
+  /Users/kevin/知识中枢/kb-next/src/langbot/pkg/platform/adapters/aiocqhttp/adapter.py:28: PydanticDeprecatedSince20: Support for class-based `config` is deprecated, use ConfigDict instead. Deprecated in Pydantic V2.0 to be removed in V3.0. See Pydantic V2 Migration Guide at https://errors.pydantic.dev/2.14/migration/
+    class AiocqhttpAdapter(AiocqhttpAPIMixin, abstract_platform_adapter.AbstractPlatformAdapter):
+
+sdk/src/langbot_plugin/api/entities/events.py:16
+  /Users/kevin/知识中枢/kb-next/sdk/src/langbot_plugin/api/entities/events.py:16: PydanticDeprecatedSince20: Support for class-based `config` is deprecated, use ConfigDict instead. Deprecated in Pydantic V2.0 to be removed in V3.0. See Pydantic V2 Migration Guide at https://errors.pydantic.dev/2.14/migration/
+    class BaseEventModel(WorkspaceExecutionScope):
+
+sdk/src/langbot_plugin/api/entities/builtin/command/context.py:13
+  /Users/kevin/知识中枢/kb-next/sdk/src/langbot_plugin/api/entities/builtin/command/context.py:13: PydanticDeprecatedSince20: Support for class-based `config` is deprecated, use ConfigDict instead. Deprecated in Pydantic V2.0 to be removed in V3.0. See Pydantic V2 Migration Guide at https://errors.pydantic.dev/2.14/migration/
+    class CommandReturn(pydantic.BaseModel):
+
+sdk/src/langbot_plugin/runtime/plugin/container.py:29
+  /Users/kevin/知识中枢/kb-next/sdk/src/langbot_plugin/runtime/plugin/container.py:29: PydanticDeprecatedSince20: Support for class-based `config` is deprecated, use ConfigDict instead. Deprecated in Pydantic V2.0 to be removed in V3.0. See Pydantic V2 Migration Guide at https://errors.pydantic.dev/2.14/migration/
+    class PluginContainer(pydantic.BaseModel):
+
+sdk/src/langbot_plugin/runtime/plugin/container.py:110
+  /Users/kevin/知识中枢/kb-next/sdk/src/langbot_plugin/runtime/plugin/container.py:110: PydanticDeprecatedSince20: Support for class-based `config` is deprecated, use ConfigDict instead. Deprecated in Pydantic V2.0 to be removed in V3.0. See Pydantic V2 Migration Guide at https://errors.pydantic.dev/2.14/migration/
+    class ComponentContainer(pydantic.BaseModel):
+
+tests/product/test_writing_multi_skill.py::test_writing_run_freezes_skills_before_workflow_catalog_change
+  /Users/kevin/知识中枢/kb-next/src/kb_core/wiki_engine.py:392: DeprecationWarning: table_names() is deprecated, iterate list_tables() for all names or use table_exists([name]) to check existence
+    if table_name() not in db.table_names():
+
+tests/product/test_writing_multi_skill.py::test_writing_run_freezes_skills_before_workflow_catalog_change
+tests/product/test_writing_multi_skill.py::test_writing_run_freezes_skills_before_workflow_catalog_change
+tests/product/test_writing_multi_skill.py::test_writing_run_freezes_skills_before_workflow_catalog_change
+tests/product/test_writing_multi_skill.py::test_writing_run_freezes_skills_before_workflow_catalog_change
+  /Users/kevin/.local/share/uv/python/cpython-3.12.13-macos-aarch64-none/lib/python3.12/asyncio/events.py:88: DeprecationWarning: table_names() is deprecated, iterate list_tables() for all names or use table_exists([name]) to check existence
+    self._context.run(self._callback, *self._args)
+
+tests/product/test_writing_multi_skill.py::test_writing_run_freezes_skills_before_workflow_catalog_change
+  /Users/kevin/知识中枢/kb-next/src/kb_core/wiki_engine.py:230: DeprecationWarning: table_names() is deprecated, iterate list_tables() for all names or use table_exists([name]) to check existence
+    if table_name() not in db.table_names():
+
+tests/product/test_writing_multi_skill.py::test_writing_run_freezes_skills_before_workflow_catalog_change
+tests/product/test_writing_multi_skill.py::test_writing_run_freezes_skills_before_workflow_catalog_change
+  /Users/kevin/知识中枢/extlib/store.py:80: DeprecationWarning: table_names() is deprecated, iterate list_tables() for all names or use table_exists([name]) to check existence
+    return db.open_table(name) if name in db.table_names() else None
+
+tests/native_agent/test_host_api.py::test_run_get_state_and_steering_claim_ack
+  /Users/kevin/知识中枢/kb-next/src/langbot/pkg/agent/runner/persistent_state_store.py:329: DeprecationWarning: datetime.datetime.utcnow() is deprecated and scheduled for removal in a future version. Use timezone-aware objects to represent datetimes in UTC: datetime.datetime.now(datetime.UTC).
+    now = datetime.utcnow()
+
+-- Docs: https://docs.pytest.org/en/stable/how-to/capture-warnings.html
+=========================== short test summary info ============================
+FAILED tests/product/test_writing_ui_alignment.py::test_writing_ui_matches_docs_real_entry_and_no_dead_branches
+1 failed, 1494 passed, 19 warnings in 61.75s (0:01:01)
+
+== hv 账单 ==
+耗时      : 64s
+退出码    : 1
+峰值内存  : 0.78 GB
+峰值 CPU  : 99%  （macOS 单核算 100%，M4 Pro 共 1200%）
+日志      : /Users/kevin/Library/Logs/heavy/20261226-232321_kb-check-2043.log

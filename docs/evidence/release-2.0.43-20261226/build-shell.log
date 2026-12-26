@@ -1,0 +1,6 @@
+▶ 编译通用启动壳（arm64 + x86_64，2.0.43）
+/var/folders/8l/jr8q7d6d1_d_s703l_rs3hx40000gn/T//kb-shell-build.VunxnC/KBShell: Mach-O universal binary with 2 architectures: [x86_64:Mach-O 64-bit executable x86_64] [arm64:Mach-O 64-bit executable arm64]
+/var/folders/8l/jr8q7d6d1_d_s703l_rs3hx40000gn/T//kb-shell-build.VunxnC/KBShell (for architecture x86_64):	Mach-O 64-bit executable x86_64
+/var/folders/8l/jr8q7d6d1_d_s703l_rs3hx40000gn/T//kb-shell-build.VunxnC/KBShell (for architecture arm64):	Mach-O 64-bit executable arm64
+✓ 已更新 mac/KBShell：410192 字节，sha256 a15f00139fd04b2f4b48999bd3efe94565c00062e9a066b7054b1d2c3cb66af8
+  请提交 mac/KBShell：之后 build.sh 的校验会要求仓库壳与当前源码编译产物一致。
