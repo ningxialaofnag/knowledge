@@ -133,9 +133,9 @@ def candidates(state):
                 continue
         except OSError:
             continue
-            if p in done or attempts.get(p, 0) >= MAX_ATTEMPTS:
-                continue
-            out.append(p)
+        if p in done or attempts.get(p, 0) >= MAX_ATTEMPTS:
+            continue
+        out.append(p)
     # 优先较小的文本型文档, 快速扩大覆盖面
     out.sort(key=lambda p: os.path.getsize(p))
     return out
