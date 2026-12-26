@@ -1,0 +1,3 @@
+DMG mounted version check:
+2.0.22
+2.0.22
