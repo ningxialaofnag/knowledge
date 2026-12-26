@@ -13,6 +13,20 @@
 - 从目录清单里移除某个来源后，它已入库的文档怎么处理（现在只是标记“来源不存在”）
 - 安装器配置页的多目录交互，需要真机再点一遍
 
+## [2.0.40] - 2026-12-26
+
+### 修复
+
+- **快速编译对 OOXML 文档读不出正文（S-631，高）**：2.0.39 真实跑通首篇 PDF（16 节点 / 25 边）后发现：生产运行环境没装 `markitdown`（`deploy/requirements-server.txt` 说明它不在最小依赖里），而 `fast_compile.read_text` 的非 PDF 分支只试 `from markitdown import MarkItDown`，导入失败就返回空串，`extract()` 报「内容过短」。按后缀统计剩余 228 个候选：docx 174、pdf 42、xlsx 7、pptx 5——**186 个 OOXML 文档全都会失败**。现在非 PDF（以及 PDF 文本层不足时）改调 `doc_pipeline.convert_to_md(path, allow_ocr=False)`：它先试 markitdown，缺失/为空时直读 OOXML 部件；`allow_ocr=False` 保持快速编译「跳过扫描件 OCR」的原意。生产同型 probe：xlsx 457 字符 / docx 368 字符（修前均为 0）。新增 `kb-next/tests/product/test_fast_compile_readtext.py` 2 条（stub 路由 + 真实 docx 屏蔽 markitdown）。
+- **编译子进程写图后星云底稿最长 3 分钟不刷新（S-633，中）**：实测 21:50:59 `graph.json` 写完，21:53:24 `/api/nebula/meta` 仍是 `total_nodes=0`，等 `GRAPH_TTL=180s` 过期并触发后台重算后才变 16/25。原因是 `nebula_data.invalidate()` 只清调用进程的 `_cache['ts']`，而 `fast_compile.py` / `night_worker.py` 是独立子进程，碰不到常驻 app 进程；`payload()/payload_js()` 只看 age。新增 `_graph_key()`（graph.json 的 mtime_ns + size）与 `_stale(age)`：每次取底稿时文件键变了就按过期处理（旧底稿先发、后台重算）。新增 `kb-next/tests/product/test_nebula_cache_graph_change.py` 2 条。
+- **只登记未修（低）**：`gen_kpages` 候选不过滤 0 字节文件（`0000test.txt` 0 B 排在首位），首次 `limit=3` 验证浪费 1 个名额报「内容不足」，之后状态自动计满不再重试；见 S-632。不影响有正文文档生成知识页（同轮 2 篇成功、质量 100/100）。
+
+### 工程验证
+
+- 新增测试先红后绿：修前 `test_fast_compile_readtext.py` 2 failed、`test_nebula_cache_graph_change.py` 2 failed（共 4 failed）→ 修后 4 passed；`ruff` 两个新测试文件 clean。
+- 全量门禁 `kb-next/scripts/check.sh`：**1489 passed + 180 passed**（70s，峰值 0.81GB，CPU 99%，rc=0）。
+- 2.0.39 真实产出基线（2.0.40 发布前）：`compile_docs` limit=1 → 「成功1 失败0 节点16 边25」；`gen_kpages` limit=3 → 2 篇知识页（质量 100/100），`/api/kpages` total=2；`/api/stats` kpages=2、nodes=16、edges=25。证据 `docs/evidence/compile-real-20261226/`。
+
 ## [2.0.39] - 2026-12-26
 
 ### 修复

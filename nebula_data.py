@@ -343,12 +343,33 @@ def _empty():
     }
 
 
+def _graph_key():
+    """当前 graph.json 的 (mtime_ns, size)。
+
+    S-633：编译任务是子进程（fast_compile.py / night_worker.py），它调用的
+    invalidate() 清的是子进程自己的 _cache，碰不到本进程；只靠 TTL 会让刚编译完的
+    图谱最多 180 秒仍显示旧底稿。每次取底稿时比一下文件键，变了就按过期处理。
+    """
+    try:
+        import wiki_compiler
+        st = os.stat(wiki_compiler.GRAPH_FILE)
+        return (st.st_mtime_ns, st.st_size)
+    except Exception:
+        return (0, 0)
+
+
+def _stale(age):
+    """底稿是否该重算：超过 TTL，或磁盘上的 graph.json 已被别的进程改过。"""
+    return age > GRAPH_TTL or _cache.get('graph_key') != _graph_key()
+
+
 def _build_store():
     """重算一次底稿，并把 JSON 文本、ETag、签名一起缓存。
 
         为什么要连文本一起存：/api/nebula.js 每次都要发这 1.19MB，
         每条请求再 json.dumps 一遍是白花钱（实测 18ms/次），存下来直接吐。
     """
+    graph_key = _graph_key()
     try:
         data = _build()
     except Exception:
@@ -403,7 +424,8 @@ def _build_store():
     blob = json.dumps(data, ensure_ascii=False, separators=(',', ':')).replace('<', '\\u003c')
     etag = hashlib.md5(blob.encode('utf-8')).hexdigest()[:16]
     with _lock:
-        _cache.update(ts=time.time(), data=data, blob=blob, etag=etag, sig=etag[:10])
+        _cache.update(ts=time.time(), data=data, blob=blob, etag=etag, sig=etag[:10],
+                      graph_key=graph_key)
         return dict(_cache)
 
 
@@ -439,7 +461,7 @@ def payload():
         age = time.time() - _cache['ts']
     if data is None:
         return _build_store()['data']
-    if age > GRAPH_TTL:
+    if _stale(age):
         _spawn_refresh()          # 旧值照发，重建在后台，用户不等
     return data
 
@@ -462,7 +484,7 @@ def payload_js():
     if blob is None:
         c = _build_store()
         return c['blob'], c['etag']
-    if age > GRAPH_TTL:
+    if _stale(age):
         _spawn_refresh()
     return blob, etag
 
