@@ -1,0 +1,3207 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Ccircle cx='16' cy='16' r='14' fill='%23060606'/%3E%3Ccircle cx='16' cy='16' r='6' fill='%23f2d18a'/%3E%3Ccircle cx='16' cy='16' r='10' fill='none' stroke='%23f2d18a' stroke-opacity='.58' stroke-width='1.6'/%3E%3C/svg%3E">
+<meta name="theme-color" content="#F3F0E9">
+<link rel="manifest" href="/manifest.webmanifest">
+<link rel="apple-touch-icon" href="/static/apple-touch-icon.png">
+<title>知识中枢</title>
+<script>if(new URLSearchParams(location.search).get('embed')==='1'){document.documentElement.classList.add('embed');}</script>
+<link rel="stylesheet" href="/static/cosmos-theme.css">
+<link rel="stylesheet" href="/static/kb-update.css">
+<link rel="stylesheet" href="/static/ui-v2/shell.css?v=20261222a">
+<link rel="stylesheet" href="/static/ui-v2/content-light.css?v=20261223a">
+<link rel="stylesheet" href="/static/ui-v2/dash.css">
+<link rel="stylesheet" href="/static/ui-v2/search.css">
+<link rel="stylesheet" href="/static/ui-v2/docs.css?v=20261223d">
+<link rel="stylesheet" href="/static/ui-v2/settings.css">
+<link rel="stylesheet" href="/static/ui-v2/a11y.css">
+<link rel="stylesheet" href="/static/ui-v2/premium.css">
+<style>
+  *{box-sizing:border-box}
+  [hidden]{display:none!important}
+  html,body{margin:0;padding:0;height:100%;overflow:hidden}
+  body{background:var(--bg);color:var(--txt);font-family:"Noto Sans CJK SC","PingFang SC","Hiragino Sans GB","Microsoft YaHei",system-ui,sans-serif;-webkit-font-smoothing:antialiased}
+  button,input,select,textarea{font:inherit}
+  button{cursor:pointer}
+  a{color:var(--cyan);text-decoration:none}
+  ::-webkit-scrollbar{width:8px;height:8px}
+  ::-webkit-scrollbar-thumb{background:rgba(31,37,45,.18);border-radius:8px}
+  .app{display:flex;height:100vh;height:100dvh;overflow:hidden;background:var(--bg)}
+  .side{display:flex;flex-direction:column;height:100%;overflow-y:auto;flex-shrink:0;transition:transform .18s ease}
+  .main{flex:1;min-width:0;display:flex;flex-direction:column;min-height:0}
+  .topbar{display:flex;align-items:center;gap:14px;min-height:0}
+  .content{flex:1;overflow-y:auto;padding:20px 24px 28px}
+  .view{display:none}
+  .view.active{display:block}
+  .ui-ic{width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round}
+  .side .nav-item .ic .ui-ic{width:16px;height:16px}
+  .side .nav-item.active:not(.primary),
+  .side .nav-item.active:not(.primary):hover{background:linear-gradient(135deg,#2E4F6F 0%,#1B3249 100%);color:#FFFDF7;border-color:transparent;box-shadow:inset 0 1px 0 rgba(255,255,255,.10)}
+  .side .nav-item.active:not(.primary)::before{display:none}
+  .side .nav-item.active:not(.primary) .ic{color:#D8E9F8}
+  .side .nav-item.active:not(.primary) .nav-label{color:#FFFDF7}
+  .side .nav-item.active:not(.primary) .cnt{color:rgba(255,253,247,.78)}
+  .burger{display:none}
+  .side-mask{display:none}
+  .topbar .top-title{min-width:0}
+  .topbar .top-title h1{margin:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .crumb-line{display:flex;align-items:center;gap:7px;min-width:0}
+  .crumb-group{font-size:10px;letter-spacing:.12em;text-transform:uppercase;color:var(--sh-ink-4)}
+  .crumb-sep{color:var(--sh-ink-4)}
+  .top-sp{flex:1}
+  .top-actions{display:flex;align-items:center;gap:8px}
+  .top-user{display:flex;align-items:center;gap:8px;border:1px solid var(--sh-line);background:#fff;border-radius:999px;padding:4px 10px 4px 4px;color:var(--sh-ink-2);font-size:12px}
+  .tu-avatar{display:grid;place-items:center;width:26px;height:26px;border-radius:50%;background:rgba(181,149,95,.16);color:var(--sh-gold);font-weight:600;font-size:11px}
+  .live{display:flex;align-items:center;gap:6px;font-size:11px;color:var(--sh-ink-3)}
+  .live .pulse{width:7px;height:7px;border-radius:50%;background:var(--sh-green)}
+  .live.bad .pulse{background:#B23A3A}
+  .page-pad{max-width:1180px;margin:0 auto}
+  .page-head{margin:0 0 18px}
+  .page-head .pk{font-size:10px;letter-spacing:.16em;color:var(--dim2);display:flex;align-items:center;gap:10px;text-transform:uppercase}
+  .page-head .pk-num{font-family:ui-monospace,SFMono-Regular,Menlo,monospace;color:var(--cyan)}
+  .page-head h1{margin:10px 0 8px;font-family:"Noto Serif CJK SC","Songti SC",serif;font-size:clamp(26px,3vw,38px);font-weight:600;color:var(--txt);letter-spacing:-.01em}
+  .page-head h1 em{font-style:normal;color:var(--cyan)}
+  .page-head .lead{color:var(--dim);font-size:13px;line-height:1.8;max-width:760px;margin:0}
+  .hero-actions{display:flex;gap:10px;flex-wrap:wrap;margin-top:16px}
+  .grid{display:grid;gap:14px}
+  .g2{grid-template-columns:repeat(2,minmax(0,1fr))}
+  .g4{grid-template-columns:repeat(4,minmax(0,1fr))}
+  .kpi{padding:18px 18px 16px;background:var(--card);border:1px solid var(--line);border-radius:14px;min-width:0}
+  .kpi .name{font-size:11px;color:var(--dim2);letter-spacing:.04em}
+  .kpi .num{margin-top:12px;font-size:30px;line-height:1;font-weight:650;letter-spacing:-.02em;font-variant-numeric:tabular-nums;color:var(--txt)}
+  .kpi .foot{margin-top:10px;font-size:11px;color:var(--dim2);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .kpi.gold .num{color:var(--cyan)}
+  .kpi.green .num{color:var(--green)}
+  .section-title{display:flex;align-items:center;gap:8px;margin:20px 0 10px;font-size:14px;font-weight:600;color:var(--txt)}
+  .section-title .bar{width:3px;height:14px;border-radius:2px;background:var(--cyan);display:inline-block}
+  .card{padding:16px 18px;background:var(--card);border:1px solid var(--line);border-radius:14px;min-width:0}
+  .list{display:flex;flex-direction:column;gap:0;margin:0;padding:0;list-style:none}
+  .list li{display:flex;align-items:center;gap:10px;padding:10px 0;border-bottom:1px solid var(--line2);font-size:12.5px;min-width:0}
+  .list li:last-child{border-bottom:0}
+  .list .nm{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;color:var(--txt)}
+  .list .tm{flex:none;color:var(--dim2);font-size:11px;white-space:nowrap}
+  .tag{display:inline-flex;align-items:center;padding:2px 7px;border-radius:999px;font-size:10px;background:rgba(181,149,95,.10);color:var(--cyan);border:1px solid rgba(181,149,95,.26);white-space:nowrap}
+  .tag.ok{background:rgba(62,125,97,.10);color:var(--green);border-color:rgba(62,125,97,.28)}
+  .tag.warn{background:rgba(166,106,24,.10);color:var(--yellow);border-color:rgba(166,106,24,.26)}
+  .tag.bad{background:rgba(178,58,58,.10);color:var(--red);border-color:rgba(178,58,58,.26)}
+  .empty{padding:28px 14px;text-align:center;color:var(--dim2);font-size:12.5px;line-height:1.8}
+  .loading{padding:18px 4px;color:var(--dim2);font-size:12px}
+  .muted{color:var(--dim2)}
+  .search-bar{display:flex;gap:10px;flex-wrap:wrap;align-items:center}
+  .search-bar .input{flex:1;min-width:180px;height:42px;padding:0 14px;border-radius:12px}
+  .search-bar .btn{height:42px;padding:0 18px;border-radius:12px}
+  .search-block{margin-top:16px}
+  .result-card{padding:14px 16px;border:1px solid var(--line);border-radius:12px;background:var(--card);margin-bottom:10px;min-width:0}
+  .result-card .src{font-size:12px;font-weight:600;color:var(--txt);overflow-wrap:anywhere}
+  .result-card .body{margin-top:8px;font-size:12.5px;line-height:1.85;color:var(--dim);white-space:pre-wrap;overflow-wrap:anywhere}
+  .answer-card{border-left:3px solid var(--cyan);background:linear-gradient(90deg,rgba(181,149,95,.08),rgba(181,149,95,.01));white-space:pre-wrap;line-height:1.9;font-size:13px;padding:16px 18px;border-radius:0 12px 12px 0;margin-top:14px}
+  .info-note{border:1px dashed var(--line);border-radius:12px;background:rgba(255,255,255,.45);padding:14px 16px;font-size:12px;line-height:1.8;color:var(--dim);margin-top:12px}
+  .table-wrap{overflow-x:auto;border:1px solid var(--line);border-radius:14px;background:var(--card)}
+  table.table{display:table;width:100%;border-collapse:collapse;margin:0;min-width:640px}
+  table.table th,table.table td{padding:11px 14px;border-bottom:1px solid var(--line2);text-align:left;font-size:12.5px;vertical-align:middle}
+  table.table th{font-size:10.5px;font-weight:600;color:var(--dim2);letter-spacing:.06em;background:rgba(255,255,255,.45);white-space:nowrap}
+  table.table tr:last-child td{border-bottom:0}
+  table.table td.name{max-width:420px;overflow-wrap:anywhere;color:var(--txt)}
+  table.table td.num{font-variant-numeric:tabular-nums;white-space:nowrap;color:var(--dim)}
+  .iframe-wrap{height:calc(100vh - 112px);height:calc(100dvh - 112px);min-height:420px;border:1px solid var(--line);border-radius:14px;overflow:hidden;background:#F4F2ED}
+  .iframe-wrap iframe{width:100%;height:100%;border:0;display:block;background:#F4F2ED}
+  #v-nebula .iframe-wrap,#v-nebula .iframe-wrap iframe{background:#0a0907}
+  .set-tabs{display:flex;gap:6px;flex-wrap:wrap;margin:0 0 16px;padding:0;border-bottom:1px solid var(--line)}
+  .set-tabs button{border:0;background:transparent;color:var(--dim2);padding:10px 14px;border-bottom:2px solid transparent;margin-bottom:-1px;font-size:12.5px}
+  .set-tabs button.on{color:var(--txt);border-bottom-color:var(--cyan);font-weight:600}
+  .agent-op{display:inline-flex;align-items:center;gap:4px;padding:2px 7px;border-radius:999px;font-size:10px;border:1px solid var(--line);color:var(--dim2);white-space:nowrap}
+  .agent-op.ok{color:var(--green);border-color:rgba(62,125,97,.3);background:rgba(62,125,97,.08)}
+  .agent-op.bad{color:var(--red);border-color:rgba(178,58,58,.3);background:rgba(178,58,58,.07)}
+  .agent-op.warn{color:var(--yellow);border-color:rgba(166,106,24,.3);background:rgba(166,106,24,.07)}
+  .agent-note{font-size:11.5px;line-height:1.8;color:var(--dim2);padding:2px 0 8px}
+  .agent-box{border:1px solid var(--line);border-radius:12px;padding:10px 12px;margin-top:10px;background:var(--card2)}
+  .agent-line{display:flex;align-items:center;gap:8px;flex-wrap:wrap;padding:8px 0;border-bottom:1px solid var(--line2);font-size:12px;min-width:0}
+  .agent-line:last-child{border-bottom:0}
+  .agent-line .grow{flex:1;min-width:200px;overflow-wrap:anywhere}
+  .agent-ops{display:flex;align-items:center;gap:6px;flex-wrap:wrap;justify-content:flex-end}
+  .agent-meta{font-size:11px;color:var(--dim2);overflow-wrap:anywhere}
+  .agent-code{font-family:ui-monospace,SFMono-Regular,Menlo,monospace;font-size:10.5px;color:var(--dim2);word-break:break-all}
+  .agent-tools{display:grid;grid-template-columns:repeat(auto-fill,minmax(190px,1fr));gap:6px 12px;max-height:260px;overflow:auto;padding:4px 0}
+  .agent-tools label{font-size:11px;color:var(--dim);display:flex;gap:6px;align-items:center}
+  .agent-textarea{width:100%;min-height:150px;padding:10px 12px;border:1px solid var(--line);border-radius:10px;background:var(--card2);color:var(--txt);font:12px/1.75 ui-monospace,SFMono-Regular,Menlo,monospace;resize:vertical;outline:none}
+  .agent-textarea:focus{border-color:var(--line2);box-shadow:0 0 0 3px rgba(181,149,95,.10)}
+  .agent-details{margin-top:12px;border-top:1px dashed var(--line);padding-top:10px}
+  .agent-details summary{cursor:pointer;font-size:12px;color:var(--cyan);margin-bottom:8px}
+  .agent-details .set-row{padding:8px 0}
+  .set-tabs .set-tab-sep{display:inline-flex;align-items:center;padding:0 6px;font-size:10px;letter-spacing:.08em;color:var(--dim2);border-left:1px solid var(--line);margin-left:4px}
+  .agent-sub{font-size:11px;color:var(--dim2);margin:10px 0 2px;padding-top:8px;border-top:1px dashed var(--line)}
+  .set-panel{display:none}
+  .set-panel.on{display:block}
+  .set-card{margin-bottom:14px}
+  .set-row{display:flex;align-items:center;justify-content:space-between;gap:18px;padding:12px 0;border-bottom:1px solid var(--line2);min-width:0}
+  .set-row:last-child{border-bottom:0}
+  .set-label{min-width:0}
+  .set-label b{display:block;font-size:12.5px;color:var(--txt);font-weight:600;margin-bottom:3px}
+  .set-label small{display:block;font-size:11px;color:var(--dim2);line-height:1.6}
+  .set-control{flex:0 0 auto;max-width:55%}
+  .set-control select,.set-control input[type=number],.set-control input[type=time],.set-control input[type=text]{background:var(--card2);border:1px solid var(--line);color:var(--txt);border-radius:9px;padding:8px 10px;font-size:12px;outline:none;min-width:0;width:100%}
+  .set-control select:focus,.set-control input:focus{border-color:var(--line2);box-shadow:0 0 0 3px rgba(181,149,95,.10)}
+  .set-control .check{display:flex;align-items:center;gap:7px;font-size:12px;color:var(--dim)}
+  .set-control input[type=checkbox]{width:16px;height:16px;accent-color:#B5955F}
+  .set-actions{display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin-top:14px}
+  .set-actions .state{font-size:11px;color:var(--dim2)}
+  .btn{display:inline-flex;align-items:center;justify-content:center;gap:6px;border:1px solid var(--line);background:var(--card);color:var(--txt);border-radius:10px;padding:8px 14px;font-size:12px;transition:.15s}
+  .btn:hover{border-color:var(--line2);background:var(--card2)}
+  .btn.primary{background:#20324A;border-color:#20324A;color:#fff}
+  .btn.primary:hover{background:#2A3F5B}
+  .btn.sm{padding:6px 10px;font-size:11px;border-radius:9px}
+  .flash{position:fixed;right:18px;bottom:18px;z-index:200;background:#20324A;color:#fff;padding:10px 14px;border-radius:10px;font-size:12px;box-shadow:0 18px 50px -20px rgba(0,0,0,.5);display:none;max-width:min(360px,90vw)}
+  .flash.show{display:block}
+  .about-kv{display:grid;grid-template-columns:120px minmax(0,1fr);gap:10px 14px;font-size:12.5px;line-height:1.7}
+  .about-kv dt{color:var(--dim2)}
+  .about-kv dd{margin:0;color:var(--txt);overflow-wrap:anywhere}
+  .wiki-grid{display:grid;grid-template-columns:300px minmax(0,1fr);gap:14px;align-items:start}
+  .wiki-list-card{padding:8px;max-height:calc(100vh - 270px);overflow:auto}
+  .wiki-item{display:block;width:100%;text-align:left;border:1px solid transparent;background:transparent;border-radius:10px;padding:10px 11px;margin-bottom:2px;color:var(--txt)}
+  .wiki-item:hover{background:var(--card2);border-color:var(--line)}
+  .wiki-item.on{background:rgba(181,149,95,.10);border-color:rgba(181,149,95,.30)}
+  .wiki-item b{display:block;font-size:12.5px;font-weight:600;line-height:1.55;overflow-wrap:anywhere}
+  .wiki-item small{display:block;margin-top:4px;color:var(--dim2);font-size:10.5px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .wiki-detail{min-height:320px;padding:22px 24px;overflow-wrap:anywhere}
+  .wiki-detail .wk{font-size:10px;letter-spacing:.14em;color:var(--dim2);text-transform:uppercase}
+  .wiki-detail h2{margin:10px 0 12px;font-family:"Noto Serif CJK SC","Songti SC",serif;font-size:24px;font-weight:600;line-height:1.35}
+  .wiki-detail .sum{font-size:13px;line-height:1.9;color:var(--txt);background:rgba(181,149,95,.07);border-left:3px solid var(--cyan);border-radius:0 9px 9px 0;padding:12px 15px;margin:0 0 18px}
+  .wiki-detail .pts{margin:0;padding:0;list-style:none}
+  .wiki-detail .pts li{padding:10px 0;border-bottom:1px solid var(--line2);font-size:12.5px;line-height:1.85;color:var(--dim)}
+  .wiki-detail .pts li:last-child{border-bottom:0}
+  .wiki-detail .pts b{color:var(--txt);font-weight:600}
+  .wiki-detail .ev{display:block;margin-top:4px;font-size:11px;color:var(--dim2)}
+  .wiki-detail .src{margin-top:16px;padding-top:12px;border-top:1px dashed var(--line);font-size:11px;color:var(--dim2);overflow-wrap:anywhere}
+  .wiki-detail pre{margin:12px 0 0;padding:12px 14px;background:var(--card2);border:1px solid var(--line);border-radius:10px;font:12px/1.8 ui-monospace,SFMono-Regular,Menlo,monospace;white-space:pre-wrap;max-height:360px;overflow:auto;color:var(--txt)}
+  .eval-meter{display:flex;align-items:center;gap:10px;padding:9px 0;border-bottom:1px solid var(--line2);font-size:12px}
+  .eval-meter:last-child{border-bottom:0}
+  .eval-meter .nm{flex:0 0 92px;color:var(--dim)}
+  .eval-meter .bar{flex:1;height:7px;border-radius:99px;background:var(--card3);overflow:hidden}
+  .eval-meter .bar i{display:block;height:100%;background:linear-gradient(90deg,var(--cyan),var(--green));border-radius:99px}
+  .eval-meter .vv{flex:0 0 40px;text-align:right;font-variant-numeric:tabular-nums;color:var(--txt);font-weight:600}
+  .eval-meter .fm{flex:0 0 250px;color:var(--dim2);font-size:10.5px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .eval-grid{display:grid;grid-template-columns:minmax(0,1fr) 260px;gap:14px;align-items:start}
+  @media (max-width:1100px){.g4{grid-template-columns:repeat(2,minmax(0,1fr))}}
+  @media (max-width:900px){
+    .side{position:fixed;left:0;top:0;bottom:0;z-index:80;transform:translateX(-105%);width:264px;flex-basis:264px;box-shadow:18px 0 50px -30px rgba(0,0,0,.5)}
+    .burger{display:flex}
+    .side.open{transform:none}
+    .side-mask{display:block;position:fixed;inset:0;background:rgba(20,27,36,.32);z-index:70;opacity:0;pointer-events:none;transition:opacity .18s}
+    .side-mask.show{opacity:1;pointer-events:auto}
+    .topbar{height:54px;flex-basis:54px;padding:0 14px;gap:10px}
+    .content{padding:13px 13px 26px}
+    .top-actions .live,.top-actions .top-user{display:none}
+    .g4,.g2{grid-template-columns:1fr}
+    .set-row{flex-direction:column;align-items:flex-start;gap:8px}
+    .set-control{max-width:100%;width:100%}
+    .iframe-wrap{height:calc(100vh - 80px);height:calc(100dvh - 80px)}
+    .topbar .cmdk-trigger{display:none}
+  }
+  @media (max-width:520px){.topbar .top-title p{display:none}.top-actions{gap:4px}}
+  @media (prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important}}
+  html.embed .side,html.embed .side-mask,html.embed .topbar{display:none!important}
+  html.embed .main{min-width:0}
+  html.embed .content{padding:0}
+  html.embed .page-head,html.embed .set-tabs{display:none!important}
+</style>
+</head>
+<body class="kb-next">
+<svg class="ui-sprite" aria-hidden="true" focusable="false" xmlns="http://www.w3.org/2000/svg" style="position:absolute;width:0;height:0;overflow:hidden">
+  <symbol id="i-pen" viewBox="0 0 24 24"><path d="M4.2 19.8l4.4-1 10.2-10.2a2.1 2.1 0 0 0-3-3L5.6 15.8l-1.4 4z"/><path d="M13.7 6.9l3.4 3.4"/></symbol>
+  <symbol id="i-grid" viewBox="0 0 24 24"><rect x="4" y="4" width="6.5" height="6.5" rx="1.4"/><rect x="13.5" y="4" width="6.5" height="6.5" rx="1.4"/><rect x="4" y="13.5" width="6.5" height="6.5" rx="1.4"/><rect x="13.5" y="13.5" width="6.5" height="6.5" rx="1.4"/></symbol>
+  <symbol id="i-search" viewBox="0 0 24 24"><circle cx="11" cy="11" r="6.4"/><path d="M20 20l-4.3-4.3"/></symbol>
+  <symbol id="i-folder" viewBox="0 0 24 24"><path d="M3.5 7.2a2 2 0 0 1 2-2h3.7l2 2.1h7.3a2 2 0 0 1 2 2v8.5a2 2 0 0 1-2 2h-13a2 2 0 0 1-2-2V7.2z"/></symbol>
+  <symbol id="i-graph" viewBox="0 0 24 24"><circle cx="6" cy="6" r="2.1"/><circle cx="18" cy="7" r="2.1"/><circle cx="12" cy="18" r="2.1"/><path d="M8 6.3l7.9.4M7.3 7.9l3.6 8.1M16.8 8.8l-3.4 7.1"/></symbol>
+  <symbol id="i-cog" viewBox="0 0 24 24"><circle cx="12" cy="12" r="3.1"/><path d="M12 3.5v2.2M12 18.3v2.2M3.5 12h2.2M18.3 12h2.2M6 6l1.6 1.6M16.4 16.4L18 18M18 6l-1.6 1.6M7.6 16.4L6 18"/></symbol>
+  <symbol id="i-menu" viewBox="0 0 24 24"><path d="M4 7h16M4 12h16M4 17h16"/></symbol>
+  <symbol id="i-close" viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></symbol>
+  <symbol id="i-refresh" viewBox="0 0 24 24"><path d="M20 11a8 8 0 1 0-2.3 6.7"/><path d="M20 5v6h-6"/></symbol>
+  <symbol id="i-doc" viewBox="0 0 24 24"><path d="M6 3.5h7l4 4v13H6z"/><path d="M13 3.5v5h4"/><path d="M9 12h6M9 15.5h6"/></symbol>
+  <symbol id="i-chat" viewBox="0 0 24 24"><path d="M4 6.6A2.6 2.6 0 0 1 6.6 4h10.8A2.6 2.6 0 0 1 20 6.6v6.8a2.6 2.6 0 0 1-2.6 2.6H10l-4.6 3.6V16H6.6A2.6 2.6 0 0 1 4 13.4V6.6z"/><path d="M8 8.2h8M8 11.4h5.6"/></symbol>
+  <symbol id="i-book" viewBox="0 0 24 24"><path d="M12 6.6C10.5 4.9 8 4.1 4.5 4.1v13.4c3.5 0 6 .8 7.5 2.5 1.5-1.7 4-2.5 7.5-2.5V4.1c-3.5 0-6 .8-7.5 2.5z"/><path d="M12 6.6v13.4"/></symbol>
+  <symbol id="i-sliders" viewBox="0 0 24 24"><path d="M4 7h8.5M17 7h3M4 17h3M11.5 17h8.5"/><circle cx="15" cy="7" r="2"/><circle cx="9.5" cy="17" r="2"/></symbol>
+  <symbol id="i-plus" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></symbol>
+  <symbol id="i-upload" viewBox="0 0 24 24"><path d="M12 16V4"/><path d="M7.5 8.5L12 4l4.5 4.5"/><path d="M5 20h14"/></symbol>
+  <symbol id="i-folder-plus" viewBox="0 0 24 24"><path d="M3.5 7.2a2 2 0 0 1 2-2h3.7l2 2.1h7.3a2 2 0 0 1 2 2v8.5a2 2 0 0 1-2 2h-13a2 2 0 0 1-2-2V7.2z"/><path d="M12 11.5v5M9.5 14h5"/></symbol>
+  <symbol id="i-move" viewBox="0 0 24 24"><path d="M4 8h13"/><path d="M13 4l4 4-4 4"/><path d="M20 16H7"/><path d="M11 12l-4 4 4 4"/></symbol>
+  <symbol id="i-trash" viewBox="0 0 24 24"><path d="M4 7h16"/><path d="M9 7V4h6v3"/><path d="M6.5 7l.9 12.5h9.2L17.5 7"/><path d="M10 11v5M14 11v5"/></symbol>
+  <symbol id="i-inbox" viewBox="0 0 24 24"><path d="M4 13l2-8h12l2 8v5a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2v-5z"/><path d="M4 13h5l1.5 2.5h3L15 13h5"/></symbol>
+  <symbol id="i-cloud" viewBox="0 0 24 24"><path d="M7.2 18.5h9.3a3.6 3.6 0 0 0 .6-7.15A5.6 5.6 0 0 0 6.7 10.2a4.2 4.2 0 0 0 .5 8.3z"/></symbol>
+</svg>
+<div class="app">
+  <aside class="side" id="side">
+    <div class="logo">
+      <div class="logo-mark" aria-hidden="true"><svg viewBox="0 0 32 32"><circle cx="16" cy="16" r="12.3" fill="none" stroke="rgba(37,44,52,.28)" stroke-width=".75"/><ellipse cx="16" cy="16" rx="12.3" ry="4.5" transform="rotate(-28 16 16)" fill="none" stroke="rgba(37,44,52,.20)" stroke-width=".65"/><circle cx="16" cy="16" r="5.2" fill="rgba(181,149,95,.15)"/><circle cx="16" cy="16" r="2.25" fill="#B5955F"/><circle cx="26.8" cy="9.8" r=".9" fill="#C4A46E"/></svg></div>
+      <div class="brand-text"><b>知识中枢</b><span>Knowledge Hub</span></div>
+      <button type="button" class="side-close" onclick="toggleSide(false)" title="关闭菜单" aria-label="关闭菜单"><svg class="ui-ic" viewBox="0 0 24 24" aria-hidden="true"><use href="#i-close"></use></svg></button>
+    </div>
+    <nav class="nav" aria-label="知识中枢菜单">
+      <div class="nav-group">工作台</div>
+      <button type="button" class="nav-item primary" data-page="agent" onclick="go('agent')" aria-label="智能写作" title="智能写作：对话、检索、放素材、写文件都在这一个对话里"><span class="ic"><svg class="ui-ic" viewBox="0 0 24 24" aria-hidden="true"><use href="#i-pen"></use></svg></span><span class="nav-label">智能写作</span></button>
+      <div class="nav-group">知识</div>
+      <button type="button" class="nav-item" data-page="dash" onclick="go('dash')" aria-label="知识概览" title="知识概览"><span class="ic"><svg class="ui-ic" viewBox="0 0 24 24" aria-hidden="true"><use href="#i-grid"></use></svg></span><span class="nav-label">知识概览</span></button>
+      <button type="button" class="nav-item" data-page="search" onclick="go('search')" aria-label="语义检索" title="语义检索"><span class="ic"><svg class="ui-ic" viewBox="0 0 24 24" aria-hidden="true"><use href="#i-search"></use></svg></span><span class="nav-label">语义检索</span></button>
+      <button type="button" class="nav-item" data-page="wiki" onclick="go('wiki')" aria-label="知识页" title="Wiki 知识页"><span class="ic"><svg class="ui-ic" viewBox="0 0 24 24" aria-hidden="true"><use href="#i-book"></use></svg></span><span class="nav-label">知识页</span></button>
+      <button type="button" class="nav-item" data-page="docs" onclick="go('docs')" aria-label="文档管理" title="知识库文档的添加与下架：上传/整理原始文件，下架并看入库状态"><span class="ic"><svg class="ui-ic" viewBox="0 0 24 24" aria-hidden="true"><use href="#i-folder"></use></svg></span><span class="nav-label">文档管理</span><span class="cnt" id="navDocCnt">-</span></button>
+      <button type="button" class="nav-item" data-page="nebula" onclick="go('nebula')" aria-label="知识图谱" title="知识图谱（关系网络与知识星图）"><span class="ic"><svg class="ui-ic" viewBox="0 0 24 24" aria-hidden="true"><use href="#i-graph"></use></svg></span><span class="nav-label">知识图谱</span></button>
+      <button type="button" class="nav-item" data-page="eval" onclick="go('eval')" aria-label="评估优化" title="评估优化：质量、覆盖、风险"><span class="ic"><svg class="ui-ic" viewBox="0 0 24 24" aria-hidden="true"><use href="#i-sliders"></use></svg></span><span class="nav-label">评估优化</span></button>
+      <div class="nav-group">管理</div>
+      <button type="button" class="nav-item" data-page="settings" onclick="go('settings')" aria-label="系统设置" title="系统设置"><span class="ic"><svg class="ui-ic" viewBox="0 0 24 24" aria-hidden="true"><use href="#i-cog"></use></svg></span><span class="nav-label">系统设置</span></button>
+    </nav>
+    <div class="side-foot">
+      <div class="sf-c"><a href="https://gitee.com/pcmsc/knowledge" target="_blank" rel="noopener" title="知识中枢仓库">知识中枢</a></div>
+      <div class="sf-w" id="sfWechat"></div>
+    </div>
+  </aside>
+  <div class="side-mask" id="sideMask" onclick="toggleSide(false)"></div>
+
+  <div class="main">
+    <header class="topbar">
+      <button type="button" class="icon-btn burger" id="navBurger" onclick="toggleSide()" title="菜单" aria-label="切换菜单" aria-expanded="false"><svg class="ui-ic" viewBox="0 0 24 24" aria-hidden="true"><use href="#i-menu"></use></svg></button>
+      <div class="top-title">
+        <div class="crumb-line"><span class="crumb-group" id="crumbGroup">工作台</span><span class="crumb-sep" aria-hidden="true">/</span><h1 id="pageTitle">智能写作</h1></div>
+        <p id="pageSub">AI 写作 · 审稿</p>
+      </div>
+      <div class="top-sp"></div>
+      <div class="top-actions">
+        <div class="live" id="liveBox"><span class="pulse"></span><span id="liveTxt">服务正常</span></div>
+        <button type="button" class="icon-btn" title="刷新当前页" aria-label="刷新当前页" onclick="refreshPage()"><svg class="ui-ic" viewBox="0 0 24 24" aria-hidden="true"><use href="#i-refresh"></use></svg></button>
+        <button type="button" class="top-user" onclick="go('settings')" title="系统设置" aria-label="系统设置"><span class="tu-avatar" aria-hidden="true">知</span><span class="tu-name">本地工作区</span></button>
+      </div>
+    </header>
+
+    <div class="content" id="contentArea">
+      <!-- 智能写作（2026-12-20 用户纠偏：恢复原页与原名） -->
+      <section class="view" id="v-agent">
+        <div class="iframe-wrap"><iframe id="agentFrame" title="智能写作" loading="eager" src="about:blank"></iframe></div>
+      </section>
+
+      <!-- 知识概览 -->
+      <section class="view" id="v-dash">
+        <div class="page-pad">
+          <div class="page-head">
+            <div class="pk"><span class="pk-num">01</span> KNOWLEDGE OVERVIEW</div>
+            <h1>知识，<em>一眼看清</em></h1>
+            <p class="lead">资料、节点与关系汇成一页；需要写作或查证时，从这里一步出发。</p>
+            <div class="hero-actions">
+              <button type="button" class="btn primary" onclick="go('agent')">继续写作 <span aria-hidden="true">→</span></button>
+              <button type="button" class="btn" onclick="go('search')">语义检索</button>
+            </div>
+          </div>
+          <div class="grid g4" id="dashKpis">
+            <div class="kpi gold"><div class="name">知识文档</div><div class="num" id="kDoc">—</div><div class="foot" id="kDocFoot">在库资料</div></div>
+            <div class="kpi"><div class="name">图谱节点</div><div class="num" id="kNode">—</div><div class="foot">实体 + 概念 + 文档</div></div>
+            <div class="kpi green"><div class="name">关联边数</div><div class="num" id="kEdge">—</div><div class="foot">语义关系</div></div>
+            <div class="kpi"><div class="name">知识页</div><div class="num" id="kPage">—</div><div class="foot" id="kPageFoot">已编译页面</div></div>
+          </div>
+          <div class="section-title"><span class="bar"></span>最近入库文档</div>
+          <div class="card" id="dashDocs"><div class="loading">读取文档清单…</div></div>
+          <div class="info-note" id="dashNote">知识概览只读展示；文档的上传、整理与下架在「文档管理」页完成。智能写作的资料与附件仍可正常上传。</div>
+        </div>
+      </section>
+
+      <!-- 语义检索 -->
+      <section class="view" id="v-search">
+        <div class="page-pad">
+          <div class="page-head">
+            <div class="pk"><span class="pk-num">02</span> SEMANTIC SEARCH</div>
+            <h1>查证，<em>有据可依</em></h1>
+            <p class="lead">直接检索知识库原文，或让对话助手基于证据回答问题。</p>
+          </div>
+          <div class="card">
+            <div class="search-bar">
+              <input class="input" id="searchInput" type="search" placeholder="输入问题或关键词…" aria-label="检索问题" autocomplete="off">
+              <button type="button" class="btn primary" id="searchBtn" onclick="runSearch()">检索</button>
+              <button type="button" class="btn" id="askBtn" onclick="runAsk()">问答</button>
+            </div>
+            <div class="info-note">检索只返回知识库片段；问答由对话助手基于检索证据生成，不保证覆盖知识库以外的信息。</div>
+          </div>
+          <div class="search-block" id="searchStatus"></div>
+          <div id="searchResults"></div>
+          <div id="askResults"></div>
+        </div>
+      </section>
+
+      <!-- 文档管理 -->
+      <section class="view" id="v-docs">
+        <div class="page-pad">
+          <div class="page-head docs-head">
+            <div class="ph-copy">
+              <div class="pk"><span class="pk-num">03</span> SOURCE LIBRARY</div>
+              <h1>文章，<em>目录与上传</em></h1>
+              <p class="lead">文章管理只管查找、改名、移动、删除；目录管理只管文件夹；上传文章只管选文件并指定目标目录。后台启用 WPS 云文档同步后，这里会多出「WPS文档」入口，专门看同步回来的文档。文章正文不改，重名就改名处理。</p>
+              <div class="ph-actions">
+                <button type="button" class="btn" onclick="go('wiki')">看知识页 <span aria-hidden="true">→</span></button>
+              </div>
+            </div>
+          </div>
+          <div style="display:flex;justify-content:flex-end;margin:0 0 8px">
+            <button type="button" class="btn sm" id="docsOpenOrganized" onclick="kbOpenOrganizedLibrary()" title="浏览整理库，重试待确认，手动改分类或撤销">整理库：浏览 · 重试 · 改分类</button>
+          </div>
+          <div class="docs-tabs" role="tablist" aria-label="文档管理分区">
+            <button type="button" class="docs-tab active" id="docsTabFiles" role="tab" aria-selected="true" aria-controls="docsPaneFiles" data-docs-tab="files" onclick="docsTab('files')">
+              <span class="docs-tab-ico"><svg class="ui-ic" viewBox="0 0 24 24" aria-hidden="true"><use href="#i-doc"></use></svg></span>
+              <span class="docs-tab-tx"><b>文章管理</b><small>查找 · 改名 · 移动 · 删除</small></span>
+              <span class="docs-tab-n" id="docsTabFilesN">—</span>
+            </button>
+            <button type="button" class="docs-tab" id="docsTabDirs" role="tab" aria-selected="false" aria-controls="docsPaneDirs" data-docs-tab="dirs" onclick="docsTab('dirs')">
+              <span class="docs-tab-ico"><svg class="ui-ic" viewBox="0 0 24 24" aria-hidden="true"><use href="#i-folder"></use></svg></span>
+              <span class="docs-tab-tx"><b>目录管理</b><small>新建 · 重命名 · 移动 · 删除空目录</small></span>
+              <span class="docs-tab-n" id="docsTabDirsN">—</span>
+            </button>
+            <button type="button" class="docs-tab" id="docsTabWps" role="tab" aria-selected="false" aria-controls="docsPaneWps" data-docs-tab="wps" onclick="docsTab('wps')" hidden>
+              <span class="docs-tab-ico"><svg class="ui-ic" viewBox="0 0 24 24" aria-hidden="true"><use href="#i-cloud"></use></svg></span>
+              <span class="docs-tab-tx"><b>WPS文档</b><small>WPS 云文档同步 · 查看同步文档</small></span>
+              <span class="docs-tab-n" id="docsTabWpsN">—</span>
+            </button>
+            <button type="button" class="docs-tab" id="docsTabUpload" role="tab" aria-selected="false" aria-controls="docsPaneUpload" data-docs-tab="upload" onclick="docsTab('upload')">
+              <span class="docs-tab-ico"><svg class="ui-ic" viewBox="0 0 24 24" aria-hidden="true"><use href="#i-upload"></use></svg></span>
+              <span class="docs-tab-tx"><b>上传文章</b><small>选文件 · 指定目录 · 上传</small></span>
+              <span class="docs-tab-n" id="docsTabUploadN">文档库</span>
+            </button>
+          </div>
+
+          <div class="docs-pane active" id="docsPaneFiles" data-docs-pane="files" role="tabpanel" aria-labelledby="docsTabFiles">
+            <div class="fs-wrap docs-files-wrap" id="filesWrap">
+              <div class="card fs-main">
+                <div class="fs-ops">
+                  <div class="fs-ops-grp">
+                    <button class="btn sm accent" onclick="fsShowDupes()" title="按内容和版本找重复，并给出保留/删除建议"><svg class="ui-ic" viewBox="0 0 24 24" aria-hidden="true"><use href="#i-search"></use></svg>查重<span class="ops-sub">文章</span></button>
+                    <button class="btn sm fs-batch-only" onclick="fileMoveSelected()" title="把勾选的文章移到别处"><svg class="ui-ic" viewBox="0 0 24 24" aria-hidden="true"><use href="#i-move"></use></svg>移动</button>
+                    <button class="btn sm danger fs-batch-only" onclick="fileDeleteSelected()" title="勾选后可选择：只从知识库下架，或连磁盘文件一起删"><svg class="ui-ic" viewBox="0 0 24 24" aria-hidden="true"><use href="#i-trash"></use></svg>删除</button>
+                  </div>
+                  <span class="sp"></span>
+                  <button class="btn sm" onclick="fsReindex()" title="让选中的文章重新解析入库并重编译知识页"><svg class="ui-ic" viewBox="0 0 24 24" aria-hidden="true"><use href="#i-refresh"></use></svg>更新知识库</button>
+                  <button class="btn sm" id="docUnlBtn" onclick="docShowUnlisted()" title="已从知识库下架、但文件还留在磁盘上的文档"><svg class="ui-ic" viewBox="0 0 24 24" aria-hidden="true"><use href="#i-inbox"></use></svg>已下架 <span id="docUnlN">0</span></button>
+                </div>
+                <div class="fs-tools">
+                  <div class="search-wrap" style="max-width:280px"><span class="ico"><svg class="ui-ic" viewBox="0 0 24 24" aria-hidden="true"><use href="#i-search"></use></svg></span><input class="input" id="docQ" placeholder="搜索文章名或所在目录…" oninput="onDocSearch()"></div>
+                  <select class="input" id="fsSort" onchange="fsSetSort(this.value)" style="width:118px">
+                    <option value="time">按时间</option><option value="name">按名称</option>
+                    <option value="size">按大小</option><option value="status">按状态</option>
+                  </select>
+                  <div class="pill-row" id="docStatusPills">
+                    <div class="pill active" data-s="" onclick="setDocStatus('',this)">全部</div>
+                    <div class="pill" data-s="completed" onclick="setDocStatus('completed',this)">已完成</div>
+                    <div class="pill" data-s="processing" onclick="setDocStatus('processing',this)">处理中</div>
+                    <div class="pill" data-s="pending" onclick="setDocStatus('pending',this)">待处理</div>
+                    <div class="pill" data-s="failed" onclick="setDocStatus('failed',this)">异常</div>
+                    <div class="pill" data-s="archived" onclick="setDocStatus('archived',this)">未入库</div>
+                  </div>
+                  <span class="fs-selbar" id="fsSelBar" style="display:none">已选 <b id="fsSelN">0</b> 篇
+                    <button class="btn sm" onclick="fileMoveSelected()">移动</button>
+                    <button class="btn sm danger" onclick="fileDeleteSelected()">删除</button></span>
+                  <span class="sp"></span>
+                </div>
+                <div class="docs-scope" id="fileScope">
+                  <span class="docs-scope-k">文章范围</span>
+                  <b id="fileScopeLabel">全部文章</b>
+                  <button class="btn sm" id="fileScopeClear" type="button" onclick="docsClearDirFilter()" style="display:none">看全部</button>
+                  <span class="sp"></span>
+                  <span class="docs-scope-h">目录管理里点「文章」可以只看某个文件夹</span>
+                </div>
+                <div class="table-scroll" style="flex:1;min-height:0">
+                  <table class="table docs-article-table">
+                    <thead><tr>
+                      <th style="text-align:center"><input type="checkbox" id="docSelAll" aria-label="全选当前文章列表" onclick="fileToggleAll(this)"></th>
+                      <th>文章名称</th><th>类型</th>
+                      <th>大小</th><th>入库状态</th>
+                      <th>更新时间</th><th>操作</th>
+                    </tr></thead>
+                    <tbody id="fsBody"><tr><td colspan="7"><div class="loading"><span class="spinner"></span>读取文章…</div></td></tr></tbody>
+                  </table>
+                </div>
+                <div class="fs-foot"><span id="fsCount">-</span><span class="fs-where">文章在这里改名、移动、删除或下架恢复；正文不改。</span></div>
+              </div>
+            </div>
+          </div>
+
+          <div class="docs-pane" id="docsPaneDirs" data-docs-pane="dirs" role="tabpanel" aria-labelledby="docsTabDirs" hidden>
+            <div class="fs-wrap" id="dirWrap">
+              <aside class="card fs-tree" id="fsTreePanel" aria-label="目录树">
+                <div class="fs-tree-hd"><span>目录</span><span class="fs-tree-hd-acts"><button class="mini" onclick="fsTreeReload()" title="重新读取目录树" aria-label="重新读取目录树"><svg class="ui-ic" viewBox="0 0 24 24" aria-hidden="true"><use href="#i-refresh"></use></svg></button><button class="mini fs-tree-close" onclick="fsTreeClose()" title="收起目录" aria-label="收起目录"><svg class="ui-ic" viewBox="0 0 24 24" aria-hidden="true"><use href="#i-close"></use></svg></button></span></div>
+                <div class="fs-tree-legend"><span class="lg" id="fsTreeStat">—</span><button class="mini" onclick="fsCollapseAll()" title="收起所有子目录（只留顶层）">收起</button></div>
+                <div class="fs-tree-body" id="fsTree"><div class="loading"><span class="spinner"></span></div></div>
+              </aside>
+              <div class="fs-tree-mask" id="fsTreeMask" onclick="fsTreeClose()"></div>
+              <div class="card fs-main">
+                <div class="fs-bar">
+                  <div class="fs-crumb" id="fsCrumb"></div>
+                  <div class="fs-acts">
+                    <button class="btn sm fs-tree-toggle" id="fsTreeToggle" onclick="fsTreeToggle()" title="打开目录树" aria-controls="fsTreePanel" aria-expanded="false"><svg class="ui-ic" viewBox="0 0 24 24" aria-hidden="true"><use href="#i-menu"></use></svg>目录</button>
+                    <button class="btn sm" onclick="fsUp()" title="回到上一级目录">↑ 上一级</button>
+                    <button class="btn sm" onclick="fsLoad(true)" title="重新读取本目录">↻ 刷新</button>
+                  </div>
+                </div>
+                <div class="fs-ops">
+                  <div class="fs-ops-grp">
+                    <button class="btn sm primary" onclick="fsMkdir()"><svg class="ui-ic" viewBox="0 0 24 24" aria-hidden="true"><use href="#i-folder-plus"></use></svg>新建文件夹</button>
+                  </div>
+                  <div class="fs-ops-grp">
+                    <button class="btn sm fs-batch-only" onclick="fsMoveSelected()" title="把勾选的目录移到别处"><svg class="ui-ic" viewBox="0 0 24 24" aria-hidden="true"><use href="#i-move"></use></svg>移动</button>
+                    <button class="btn sm danger fs-batch-only" onclick="dirDeleteSelected()" title="只删除空文件夹（含空的子目录）；有文章时请先去文章管理处理"><svg class="ui-ic" viewBox="0 0 24 24" aria-hidden="true"><use href="#i-trash"></use></svg>删除空目录</button>
+                  </div>
+                  <span class="sp"></span>
+                  <button class="btn sm" onclick="docsShowFiles('')">全部文章</button>
+                </div>
+                <div class="fs-tools">
+                  <span class="docs-dir-hint">点目录进入；只有空文件夹才能删除；文章改名在「文章管理」，上传在「上传文章」。</span>
+                  <span class="sp"></span>
+                  <span class="fs-selbar" id="dirSelBar" style="display:none">已选 <b id="dirSelN">0</b> 个目录
+                    <button class="btn sm" onclick="fsMoveSelected()">移动</button>
+                    <button class="btn sm danger" onclick="dirDeleteSelected()">删除空目录</button>
+                  </span>
+                </div>
+                <div class="table-scroll" style="flex:1;min-height:0">
+                  <table class="table docs-dir-table">
+                    <thead><tr>
+                      <th style="text-align:center"><input type="checkbox" id="dirSelAll" aria-label="全选当前目录" onclick="dirToggleAll(this)"></th>
+                      <th>目录</th><th>文章数</th><th>子目录</th><th>操作</th>
+                    </tr></thead>
+                    <tbody id="dirBody"><tr><td colspan="5"><div class="loading"><span class="spinner"></span>读取目录…</div></td></tr></tbody>
+                  </table>
+                </div>
+                <div class="fs-foot"><span id="dirCount">-</span><span>目录只管文件夹；文章改名/删除在「文章管理」，上传在「上传文章」。</span></div>
+              </div>
+            </div>
+          </div>
+          <div class="docs-pane" id="docsPaneWps" data-docs-pane="wps" role="tabpanel" aria-labelledby="docsTabWps" hidden>
+            <div class="wps-page" id="wpsWrap">
+              <div class="card wps-head">
+                <div class="wps-head-l">
+                  <span class="wps-state ok" id="wpsTabState">读取中…</span>
+                  <div class="wps-head-tx">
+                    <b>WPS 云文档</b>
+                    <small id="wpsTabMeta">同步状态读取中…</small>
+                  </div>
+                </div>
+                <div class="wps-head-acts">
+                  <button class="btn sm" type="button" onclick="wpsDocsGuide()"><svg class="ui-ic" viewBox="0 0 24 24" aria-hidden="true"><use href="#i-book"></use></svg>使用说明</button>
+                  <button class="btn sm" type="button" onclick="wpsDocsSettings()"><svg class="ui-ic" viewBox="0 0 24 24" aria-hidden="true"><use href="#i-cog"></use></svg>WPS同步设置</button>
+                  <button class="btn sm primary" type="button" id="wpsTabSyncBtn" onclick="wpsDocsSyncNow()"><svg class="ui-ic" viewBox="0 0 24 24" aria-hidden="true"><use href="#i-refresh"></use></svg>立即同步</button>
+                </div>
+              </div>
+              <div class="card fs-main">
+                <div class="fs-tools">
+                  <div class="search-wrap" style="max-width:320px"><span class="ico"><svg class="ui-ic" viewBox="0 0 24 24" aria-hidden="true"><use href="#i-search"></use></svg></span><input class="input" id="wpsDocQ" placeholder="搜索 WPS 同步文档…" oninput="onWpsDocSearch()"></div>
+                  <span class="sp"></span>
+                  <button class="btn sm" type="button" onclick="wpsDocsLoad(true)"><svg class="ui-ic" viewBox="0 0 24 24" aria-hidden="true"><use href="#i-refresh"></use></svg>刷新</button>
+                </div>
+                <div class="docs-scope">
+                  <span class="docs-scope-k">同步目录</span>
+                  <b id="wpsTargetDir">WPSDCS</b>
+                  <span class="sp"></span>
+                  <span class="docs-scope-h">只列 WPS 云文档同步回来的文档；其他文档去「文章管理」查</span>
+                </div>
+                <div class="table-scroll" style="flex:1;min-height:0">
+                  <table class="table wps-article-table">
+                    <thead><tr>
+                      <th>文章名称</th><th>类型</th><th>大小</th><th>入库状态</th><th>更新时间</th><th>操作</th>
+                    </tr></thead>
+                    <tbody id="wpsDocBody"><tr><td colspan="6"><div class="loading"><span class="spinner"></span>读取 WPS 同步文档…</div></td></tr></tbody>
+                  </table>
+                </div>
+                <div class="fs-foot"><span id="wpsDocCount">-</span><span class="fs-where">同步来的文档由后台按固定间隔更新；点「使用说明」看怎么授权和同步。</span></div>
+              </div>
+            </div>
+          </div>
+          <div class="docs-pane" id="docsPaneUpload" data-docs-pane="upload" role="tabpanel" aria-labelledby="docsTabUpload" hidden>
+            <div class="up-page" id="uploadWrap">
+              <div class="card up-card">
+                <div class="fs-dest" id="fsDest">
+                  <div class="fs-dest-l">
+                    <span class="fs-dest-label">上传到</span>
+                    <span class="fs-dest-path" id="upTargetPath">文档库</span>
+                    <span class="fs-dest-tag" id="upTargetTag">文档库</span>
+                  </div>
+                  <div class="fs-dest-acts">
+                    <button class="btn sm" type="button" onclick="upPickTarget()">更改上传文件夹…</button>
+                    <button class="btn sm" type="button" id="upTargetReset" onclick="upTargetReset()" style="display:none">回到文档库</button>
+                  </div>
+                </div>
+                <div class="up-hero">
+                  <div class="up-hero-ico" aria-hidden="true"><svg class="ui-ic" viewBox="0 0 24 24" aria-hidden="true"><use href="#i-upload"></use></svg></div>
+                  <h3>上传文章到文档库</h3>
+                  <p>先选好目标文件夹，再选文件或整个文件夹；也可以把文件、文件夹直接拖进这个区域。</p>
+                  <div class="up-actions">
+                    <button class="btn primary" type="button" onclick="fsPickFiles()"><svg class="ui-ic" viewBox="0 0 24 24" aria-hidden="true"><use href="#i-plus"></use></svg>选择文件</button>
+                    <button class="btn" type="button" onclick="fsPickFolder()"><svg class="ui-ic" viewBox="0 0 24 24" aria-hidden="true"><use href="#i-upload"></use></svg>上传整个文件夹</button>
+                  </div>
+                  <p class="up-hint">支持多选；上传后去「文章管理」查找、改名或删除。</p>
+                </div>
+                <div class="fs-drop" id="fsDrop">松开即上传到 <b id="fsDropPath">文档库</b></div>
+              </div>
+              <div class="docs-sect"><b>入库进度与资料目录</b><span>看后台入库进度；一个入口添加资料目录，可选「复制入库」或「只读引用」。本机、移动硬盘、U盘、网络盘都可以。</span></div>
+              <div class="card ds-panel" id="dsPanel">
+                <div class="ds-ingest">
+                  <div class="ip-row">
+                    <span class="ip-label">入库进度</span>
+                    <span class="ip-bar"><i id="ipBar"></i></span>
+                    <span class="ip-num" id="ipText">—</span>
+                  </div>
+                  <div class="ip-sub" id="ipSub">正在读取入库进度…</div>
+                </div>
+                <div class="ds-hd">
+                  <div class="ds-title"><span class="ds-badge on">目录</span> 资料目录 <span class="ds-count" id="dsCount">—</span></div>
+                  <div class="ds-hd-acts">
+                    <span class="ds-state" id="dsState"></span>
+                    <button type="button" class="btn sm" onclick="dsLoad()">刷新</button>
+                    <button type="button" class="btn sm primary" onclick="dsAdd()">添加资料目录</button>
+                  </div>
+                </div>
+                <div class="ds-body" id="dsBody"><div class="ds-empty">读取资料目录…</div></div>
+                <div class="ds-note" style="margin:10px 2px 0">「复制入库」会把新增或改过的文档先复制到工作目录，再解析、切块、建索引；全部完成后才能检索，页面会显示复制数量、大小、预计剩余时间与入库进度。「只读引用」不复制、不改原文件，只给对话助手直接读取。移动硬盘/U盘请保持连接；中途拔掉会自动暂停，不会把文件当成“已删除”。</div>
+              </div>
+            </div>
+            <input type="file" id="fsFileInput" multiple hidden onchange="fsUploadFiles(this)">
+            <input type="file" id="fsDirInput" webkitdirectory directory multiple hidden onchange="fsUploadFolder(this)">
+          </div>
+        </div>
+      </section>
+
+      <!-- 知识图谱 -->
+      <section class="view" id="v-nebula">
+        <div class="iframe-wrap"><iframe id="nebulaFrame" title="知识图谱" scrolling="auto" src="about:blank"></iframe></div>
+      </section>
+
+      <!-- 知识页 -->
+      <section class="view" id="v-wiki">
+        <div class="page-pad">
+          <div class="page-head">
+            <div class="pk"><span class="pk-num">04</span> KNOWLEDGE PAGES</div>
+            <h1>知识页，<em>从资料到成品</em></h1>
+            <p class="lead">按主题读知识页；每页都标了来源与原文证据。检索、问答与知识图谱都从这里相互印证。</p>
+          </div>
+          <div class="search-bar" style="margin-bottom:12px">
+            <input class="input" id="wikiSearch" type="search" placeholder="搜索标题 / 摘要 / 标签…" aria-label="搜索知识页" oninput="scheduleKpageSearch()">
+          </div>
+          <div class="wiki-grid">
+            <aside class="card wiki-list-card" aria-label="知识页列表"><div id="wikiList"><div class="loading">读取知识页…</div></div></aside>
+            <article class="card wiki-detail" id="wikiDetail"><div class="empty">选择一页查看摘要、要点与来源。</div></article>
+          </div>
+          <div class="set-actions"><span class="state" id="wikiState"></span></div>
+        </div>
+      </section>
+
+      <!-- 评估优化 -->
+      <section class="view" id="v-eval">
+        <div class="page-pad">
+          <div class="page-head">
+            <div class="pk"><span class="pk-num">06</span> QUALITY &amp; EVALUATION</div>
+            <h1>质量，<em>有据可依</em></h1>
+            <p class="lead">以当前知识数据计算覆盖率、检索、证据、引用、拒答与稳健指标；本步先给用户壳和基础口径，完整评估器在第 19 步回归时补齐。</p>
+          </div>
+          <div class="grid g4" id="evalKpis" style="margin-bottom:14px">
+            <div class="kpi gold"><div class="name">综合质量分</div><div class="num" id="evalScore">—</div><div class="foot" id="evalGrade">计算中</div></div>
+            <div class="kpi"><div class="name">有效文档</div><div class="num" id="evalDocs">—</div><div class="foot" id="evalDocsFoot">已入库</div></div>
+            <div class="kpi"><div class="name">知识页</div><div class="num" id="evalPages">—</div><div class="foot">已编译页面</div></div>
+            <div class="kpi green"><div class="name">图谱节点</div><div class="num" id="evalNodes">—</div><div class="foot" id="evalEdges">关联边</div></div>
+          </div>
+          <div class="eval-grid">
+            <div class="card" id="evalMetrics"><div class="loading">计算指标…</div></div>
+            <div class="card"><div class="section-title" style="margin-top:0"><span class="bar"></span>说明</div><div class="info-note" style="margin-top:0">分数只基于真实数据；缺指标时保持 0 分并显示公式，不以样例数据填充。</div></div>
+          </div>
+        </div>
+      </section>
+
+      <!-- 暂缓 / 不存在的入口 -->
+      <section class="view" id="v-unavailable">
+        <div class="page-pad">
+          <div class="page-head">
+            <div class="pk"><span class="pk-num">!</span> NOT AVAILABLE</div>
+            <h1>这个入口，<em>还没有接入</em></h1>
+            <p class="lead">用户壳保留知识概览、检索、文档管理、知识页、深色图谱、智能写作与系统设置。资料目录已接入「文档管理」；外部采集与旧对话同步按计划暂缓；管理端已收敛到系统设置，原生 /api/v1 与 /mcp 已恢复。</p>
+          </div>
+          <div class="card">
+            <div class="section-title" style="margin-top:0"><span class="bar"></span>请求的页面</div>
+            <p id="unavailableMsg" style="font-size:12.5px;line-height:1.8;color:var(--dim);overflow-wrap:anywhere"></p>
+            <div class="set-actions"><a class="btn primary" href="/?page=dash">回知识概览</a></div>
+          </div>
+        </div>
+      </section>
+
+      <!-- 系统设置 -->
+      <section class="view" id="v-settings">
+        <div class="page-pad">
+          <div class="page-head">
+            <div class="pk"><span class="pk-num">04</span> SYSTEM SETTINGS</div>
+            <h1>设置，<em>清楚可控</em></h1>
+            <p class="lead">知识生成、调度、WPS 云文档同步与图谱参数在这里；模型、渠道、流程等智能写作设置已接入下方“智能写作”分组。</p>
+          </div>
+          <div class="set-tabs" role="tablist" aria-label="设置分区">
+            <button type="button" class="on" data-set="general" onclick="setSettingsTab('general')">概览</button>
+            <button type="button" data-set="gen" onclick="setSettingsTab('gen')">生成设置</button>
+            <button type="button" data-set="graph" onclick="setSettingsTab('graph')">知识图谱</button>
+            <button type="button" data-set="task" onclick="setSettingsTab('task')">自动任务</button>
+            <button type="button" data-set="dirsync" onclick="setSettingsTab('dirsync')">资料目录</button>
+            <button type="button" data-set="wps" onclick="setSettingsTab('wps')">WPS同步</button>
+            <button type="button" data-set="classify" onclick="setSettingsTab('classify')">分类设置</button>
+            <span class="set-tab-sep" aria-hidden="true">智能写作</span>
+            <button type="button" data-set="agent_model" onclick="setSettingsTab('agent_model')">模型</button>
+            <button type="button" data-set="agent_chat" onclick="setSettingsTab('agent_chat')">对话助手</button>
+            <button type="button" data-set="agent_channels" onclick="setSettingsTab('agent_channels')">机器人渠道</button>
+            <button type="button" data-set="agent_flow" onclick="setSettingsTab('agent_flow')">流程与角色</button>
+            <button type="button" data-set="agent_ext" onclick="setSettingsTab('agent_ext')">插件与技能</button>
+            <button type="button" data-set="agent_policy" onclick="setSettingsTab('agent_policy')">权限与出站</button>
+            <button type="button" data-set="about" onclick="setSettingsTab('about')">关于与版权</button>
+          </div>
+
+          <div class="set-panel on" data-set="general">
+            <div class="card set-card">
+              <h3 style="margin:0 0 12px;font-size:14px">知识运行状态</h3>
+              <div class="grid g2" id="settingsOverview"><div class="loading">读取状态…</div></div>
+            </div>
+          </div>
+
+          <div class="set-panel" data-set="gen">
+            <div class="card set-card">
+              <div class="set-row"><div class="set-label"><b>自动入库</b><small>上传后由知识维护 worker 自动解析、切块入库。</small></div><div class="set-control"><label class="check"><input type="checkbox" id="cfg_upload_auto"> 开启</label></div></div>
+              <div class="set-row"><div class="set-label"><b>保留上传原件</b><small>入库后保留原始文件；关闭后只保留处理结果。</small></div><div class="set-control"><label class="check"><input type="checkbox" id="cfg_upload_keep"> 保留</label></div></div>
+              <div class="set-row"><div class="set-label"><b>生成温度</b><small>知识页与写作的采样温度（0~2）。</small></div><div class="set-control"><input type="number" id="cfg_ai_temp" min="0" max="2" step="0.1"></div></div>
+              <div class="set-row"><div class="set-label"><b>生成最大 token</b><small>单次模型调用上限（256~32000）。</small></div><div class="set-control"><input type="number" id="cfg_ai_tokens" min="256" max="32000" step="1"></div></div>
+              <div class="set-row"><div class="set-label"><b>每页要点数</b><small>每篇知识页抽取的要点数量（1~20）。</small></div><div class="set-control"><input type="number" id="cfg_ai_points" min="1" max="20" step="1"></div></div>
+            </div>
+            <div class="set-actions"><button type="button" class="btn primary" onclick="saveConfig('gen')">保存生成设置</button><span class="state" id="genState"></span></div>
+          </div>
+
+          <div class="set-panel" data-set="graph">
+            <div class="card set-card">
+              <div class="set-row"><div class="set-label"><b>自动关联</b><small>编译知识页时自动写入实体/概念关联。</small></div><div class="set-control"><label class="check"><input type="checkbox" id="cfg_graph_auto"> 开启</label></div></div>
+              <div class="set-row"><div class="set-label"><b>关联阈值</b><small>低于此相似度的关系不写入图谱（0~1）。</small></div><div class="set-control"><input type="number" id="cfg_graph_threshold" min="0" max="1" step="0.01"></div></div>
+              <div class="set-row"><div class="set-label"><b>图谱展示上限</b><small>0 表示不限制节点数量。</small></div><div class="set-control"><input type="number" id="cfg_graph_max" min="0" max="100000" step="1"></div></div>
+              <div class="set-row"><div class="set-label"><b>刷新间隔（毫秒）</b><small>图谱页轮询间隔，1000~3600000。</small></div><div class="set-control"><input type="number" id="cfg_graph_refresh" min="1000" max="3600000" step="1"></div></div>
+            </div>
+            <div class="set-actions"><button type="button" class="btn primary" onclick="saveConfig('graph')">保存图谱参数</button><span class="state" id="graphState"></span></div>
+          </div>
+
+          <div class="set-panel" data-set="task">
+            <div class="card set-card">
+              <div class="set-row"><div class="set-label"><b>夜间窗口开始</b><small>时间格式 HH:MM。</small></div><div class="set-control"><input type="time" id="cfg_night_start"></div></div>
+              <div class="set-row"><div class="set-label"><b>夜间窗口结束</b><small>时间格式 HH:MM。</small></div><div class="set-control"><input type="time" id="cfg_night_end"></div></div>
+              <div class="set-row"><div class="set-label"><b>启用夜间任务</b><small>夜间批量入库/编译窗口。</small></div><div class="set-control"><label class="check"><input type="checkbox" id="cfg_enable_night"> 开启</label></div></div>
+              <div class="set-row"><div class="set-label"><b>启用知识页编译</b><small>夜间批量生成知识页。</small></div><div class="set-control"><label class="check"><input type="checkbox" id="cfg_enable_kpage"> 开启</label></div></div>
+              <div class="set-row"><div class="set-label"><b>单批文档数</b><small>每轮入库处理的文档上限（1~1000）。</small></div><div class="set-control"><input type="number" id="cfg_doc_batch" min="1" max="1000" step="1"></div></div>
+              <div class="set-row"><div class="set-label"><b>单批知识页数</b><small>每轮编译的知识页上限（1~1000）。</small></div><div class="set-control"><input type="number" id="cfg_kpage_batch" min="1" max="1000" step="1"></div></div>
+            </div>
+            <div class="set-actions"><button type="button" class="btn primary" onclick="saveConfig('task')">保存自动任务</button><span class="state" id="taskState"></span></div>
+          </div>
+
+          <div class="set-panel" data-set="dirsync">
+            <div class="card set-card" id="wdCard">
+              <h3 style="margin:0 0 10px;font-size:14px">资料目录与工作目录</h3>
+              <p style="margin:0 0 12px;font-size:12.5px;line-height:1.9;color:var(--dim)">资料目录（从哪里收文档）和当前工作目录（上传、扫描得到的原件副本放在哪里）统一在知识中枢主界面的「系统设置 → 资料目录」管理：可查看或更换工作目录，也可添加本机、移动硬盘、U盘、网络盘里的资料目录。这里不再单独提供第二套修改入口，避免两处显示或保存不一致。</p>
+              <p style="margin:0 0 12px;font-size:12.5px;line-height:1.9;color:var(--dim)">在<b>文档管理</b>页仍可添加资料目录：可选「复制入库」（先复制到工作目录，再解析、切块、建索引）或「只读引用」（不复制，只给对话助手直接读取）。源文件只读不改。</p>
+              <div class="set-actions">
+                <button type="button" class="btn primary" id="wdOpenMain" onclick="openMainDirsyncSettings()">去主界面「资料目录」设置 →</button>
+                <button type="button" class="btn" onclick="go('docs')">去文档管理 →</button>
+              </div>
+            </div>
+          </div>
+
+          <div class="set-panel" data-set="wps">
+            <div class="card set-card">
+              <div class="section-title" style="margin-top:0"><span class="bar"></span>WPS 云文档同步</div>
+              <div class="agent-note">授权一次后由知识中枢后台按固定间隔检查个人 WPS 云文档，有新增或修改就把正文拉回知识库。目标目录 <code>WPSDCS</code>，保留云盘层级；独立图片、压缩包等不能读取正文的项会跳过并计数；文档内嵌图片也会省略，只把文字拉回知识库。WPS 个人云文档没有变更推送，检查间隔用于自动发现更新。</div>
+              <div id="wpsStatus" class="agent-meta"><div class="loading">读取 WPS 同步状态…</div></div>
+              <div class="set-actions">
+                <button type="button" class="btn primary" id="wpsAuthStart" onclick="wpsStartAuth()">连接 WPS</button>
+                <a id="wpsAuthLink" class="btn" target="_blank" rel="noopener noreferrer" hidden>打开授权页</a>
+                <button type="button" class="btn" id="wpsAuthCancel" onclick="wpsCancelAuth()" hidden>取消授权</button>
+                <span class="state" id="wpsAuthState"></span>
+              </div>
+              <div id="wpsAuth" class="agent-meta" style="margin-top:8px"></div>
+              <div class="agent-note" style="margin-top:8px">授权页只用于建立连接，完成后凭据保存在本机并自动用于后续同步。凭据约一年有效；到期或被撤销时这里会提示重新连接，不会反复弹窗，也不需要每次同步都操作。</div>
+            </div>
+            <div class="card set-card">
+              <div class="section-title" style="margin-top:0"><span class="bar"></span>同步设置</div>
+              <div class="set-row"><div class="set-label"><b>自动同步</b><small>开启后由知识中枢后台自动检查 WPS 更新</small></div><div class="set-control"><label class="check"><input type="checkbox" id="wpsEnabled"> 开启</label></div></div>
+              <div class="set-row"><div class="set-label"><b>检查间隔（分钟）</b><small>5–1440 分钟；有更新就拉回，没变就跳过</small></div><div class="set-control"><input id="wpsInterval" type="number" min="5" max="1440" step="1" style="max-width:120px"></div></div>
+              <div class="set-row"><div class="set-label"><b>目标目录</b><small>文档库中的同步目录，保留 WPS 云盘里的文件夹层级</small></div><div class="set-control"><code id="wpsTarget">WPSDCS</code></div></div>
+              <div class="set-actions">
+                <button type="button" class="btn primary" onclick="saveWpsSettings()">保存设置</button>
+                <button type="button" class="btn" onclick="wpsSyncNow()">立即同步</button>
+                <button type="button" class="btn" onclick="loadWps()">刷新状态</button>
+                <span class="state" id="wpsState"></span>
+              </div>
+            </div>
+            <div class="card set-card">
+              <div class="section-title" style="margin-top:0"><span class="bar"></span>上次同步结果</div>
+              <div id="wpsLast" class="agent-meta">尚未同步。</div>
+            </div>
+          </div>
+
+          <div class="set-panel" data-set="classify">
+            <div class="card set-card">
+              <div class="section-title" style="margin-top:0"><span class="bar"></span>分类设置</div>
+              <div class="agent-note">一键把全部文档按向量空间的相似度分到若干主题星系。星系数由语料规模自动算（k = round(√(篇数 / 30))，6–40），点开始后先出草稿，逐个改名后再应用；名字只是显示标签，改名字不重新分类。对话记录是独立顶层星系，不参与业务聚类，下面再分子类。重名只提示不拦；空名或超过 16 字会拒绝；AI 原名永不覆盖，可随时恢复。</div>
+              <div id="classifyStatus" class="agent-meta">读取分类状态…</div>
+            </div>
+            <div class="card set-card">
+              <div class="section-title" style="margin-top:0"><span class="bar"></span>分类机制与星系数</div>
+              <div class="grid g2" id="classifyMechanisms"><div class="loading">读取机制…</div></div>
+              <div class="set-row"><div class="set-label"><b>星系数</b><small>自动按篇数算；手动锁定 8–40</small></div><div class="set-control"><label class="check"><input type="radio" name="clfKMode" value="auto" checked onchange="clfKModeChange()"> 自动</label> <label class="check"><input type="radio" name="clfKMode" value="manual" onchange="clfKModeChange()"> 手动</label> <input id="clfK" type="number" min="8" max="40" step="1" style="max-width:90px" disabled></div></div>
+              <div class="agent-note" id="clfHint"></div>
+              <div class="set-actions">
+                <button type="button" class="btn primary" onclick="clfRun()">开始分类</button>
+                <button type="button" class="btn" onclick="clfRefresh()">刷新状态</button>
+                <span class="state" id="clfRunState"></span>
+              </div>
+            </div>
+            <div class="card set-card" id="clfDraftCard" hidden>
+              <div class="section-title" style="margin-top:0"><span class="bar"></span>分类草稿（待命名 / 待应用）</div>
+              <div id="clfDraftBody"></div>
+              <div class="set-actions">
+                <button type="button" class="btn" onclick="clfSaveDraftNames()">保存草稿命名</button>
+                <button type="button" class="btn primary" onclick="clfApply()">应用这套分类</button>
+                <button type="button" class="btn" onclick="clfDiscard()">放弃草稿</button>
+              </div>
+            </div>
+            <div class="card set-card" id="clfCurrentCard" hidden>
+              <div class="section-title" style="margin-top:0"><span class="bar"></span>当前分类（已应用）</div>
+              <div id="clfCurrentBody"></div>
+              <div class="set-actions">
+                <button type="button" class="btn" onclick="clfRollback()">回滚到上一版</button>
+              </div>
+            </div>
+            <div class="card set-card" id="clfHealthCard" hidden>
+              <div class="section-title" style="margin-top:0"><span class="bar"></span>分类体检</div>
+              <div id="clfHealthBody"></div>
+            </div>
+            <div class="card set-card" id="clfHistoryCard" hidden>
+              <div class="section-title" style="margin-top:0"><span class="bar"></span>分类变更</div>
+              <div id="clfHistoryBody"></div>
+            </div>
+          </div>
+
+          <div class="set-panel" data-set="agent_model" id="agentModelPanel">
+            <style>
+              #agentModelPanel .am-card{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:20px 22px;margin-bottom:14px}
+              #agentModelPanel .am-card .section-title{font-size:16px;margin-bottom:4px}
+              #agentModelPanel .am-field{display:block;margin:0 0 14px}
+              #agentModelPanel .am-label{display:block;font-size:15px;font-weight:700;color:var(--txt);margin:0 0 7px}
+              #agentModelPanel .am-input{display:block;width:100%;height:50px;padding:0 14px;font:inherit;font-size:16px;line-height:1.3;color:var(--txt);background:var(--card2);border:1px solid var(--line);border-radius:12px;box-sizing:border-box;outline:none;min-width:0}
+              #agentModelPanel select.am-input{appearance:auto;cursor:pointer;padding-right:34px}
+              #agentModelPanel .am-input:focus{border-color:var(--blue);box-shadow:0 0 0 3px rgba(181,149,95,.14)}
+              #agentModelPanel .am-input::placeholder{color:var(--dim2);opacity:.85}
+              #agentModelPanel .am-hint{font-size:13px;line-height:1.55;color:var(--dim2);margin-top:6px}
+              #agentModelPanel .am-actions{display:flex;flex-wrap:wrap;align-items:center;gap:10px;margin-top:16px}
+              #agentModelPanel .am-btn{min-height:44px;padding:0 20px;font-size:15px;border-radius:12px}
+              #agentModelPanel .am-more{margin:10px 0 0;border-top:1px dashed var(--line);padding-top:8px}
+              #agentModelPanel .am-more>summary{cursor:pointer;font-size:14px;font-weight:600;color:var(--txt);padding:6px 0}
+              #agentModelPanel .am-provider{display:flex;align-items:center;gap:12px;padding:11px 0;border-bottom:1px solid var(--line2);font-size:14px;min-width:0}
+              #agentModelPanel .am-provider:last-child{border-bottom:0}
+              #agentModelPanel .am-provider .grow{flex:1;min-width:0}
+              #agentModelPanel .am-provider b{font-size:15px}
+              #agentModelPanel .am-provider .am-sub{font-size:12.5px;color:var(--dim2);margin-top:3px;overflow-wrap:anywhere}
+              #agentModelPanel .am-pick{display:flex;gap:12px;align-items:flex-start;padding:13px 12px;border:1px solid var(--line);border-radius:12px;margin:8px 0;cursor:pointer;font-size:15px;background:var(--card2)}
+              #agentModelPanel .am-pick.added{opacity:.55;cursor:default}
+              #agentModelPanel .am-pick input{width:20px;height:20px;margin-top:1px;flex:none;accent-color:#B5955F}
+              #agentModelPanel .am-pick .grow{flex:1;min-width:0}
+              #agentModelPanel .am-pick b{font-size:15.5px}
+              #agentModelPanel .am-pick .am-sub{font-size:12.5px;color:var(--dim2);margin-top:4px}
+              #agentModelPanel .am-models .agent-line{padding:12px 0;align-items:flex-start}
+              #agentModelPanel .am-models .agent-line b{font-size:15px}
+              #agentModelPanel .am-models .agent-line .grow{min-width:160px}
+              #agentModelPanel .am-models .am-sub{font-size:12.5px;color:var(--dim2);margin-top:3px}
+              #agentModelPanel .am-default-row{display:flex;gap:10px;align-items:stretch;margin-bottom:8px}
+              #agentModelPanel .am-default-row select{flex:1;min-width:0}
+              #agentModelPanel .am-default-row .am-btn{flex:none}
+              #agentModelPanel #agentScanResult:not(:empty){margin:4px 0 10px}
+              #agentModelPanel .am-empty{font-size:14px;line-height:1.7;color:var(--dim2);padding:10px 0}
+              #agentModelPanel .am-summary{font-size:14px;line-height:1.8;color:var(--dim);padding:0 0 8px}
+              #agentModelPanel .am-summary b{color:var(--txt)}
+              #agentModelPanel .am-check{display:inline-flex;align-items:center;gap:7px;font-size:14px;color:var(--dim);margin-right:16px}
+              #agentModelPanel .am-check input{width:18px;height:18px;accent-color:#B5955F}
+              #agentModelPanel .agent-op{font-size:11.5px;padding:3px 9px}
+              #agentModelPanel .btn.sm{min-height:34px;font-size:13px}
+              #agentModelPanel .state{font-size:13px;color:var(--dim2)}
+              @media (max-width:640px){
+                #agentModelPanel .am-card{padding:16px 14px}
+                #agentModelPanel .am-default-row{flex-direction:column}
+                #agentModelPanel .am-default-row .am-btn{width:100%}
+                #agentModelPanel .am-btn{width:100%}
+              }
+            </style>
+            <div class="card set-card am-card">
+              <div class="section-title" style="margin-top:0"><span class="bar"></span>选择模型服务</div>
+              <div class="am-summary" id="agentModelSummary">选一家服务商，填好 API Key（本地模型填地址和端口）就能用。</div>
+              <div class="am-field">
+                <label class="am-label" for="agentProvPreset">服务商</label>
+                <select id="agentProvPreset" class="am-input" onchange="agentApplyPreset()"></select>
+                <div class="am-hint" id="agentProvHint">包含 DeepSeek、OpenAI、Anthropic、Gemini、通义千问、Kimi、智谱、豆包、Ollama、LM Studio 等 30 多家。</div>
+              </div>
+              <div class="am-field">
+                <label class="am-label" for="agentProvKey">API Key</label>
+                <input id="agentProvKey" class="am-input" type="password" autocomplete="new-password" placeholder="粘贴 API Key（本地模型可留空）">
+                <div class="am-hint" id="agentProvKeyHint">只保存到这台电脑，不回显；编辑已有服务商时留空表示保持不变。</div>
+              </div>
+              <div class="am-field">
+                <label class="am-label" for="agentProvBase">接口地址 / 端口</label>
+                <input id="agentProvBase" class="am-input" type="text" inputmode="url" placeholder="https://api.deepseek.com" autocomplete="off" spellcheck="false">
+                <div class="am-hint">选服务商后自动填好；本地模型写成 <code>http://127.0.0.1:11434</code> 这样即可。</div>
+              </div>
+              <div class="am-actions">
+                <button type="button" class="btn primary am-btn" id="agentSaveProviderBtn" onclick="agentSaveProvider()">保存并读取可用模型</button>
+                <button type="button" class="btn am-btn" id="agentResetProviderBtn" onclick="agentResetProvider()">清空</button>
+                <span class="state" id="agentProvState"></span>
+              </div>
+              <details class="am-more" id="agentProvAdvanced">
+                <summary>高级设置（显示名称 / 接口类型）</summary>
+                <div class="am-field" style="margin-top:10px">
+                  <label class="am-label" for="agentProvName">显示名称</label>
+                  <input id="agentProvName" class="am-input" type="text" placeholder="DeepSeek">
+                </div>
+                <div class="am-field">
+                  <label class="am-label" for="agentProvRequester">接口类型</label>
+                  <input id="agentProvRequester" class="am-input" type="text" list="agentRequesterList" placeholder="deepseek-chat-completions">
+                  <datalist id="agentRequesterList"></datalist>
+                </div>
+              </details>
+            </div>
+            <div class="card set-card am-card" id="agentProvidersCard">
+              <div class="section-title" style="margin-top:0"><span class="bar"></span>已添加的服务商 <span class="agent-meta" id="agentProviderCount"></span></div>
+              <div id="agentProviders"><div class="loading">读取模型服务…</div></div>
+            </div>
+            <div class="card set-card am-card">
+              <div class="section-title" style="margin-top:0"><span class="bar"></span>选择模型 <span class="agent-meta" id="agentScanState"></span></div>
+              <div class="am-summary">保存模型服务后，会自动列出它支持的模型；勾选要用的，再点“添加所选模型”。</div>
+              <div id="agentScanResult"></div>
+              <div class="am-actions" style="margin-top:8px"><button type="button" class="btn am-btn" id="agentScanBtn" onclick="agentScanModels()">读取可用模型</button></div>
+            </div>
+            <div class="card set-card am-card">
+              <div class="section-title" style="margin-top:0"><span class="bar"></span>我的模型</div>
+              <div class="am-default">
+                <label class="am-label" for="agentDefaultModel">默认模型</label>
+                <div class="am-default-row">
+                  <select id="agentDefaultModel" class="am-input"></select>
+                  <button type="button" class="btn primary am-btn" id="agentSetDefaultBtn" onclick="agentSetDefault()">设为默认</button>
+                </div>
+              </div>
+              <div id="agentModels" class="am-models"><div class="loading">读取模型…</div></div>
+              <details class="am-more" id="agentModelManual">
+                <summary>手动添加模型（读不到列表时用）</summary>
+                <div class="am-field" style="margin-top:10px"><label class="am-label" for="agentModelProvider">服务商</label><select id="agentModelProvider" class="am-input"></select></div>
+                <div class="am-field"><label class="am-label" for="agentModelName">模型名称 / ID</label><input id="agentModelName" class="am-input" type="text" placeholder="例如 deepseek-chat"></div>
+                <div class="am-field"><span class="am-label">模型能力</span><label class="am-check"><input type="checkbox" id="agentModelFunc" checked> 函数调用</label><label class="am-check"><input type="checkbox" id="agentModelVision"> 视觉</label><label class="am-check"><input type="checkbox" id="agentModelReasoningAbility"> 思考</label></div>
+                <div class="am-field"><label class="am-label" for="agentModelReasoning">思考档位</label><select id="agentModelReasoning" class="am-input"><option value="provider_default">服务商默认</option><option value="disabled">关闭</option><option value="low">低</option><option value="medium">中</option><option value="high">高</option></select></div>
+                <div class="am-actions"><button type="button" class="btn primary am-btn" onclick="agentSaveModel()">保存模型</button><span class="state" id="agentModelState"></span></div>
+              </details>
+              <div class="set-actions"><button type="button" class="btn am-btn" onclick="loadAgentModel()">刷新</button><span class="state" id="agentModelReload"></span></div>
+            </div>
+          </div>
+
+          <div class="set-panel" data-set="agent_chat">
+            <div class="card set-card">
+              <div class="agent-note">对话助手固定为“知识中枢 · 对话助手”，只作用于对话分支；不改写作角色，也不创建任意助手。</div>
+              <div class="set-row"><div class="set-label"><b>提示词</b><small>系统提示词，保存后下一次对话生效</small></div><div class="set-control"><span class="agent-op">下次运行生效</span></div></div>
+              <textarea id="agentChatPrompt" class="agent-textarea" placeholder="对话助手的系统提示词"></textarea>
+              <div class="set-row"><div class="set-label"><b>模型</b><small>不选则跟随工作区默认模型</small></div><div class="set-control"><select id="agentChatModel"></select></div></div>
+              <div class="agent-sub">技能与工具</div>
+              <div id="agentChatTools" class="agent-tools"><div class="loading">读取工具…</div></div>
+              <div class="set-row"><div class="set-label"><b>最大工具轮数</b><small>1~100</small></div><div class="set-control"><input id="agentChatIterations" type="number" min="1" max="100" step="1"></div></div>
+              <div class="set-row"><div class="set-label"><b>空闲超时（秒）</b><small>30~7200</small></div><div class="set-control"><input id="agentChatTimeout" type="number" min="30" max="7200" step="1"></div></div>
+              <div class="agent-sub">上下文压缩</div>
+              <div class="grid g2">
+                <div class="set-row"><div class="set-label"><b>窗口 tokens</b></div><div class="set-control"><input id="agentChatWindow" type="number" min="0" max="4000000" step="1000"></div></div>
+                <div class="set-row"><div class="set-label"><b>输出保留 tokens</b></div><div class="set-control"><input id="agentChatReserve" type="number" min="0" max="4000000" step="1000"></div></div>
+                <div class="set-row"><div class="set-label"><b>最近上下文 tokens</b></div><div class="set-control"><input id="agentChatRecent" type="number" min="0" max="4000000" step="1000"></div></div>
+                <div class="set-row"><div class="set-label"><b>摘要 tokens</b></div><div class="set-control"><input id="agentChatSummary" type="number" min="0" max="4000000" step="1000"></div></div>
+              </div>
+              <div class="agent-note">首次超窗时自动摘要；没有单独的压缩开关，避免把上下文截断与提示词混在一起。</div>
+              <div class="set-actions"><button type="button" class="btn primary" onclick="saveAgentChat()">保存对话助手</button><button type="button" class="btn" onclick="testAgentChat()">测试模型连通性</button><button type="button" class="btn" onclick="loadAgentChat()">重新载入</button><span class="state" id="agentChatState"></span></div>
+            </div>
+          </div>
+
+          <div class="set-panel" data-set="agent_channels">
+            <div class="card set-card">
+              <div class="section-title" style="margin-top:0"><span class="bar"></span>机器人渠道（不是聊天记录同步）</div>
+              <div class="agent-note" id="agentWechatNotSync"><b>这里的微信登录是「微信机器人」，不是聊天记录同步。</b>扫码后只能让机器人在微信里收发消息、问答；<b>不会读取、导出或同步你的个人微信聊天记录</b>。要同步已有聊天记录，请到「系统设置 → 对话记录」；豆包、DeepSeek Harness、WorkBuddy 有各自入口，个人微信聊天记录目前不支持自动同步。已误登录的机器人请在下方点「停用」。</div>
+              <div id="agentChannels"><div class="loading">读取渠道…</div></div>
+              <div class="set-actions"><button type="button" class="btn" onclick="loadAgentChannels()">刷新状态</button><button type="button" class="btn primary" onclick="agentStartQr()">登录微信机器人（不读聊天记录）</button><span class="state" id="agentChannelsState"></span></div>
+              <div id="agentQrBox" class="agent-box" hidden>
+                <img id="agentQrImg" alt="授权二维码" style="width:180px;height:180px;background:#fff;border-radius:10px;display:block">
+                <a id="agentQrLink" class="btn" target="_blank" rel="noreferrer" hidden>前往平台授权</a>
+                <div id="agentQrState" class="agent-meta" style="margin-top:8px"></div>
+                <button type="button" id="agentQrCancel" class="btn sm" onclick="agentCancelQr()">取消扫码</button>
+              </div>
+              <div class="agent-note">单账号单轮询：同一 iLink 账号只允许一个启用 Bot；旧 Node 桥未停时，新登录会先保存为停用，待旧桥停掉后再启用。</div>
+              <div class="agent-sub">新增或配置渠道</div>
+              <div class="set-row"><div class="set-label"><b>平台</b><small>全部内置与插件适配器，沿用原生清单字段与连接方式</small></div><div class="set-control"><select id="agentChannelPlatform" onchange="onChannelPlatformChange()"></select></div></div>
+              <div id="agentChannelPlatformNote" class="agent-note"></div>
+              <div id="agentChannelForm"></div>
+              <div class="set-actions"><button type="button" class="btn primary" onclick="saveAgentChannel()">保存渠道</button><span class="state" id="agentChannelFormState"></span></div>
+              <div class="agent-note">密钥只保存在服务端，回显时只显示“是否已设置”，留空表示保留原值。回调类平台使用原生 /bots/uuid 入口，外部平台需要能访问这里显示的回调地址。</div>
+            </div>
+            <div class="card set-card">
+              <div class="section-title" style="margin-top:0"><span class="bar"></span>入站白名单</div>
+              <div class="set-row"><div class="set-label"><b>当前平台发送者 ID</b><small>逗号分隔；留空表示不允许任何人，只改当前平台，不动其他平台</small></div><div class="set-control" style="max-width:70%;display:flex;gap:8px"><input id="agentInboundSender" type="text" placeholder="user-id-1, user-id-2"><button type="button" class="btn sm" onclick="saveInbound()">保存</button></div></div>
+              <div id="agentInboundPlatform" class="agent-meta"></div>
+              <div id="agentInboundMeta" class="agent-meta"></div>
+            </div>
+            <div class="card set-card">
+              <div class="section-title" style="margin-top:0"><span class="bar"></span>最近入站日志</div>
+              <div id="agentInboundLogs"><div class="loading">读取日志…</div></div>
+            </div>
+            <div class="card set-card">
+              <div class="section-title" style="margin-top:0"><span class="bar"></span>旧桥与轮询状态</div>
+              <div id="agentLegacyBridge" class="agent-meta">读取中…</div>
+            </div>
+          </div>
+
+          <div class="set-panel" data-set="agent_flow">
+            <div class="card set-card">
+              <div class="agent-note">写前：写作需求访谈 → 方案架构师 + 证据资料官（并行，确认后才起稿）；写中：起草 → 结构审 → 事实审 → 修订润色 → 终审（最多两轮）。只改角色提示词/模型/工具/超时，不增删节点、不改顺序与分支。</div>
+              <div class="agent-sub">写前角色</div>
+              <div id="agentPrepRoles"><div class="loading">读取写前角色…</div></div>
+              <div class="agent-sub">写作执行角色</div>
+              <div id="agentFlowRoles"><div class="loading">读取写作角色…</div></div>
+              <div class="set-row"><div class="set-label"><b>统一写作模型</b><small>一次性把八个角色设为同一个模型；只改模型，不改提示词</small></div><div class="set-control" style="display:flex;gap:8px;flex-wrap:wrap"><select id="agentFlowUnifiedModel"></select><button type="button" class="btn sm" onclick="applyAgentFlowUnifiedModel()">应用到全部角色</button></div></div>
+              <div class="set-row"><div class="set-label"><b>写前访谈轮数</b><small>最少 / 最多；默认 1 / 3，最多 8</small></div><div class="set-control" style="display:flex;gap:8px;flex-wrap:wrap;align-items:center"><input id="agentPrepMin" type="number" min="1" max="5" step="1" style="max-width:88px"> <span>至</span> <input id="agentPrepMax" type="number" min="2" max="8" step="1" style="max-width:88px"></div></div>
+              <div class="set-row"><div class="set-label"><b>允许修订轮次</b><small>最多两轮；关闭后首轮未通过不会修订</small></div><div class="set-control"><label class="check"><input type="checkbox" id="agentFlowRevise"> 允许修订</label></div></div>
+              <div class="set-row"><div class="set-label"><b>单次运行超时（秒）</b><small>1~7200，写作流程运行上限</small></div><div class="set-control"><input id="agentFlowTimeout" type="number" min="1" max="7200" step="1"></div></div>
+              <div class="set-actions"><button type="button" class="btn primary" onclick="saveAgentFlowPolicy()">保存流程策略</button><button type="button" class="btn" onclick="loadAgentFlow()">重新载入</button><span class="state" id="agentFlowState"></span></div>
+            </div>
+            <div class="card set-card">
+              <div class="section-title" style="margin-top:0"><span class="bar"></span>最近运行记录</div>
+              <div id="agentFlowRuns"><div class="loading">读取运行记录…</div></div>
+            </div>
+          </div>
+
+          <div class="set-panel" data-set="agent_ext">
+            <div class="card set-card">
+              <div class="agent-note">扩展中心：内置 5 个核心扩展；静态目录当前有 2 个开源示例插件。其它开源插件从 GitHub/Gitee Release 下载 .lbpkg 后在本页本地安装。准入要求：插件声明有效 SPDX 许可证（如 MIT、Apache-2.0；UNKNOWN/NOASSERTION 与无许可证拒绝），并满足兼容范围与权限；技能包须在 SKILL.md 声明 license 或随包附 LICENSE。按产品口径不启用在线市场后台，不恢复 RAG/MCP/页面机器人。</div>
+              <div class="agent-meta" id="agentExtRuntime" style="margin:8px 0">插件运行时状态读取中…</div>
+              <div class="section-title" style="margin-top:0"><span class="bar"></span>扩展列表 <span class="agent-meta" id="agentCatalogCount"></span></div>
+              <div id="agentCatalog"><div class="loading">读取扩展目录…</div></div>
+            </div>
+            <div class="card set-card">
+              <div class="section-title" style="margin-top:0"><span class="bar"></span>已安装插件 <span class="agent-meta" id="agentPluginCount"></span></div>
+              <div id="agentPlugins"><div class="loading">读取插件…</div></div>
+              <div class="set-actions">
+                <input type="file" id="agentPluginFile" accept=".lbpkg" hidden onchange="agentUploadPlugin()">
+                <button type="button" class="btn" onclick="document.getElementById('agentPluginFile').click()">本地安装 .lbpkg</button>
+                <button type="button" class="btn" onclick="loadAgentExt()">重新载入</button>
+                <span class="state" id="agentExtState"></span>
+              </div>
+            </div>
+            <div class="card set-card">
+              <div class="section-title" style="margin-top:0"><span class="bar"></span>技能 <span class="agent-meta" id="agentSkillCount"></span></div>
+              <div class="agent-line">
+                <div class="grow"><b>自动安装标准纯文本技能</b><div class="agent-meta">关闭后只提示手动安装入口，不自动下载</div></div>
+                <div class="agent-ops"><label class="check"><input type="checkbox" id="agentSkillAutoInstall" onchange="agentSaveSkillSettings()"> 开启</label></div>
+              </div>
+              <div class="agent-line">
+                <div class="grow"><b>安装后直接用建议名，不再询问</b><div class="agent-meta">仍可手动改名；旧名会保留为别名</div></div>
+                <div class="agent-ops"><label class="check"><input type="checkbox" id="agentSkillAskName" onchange="agentSaveSkillSettings()"> 不再询问</label></div>
+              </div>
+              <div class="set-row">
+                <div class="set-label"><b>按链接安装技能</b><small>仅公网 HTTPS；支持 zip 或 SKILL.md；缺许可会要求确认本地自用</small></div>
+                <div class="set-control" style="max-width:70%"><input id="agentSkillUrl" type="text" placeholder="https://.../SKILL.md"></div>
+              </div>
+              <div class="set-actions">
+                <button type="button" class="btn primary" onclick="agentInstallSkillUrl()">安装链接</button>
+                <button type="button" class="btn" onclick="loadAgentExt()">重新载入</button>
+                <span class="agent-meta">安装后自动刷新；缺许可不会自动装。</span>
+              </div>
+              <div class="set-row">
+                <div class="set-label"><b>搜索候选</b><small>复用现有联网检索；显示来源、许可、更新时间、简介，只列结果，用户确认后才安装；无结果/断网可用上方链接或本地 zip</small></div>
+                <div class="set-control" style="max-width:70%"><input id="agentSkillQuery" type="text" placeholder="技能名称或用途"></div>
+              </div>
+              <div class="set-actions">
+                <button type="button" class="btn" onclick="agentSearchSkillCandidates()">搜索候选</button>
+                <span class="state" id="agentSkillState"></span>
+              </div>
+              <div id="agentSkillCandidates"></div>
+              <div id="agentSkills"><div class="loading">读取技能…</div></div>
+              <div class="set-actions">
+                <input type="file" id="agentSkillFile" accept=".zip" hidden onchange="agentUploadSkill()">
+                <button type="button" class="btn" onclick="document.getElementById('agentSkillFile').click()">本地安装技能包 .zip</button>
+                <span class="agent-meta">旧本地安装入口保留；上传技能需声明 license 或附 LICENSE；内置技能不可卸载。</span>
+              </div>
+            </div>
+            <div class="info-note">插件安装、启停、卸载与“挂接对话助手”都在本扩展中心完成；写作角色只允许内置只读工具，不从插件挂接。技能支持中文名、用途、来源、许可、版本、启停、改名与卸载，内置技能不可卸载。</div>
+          </div>
+
+          <div class="set-panel" data-set="agent_policy">
+            <div class="card set-card">
+              <div class="agent-note">单用户本地主体（local-service），无账号/团队/租户/邀请；管理端已收敛到本页系统设置，不再打开第二后台。</div>
+              <div class="set-row"><div class="set-label"><b>产品显示名</b><small>最长 64 字，保存后重启生效</small></div><div class="set-control"><input id="agentPolicyName" type="text" maxlength="64"></div></div>
+              <div class="set-row"><div class="set-label"><b>允许群聊</b><small>开启后将群消息放行到当前渠道；仍受入站白名单约束</small></div><div class="set-control"><label class="check"><input type="checkbox" id="agentPolicyGroupAllow"> 开启</label></div></div>
+              <div class="set-row"><div class="set-label"><b>入站白名单</b><small>按平台列出允许的发送者 ID；JSON 对象</small></div><div class="set-control" style="max-width:70%"><textarea id="agentPolicyInbound" class="agent-textarea" rows="4" style="min-height:80px" placeholder='{"wechat":["user-id"]}'></textarea></div></div>
+              <div class="set-row"><div class="set-label"><b>出站白名单</b><small>按平台列出允许的接收方 ID；JSON 对象</small></div><div class="set-control" style="max-width:70%"><textarea id="agentPolicyOutbound" class="agent-textarea" rows="4" style="min-height:80px" placeholder='{"wechat":["peer-id"]}'></textarea></div></div>
+              <div class="set-actions"><button type="button" class="btn primary" onclick="saveAgentPolicy()">保存权限与出站</button><button type="button" class="btn" onclick="loadAgentPolicy()">重新载入</button><span class="state" id="agentPolicyState"></span></div>
+            </div>
+          </div>
+
+          <div class="set-panel" data-set="about">
+            <div class="card set-card">
+              <dl class="about-kv" id="aboutKv"><dt>读取中</dt><dd>…</dd></dl>
+            </div>
+            <div class="card set-card">
+              <div class="section-title" style="margin-top:0"><span class="bar"></span>许可证与第三方清单</div>
+              <div id="aboutLicenses" class="agent-meta">读取中…</div>
+              <pre id="aboutLicenseText" class="agent-textarea" style="min-height:120px;max-height:320px;overflow:auto;display:none;white-space:pre-wrap"></pre>
+            </div>
+            <div class="info-note">旧“模型服务 / 技能库 / 手机与配对”入口已移除；模型、对话助手、渠道、流程与角色、插件与技能、权限与出站已作为系统设置内的“智能写作”分组接入；扩展安装/升级/启停与挂接在本页的扩展中心完成，不打开第二个管理后台，也不跳转管理后台页面。</div>
+          </div>
+        </div>
+      </section>
+    </div>
+  </div>
+</div>
+<div class="flash" id="flash" role="status" aria-live="polite"></div>
+<!-- 文档管理：全局弹窗 / 上传进度 / Toast -->
+<div class="modal-mask" id="modalMask" role="dialog" aria-modal="true" aria-labelledby="modalTitle" onclick="if(event.target===this)closeModal()">
+  <div class="modal">
+    <div class="modal-hd"><h3 id="modalTitle">详情</h3><button type="button" aria-label="关闭弹窗" onclick="closeModal()">✕</button></div>
+    <div class="modal-body" id="modalBody"></div>
+    <div class="modal-ft" id="modalFt"><button class="btn" onclick="closeModal()">关闭</button></div>
+  </div>
+</div>
+<div class="up-panel" id="upPanel">
+  <div class="up-hd">
+    <span class="t" id="upTitle">正在上传</span><span class="st" id="upPct">0%</span>
+    <button class="up-x" onclick="upHide()" title="收起（上传继续跑）">×</button>
+  </div>
+  <div class="up-body">
+    <div class="up-where" id="upWhere">落点 <b>文档库</b></div>
+    <div class="up-bar"><i id="upBarI"></i></div>
+    <div class="up-meta"><span id="upCount">0 / 0 个文件</span><span id="upSize">0 B / 0 B</span></div>
+    <div class="up-meta"><span id="upSpeed">—</span><span id="upEta"></span></div>
+    <div class="up-cur" id="upCur"></div>
+    <div class="up-log" id="upLog"></div>
+    <div class="up-acts">
+      <button class="btn sm" id="upCancel" onclick="upCancel()">取消上传</button>
+      <button class="btn sm primary" id="upGo" style="display:none" onclick="upGoto()">查看目录</button>
+    </div>
+  </div>
+</div>
+<div class="toast-wrap" id="toastWrap"></div>
+
+<script>
+(function(){
+  'use strict';
+  const $ = (s, root) => (root || document).querySelector(s);
+  const $$ = (s, root) => Array.from((root || document).querySelectorAll(s));
+  const _Q = new URLSearchParams(location.search);
+  const EMBED = _Q.get('embed') === '1';
+  const ONLY_SECTION = _Q.get('only') || '';
+  const ONLY_AGENT = ONLY_SECTION === 'agent';
+  const PAGES = {
+    agent: {title:'智能写作', sub:'AI 写作 · 审稿', group:'工作台'},
+    dash: {title:'知识概览', sub:'资料 · 图谱 · 知识页', group:'知识'},
+    search: {title:'语义检索', sub:'检索与基于证据的问答', group:'知识'},
+    docs: {title:'文档管理', sub:'文章 · 目录 · 上传', group:'知识'},
+    wiki: {title:'知识页', sub:'主题 · 来源 · 要点', group:'知识'},
+    nebula: {title:'知识图谱', sub:'关系网络与知识星图', group:'知识'},
+    eval: {title:'评估优化', sub:'质量 · 覆盖 · 风险', group:'管理'},
+    settings: {title:'系统设置', sub:'知识生成、采集同步与图谱参数', group:'管理'},
+    unavailable: {title:'入口暂缓', sub:'该页面尚未接入或已按计划暂缓', group:'提示'}
+  };
+  const SET_TITLES = {general:'概览', gen:'生成设置', graph:'知识图谱', task:'自动任务', dirsync:'资料目录', wps:'WPS同步', classify:'分类设置', agent_model:'模型', agent_chat:'对话助手', agent_channels:'机器人渠道', agent_flow:'流程与角色', agent_ext:'插件与技能', agent_policy:'权限与出站', about:'关于与版权'};
+  let current = 'agent';
+  let cfg = null;
+  let inflight = false;
+  let kpageRows = [];
+  let currentKpageId = '';
+  let kpageTimer = 0;
+
+  function esc(v){
+    return String(v == null ? '' : v).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+  }
+  function flash(msg){
+    const box = $('#flash'); if (!box) return;
+    box.textContent = msg; box.classList.add('show');
+    clearTimeout(flash._t);
+    flash._t = setTimeout(() => box.classList.remove('show'), 2600);
+  }
+  function errorBox(msg){ return `<div class="empty">${esc(msg)}</div>`; }
+  function setLive(ok, text){
+    const box = $('#liveBox'), txt = $('#liveTxt');
+    if (!box) return;
+    box.classList.toggle('bad', !ok);
+    if (txt) txt.textContent = text || (ok ? '服务正常' : '服务异常');
+  }
+  function toggleSide(force){
+    const side = $('#side'), mask = $('#sideMask'), burger = $('#navBurger');
+    if (!side) return;
+    if (window.innerWidth > 900) {
+      const collapsed = typeof force === 'boolean'
+        ? !force
+        : !document.documentElement.classList.contains('side-collapsed');
+      document.documentElement.classList.toggle('side-collapsed', collapsed);
+      if (burger) burger.setAttribute('aria-expanded', collapsed ? 'false' : 'true');
+      return;
+    }
+    const open = typeof force === 'boolean' ? force : !side.classList.contains('open');
+    side.classList.toggle('open', open);
+    if (mask) mask.classList.toggle('show', open);
+    if (burger) burger.setAttribute('aria-expanded', open ? 'true' : 'false');
+  }
+  function go(page, opts){
+    const requested = page;
+    if (!PAGES[page]){
+      page = 'unavailable';
+      const msg = $('#unavailableMsg');
+      if (msg) msg.textContent = '请求的入口：?page=' + encodeURIComponent(requested || '') + '。它不属于第 16 步用户壳，当前没有挂载。';
+    }
+    current = page;
+    document.body.classList.toggle('docs-page', page === 'docs');
+    $$('.view').forEach(v => v.classList.toggle('active', v.id === 'v-' + page));
+    $$('.nav-item').forEach(btn => btn.classList.toggle('active', btn.dataset.page === page));
+    const meta = PAGES[page];
+    const title = $('#pageTitle'), sub = $('#pageSub'), grp = $('#crumbGroup');
+    if (title) title.textContent = meta.title;
+    if (sub) sub.textContent = meta.sub;
+    if (grp) grp.textContent = meta.group;
+    if (page === 'agent'){
+      const frame = $('#agentFrame');
+      if (frame && (!frame.dataset.loaded || (opts && opts.reload))){
+        frame.dataset.loaded = '1';
+        frame.src = '/writing?embed=1';
+      }
+    }
+    if (page === 'nebula'){
+      const frame = $('#nebulaFrame');
+      if (frame && (!frame.dataset.loaded || (opts && opts.reload))){
+        frame.dataset.loaded = '1';
+        frame.src = '/nebula/universe/?embed=1';
+      }
+    }
+    if (page === 'dash') loadDash();
+    if (page === 'wiki') loadKpages();
+    if (page === 'eval') loadEval();
+    if (page === 'search') setTimeout(() => { const i = $('#searchInput'); if (i) i.focus(); }, 30);
+    if (page === 'docs') loadDocs();
+    if (page === 'settings' && !ONLY_SECTION) loadSettings();
+    if (window.innerWidth <= 900) toggleSide(false);
+    if (!EMBED) try { history.replaceState(null, '', location.pathname + '?page=' + page + location.hash); } catch(e){}
+  }
+  function refreshPage(){
+    if (current === 'agent') go('agent', {reload:true});
+    else if (current === 'nebula') go('nebula', {reload:true});
+    else if (current === 'dash') loadDash();
+    else if (current === 'docs') loadDocs();
+    else if (current === 'wiki') loadKpages();
+    else if (current === 'eval') loadEval();
+    else if (current === 'settings') loadSettings();
+    else if (current === 'search') runSearch();
+  }
+
+  async function api(path, options){
+    const opt = Object.assign({}, options || {});
+    opt.headers = Object.assign({'Accept':'application/json','X-KB-Shell':'1'}, opt.headers || {});
+    const r = await fetch(path, opt);
+    let data = null;
+    try { data = await r.json(); } catch(e) { data = null; }
+    if (!r.ok) {
+      const msg = (data && (data.message || data.error)) || ('请求失败（HTTP ' + r.status + '）');
+      throw new Error(msg);
+    }
+    return data;
+  }
+  function health(){
+    api('/api/health').then(() => setLive(true, '服务正常')).catch(() => setLive(false, '服务不可用'));
+  }
+
+  async function loadDash(){
+    const docs = $('#dashDocs');
+    try {
+      const d = await api('/api/knowledge/overview');
+      $('#kDoc').textContent = Number(d.docs || 0).toLocaleString('zh-CN');
+      $('#kNode').textContent = Number(d.nodes || 0).toLocaleString('zh-CN');
+      $('#kEdge').textContent = Number(d.edges || 0).toLocaleString('zh-CN');
+      $('#kPage').textContent = Number(d.kpages || 0).toLocaleString('zh-CN');
+      const counts = d.counts || {};
+      $('#kDocFoot').textContent = `已完成 ${Number(counts.completed||0).toLocaleString('zh-CN')} · 待处理 ${Number(counts.pending||0).toLocaleString('zh-CN')}`;
+      $('#kPageFoot').textContent = `知识块 ${Number(d.chunks||0).toLocaleString('zh-CN')}`;
+    } catch (e) {
+      setLive(false, '知识服务异常');
+      ['#kDoc','#kNode','#kEdge','#kPage'].forEach(s => { const el=$(s); if(el) el.textContent='—'; });
+    }
+    if (docs){
+      try {
+        const d = await api('/api/docs?limit=8');
+        const rows = d.list || [];
+        docs.innerHTML = rows.length ? '<ul class="list">' + rows.map(r => {
+          const st = r.status || 'pending';
+          const cls = st === 'completed' ? 'ok' : (st === 'failed' ? 'bad' : (st === 'processing' ? 'warn' : ''));
+          const label = {completed:'已完成',processing:'处理中',pending:'待处理',failed:'异常'}[st] || st;
+          return `<li><span class="tag ${cls}">${esc(label)}</span><span class="nm" title="${esc(r.path)}">${esc(r.name || r.path)}</span><span class="tm">${esc(r.ext || '')} · ${fmtSize(r.size)}</span></li>`;
+        }).join('') + '</ul>' : '<div class="empty">还没有入库文档。</div>';
+      } catch (e) { docs.innerHTML = errorBox('读取文档失败：' + e.message); }
+    }
+  }
+  function fmtSize(n){
+    n = Number(n || 0);
+    if (n >= 1073741824) return (n/1073741824).toFixed(1) + ' GB';
+    if (n >= 1048576) return (n/1048576).toFixed(1) + ' MB';
+    if (n >= 1024) return (n/1024).toFixed(1) + ' KB';
+    return n + ' B';
+  }
+
+  async function runSearch(){
+    if (inflight) return;
+    const q = ($('#searchInput').value || '').trim();
+    const status = $('#searchStatus'), results = $('#searchResults'), ask = $('#askResults');
+    ask.innerHTML = '';
+    if (!q){ status.innerHTML = errorBox('请输入检索问题或关键词。'); results.innerHTML = ''; return; }
+    inflight = true; status.innerHTML = '<div class="loading">正在检索知识库…</div>'; results.innerHTML = '';
+    try {
+      const d = await api('/api/search?q=' + encodeURIComponent(q) + '&k=8');
+      const rows = d.results || [];
+      status.innerHTML = '';
+      if (!rows.length){ results.innerHTML = '<div class="empty">没有找到相关片段。可以换用更具体的关键词，或直接使用“问答”。</div>'; return; }
+      results.innerHTML = rows.map((r, i) => {
+        const src = r.source || '未知来源';
+        const text = r.text || '';
+        const score = r.score != null ? Number(r.score).toFixed(2) : '';
+        return `<div class="result-card"><div class="src">[${i+1}] ${esc(src)} ${score ? `<span class="muted">· 相关度 ${score}</span>` : ''}</div><div class="body">${esc(text.slice(0, 1800))}</div></div>`;
+      }).join('');
+    } catch (e) {
+      status.innerHTML = errorBox('检索失败：' + e.message);
+    } finally { inflight = false; }
+  }
+  async function runAsk(){
+    if (inflight) return;
+    const q = ($('#searchInput').value || '').trim();
+    const status = $('#searchStatus'), results = $('#searchResults'), ask = $('#askResults');
+    if (!q){ status.innerHTML = errorBox('请输入要问的问题。'); return; }
+    inflight = true; status.innerHTML = '<div class="loading">正在基于知识库回答…</div>'; results.innerHTML = '';
+    try {
+      const d = await api('/api/ask', {method:'POST', headers:{'Content-Type':'application/json'}, body: JSON.stringify({q, k:8})});
+      status.innerHTML = '';
+      const answer = d.answer || d.message || '';
+      if (!answer){ ask.innerHTML = '<div class="empty">知识库中没有找到足够证据回答这个问题。</div>'; return; }
+      ask.innerHTML = `<div class="answer-card">${esc(answer)}</div>`;
+    } catch (e) {
+      status.innerHTML = errorBox('问答失败：' + e.message);
+    } finally { inflight = false; }
+  }
+
+  async function loadDocs(){
+    if (typeof fsEnsure === 'function') return fsEnsure();
+  }
+
+  function scheduleKpageSearch(){
+    clearTimeout(kpageTimer);
+    kpageTimer = setTimeout(loadKpages, 220);
+  }
+  async function loadKpages(){
+    const list = $('#wikiList'), state = $('#wikiState');
+    if (!list) return;
+    const q = ($('#wikiSearch') && $('#wikiSearch').value || '').trim();
+    try {
+      const d = await api('/api/kpages?limit=100' + (q ? '&q=' + encodeURIComponent(q) : ''));
+      kpageRows = d.pages || [];
+      if (state) state.textContent = `匹配 ${Number(d.total || kpageRows.length).toLocaleString('zh-CN')} 页 · 共 ${Number(d.all_total || d.total || kpageRows.length).toLocaleString('zh-CN')} 页`;
+      if (!kpageRows.length){ list.innerHTML = '<div class="empty">没有匹配的知识页。</div>'; return; }
+      list.innerHTML = kpageRows.map(p => `<button type="button" class="wiki-item${String(p.id) === currentKpageId ? ' on' : ''}" data-id="${esc(p.id)}"><b>${esc(p.title || p.id)}</b><small>${esc(p.category || '未分类')} · ${esc((p.tags || []).slice(0, 3).join(' / ') || '无标签')}</small></button>`).join('');
+      $$('.wiki-item', list).forEach(btn => { btn.onclick = () => selectKpage(btn.dataset.id); });
+      const exists = kpageRows.some(p => String(p.id) === currentKpageId);
+      if (!exists) await selectKpage(String(kpageRows[0].id));
+    } catch (e) {
+      list.innerHTML = errorBox('读取知识页失败：' + e.message);
+    }
+  }
+  async function selectKpage(id){
+    currentKpageId = String(id || '');
+    $$('.wiki-item').forEach(btn => btn.classList.toggle('on', btn.dataset.id === currentKpageId));
+    const box = $('#wikiDetail');
+    if (!box) return;
+    box.innerHTML = '<div class="loading">读取知识页…</div>';
+    try {
+      const d = await api('/api/kpages/' + encodeURIComponent(currentKpageId));
+      const p = d.page || {};
+      const points = Array.isArray(p.points) ? p.points : [];
+      const pts = points.length ? '<ul class="pts">' + points.map(x => {
+        const text = typeof x === 'object' && x ? (x.text || '') : String(x || '');
+        const ev = typeof x === 'object' && x ? (x.evidence || '') : '';
+        return `<li><b>${esc(text)}</b>${ev ? `<span class="ev">原文证据：${esc(ev)}</span>` : ''}</li>`;
+      }).join('') + '</ul>' : '<div class="empty">这一页还没有要点。</div>';
+      const tags = (p.tags || []).map(t => `<span class="tag">${esc(t)}</span>`).join(' ');
+      box.innerHTML = `<div class="wk">${esc(p.category || '知识页')}${tags ? ' · ' + tags : ''}</div><h2>${esc(p.title || p.id)}</h2>${p.summary ? `<div class="sum">${esc(p.summary)}</div>` : ''}${pts}${p.source ? `<div class="src">来源：${esc(p.source)}</div><div class="set-actions"><button type="button" class="btn sm" onclick="readKpageSource()">查看原文片段</button></div><pre id="wikiSourceText" style="display:none"></pre>` : ''}`;
+    } catch (e) { box.innerHTML = errorBox('读取知识页失败：' + e.message); }
+  }
+  async function readKpageSource(){
+    const row = kpageRows.find(p => String(p.id) === currentKpageId) || {};
+    const pre = $('#wikiSourceText');
+    if (!pre || !row.source) return;
+    pre.style.display = 'block'; pre.textContent = '读取原文…';
+    try {
+      const d = await api('/api/get?source=' + encodeURIComponent(row.source) + '&max_chars=6000');
+      pre.textContent = d.found ? (d.content || '') : '没有找到可读原文（可能只进了索引）。';
+    } catch (e) { pre.textContent = '读取原文失败：' + e.message; }
+  }
+  async function loadEval(){
+    const box = $('#evalMetrics');
+    if (!box) return;
+    box.innerHTML = '<div class="loading">计算指标…</div>';
+    try {
+      const d = await api('/api/eval');
+      $('#evalScore').textContent = String(d.total_score == null ? '—' : d.total_score);
+      $('#evalGrade').textContent = d.grade || '';
+      $('#evalDocs').textContent = Number(d.workdocs || 0).toLocaleString('zh-CN');
+      $('#evalDocsFoot').textContent = `已入库 ${Number(d.docs || 0).toLocaleString('zh-CN')}`;
+      $('#evalPages').textContent = Number(d.kpages || 0).toLocaleString('zh-CN');
+      $('#evalNodes').textContent = Number(d.total_nodes || 0).toLocaleString('zh-CN');
+      $('#evalEdges').textContent = `关联边 ${Number(d.edges || 0).toLocaleString('zh-CN')}`;
+      const metrics = d.metrics || [];
+      box.innerHTML = `<div class="section-title" style="margin-top:0"><span class="bar"></span>七维质量指标</div>` + metrics.map(m => {
+        const value = Math.max(0, Math.min(100, Number(m.value) || 0));
+        return `<div class="eval-meter"><span class="nm">${esc(m.label || m.name || m.key)}</span><span class="bar"><i style="width:${value}%"></i></span><span class="vv">${value}</span><span class="fm" title="${esc(m.formula || '')}">${esc(m.formula || '')}</span></div>`;
+      }).join('') + (d.note ? `<div class="info-note">${esc(d.note)}</div>` : '');
+    } catch (e) {
+      box.innerHTML = errorBox('读取评估失败：' + e.message);
+    }
+  }
+
+  function setSettingsTab(key){
+    if (!SET_TITLES[key]) key = 'general';
+    $$('.set-tabs button').forEach(b => b.classList.toggle('on', b.dataset.set === key));
+    $$('.set-panel').forEach(p => p.classList.toggle('on', p.dataset.set === key));
+    if (window.KB_AGENT_LOAD && key.indexOf('agent_') === 0) window.KB_AGENT_LOAD(key);
+    if (key === 'wps' && window.loadWps) window.loadWps();
+    if (key === 'classify' && window.loadClassify) window.loadClassify();
+    if (key === 'dirsync' && typeof dsLoad === 'function') dsLoad();
+    if (!EMBED) try { history.replaceState(null, '', location.pathname + '?page=settings#' + key); } catch(e){}
+  }
+  window.addEventListener('hashchange', () => {
+    if (typeof current === 'undefined' || current !== 'settings') return;
+    const key = (location.hash || '#general').replace(/^#/, '') || 'general';
+    if (SET_TITLES[key]) setSettingsTab(key);
+  });
+  function setCheck(id, value){ const el = $('#' + id); if (el) el.checked = !!value; }
+  function setVal(id, value){ const el = $('#' + id); if (el) el.value = value == null ? '' : value; }
+  function getCheck(id){ const el = $('#' + id); return !!(el && el.checked); }
+  function getNum(id){ const el = $('#' + id); return el ? Number(el.value) : 0; }
+  function getVal(id){ const el = $('#' + id); return el ? el.value : ''; }
+  async function loadSettings(){
+    setSettingsTab((location.hash || '#general').replace(/^#/, '') || 'general');
+    try {
+      const d = await api('/api/settings/status');
+      const inv = d.inventory || {};
+      const box = $('#settingsOverview');
+      if (box) {
+        box.innerHTML = `<div class="kpi"><div class="name">有效文档</div><div class="num">${Number(inv.total||0).toLocaleString('zh-CN')}</div></div><div class="kpi"><div class="name">知识页</div><div class="num">${Number((d.kpages||{}).total||0).toLocaleString('zh-CN')}</div></div><div class="kpi"><div class="name">图谱节点</div><div class="num">${Number((d.graph||{}).nodes||0).toLocaleString('zh-CN')}</div></div><div class="kpi"><div class="name">关联边</div><div class="num">${Number((d.graph||{}).edges||0).toLocaleString('zh-CN')}</div></div>`;
+      }
+      const about = await api('/api/about');
+      const kv = $('#aboutKv');
+      if (kv) kv.innerHTML = `<dt>产品</dt><dd>${esc(about.product || '知识中枢')}</dd><dt>版本</dt><dd>${esc(about.version || '')}</dd><dt>版权</dt><dd>${esc(about.copyright_line || about.copyright || '')}</dd><dt>许可</dt><dd>${esc(about.license || '')}</dd>`;
+      if (window.agentLoadLicenses) window.agentLoadLicenses();
+    } catch (e) {
+      const box = $('#settingsOverview'); if (box) box.innerHTML = errorBox('读取设置状态失败：' + e.message);
+    }
+    try {
+      cfg = await api('/api/config');
+      const c = cfg || {};
+      const upload = c.upload || {}, ai = c.ai || {}, graph = c.graph || {}, schedule = c.schedule || {};
+      setCheck('cfg_upload_auto', upload.auto_ingest);
+      setCheck('cfg_upload_keep', upload.keep_original);
+      setVal('cfg_ai_temp', ai.temperature);
+      setVal('cfg_ai_tokens', ai.max_tokens);
+      setVal('cfg_ai_points', ai.points_per_page);
+      setCheck('cfg_graph_auto', graph.auto_link);
+      setVal('cfg_graph_threshold', graph.link_threshold);
+      setVal('cfg_graph_max', graph.max_nodes_display);
+      setVal('cfg_graph_refresh', graph.refresh_interval);
+      setVal('cfg_night_start', schedule.night_start);
+      setVal('cfg_night_end', schedule.night_end);
+      setCheck('cfg_enable_night', schedule.enable_night);
+      setCheck('cfg_enable_kpage', schedule.enable_kpage);
+      setVal('cfg_doc_batch', schedule.doc_batch);
+      setVal('cfg_kpage_batch', schedule.kpage_batch);
+    } catch (e) { flash('读取知识参数失败：' + e.message); }
+  }
+  function cfgState(id, msg){ const el = $('#' + id); if (el) el.textContent = msg || ''; }
+  async function saveConfig(panel){
+    const stateId = panel + 'State';
+    let patch = null;
+    if (panel === 'gen') patch = {upload:{auto_ingest:getCheck('cfg_upload_auto'),keep_original:getCheck('cfg_upload_keep')}, ai:{temperature:getNum('cfg_ai_temp'), max_tokens:getNum('cfg_ai_tokens'), points_per_page:getNum('cfg_ai_points')}};
+    if (panel === 'graph') patch = {graph:{auto_link:getCheck('cfg_graph_auto'), link_threshold:getNum('cfg_graph_threshold'), max_nodes_display:getNum('cfg_graph_max'), refresh_interval:getNum('cfg_graph_refresh')}};
+    if (panel === 'task') patch = {schedule:{night_start:getVal('cfg_night_start'), night_end:getVal('cfg_night_end'), enable_night:getCheck('cfg_enable_night'), enable_kpage:getCheck('cfg_enable_kpage'), doc_batch:getNum('cfg_doc_batch'), kpage_batch:getNum('cfg_kpage_batch')}};
+    if (!patch) return;
+    cfgState(stateId, '保存中…');
+    try {
+      const d = await api('/api/config', {method:'POST', headers:{'Content-Type':'application/json'}, body: JSON.stringify(patch)});
+      cfg = d.config || cfg;
+      cfgState(stateId, '已保存 ' + new Date().toLocaleTimeString('zh-CN', {hour:'2-digit', minute:'2-digit'}));
+      flash('设置已保存；生效时间见字段说明。');
+    } catch (e) { cfgState(stateId, '保存失败'); flash('保存失败：' + e.message); }
+  }
+
+
+/* ================= 文档管理辅助：状态、toast、弹窗 ================= */
+const STATUS={completed:{label:'已完成',color:'var(--green)'},processing:{label:'处理中',color:'var(--cyan)'},pending:{label:'待处理',color:'var(--dim2)'},failed:{label:'异常',color:'var(--red)'},
+  archived:{label:'已归档',color:'var(--dim2)'}};
+let UNLIST_ROWS=[];
+let modalReturnFocus=null;
+let modalReq=0;
+function nfmt(n){n=Number(n||0);if(n>=1000000)return (n/1000000).toFixed(1)+'M';if(n>=10000)return (n/1000).toFixed(1)+'k';return n.toLocaleString('zh-CN');}
+function setText(id,v){const e=$('#'+id);if(e)e.textContent=v;}
+function debounce(fn,ms=300){let t;return function(...a){clearTimeout(t);t=setTimeout(()=>fn.apply(this,a),ms);};}
+function toast(msg,type='ok'){
+  const wrap=$('#toastWrap');
+  if(!wrap){flash(msg);return;}
+  const d=document.createElement('div');d.className='toast '+(type||'ok');d.textContent=msg;
+  wrap.appendChild(d);
+  setTimeout(()=>{d.style.opacity='0';d.style.transform='translateX(10px)';d.style.transition='.2s';setTimeout(()=>d.remove(),220);},3200);
+}
+/* 桌面壳的 WKWebView 没有接入 JS 原生 confirm/alert，直接调用会没有任何反应。
+   需要确认的操作统一用页面内自建的确认框（返回 Promise<boolean>），浏览器/桌面壳一致。 */
+function kbConfirm(message, okText='确定', cancelText='取消'){
+  return new Promise(resolve=>{
+    const mask=document.createElement('div');
+    mask.setAttribute('role','dialog');mask.setAttribute('aria-modal','true');
+    mask.style.cssText='position:fixed;inset:0;z-index:2147483000;background:rgba(15,23,42,.42);display:flex;align-items:center;justify-content:center;padding:20px;box-sizing:border-box';
+    const box=document.createElement('div');
+    box.style.cssText='max-width:min(460px,100%);background:#fff;color:#1f2933;border-radius:16px;box-shadow:0 18px 60px rgba(0,0,0,.28);padding:22px 22px 16px;font:14px/1.75 -apple-system,BlinkMacSystemFont,"PingFang SC",sans-serif;white-space:pre-wrap;word-break:break-word';
+    box.textContent=message;
+    const foot=document.createElement('div');
+    foot.style.cssText='display:flex;justify-content:flex-end;gap:10px;margin-top:18px';
+    const onKey=e=>{if(e.key==='Escape')done(false);};
+    const done=val=>{try{mask.remove();}catch(e){}document.removeEventListener('keydown',onKey);resolve(val);};
+    const mk=(text,primary,fn)=>{const b=document.createElement('button');b.type='button';b.textContent=text;b.style.cssText='cursor:pointer;border-radius:9px;padding:8px 16px;font:13px -apple-system,BlinkMacSystemFont,"PingFang SC",sans-serif;border:1px solid '+(primary?'#2f5d7c':'#cbd5df')+';background:'+(primary?'#2f5d7c':'#fff')+';color:'+(primary?'#fff':'#27323d');b.onclick=fn;return b;};
+    const cancel=mk(cancelText||'取消',false,()=>done(false));
+    const ok=mk(okText||'确定',true,()=>done(true));
+    foot.appendChild(cancel);foot.appendChild(ok);box.appendChild(foot);mask.appendChild(box);
+    document.body.appendChild(mask);document.addEventListener('keydown',onKey);
+    setTimeout(()=>cancel.focus(),0);
+  });
+}
+function openModal(title,body,actions){
+  modalReq++;
+  const mask=$('#modalMask');
+  if(!mask.classList.contains('show'))modalReturnFocus=document.activeElement;
+  const mm=mask.querySelector('.modal');if(mm)mm.classList.remove('wide');
+  $('#modalTitle').textContent=title;
+  $('#modalBody').innerHTML=body;
+  $('#modalFt').innerHTML='';
+  (actions||[]).forEach(a=>{const b=document.createElement('button');b.className='btn '+(a.cls||'');b.textContent=a.t;b.onclick=a.fn;$('#modalFt').appendChild(b);});
+  const close=document.createElement('button');close.className='btn';close.textContent='关闭';close.onclick=closeModal;$('#modalFt').appendChild(close);
+  mask.classList.add('show');
+  if(window.ovlGuard)window.ovlGuard();
+  setTimeout(()=>{const x=mask.querySelector('.modal-hd button');if(x)x.focus();},30);
+}
+function closeModal(){
+  modalReq++;
+  const mask=$('#modalMask');
+  if(!mask||!mask.classList.contains('show'))return;
+  mask.classList.remove('show');
+  const mm=mask.querySelector('.modal');if(mm)mm.classList.remove('wide');
+  if(window.ovlRelease)window.ovlRelease();
+  const back=modalReturnFocus;modalReturnFocus=null;
+  if(back&&back.isConnected){try{back.focus();}catch(e){}}
+}
+async function openWikiById(id){
+  go('wiki');
+  await new Promise(r=>setTimeout(r,220));
+  try{await selectKpage(String(id||''));}catch(e){}
+}
+document.addEventListener('keydown',e=>{
+  if(e.key!=='Escape')return;
+  if($('#modalMask')&&$('#modalMask').classList.contains('show')){closeModal();return;}
+  fsTreeClose();
+});
+
+function openDocFromDash(path){fsOpenAt(path||'');}
+async function fsEnsure(){
+  fsBindDrop();
+  try{await fsTreeEnsure();}catch(e){}
+  fsExpandPath(FS.path||'');
+  const stale=Date.now()-(FS.ts||0)>15000;
+  if(!FS.data||stale)await fsLoad();
+  else fsDirsRender();
+  const staleFiles=Date.now()-(AF.ts||0)>15000;
+  if(!AF.loaded)await fileLoad(true);
+  else if(staleFiles)await fileLoad();
+  else fileRender();
+  await wpsTabSync();
+  docsTab(DOCS_TAB);
+  refreshUnlistedCount();
+  dsLoad();
+}
+
+/* =====================================================================
+   文档管理 —— 入库进度与资料目录（统一入口：复制入库 / 只读引用）
+   ===================================================================== */
+let DS=null, AR=null, DS_EDIT='', DS_POLL=null, DS_INGEST=null,
+    DS_BR={path:'',parent:'',dirs:[]}, DS_ADD_KIND='sync';
+function dsFreqText(m){
+  m=Number(m||0);
+  if(!m)return '只手动';
+  if(m<60)return '每 '+m+' 分钟';
+  if(m<1440)return '每 '+(Math.round(m/60*10)/10)+' 小时';
+  return '每 '+(Math.round(m/1440*10)/10)+' 天';
+}
+function dsAgo(s){
+  if(!s)return '';
+  const t=new Date(String(s).replace(' ','T')).getTime();
+  if(!t||isNaN(t))return String(s).slice(5,16);
+  const d=Math.max(0,(Date.now()-t)/1000);
+  if(d<60)return '刚刚';
+  if(d<3600)return Math.floor(d/60)+' 分钟前';
+  if(d<86400)return Math.floor(d/3600)+' 小时前';
+  return String(s).slice(5,16);
+}
+function dsBytes(n){
+  n=Number(n||0);
+  if(n>=1073741824)return (n/1073741824).toFixed(1)+' GB';
+  if(n>=1048576)return (n/1048576).toFixed(1)+' MB';
+  if(n>=1024)return Math.max(1,Math.round(n/1024))+' KB';
+  return n+' B';
+}
+function dsDur(sec){
+  sec=Math.max(0,Number(sec)||0);
+  if(sec<60)return Math.max(1,Math.round(sec))+' 秒';
+  if(sec<3600)return Math.floor(sec/60)+' 分 '+Math.round(sec%60)+' 秒';
+  return Math.floor(sec/3600)+' 小时 '+Math.round((sec%3600)/60)+' 分';
+}
+function dsSchedule(){
+  clearTimeout(DS_POLL);
+  const syncBusy=((DS&&DS.sources)||[]).some(s=>s.ingest&&(Number(s.ingest.pending)||Number(s.ingest.processing)));
+  const busy=(DS&&DS.running)||syncBusy||(DS_INGEST&&(DS_INGEST.running||DS_INGEST.starting));
+  if(!busy||current!=='docs')return;
+  DS_POLL=setTimeout(async()=>{
+    if(current!=='docs'||!$('#dsBody'))return;
+    await dsLoad();
+    dsSchedule();
+  },3000);
+}
+async function ipLoad(){
+  const bar=$('#ipBar'),txt=$('#ipText'),sub=$('#ipSub');
+  if(!bar)return;
+  try{DS_INGEST=await api('/api/ingest/progress');}
+  catch(e){if(sub)sub.textContent='入库进度不可用：'+e.message;return;}
+  const d=DS_INGEST||{};
+  const pct=Math.max(0,Math.min(100,Number(d.percent||0)));
+  bar.style.width=pct+'%';
+  if(txt)txt.textContent=`${nfmt(d.completed||0)} / ${nfmt(d.total||0)} 已完成 · ${pct.toFixed(1)}%`;
+  const bits=[];
+  if(Number(d.pending))bits.push('待处理 '+nfmt(d.pending));
+  if(Number(d.processing))bits.push('处理中 '+nfmt(d.processing));
+  if(Number(d.failed))bits.push('异常 '+nfmt(d.failed));
+  if(d.current_file)bits.push('当前 '+String(d.current_file).split('/').pop());
+  if(d.rate_per_hour)bits.push(d.rate_per_hour+' 份/小时');
+  if(d.eta_min)bits.push(d.eta_min>=60?`预计还需约 ${Math.floor(d.eta_min/60)} 小时 ${Math.round(d.eta_min%60)} 分`:`预计还需约 ${Math.round(d.eta_min)} 分钟`);
+  bits.push(d.running?(d.starting?'后台入库启动中':'后台入库中'):'后台入库空闲');
+  const c=d.compile||{};
+  if(c.total)bits.push('知识编译 '+(c.percent||0)+'%'+(c.backlog?'（积压 '+c.backlog+'）':''));
+  if(sub)sub.textContent=bits.join(' · ');
+}
+async function dsLoad(){
+  try{
+    const both=await Promise.all([api('/api/dirsync'),api('/api/agentroots')]);
+    DS=both[0];AR=both[1];
+  }catch(e){
+    const b=$('#dsBody');
+    if(b)b.innerHTML='<div class="ds-empty" style="color:var(--red)">读取失败：'+esc(e.message)+'</div>';
+    return;
+  }
+  dsRender();
+  await ipLoad();
+  dsSchedule();
+}
+async function arLoad(){return dsLoad();}
+function dsRender(){
+  const box=$('#dsBody');if(!box)return;
+  const syncList=(DS&&DS.sources)||[];
+  const roList=(AR&&AR.sources)||[];
+  const total=syncList.length+roList.length;
+  setText('dsCount',total?(total+' 个目录 · '+syncList.filter(s=>s.enabled).length+' 个复制入库开着'):'还没有');
+  setText('dsState',(DS&&DS.running)||(DS&&DS.live&&DS.live.active)?'正在复制…':'');
+  let running='';
+  if(DS&&((DS.running)||(DS.live&&DS.live.active))){
+    const lv=DS.live||{};
+    if(lv.active&&lv.phase==='copying'){
+      const eta=(lv.eta_sec!=null)?(' · 按已复制速度约还需 '+dsDur(lv.eta_sec)):' · 正在估算剩余时间';
+      running='<div class="ds-empty" style="text-align:left"><span class="spinner" style="width:11px;height:11px;display:inline-block;vertical-align:-1px"></span> 正在复制：'+(Number(lv.copy_done)||0)+'/'+(Number(lv.copy_total)||0)+' 个文档（'+dsBytes(lv.copy_bytes_done)+' / '+dsBytes(lv.copy_bytes_total)+'）'+eta+'。复制完成后还要解析入库，才能检索。</div>';
+    }else{
+      running='<div class="ds-empty" style="text-align:left"><span class="spinner" style="width:11px;height:11px;display:inline-block;vertical-align:-1px"></span> 正在检查文件、计算变化并准备复制…</div>';
+    }
+  }
+  if(!total){
+    box.innerHTML=running+'<div class="ds-empty">还没有添加资料目录。点右上角「添加资料目录」，选任意能访问的文件夹（本机、移动硬盘、U盘、网络盘都可以）：<br>· <b>复制入库</b>：先复制到工作目录，再解析、切块、建索引，完成后才能检索；<br>· <b>只读引用</b>：不复制、不改原文件，只给对话助手直接读取。</div>';
+    return;
+  }
+  box.innerHTML=running+syncList.map(dsCard).join('')+roList.map(arCard).join('');
+}
+function dsCard(s){
+  const r=s.last_result||{};
+  const ing=s.ingest||{};
+  const bits=[];
+  if(s.offline)bits.push('<span style="color:var(--red)">'+esc(s.offline_reason||'来源设备未连接，已暂停同步')+'</span>');
+  if(r.at){
+    bits.push('上次检查 '+dsAgo(r.at));
+    if(r.scanned!=null&&!r.offline)bits.push('共 <b>'+(Number(r.scanned)||0)+'</b> 个文档');
+    if(Number(r.total_bytes))bits.push(dsBytes(r.total_bytes));
+    if(Number(r.copied))bits.push('本轮复制 <b>'+(Number(r.copied)||0)+'</b> 个（'+(Number(r.new)||0)+' 新 · '+(Number(r.updated)||0)+' 更新，'+dsBytes(r.copied_bytes)+'）');
+    else if(r.scanned!=null&&!r.offline)bits.push('没有新增或变化');
+    if(r.elapsed_sec!=null&&Number(r.copied))bits.push('复制阶段 '+Number(r.elapsed_sec).toFixed(1)+' 秒');
+    if(r.limited)bits.push('到本轮上限，还有 '+r.remaining+' 个下一轮');
+    else if(r.interrupted)bits.push('本轮中断，还剩 '+r.remaining+' 个待同步');
+  }else if(!s.offline){bits.push('还没同步过');}
+  if(s.last_scan)bits.push('上次成功 '+dsAgo(s.last_scan));
+  if(r.errors&&r.errors.length)bits.push('<span style="color:var(--red)">'+esc(r.errors[0])+'</span>');
+  let ip='';
+  if(ing.total)ip='入库 <b>'+(Number(ing.completed)||0)+'/'+(Number(ing.total)||0)+'</b> 可检索 · 处理中 '+(Number(ing.processing)||0)+' · 待处理 '+(Number(ing.pending)||0)+' · 异常 '+(Number(ing.failed)||0);
+  else if(Number(r.copied))ip='已复制，等待解析、切块、建索引；完成前还不能检索';
+  else ip='还没有入库记录';
+  const fails=(ing.failed_files||[]).map(x=>'<div class="ds-err">异常：'+esc(x.path||'')+(x.note?' · '+esc(x.note):'')+'</div>').join('');
+  return '<div class="ds-src'+(s.enabled?'':' off')+'">'
+    +'<div class="ds-main">'
+    +'<div class="ds-name">'+esc(s.label)
+    +(s.enabled?'<span class="ds-badge on">开着</span>':'<span class="ds-badge">已暂停</span>')
+    +'<span class="ds-badge">复制入库</span>'
+    +'<span class="ds-badge">'+(s.recursive?'含子目录':'只看这一层')+'</span>'
+    +'<span class="ds-badge">仅手动同步</span>'
+    +(s.offline?'<span class="ds-badge err">设备未连接/来源不可用</span>':'')
+    +'</div>'
+    +'<div class="ds-path" title="'+esc(s.path)+'">'+esc(s.path)+'</div>'
+    +'<div class="ds-meta">'+(bits.join(' · ')||'还没同步过')+'</div>'
+    +'<div class="ds-meta">'+ip+'</div>'+fails
+    +'</div>'
+    +'<div class="ds-acts">'
+    +'<button class="btn sm primary" data-id="'+esc(s.id)+'" onclick="dsScan(this.dataset.id)">立即同步</button>'
+    +'<button class="btn sm" data-id="'+esc(s.id)+'" onclick="dsEdit(this.dataset.id)">编辑</button>'
+    +'<button class="btn sm danger" data-id="'+esc(s.id)+'" onclick="dsRemove(this.dataset.id)">删除</button>'
+    +'</div></div>';
+}
+function arCard(s,i){
+  return '<div class="ds-src">'
+    +'<div class="ds-main">'
+    +'<div class="ds-name">'+esc(s.label||'资料')
+    +'<span class="ds-badge">只读引用</span>'
+    +(s.exists?'<span class="ds-badge on">可读</span>':'<span class="ds-badge err">目录不存在</span>')
+    +'</div>'
+    +'<div class="ds-path" title="'+esc(s.path||'')+'">'+esc(s.path||'')+'</div>'
+    +'<div class="ds-meta">不复制、不改原文件；对话助手直接读取和检索这个文件夹。</div>'
+    +'</div>'
+    +'<div class="ds-acts"><button class="btn sm danger" onclick="arRemove('+i+')">移除</button></div>'
+    +'</div>';
+}
+function dsForm(s,kind){
+  s=s||{};kind=kind||'sync';
+  const editing=!!s.id;
+  return '<div class="ds-form">'
+    +(!editing?'<label class="ds-lbl">这个目录怎么用<select class="input" id="dsKind" onchange="dsKindChange()"><option value="sync" '+(kind==='sync'?'selected':'')+'>复制入库（推荐）：复制到工作目录后解析检索</option><option value="ro" '+(kind==='ro'?'selected':'')+'>只读引用：不复制，只给对话助手直接读</option></select></label>':'')
+    +'<label class="ds-lbl">文件夹<small>填绝对路径，或点「浏览…」逐级选择；本机、移动硬盘、U盘、网络盘都可以，原文件只读不改</small></label>'
+    +'<div class="ds-pathrow"><input class="input" id="dsPath" value="'+esc(s.path||'')+'" onchange="dsEstimate()" placeholder="选择或填写文件夹路径" '+(editing?'readonly':'')+'>'
+    +'<button class="btn sm" type="button" onclick="dsBrowse(\'\')">浏览…</button></div>'
+    +'<div id="dsBrowse" class="ds-browse" style="display:none"></div>'
+    +'<div id="dsEst" class="ds-note"></div>'
+    +'<div id="dsSyncFields" style="'+(!editing&&kind==='ro'?'display:none':'')+'">'
+    +'<label class="ds-lbl">在知识库里叫什么<small>不填就用目录名</small></label>'
+    +'<input class="input" id="dsLabel" value="'+esc(s.label||'')+'" placeholder="制度文件">'
+    +'<div class="ds-checks">'
+    +'<label><input type="checkbox" id="dsRec" '+(s.recursive!==false?'checked':'')+'> 含子目录</label>'
+    +(editing?'<label><input type="checkbox" id="dsOn" '+(s.enabled!==false?'checked':'')+'> 启用（关掉后「立即同步全部」会跳过它）</label>':'')
+    +'</div>'
+    +'<div class="ds-note">保存只登记目录，不会自动复制。需要时点「立即同步」，才会把新增或改过的文档复制到工作目录，再解析入库；复制完成不等于能检索。只收 PDF / Word / Excel / PPT / Markdown 等可解析文档；同名文件内容变了才重传，内容没变跳过；路径重叠或同名来源会被拒绝。</div>'
+    +'</div>'
+    +'<div id="dsRoNote" class="ds-note" style="'+(!editing&&kind==='ro'?'':'display:none')+'">只读引用不复制文件、不改原文件；对话助手的知识库检索和「读取文档」会直接覆盖这个文件夹，后台入库任务也会自动扫描收录。与文档主目录或已登记目录重叠会被拒绝。</div>'
+    +'</div>';
+}
+function dsKindChange(){
+  const kind=$('#dsKind')?.value||'sync';
+  const sf=$('#dsSyncFields'),rn=$('#dsRoNote');
+  if(sf)sf.style.display=kind==='sync'?'':'none';
+  if(rn)rn.style.display=kind==='ro'?'':'none';
+}
+function dsAdd(kind){
+  DS_EDIT='';DS_ADD_KIND=kind||'sync';
+  openModal('添加资料目录',dsForm(null,DS_ADD_KIND),[{t:'保存',cls:'primary',fn:()=>dsSave()}]);
+}
+function dsEdit(id){
+  const s=((DS&&DS.sources)||[]).filter(x=>x.id===id)[0];
+  if(!s)return;
+  DS_EDIT=id;
+  openModal('编辑资料目录（复制入库）',dsForm(s,'sync'),[{t:'保存',cls:'primary',fn:()=>dsSave()}]);
+}
+async function dsBrowse(path){
+  const box=$('#dsBrowse');if(!box)return;
+  box.style.display='block';
+  try{
+    const d=await api('/api/dirsync/browse'+(path?('?path='+encodeURIComponent(path)):''));
+    const rows=(d.path?(d.dirs||[]):((d.roots||[]).map(function(r){return {name:r,path:r,files:0};})));
+    DS_BR={path:d.path||'',parent:d.parent||'',roots:d.roots||[],dirs:rows};
+    let h='<div class="ds-browse-in"><div class="ds-crumb">';
+    if(d.path){
+      if(d.parent)h+='<span class="up" onclick="dsBrowseUp()">← 上一级</span>';
+      h+='<span class="ds-cur" title="'+esc(d.path)+'">'+esc(d.path)+'</span>';
+      h+='<button class="btn sm" type="button" onclick="dsPickHere()">就选这里</button>';
+    }else{
+      h+='<span class="ds-cur">点一个目录进去选</span>';
+    }
+    h+='</div><div class="ds-dirs">';
+    rows.forEach(function(x,i){
+      h+='<div class="ds-dir" onclick="dsBrowseAt('+i+')"><span>▸</span><span class="ds-dir-nm">'+esc(x.name)+'</span><span class="ds-dir-n">'+(x.files?x.files+' 个文档':'')+'</span></div>';
+    });
+    if(!rows.length)h+='<div class="ds-empty">这一层没有子目录</div>';
+    h+='</div></div>';
+    box.innerHTML=h;
+  }catch(e){
+    box.innerHTML='<div class="ds-browse-in"><div class="ds-empty" style="color:var(--red)">'+esc(e.message)+'</div></div>';
+  }
+}
+function dsBrowseAt(i){const x=(DS_BR.dirs||[])[i];if(x)dsBrowse(x.path);}
+function dsBrowseUp(){if(DS_BR.parent)dsBrowse(DS_BR.parent);}
+function dsPickHere(){
+  if(!DS_BR.path)return toast('先点进一个目录','err');
+  const p=$('#dsPath');if(p)p.value=DS_BR.path;
+  const b=$('#dsBrowse');if(b)b.style.display='none';
+  if($('#modalTitle')&&$('#modalTitle').textContent.indexOf('工作目录')>=0){
+    const st=$('#wdStep');if(st)st.textContent='已选择：'+DS_BR.path+'。保存后会先把现有文档复制到这里。';
+  }else{
+    dsEstimate();
+  }
+}
+async function dsEstimate(){
+  const box=$('#dsEst');if(!box)return;
+  const p=($('#dsPath')?.value||'').trim();
+  if(!p){box.textContent='';return;}
+  const kind=$('#dsKind')?.value||'sync';
+  box.textContent='正在估算文档数量与大小…';
+  try{
+    const d=await api('/api/dirsync/estimate?recursive=1&path='+encodeURIComponent(p));
+  box.innerHTML='找到 <b>'+d.files+'</b> 个可入库文档，约 '+dsBytes(d.bytes)+(d.partial?'（目录很大，先数到这里）':'')+'。'+(kind==='ro'?'只读引用不复制这些文件。':'保存只登记目录；点「立即同步」后才复制这些文档，再解析入库；复制只搬文件，解析/OCR 可能更久，以实际进度为准。');
+  }catch(e){box.textContent=e.message;}
+}
+async function dsSave(){
+  const path=($('#dsPath')?.value||'').trim();
+  if(!path)return toast('请选择一个文件夹','err');
+  const kind=DS_EDIT?'sync':(($('#dsKind')?.value)||DS_ADD_KIND||'sync');
+  try{
+    if(kind==='ro'){
+      await api('/api/agentroots/add',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({path:path})});
+      closeModal();await dsLoad();
+      toast('已添加只读资料目录；对话助手会直接读取，后台入库任务会自动扫描','ok');
+      return;
+    }
+    const body={
+      path:path,
+      label:($('#dsLabel')?.value||'').trim(),
+      recursive:!!($('#dsRec')&&$('#dsRec').checked),
+      recheck_min:0
+    };
+    if($('#dsOn'))body.enabled=!!$('#dsOn').checked;
+    const wasEdit=DS_EDIT;
+    const r=wasEdit?await api('/api/dirsync/update',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(Object.assign({id:wasEdit},body))})
+                   :await api('/api/dirsync/add',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(body)});
+    closeModal();
+    await dsLoad();
+    toast(wasEdit?'已保存；需要时点「立即同步」才开始复制':'已添加；需要时点「立即同步」才开始复制','ok');
+    DS_EDIT='';
+  }catch(e){toast(e.message,'err');}
+}
+async function dsRemove(id){
+  const s=((DS&&DS.sources)||[]).filter(x=>x.id===id)[0]||{};
+  if(!await kbConfirm('不再同步「'+(s.label||id)+'」？\n\n知识库里已经收进来的文件不会删；只是以后不再从这个目录搬。'))return;
+  try{
+    await api('/api/dirsync/remove',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({id:id})});
+    await dsLoad();toast('已移除','ok');
+  }catch(e){toast('移除失败：'+e.message,'err');}
+}
+async function dsScan(id){
+  try{
+    const r=await api('/api/dirsync/scan',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(id?{id:id}:{})});
+    if(r&&r.already)toast('上一轮同步还在跑','ok');
+    else if(r&&r.started===false)toast(r.note||'没有可同步的目录来源','err');
+    else toast(id?'开始同步这个目录…':'开始同步全部目录…','ok');
+    setTimeout(dsLoad,300);
+  }catch(e){toast('启动失败：'+e.message,'err');}
+}
+async function arRemove(i){
+  const s=((AR&&AR.sources)||[])[i];
+  if(!s)return;
+  if(!await kbConfirm('不再让对话助手使用「'+(s.label||s.path)+'」？\n\n已经入库的内容不会删；只是以后不再从这个文件夹读取和收录。'))return;
+  try{
+    await api('/api/agentroots/remove',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({path:s.path})});
+    await dsLoad();toast('已移除','ok');
+  }catch(e){toast('移除失败：'+e.message,'err');}
+}
+
+/* =====================================================================
+   设置 —— 工作目录（先复制后保存；旧目录保留；重启后生效）
+   ===================================================================== */
+function openMainDirsyncSettings(){
+  /* S-603：目录与工作目录只保留主界面「系统设置 → 资料目录」一个修改入口。
+     新产品壳嵌在主壳里时直接让顶层窗口跳到该设置；独立打开时同样的地址也能用。 */
+  let root = window.KB_ROOT || '/';
+  try {
+    if (window.parent && window.parent !== window && window.parent.KB_ROOT) root = window.parent.KB_ROOT;
+  } catch(e) {}
+  const base = String(root || '/').replace(/\/?$/, '/');
+  const target = base + '?page=settings#dirsync';
+  try { (window.top || window).location.href = target; }
+  catch(e) { location.href = target; }
+}
+let WD=null, WD_SAVING=false;
+async function wdLoad(){
+  try{WD=await api('/api/workdir');}
+  catch(e){setText('wdPath','读取工作目录失败');setText('wdNote',e.message);return;}
+  wdRender();
+}
+function wdRender(){
+  if(!WD)return;
+  setText('wdPath',WD.current||'—');
+  setText('wdNote',WD.note||'');
+  setText('wdExtra','知识索引和配置仍在应用数据目录：'+(WD.data_dir||'—')+' · 生成/交付文件位置：'+(WD.output_dir||'—'));
+  const b=$('#wdBtn');
+  if(b){b.disabled=!!WD.pending;b.textContent=WD.pending?'请重启后生效':'更换工作目录…';}
+}
+function wdPick(){
+  if(!WD)return toast('工作目录还没读取完成','err');
+  if(WD.pending)return toast('新工作目录已保存，请关闭并重新打开知识中枢，重启后再更换','err');
+  const body='<div class="ds-form">'
+    +'<div class="ds-note">当前：<span class="mono">'+esc(WD.current||'—')+'</span><br>上传和扫描的原件副本、整理后的文档都会放在选定的工作目录；知识索引、配置仍在应用数据目录。</div>'
+    +'<label class="ds-lbl">新的工作目录<small>请选择一个空文件夹；本机、移动硬盘、U盘、网络盘都可以</small></label>'
+    +'<div class="ds-pathrow"><input class="input" id="dsPath" value="" placeholder="选择或填写文件夹路径">'
+    +'<button class="btn sm" type="button" onclick="dsBrowse(\'\')">浏览…</button></div>'
+    +'<div id="dsBrowse" class="ds-browse" style="display:none"></div>'
+    +'<div class="ds-note">保存后会先把现有文档完整复制到新文件夹，再记住新位置；旧目录原样保留、不删除。复制期间请不要上传或同步。完成后请关闭并重新打开软件；重启前仍使用原目录。</div>'
+    +'<div class="ds-note" id="wdStep">文件多或在外接硬盘上时，复制需要一些时间；请不要在复制中拔掉硬盘。</div>'
+    +'</div>';
+  openModal('更换工作目录',body,[{t:'保存并复制资料',cls:'primary',fn:()=>wdSave()}]);
+}
+async function wdSave(){
+  if(WD_SAVING)return;
+  const path=($('#dsPath')?.value||'').trim();
+  if(!path)return toast('请选择新的工作目录','err');
+  if(!await kbConfirm('确认更换工作目录？\n\n会先把现有文档完整复制到新文件夹，旧目录保留不删；复制完成后保存新位置，关闭并重新打开知识中枢后生效。'))return;
+  WD_SAVING=true;
+  const btn=document.querySelector('#modalFt .btn.primary');
+  const old=btn?btn.textContent:'';
+  if(btn){btn.disabled=true;btn.textContent='正在复制…';}
+  const st=$('#wdStep');
+  if(st)st.textContent='正在复制现有文档到新目录，请不要关闭软件或拔掉硬盘…';
+  try{
+    const r=await api('/api/workdir/set',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({path:path})});
+    WD=r;closeModal();wdRender();
+    toast('已复制 '+r.copied_files+' 个文件（'+dsBytes(r.copied_bytes)+'）。请关闭并重新打开知识中枢后生效；旧目录保留未删。','ok');
+  }catch(e){
+    if(st)st.textContent='没有改成：'+e.message+'（当前工作目录和旧资料未动）';
+    toast('更换工作目录失败：'+e.message,'err');
+    if(btn){btn.disabled=false;btn.textContent=old;}
+  }finally{WD_SAVING=false;}
+}
+
+/* =====================================================================
+   文档管理 —— 文件管理器（目录树 + 文件列表 + 拖拽上传）
+   ===================================================================== */
+/* 目录管理只用 FS；文章管理用 AF。两者分开后，目录导航不会改掉文章筛选或上传目标。 */
+let FS={path:'',data:null,sel:new Set(),treeCache:null,treeTs:0,exp:new Set(['']),ts:0};
+let AF={files:[],total:0,allTotal:0,counts:{},dir:'',q:'',status:'',sort:'time',
+  sel:new Set(),offset:0,hasMore:false,ts:0,loaded:false,seq:0};
+let DOCS_TAB='files';
+/* 上传目标始终是明确的一个文件夹；'' 表示文档库根目录。 */
+let UP_TARGET='', UT_PATH='';
+const fsEnc=p=>encodeURIComponent(p||'');
+const fsDec=p=>{try{return decodeURIComponent(p||'')}catch(e){return ''}};
+
+function fsEnter(enc){
+  FS.path=fsDec(enc);FS.sel.clear();
+  fsTreeClose();
+  fsExpandPath(FS.path);          // 进了深层目录，祖先自动展开、树不塌陷
+  fsDirsRender();                 // 立刻高亮（不等文件列表回来）
+  fsLoad();
+}
+function fsUp(){if(!FS.data)return;fsEnter(fsEnc(FS.data.parent||''));}
+function fsSetPills(){
+  document.querySelectorAll('#docStatusPills .pill').forEach(p=>p.classList.toggle('active',p.dataset.s===(AF.status||'')));
+}
+function setDocStatus(st,el){
+  AF.status=st||'';AF.sel.clear();
+  fsSetPills();fileLoad();
+}
+const onDocSearch=debounce(()=>{AF.q=($('#docQ')?.value||'').trim();AF.sel.clear();fileLoad();},320);
+
+function docIcon(ext){
+  const map={pdf:['#B23A3A','PDF'],docx:['#8F6D33','DOC'],doc:['#8F6D33','DOC'],xlsx:['#3E7D61','XLS'],xls:['#3E7D61','XLS'],pptx:['#A66A18','PPT'],ppt:['#A66A18','PPT'],wps:['#7A5B22','WPS'],md:['#3E7D61','MD'],txt:['#7F868D','TXT'],csv:['#3E7D61','CSV']};
+  const m=map[ext]||['#a69b84',String(ext||'?').toUpperCase().slice(0,3)];
+  return `<div class="doc-ico" style="background:${m[0]}18;color:${m[0]}">${m[1]}</div>`;
+}
+
+let FS_SEQ=0;
+async function fsLoad(reset){
+  if(reset)FS.sel.clear();
+  const seq=++FS_SEQ;
+  const body=$('#dirBody');
+  if(body)body.innerHTML='<tr><td colspan="5"><div class="loading"><span class="spinner"></span>读取目录…</div></td></tr>';
+  try{
+    const d=await api('/api/fs/list?path='+encodeURIComponent(FS.path||''));
+    if(seq!==FS_SEQ)return;          // 过期响应（用户已经切到别的目录）
+    FS.data=d;FS.path=d.path||'';FS.ts=Date.now();
+    fsRender();
+  }catch(e){
+    if(seq!==FS_SEQ)return;
+    if(body)body.innerHTML=`<tr><td colspan="5"><div class="fs-empty">读取目录失败：${esc(e.message)}</div></td></tr>`;
+  }
+}
+function filePills(){
+  const c=AF.counts||{};
+  const sum=Object.keys(c).reduce((a,k)=>a+Number(c[k]||0),0);
+  const pill=(k,label)=>`<div class="pill ${AF.status===k?'active':''}" data-s="${k}" onclick="setDocStatus('${k}',this)">${label}<span class="n">${nfmt(c[k]||0)}</span></div>`;
+  const all=`<div class="pill ${AF.status===''?'active':''}" data-s="" onclick="setDocStatus('',this)">全部<span class="n">${nfmt(sum)}</span></div>`;
+  const box=$('#docStatusPills');
+  if(box)box.innerHTML=all+pill('completed','已完成')+pill('processing','处理中')+pill('pending','待处理')+pill('failed','异常')+pill('archived','未入库');
+}
+
+/* ---------- 文章管理：平铺全部文章，按目录/关键字/状态筛选 ---------- */
+async function fileLoad(reset){
+  if(reset){AF.q='';AF.status='';AF.sel.clear();const q=$('#docQ');if(q)q.value='';fsSetPills();}
+  const seq=++AF.seq;
+  const body=$('#fsBody');
+  if(body)body.innerHTML='<tr><td colspan="7"><div class="loading"><span class="spinner"></span>读取文章…</div></td></tr>';
+  const qs=new URLSearchParams({limit:'200',offset:'0',sort:AF.sort||'time'});
+  if(AF.dir)qs.set('dir',AF.dir);
+  if(AF.q)qs.set('q',AF.q);
+  if(AF.status)qs.set('status',AF.status);
+  try{
+    const d=await api('/api/fs/all?'+qs.toString());
+    if(seq!==AF.seq)return;
+    AF.files=d.files||[];AF.total=d.total||0;AF.allTotal=d.all_total||0;AF.counts=d.counts||{};
+    AF.offset=AF.files.length;AF.hasMore=!!d.has_more;AF.ts=Date.now();AF.loaded=true;
+    fileRender();
+    refreshUnlistedCount();
+  }catch(e){
+    if(seq!==AF.seq)return;
+    if(body)body.innerHTML=`<tr><td colspan="7"><div class="fs-empty">读取文章失败：${esc(e.message)}</div></td></tr>`;
+  }
+}
+async function fileLoadMore(){
+  if(!AF.hasMore)return;
+  const qs=new URLSearchParams({limit:'200',offset:String(AF.offset||0),sort:AF.sort||'time'});
+  if(AF.dir)qs.set('dir',AF.dir);
+  if(AF.q)qs.set('q',AF.q);
+  if(AF.status)qs.set('status',AF.status);
+  try{
+    const d=await api('/api/fs/all?'+qs.toString());
+    AF.files=AF.files.concat(d.files||[]);
+    AF.offset=AF.files.length;
+    AF.hasMore=!!d.has_more;
+    AF.total=d.total||AF.total;
+    fileRender();
+  }catch(e){toast('加载失败：'+e.message,'err');}
+}
+function fileRender(){
+  upRenderTarget();
+  const scope=$('#fileScopeLabel');
+  if(scope)scope.textContent=AF.dir?('目录：'+AF.dir+'（含子目录）'):'全部文章';
+  const clear=$('#fileScopeClear');if(clear)clear.style.display=AF.dir?'':'none';
+  setText('navDocCnt',nfmt(AF.allTotal));
+  setText('docsTabFilesN',nfmt(AF.allTotal)+' 篇');
+  setText('docsTabDirsN',nfmt((FS.treeCache&&FS.treeCache.meta?FS.treeCache.meta.size-1:0))+' 个');
+  filePills();
+  const rows=AF.files.map(r=>{
+    const st=STATUS[r.status]||{label:r.status,color:'var(--dim2)'};
+    const arc=r.status==='archived';
+    const act=arc?'':(r.status==='failed'
+      ?`<button class="btn sm danger" type="button" data-act="reprocess" data-path="${esc(r.path)}">重处理</button>`
+      :(r.kpage?`<button class="btn sm" type="button" data-act="kpage" data-id="${esc(r.kpage.id)}">知识页</button>`
+        :`<button class="btn sm" type="button" data-act="detail" data-path="${esc(r.path)}">详情</button>`));
+    return `<tr data-path="${esc(r.path)}">
+      <td style="text-align:center"><input type="checkbox" data-filesel="${esc(r.path)}" aria-label="选择文章 ${esc(r.name)}" ${AF.sel.has(r.path)?'checked':''} onclick="event.stopPropagation();fileToggleOne(this)"></td>
+      <td><div class="doc-name-cell">${docIcon(r.ext)}<div style="min-width:0"><div class="doc-name" title="${esc(r.name)}">${esc(r.name)}</div><div class="doc-path" title="${esc(r.path)}">${esc(r.path)}</div><div class="doc-meta">${esc(r.type)} · ${esc(r.size_text)} · <span class="dot" style="background:${st.color}"></span><span style="color:${st.color}">${esc(st.label)}</span>${r.updated?` · ${esc(r.updated)}`:''}</div></div></div></td>
+      <td><span class="tag ${r.ext==='pdf'?'red':r.ext==='docx'?'':'gray'}">${esc(r.type)}</span></td>
+      <td><span style="font-size:10px;color:var(--dim2)">${esc(r.size_text)}</span></td>
+      <td><div class="status-cell"><div class="status-line"><span class="dot" style="background:${st.color}"></span><span style="color:${st.color}" title="${esc(r.status_note||'')}">${st.label}</span>${arc
+        ?'<span style="margin-left:auto;color:var(--dim2);font-size:9px">不入库</span>'
+        :`<span style="margin-left:auto;color:var(--dim2);font-size:9px">${r.progress||0}%</span>`}</div>${arc?'':`<div class="status-track"><div class="status-fill" style="width:${r.progress||0}%;background:${st.color}"></div></div>`}</div></td>
+      <td><span style="font-size:10px;color:var(--dim2)">${esc((r.updated||'').slice(0,16))}</span></td>
+      <td style="white-space:nowrap">${act}
+        <button class="btn sm" type="button" data-fsact="rename" data-p="${esc(r.path)}" data-name="${esc(r.name)}">改名</button>
+        <button class="btn sm" type="button" data-fsact="del" data-p="${esc(r.path)}" title="${arc?'从磁盘删除这个文件':'从知识库删除（可选保留原文件）'}">删除</button>
+      </td></tr>`;
+  });
+  const body=$('#fsBody');
+  if(body){
+    if(!rows.length){
+      body.innerHTML=`<tr><td colspan="7"><div class="fs-empty">${AF.q||AF.status?'没有匹配的文章':(AF.dir?'这个目录范围里还没有文章':'文档库还没有文章：去「上传文章」选择文件')}</div></td></tr>`;
+    }else{
+      body.innerHTML=rows.join('');
+      if(AF.hasMore)body.insertAdjacentHTML('beforeend',`<tr><td colspan="7" style="text-align:center;padding:12px">
+        <button class="btn sm" type="button" onclick="fileLoadMore()">加载更多（已显示 ${AF.files.length} / ${AF.total}）</button></td></tr>`);
+    }
+  }
+  setText('fsCount',`${nfmt(AF.total)} 篇文章当前匹配 · 文档库共 ${nfmt(AF.allTotal)} 篇`);
+  fileSelUI();
+}
+
+/* ---------- 目录管理：只列当前层的子目录 ---------- */
+function fsRender(){
+  const d=FS.data||{};
+  $('#fsCrumb').innerHTML=(d.trail||[]).map((t,i)=>
+    `<a onclick="fsEnter('${fsEnc(t.path)}')">${esc(t.name)}</a>`).join('<span class="sep">/</span>');
+  fsDirsRender();
+  const dirs=d.dirs||[];
+  const body=$('#dirBody');
+  if(!dirs.length){
+    if(body)body.innerHTML='<tr><td colspan="5"><div class="fs-empty">这个目录里没有子文件夹；点上方「新建文件夹」创建。</div></td></tr>';
+  }else{
+    if(body)body.innerHTML=dirs.map(x=>`<tr class="fs-row-dir" data-dir="${esc(x.path)}">
+      <td style="text-align:center"><input type="checkbox" data-dirsel="${esc(x.path)}" aria-label="选择目录 ${esc(x.name)}" ${FS.sel.has(x.path)?'checked':''} onclick="event.stopPropagation();dirToggleOne(this)"></td>
+      <td><div class="doc-name-cell"><div class="doc-ico fs-ico-dir"><svg class="ui-ic" viewBox="0 0 24 24" aria-hidden="true"><use href="#i-folder"></use></svg></div><div style="min-width:0"><div class="doc-name">${esc(x.name)}</div><div class="doc-path">${esc(x.path)}</div><div class="doc-meta">${nfmt(x.dirs||0)} 个子目录 · ${nfmt(x.rec_files||x.files||0)} 篇文章（含子目录）</div></div></div></td>
+      <td><span style="font-size:11px;color:var(--txt)">${nfmt(x.rec_files||0)} 篇</span></td>
+      <td><span style="font-size:11px;color:var(--dim2)">${nfmt(x.dirs||0)} 个</span></td>
+      <td style="white-space:nowrap">
+        <button class="btn sm" type="button" data-fsact="enter" data-p="${esc(x.path)}">进入</button>
+        <button class="btn sm" type="button" data-fsact="articles" data-p="${esc(x.path)}">文章</button>
+        <button class="btn sm" type="button" data-fsact="rename" data-p="${esc(x.path)}" data-name="${esc(x.name)}">改名</button>
+        <button class="btn sm" type="button" data-fsact="move" data-p="${esc(x.path)}">移动</button>
+        <button class="btn sm" type="button" data-fsact="rmdir" data-p="${esc(x.path)}" title="只删除空文件夹；有文章时请先去文章管理处理">删除</button>
+      </td></tr>`).join('');
+  }
+  setText('dirCount',`本目录 ${dirs.length} 个子目录 · 递归 ${nfmt(d.dir_files||0)} 篇文章`);
+  dirSelUI();
+}
+
+function fsSetSort(v){AF.sort=v||'time';AF.sel.clear();fileLoad();}
+function fsBytes(n){n=Number(n||0);if(n>=1073741824)return (n/1073741824).toFixed(1)+' GB';if(n>=1048576)return (n/1048576).toFixed(1)+' MB';if(n>=1024)return Math.round(n/1024)+' KB';return n+' B';}
+
+/* ---- 左侧：完整目录树（树永久保留，点目录只换高亮） ----------------------------------
+   用户 2026-12-06：以前点一层，左边就被换成「这一层的子目录」，上层全没了。
+   现在一次性拿整棵树（/api/fs/tree，2000+ 目录约 130KB），左侧始终显示全路径：
+   点名字 = 进这个目录（高亮 + 右侧列文件）；点三角 = 展开/折叠，不换目录。
+   ------------------------------------------------------------------ */
+const fsName=p=>p?p.slice(p.lastIndexOf('/')+1):'文档库';
+
+async function fsTreeEnsure(force){
+  const fresh=FS.treeCache&&Date.now()-(FS.treeTs||0)<60000;
+  if(!force&&fresh)return FS.treeCache;
+  const d=await api('/api/fs/tree');
+  const map=new Map(),meta=new Map();
+  (d.dirs||[]).forEach(r=>{
+    const p=r[0]||'';
+    meta.set(p,{files:r[1]||0,rec:r[2]||0,size:r[3]||0});
+    if(!p)return;
+    const parent=p.includes('/')?p.slice(0,p.lastIndexOf('/')):'';
+    if(!map.has(parent))map.set(parent,[]);
+    map.get(parent).push(p);
+  });
+  map.forEach(a=>a.sort((x,y)=>fsName(x).localeCompare(fsName(y),'zh')));
+  FS.treeCache={map,meta,total:d.total_files||0,totalSize:d.total_size||0};
+  FS.treeTs=Date.now();
+  return FS.treeCache;
+}
+function fsRefreshTree(){FS.treeCache=null;return fsTreeEnsure(true).then(()=>fsDirsRender()).catch(()=>{});}
+function fsTreeReload(){FS.treeCache=null;fsTreeEnsure(true).then(()=>{fsDirsRender();toast('目录树已刷新','ok');}).catch(e=>toast('刷新失败：'+e.message,'err'));}
+function fsTreeOpen(){
+  const w=$('#dirWrap');if(!w)return;
+  w.classList.add('tree-open');
+  const b=$('#fsTreeToggle');if(b)b.setAttribute('aria-expanded','true');
+}
+function fsTreeClose(){
+  const w=$('#dirWrap');if(!w)return;
+  w.classList.remove('tree-open');
+  const b=$('#fsTreeToggle');if(b)b.setAttribute('aria-expanded','false');
+}
+function fsTreeToggle(){
+  const w=$('#dirWrap');if(!w)return;
+  if(w.classList.contains('tree-open'))fsTreeClose();else fsTreeOpen();
+}
+function fsCollapseAll(){
+  // 收起 = 只留当前目录的祖先链（保证高亮那一条永远看得见），其余子目录折叠
+  const keep=new Set(['']);
+  let cur='';
+  (FS.path||'').split('/').filter(Boolean).forEach(part=>{cur=cur?cur+'/'+part:part;keep.add(cur);});
+  if(keep.size>1)keep.delete(FS.path);
+  FS.exp=keep;fsDirsRender();
+}
+function fsExpandPath(p){
+  FS.exp.add('');
+  let cur='';
+  (p||'').split('/').filter(Boolean).forEach(part=>{cur=cur?cur+'/'+part:part;FS.exp.add(cur);});
+}
+function fsTog(enc,ev){
+  if(ev)ev.stopPropagation();
+  const p=fsDec(enc);
+  if(FS.exp.has(p))FS.exp.delete(p);else FS.exp.add(p);
+  fsDirsRender();
+}
+
+function fsDirsRender(){
+  const t=FS.treeCache;
+  if(!t){
+    $('#fsTree').innerHTML='<div class="loading"><span class="spinner"></span></div>';
+    fsTreeEnsure().then(()=>{FS.exp=new Set(['']);fsExpandPath(FS.path||'');fsDirsRender();}).catch(e=>{
+      $('#fsTree').innerHTML=`<div class="fs-tree-empty">目录树读取失败：${esc(e.message)}</div>`;});
+    return;
+  }
+  const cur=FS.path||'';
+  const kidsOf=p=>t.map.get(p)||[];
+  const row=(p,depth,meta)=>{
+    const kids=kidsOf(p);
+    const has=kids.length>0;
+    const active=p===cur;
+    const open=FS.exp.has(p);
+    const nm=p?fsName(p):'文档库';
+    const cnt=(meta&&meta.rec)||0;   // 一律显示「这个目录下（含子目录）共多少篇」
+    return `<div class="fs-node ${active?'active':''} ${p===''?'root':''}" data-p="${esc(p)}" title="${esc(p||'文档库')}" onclick="fsEnter('${fsEnc(p)}')">
+      <span class="car ${has?'has':''}" ${has?`onclick="fsTog('${fsEnc(p)}',event)"`:''}>${has?(open?'▾':'▸'):(depth===0?'◆':'·')}</span>
+      <span class="nm">${esc(nm)}</span>
+      <span class="n">${nfmt(cnt)}</span>
+    </div>`;
+  };
+  const branch=(p,depth)=>{
+    let html=row(p,depth,t.meta.get(p));
+    if(FS.exp.has(p)){
+      const kids=kidsOf(p);
+      if(kids.length){
+        html+=`<div class="fs-kids">${kids.map(k=>branch(k,depth+1)).join('')}</div>`;
+      }
+    }
+    return html;
+  };
+  $('#fsTree').innerHTML=branch('',0);
+  // 高亮项自动滚到可见区（深层目录进去以后不用自己找）
+  const act=$('#fsTree').querySelector('.fs-node.active');
+  if(act){const box=$('#fsTree');const r=act.offsetTop-box.offsetTop;if(r<box.scrollTop||r>box.scrollTop+box.clientHeight-32)box.scrollTop=Math.max(0,r-box.clientHeight/2);}
+  setText('fsTreeStat',`${nfmt(t.meta.size-1)} 个目录 · ${nfmt(t.total)} 篇`);
+  setText('docsTabDirsN',`${nfmt(t.meta.size-1)} 个`);
+}
+
+/* ---- 选择：目录用 FS.sel，文章用 AF.sel，互不串 ---- */
+function dirToggleOne(el){
+  const p=el.dataset.dirsel;
+  if(el.checked)FS.sel.add(p);else FS.sel.delete(p);
+  dirSelUI();
+}
+function dirToggleAll(el){
+  (FS.data?.dirs||[]).forEach(x=>el.checked?FS.sel.add(x.path):FS.sel.delete(x.path));
+  document.querySelectorAll('#dirBody input[data-dirsel]').forEach(x=>{x.checked=el.checked;});
+  dirSelUI();
+}
+function dirSelUI(){
+  const n=FS.sel.size,bar=$('#dirSelBar');
+  if(bar)bar.style.display=n?'inline-flex':'none';
+  const wrap=$('#dirWrap');if(wrap)wrap.classList.toggle('has-sel',n>0);
+  setText('dirSelN',n);
+  const all=$('#dirSelAll');
+  if(all){
+    const dirs=FS.data?.dirs||[];
+    const k=dirs.filter(x=>FS.sel.has(x.path)).length;
+    all.checked=dirs.length>0&&k===dirs.length;all.indeterminate=k>0&&k<dirs.length;
+  }
+}
+function fileToggleOne(el){
+  const p=el.dataset.filesel;
+  if(el.checked)AF.sel.add(p);else AF.sel.delete(p);
+  fileSelUI();
+}
+function fileToggleAll(el){
+  AF.files.forEach(x=>el.checked?AF.sel.add(x.path):AF.sel.delete(x.path));
+  document.querySelectorAll('#fsBody input[data-filesel]').forEach(x=>{x.checked=el.checked;});
+  fileSelUI();
+}
+function fileSelUI(){
+  const n=AF.sel.size,bar=$('#fsSelBar');
+  if(bar)bar.style.display=n?'inline-flex':'none';
+  const wrap=$('#filesWrap');if(wrap)wrap.classList.toggle('has-sel',n>0);
+  setText('fsSelN',n);
+  const all=$('#docSelAll');
+  if(all){
+    const k=AF.files.filter(x=>AF.sel.has(x.path)).length;
+    all.checked=AF.files.length>0&&k===AF.files.length;all.indeterminate=k>0&&k<AF.files.length;
+  }
+}
+
+/* ---- 上传目标：一个明确的目标文件夹；'' 表示文档库根目录 ---- */
+function upTarget(){return String(UP_TARGET||'');}
+function upTargetLabel(){return upTarget()||'文档库';}
+function upTargetIsCustom(){return !!upTarget();}
+function upRenderTarget(){
+  setText('upTargetPath',upTargetLabel());
+  setText('docsTabUploadN',upTargetLabel());
+  const tab=$('#docsTabUpload');if(tab)tab.title='上传到 '+upTargetLabel();
+  const tag=$('#upTargetTag');
+  if(tag){
+    tag.textContent='已指定';
+    tag.style.display=upTargetIsCustom()?'':'none';
+    tag.classList.toggle('custom',upTargetIsCustom());
+  }
+  const reset=$('#upTargetReset');if(reset)reset.style.display=upTargetIsCustom()?'':'none';
+  const drop=$('#fsDropPath');if(drop)drop.textContent=upTargetLabel();
+  const where=$('#fsWhere');if(where)where.textContent='上传到：'+upTargetLabel()+'（也可以把文件/文件夹拖进来）';
+}
+function upTargetReset(){UP_TARGET='';upRenderTarget();toast('上传目标已回到文档库','ok');}
+async function upPickTarget(path){
+  const req=++modalReq;
+  const prev=UT_PATH;
+  UT_PATH=fsDec(path||'');
+  const nowEl=document.querySelector('#modalMask.show .fs-pick-now .p');
+  if(nowEl)nowEl.textContent=UT_PATH||'文档库';
+  let d;
+  try{d=await api('/api/fs/list?path='+encodeURIComponent(UT_PATH));}catch(e){
+    if(req!==modalReq)return;
+    UT_PATH=prev;
+    if(nowEl)nowEl.textContent=UT_PATH||'文档库';
+    return toast('读取目录失败：'+e.message,'err');
+  }
+  if(req!==modalReq)return;
+  UT_PATH=d.path||'';
+  const dirs=(d.dirs||[]);
+  const crumbs=(d.trail||[]).map(t=>`<a style="color:var(--dim);cursor:pointer" onclick="upPickTarget('${fsEnc(t.path)}')">${esc(t.name)}</a>`).join('<span style="color:var(--dim2)"> / </span>');
+  const rows=dirs.map(x=>`<div class="fs-pick-row" onclick="upPickTarget('${fsEnc(x.path)}')"><svg class="ui-ic" viewBox="0 0 24 24" style="width:15px;height:15px" aria-hidden="true"><use href="#i-folder"></use></svg><span class="nm">${esc(x.name)}</span><span class="n">${x.files} 个文件</span></div>`).join('');
+  openModal('选择上传目标文件夹',`
+    <div class="ds-note">选中的文件夹就是上传落点：文件会直接进入它；上传整个文件夹会在它下面保留文件夹名（可选）。</div>
+    <div class="fs-pick-now"><span>当前选择：</span><span class="p">${esc(UT_PATH||'文档库')}</span></div>
+    <div class="ds-crumb">${crumbs||'<span class="ds-cur">文档库</span>'}</div>
+    <div class="fs-pick-list">
+      ${(d.parent!==undefined&&UT_PATH)?`<div class="fs-pick-row up" onclick="upPickTarget('${fsEnc(d.parent||'')}')">← 上一级</div>`:''}
+      ${rows||'<div class="ds-empty">这里没有子文件夹</div>'}
+    </div>`,
+    [{t:'传到这里',cls:'primary',fn:()=>upSetTarget(UT_PATH)}]);
+}
+function upSetTarget(path){
+  UP_TARGET=(path==null?'':String(path));
+  closeModal();upRenderTarget();
+  toast('上传目标已设为 '+(UP_TARGET||'文档库'),'ok');
+}
+function dirUploadHere(){
+  UP_TARGET=FS.path||'';
+  upRenderTarget();
+  docsTab('upload');
+  toast('上传目标已设为 '+(UP_TARGET||'文档库'),'ok');
+}
+/* ---------- WPS文档：仅后台启用 WPS 云文档同步后出现 ---------- */
+let WPS={enabled:false,status:null,files:[],total:0,offset:0,hasMore:false,q:'',seq:0,loaded:false,timer:null};
+function wpsTabSetVisible(on){
+  const tab=$('#docsTabWps');if(!tab)return;
+  tab.hidden=!on;
+  if(!on){
+    const pane=$('#docsPaneWps');if(pane)pane.hidden=true;
+    if(DOCS_TAB==='wps')docsTab('files');
+  }
+}
+async function wpsTabSync(){
+  try{
+    const d=await api('/api/wps/status');
+    WPS.status=d;WPS.enabled=!!(d&&d.config&&d.config.enabled);
+  }catch(e){
+    WPS.status=null;WPS.enabled=false;
+  }
+  wpsTabSetVisible(WPS.enabled);
+  if(WPS.enabled)wpsRenderHead();
+  return WPS.enabled;
+}
+function wpsRenderHead(){
+  const d=WPS.status||{};const cfg=d.config||{};const auth=d.auth||{};const sync=d.sync||{};
+  const st=$('#wpsTabState');
+  if(st){
+    let label='已启用',cls='ok';
+    if(auth.state==='unauthorized'){label='未连接';cls='warn';}
+    else if(auth.state==='waiting'){label='等待授权';cls='warn';}
+    else if(auth.state==='unavailable'){label='组件未安装';cls='bad';}
+    else if(auth.state==='failed'||auth.state==='error'){label='连接异常';cls='bad';}
+    else if(auth.state!=='authorized'){label='检查中';cls='warn';}
+    st.textContent=label;st.className='wps-state '+cls;
+  }
+  const parts=['自动同步：'+(cfg.enabled?'开启':'关闭')];
+  if(cfg.interval_minutes)parts.push('每 '+cfg.interval_minutes+' 分钟检查');
+  if(sync.running)parts.push('正在同步…');
+  else if(sync.last_finished_at)parts.push('上次同步 '+String(sync.last_finished_at).slice(0,16)+(sync.last_status==='ok'?' 成功':' 失败'));
+  if(sync.next_run_at)parts.push('下次 '+String(sync.next_run_at).slice(0,16));
+  setText('wpsTabMeta',parts.join(' · '));
+  setText('wpsTargetDir',cfg.target_dir||'WPSDCS');
+  const n=$('#docsTabWpsN');if(n)n.textContent=WPS.loaded?nfmt(WPS.total)+' 篇':'已启用';
+}
+async function wpsDocsLoad(reset){
+  if(!WPS.enabled)return;
+  if(reset){
+    WPS.q=($('#wpsDocQ')&&$('#wpsDocQ').value||'').trim();
+    WPS.offset=0;WPS.files=[];
+  }
+  const seq=++WPS.seq;const body=$('#wpsDocBody');
+  if(body&&!WPS.files.length)body.innerHTML='<tr><td colspan="6"><div class="loading"><span class="spinner"></span>读取 WPS 同步文档…</div></td></tr>';
+  const qs=new URLSearchParams({dir:(WPS.status&&WPS.status.config&&WPS.status.config.target_dir)||'WPSDCS',limit:'100',offset:String(WPS.offset||0),sort:'time'});
+  if(WPS.q)qs.set('q',WPS.q);
+  try{
+    const d=await api('/api/fs/all?'+qs.toString());
+    if(seq!==WPS.seq)return;
+    WPS.total=d.total||0;WPS.hasMore=!!d.has_more;
+    WPS.files=d.files||[];
+    WPS.offset=WPS.files.length;WPS.loaded=true;
+    wpsDocsRender();wpsRenderHead();
+  }catch(e){
+    if(seq!==WPS.seq)return;
+    if(body)body.innerHTML=`<tr><td colspan="6"><div class="fs-empty">读取 WPS 同步文档失败：${esc(e.message)}</div></td></tr>`;
+  }
+}
+function wpsDocsRender(){
+  const body=$('#wpsDocBody');if(!body)return;
+  setText('wpsDocCount',WPS.total?`共 ${nfmt(WPS.total)} 篇 WPS 同步文档`:'');
+  const rows=WPS.files.map(r=>{
+    const st=STATUS[r.status]||{label:r.status,color:'var(--dim2)'};
+    const act=r.kpage
+      ?`<button class="btn sm" type="button" data-act="kpage" data-id="${esc(r.kpage.id)}">知识页</button>`
+      :`<button class="btn sm" type="button" data-act="detail" data-path="${esc(r.path)}">详情</button>`;
+    return `<tr data-path="${esc(r.path)}">
+      <td><div class="doc-name-cell">${docIcon(r.ext)}<div style="min-width:0"><div class="doc-name" title="${esc(r.name)}">${esc(r.name)}</div><div class="doc-path" title="${esc(r.path)}">${esc(r.path)}</div></div></div></td>
+      <td><span class="tag gray">${esc(r.type)}</span></td>
+      <td><span style="font-size:10px;color:var(--dim2)">${esc(r.size_text)}</span></td>
+      <td><div class="status-cell"><div class="status-line"><span class="dot" style="background:${st.color}"></span><span style="color:${st.color}" title="${esc(r.status_note||'')}">${esc(st.label)}</span></div></div></td>
+      <td><span style="font-size:10px;color:var(--dim2)">${esc((r.updated||'').slice(0,16))}</span></td>
+      <td style="white-space:nowrap">${act}</td></tr>`;
+  });
+  if(!rows.length){
+    body.innerHTML=`<tr><td colspan="6"><div class="fs-empty">${WPS.q?'没有匹配的 WPS 同步文档':'WPS 同步目录里还没有文档：点「立即同步」，或去「WPS同步设置」检查连接'}</div></td></tr>`;
+    return;
+  }
+  body.innerHTML=rows.join('');
+  if(WPS.hasMore)body.insertAdjacentHTML('beforeend',`<tr><td colspan="6" style="text-align:center;padding:12px">
+    <button class="btn sm" type="button" onclick="wpsDocsMore()">加载更多（已显示 ${WPS.files.length} / ${WPS.total}）</button></td></tr>`);
+}
+async function wpsDocsMore(){
+  if(!WPS.hasMore)return;
+  const qs=new URLSearchParams({dir:(WPS.status&&WPS.status.config&&WPS.status.config.target_dir)||'WPSDCS',limit:'100',offset:String(WPS.offset||0),sort:'time'});
+  if(WPS.q)qs.set('q',WPS.q);
+  try{
+    const d=await api('/api/fs/all?'+qs.toString());
+    WPS.files=WPS.files.concat(d.files||[]);
+    WPS.offset=WPS.files.length;WPS.hasMore=!!d.has_more;WPS.total=d.total||WPS.total;
+    wpsDocsRender();
+  }catch(e){toast('加载失败：'+e.message,'err');}
+}
+const onWpsDocSearch=debounce(()=>{if(!WPS.enabled)return;wpsDocsLoad(true);},300);
+function wpsDocsSettings(){go('settings');setSettingsTab('wps');}
+function wpsDocsGuide(){openWikiById('WPS云文档同步使用说明-bff79646');}
+async function wpsDocsSyncNow(){
+  const btn=$('#wpsTabSyncBtn');if(btn)btn.disabled=true;
+  try{
+    const r=await api('/api/wps/sync',{method:'POST',headers:{'Content-Type':'application/json'},body:'{}'});
+    toast(r&&r.ok?'已开始同步…':'同步未启动','ok');
+    wpsPollSync();
+  }catch(e){toast('同步失败：'+e.message,'err');}
+  finally{if(btn)btn.disabled=false;}
+}
+async function wpsPollSync(){
+  clearTimeout(WPS.timer);
+  try{
+    const d=await api('/api/wps/status');
+    WPS.status=d;WPS.enabled=!!(d&&d.config&&d.config.enabled);
+    wpsTabSetVisible(WPS.enabled);
+    if(!WPS.enabled)return;
+    wpsRenderHead();
+    if(d.sync&&d.sync.running){WPS.timer=setTimeout(wpsPollSync,3000);}
+    else wpsDocsLoad(true);
+  }catch(e){WPS.timer=setTimeout(wpsPollSync,5000);}
+}
+function wpsDocsOpen(){
+  if(!WPS.enabled)return;
+  wpsRenderHead();
+  if(!WPS.loaded)wpsDocsLoad(true);
+}
+
+function kbOpenOrganizedLibrary(){
+  try{
+    if(window.parent&&window.parent!==window&&typeof window.parent.kbOrgOpen==='function'){
+      window.parent.kbOrgOpen();return;
+    }
+  }catch(e){}
+  window.top.location.href='/?page=settings#dirsync';
+}
+function docsTab(name){
+  if(name!=='files'&&name!=='dirs'&&name!=='upload'&&name!=='wps')name='files';
+  if(name==='wps'&&!WPS.enabled)name='files';
+  DOCS_TAB=name;
+  document.body.classList.toggle('docs-files', name==='files');
+  $$('.docs-tab').forEach(b=>{
+    const on=b.dataset.docsTab===name;
+    b.classList.toggle('active',on);
+    b.setAttribute('aria-selected',on?'true':'false');
+  });
+  $$('.docs-pane').forEach(p=>{
+    const on=p.dataset.docsPane===name;
+    p.classList.toggle('active',on);p.hidden=!on;
+  });
+  if(name==='upload')upRenderTarget();
+  if(name==='wps')wpsDocsOpen();
+  if(window.innerWidth<=900)fsTreeClose();
+}
+function docsShowFiles(path){
+  AF.dir=String(path||'');
+  AF.q='';AF.status='';AF.sel.clear();
+  const q=$('#docQ');if(q)q.value='';
+  docsTab('files');
+  fileLoad(true);
+}
+function docsClearDirFilter(){AF.dir='';AF.sel.clear();fileLoad(true);}
+function docsRefreshAll(resetFiles){
+  fileLoad(!!resetFiles);
+  if(FS.data)fsLoad();
+  fsRefreshTree();
+  refreshUnlistedCount();
+}
+
+/* ---- 上传：文件 / 文件夹 / 拖拽 ---- */
+function fsPickFiles(){$('#fsFileInput').click();}
+function fsPickFolder(){$('#fsDirInput').click();}
+function fsUploadFiles(inp){
+  const files=[...(inp.files||[])];inp.value='';
+  if(files.length)fsPost(files.map(f=>({file:f,rel:f.name})));
+}
+function fsUploadFolder(inp){
+  const files=[...(inp.files||[])];inp.value='';
+  if(!files.length)return;
+  const first=files[0].webkitRelativePath||files[0].name;
+  const root=first.split('/')[0]||'文件夹';
+  openModal('上传整个文件夹',`
+    <div class="ds-note">把文件夹 <b>${esc(root)}</b>（${files.length} 个文件）上传到：<b>${esc(upTargetLabel())}</b></div>
+    <label style="display:flex;gap:7px;align-items:center;font-size:12px;color:var(--txt);margin-top:12px;cursor:pointer">
+      <input type="checkbox" id="upKeepFolder" checked> 在目标目录下保留文件夹「${esc(root)}」
+    </label>
+    <div class="ds-note" style="margin-top:9px">勾选：目标目录下会多一层「${esc(root)}」；不勾选：把文件夹里的内容直接铺到目标目录。子目录结构都会保留。</div>`,
+    [{t:'开始上传',cls:'primary',fn:()=>fsUploadFolderGo(files)}]);
+}
+function fsUploadFolderGo(files){
+  const keep=$('#upKeepFolder')?$('#upKeepFolder').checked:true;
+  const first=files[0].webkitRelativePath||files[0].name;
+  const root=first.split('/')[0]||'';
+  closeModal();
+  const items=files.map(f=>{
+    let rel=f.webkitRelativePath||f.name;
+    if(!keep&&root&&rel.startsWith(root+'/'))rel=rel.slice(root.length+1);
+    return {file:f,rel:rel};
+  });
+  fsPost(items);
+}
+/* ---------------- 上传进度面板 ----------------
+   2026-12-11 用户反馈：传文件夹时页面上什么也看不见——不知道传到哪、还要多久、
+   卡住了没有。根因是这里用 fetch 发 FormData，fetch 拿不到上传字节进度；
+   顺带后端只在整批成功/失败后回一次话，中途没有任何反馈。
+   现在：XHR + upload.onprogress 出字节级进度条，面板里同时写清「落点在哪」、
+   当前批、速度、剩余时间，传完继续跟收件箱排队数，直到文件真的进文档库。
+   ---------------------------------------------------------------- */
+const UP={files:[],bytes:0,sent:0,curLoaded:0,doneFiles:0,ok:0,bad:0,reasons:[],
+          cancel:false,xhr:null,dir:'',where:null,t0:0,speed:0,phase:'idle',
+          batchIdx:0,batches:0,cur:'',timer:null};
+
+function upShow(){const p=$('#upPanel');if(p)p.classList.add('on');document.body.classList.add('up-on');}
+function upHide(){const p=$('#upPanel');if(p)p.classList.remove('on');document.body.classList.remove('up-on');}
+function upStr(n){
+  n=Number(n||0);
+  if(n>=1073741824)return (n/1073741824).toFixed(2)+' GB';
+  if(n>=1048576)return (n/1048576).toFixed(1)+' MB';
+  if(n>=1024)return Math.round(n/1024)+' KB';
+  return n+' B';
+}
+function upLog(s,cls){
+  const box=$('#upLog');if(!box)return;
+  box.classList.add('on');
+  const d=document.createElement('div');
+  if(cls)d.className=cls;
+  d.textContent=s;
+  box.appendChild(d);
+  while(box.children.length>40)box.removeChild(box.firstChild);
+  box.scrollTop=box.scrollHeight;
+}
+function upWhereHtml(){
+  const w=UP.where||{};
+  if(w.direct)return `写入 <b>文档库</b>${w.doc?`<i>→</i><b>${esc(w.doc)}</b>`:''}`;
+  // 落点两段已经带子目录名了，不再另起一行重复「当前目录」
+  if(!w.inbox&&!w.doc)return '写入 <b>文档库</b>';
+  return `先落 <b>${esc(w.inbox||'收件箱')}</b><i>→</i>入库后 <b>${esc(w.doc||'文档库')}</b>`;
+}
+function upRender(){
+  const total=UP.bytes||0;
+  const done=Math.min(UP.sent+UP.curLoaded,total);
+  const pct=total?Math.min(100,done*100/total):(UP.phase==='uploading'?0:100);
+  const bar=$('#upBarI');if(bar)bar.style.width=pct.toFixed(2)+'%';
+  const p=$('#upPanel');
+  if(p){
+    p.classList.toggle('done',UP.phase==='done');
+    p.classList.toggle('warn',UP.phase==='queued'||(UP.phase==='done'&&UP.bad>0));
+    p.classList.toggle('bad',UP.phase==='error'||UP.phase==='cancel');
+  }
+  const T={uploading:'正在上传',queued:'已上传，等待入库',done:'上传完成',
+           error:'上传中断',cancel:'已取消',idle:'上传'};
+  setText('upTitle',T[UP.phase]||'上传');
+  setText('upPct',UP.phase==='queued'?'已上传':(UP.phase==='cancel'?'—':pct.toFixed(pct<10&&pct>0?1:0)+'%'));
+  setText('upCount',`${UP.doneFiles} / ${UP.files.length} 个文件`);
+  setText('upSize',`${upStr(done)} / ${upStr(total)}`);
+  // 速度按本次上传整体平均算，比瞬时值稳（瞬时值会一跳一跳）
+  const el=(performance.now()-UP.t0)/1000;
+  UP.speed=el>0.8&&done>0?done/el:0;
+  setText('upSpeed',UP.speed?upStr(UP.speed)+'/s':'—');
+  if(UP.phase==='uploading'&&UP.speed>0&&total>done){
+    const left=total-done;
+    setText('upEta',`剩余约 ${upDur(left/UP.speed)}`);
+  }else if(UP.phase==='uploading'){
+    setText('upEta',`第 ${UP.batchIdx}/${UP.batches} 批`);
+  }
+  const wh=$('#upWhere');if(wh)wh.innerHTML=upWhereHtml();
+  setText('upCur',UP.cur||'');
+}
+function upDur(sec){
+  sec=Math.max(0,Math.round(sec));
+  if(sec<60)return sec+' 秒';
+  const m=Math.floor(sec/60),s=sec%60;
+  return m+' 分'+(s?` ${s} 秒`:'');
+}
+function upGoto(){
+  if(UP.dir!==undefined&&UP.dir!==null){docsShowFiles(UP.dir);}
+  upHide();
+}
+function upCancel(){
+  UP.cancel=true;
+  if(UP.xhr){try{UP.xhr.abort();}catch(e){}}
+  UP.phase='cancel';
+  UP.cur='';
+  upLog('已取消：已传出去的几批已经在文档库里，剩下的没传','r');
+  upRender();
+}
+
+/* 分批：单批 ≤100 个且 ≤32MB。太大看不到进度、也容易一断全断；
+   单个大文件自己占一批，不跟别人挤。 */
+function upPlan(items){
+  const MAXN=100,MAXB=32*1024*1024;
+  const out=[];let cur=[],b=0;
+  items.forEach(it=>{
+    const s=(it.file&&it.file.size)||0;
+    if(cur.length&&(cur.length>=MAXN||b+s>MAXB)){out.push({items:cur,bytes:b});cur=[];b=0;}
+    cur.push(it);b+=s;
+  });
+  if(cur.length)out.push({items:cur,bytes:b});
+  return out;
+}
+
+async function fsPost(items){
+  items=(items||[]).filter(it=>it&&it.file);
+  if(!items.length)return;
+  if(UP.phase==='uploading'&&UP.xhr){
+    toast('上一个上传还没结束，等它传完再拖','err');
+    return;
+  }
+  Object.assign(UP,{files:items,bytes:items.reduce((a,it)=>a+(it.file.size||0),0),
+    sent:0,curLoaded:0,doneFiles:0,ok:0,bad:0,reasons:[],cancel:false,xhr:null,
+    dir:upTarget(),where:{direct:true,doc:UP_TARGET||''},phase:'uploading',batchIdx:0,batches:0,
+    cur:'',speed:0,t0:performance.now()});
+  const log=$('#upLog');if(log){log.innerHTML='';log.classList.remove('on');}
+  $('#upCancel').style.display='';$('#upGo').style.display='none';
+  $('#upEta').textContent='准备中…';
+  upShow();upRender();
+  const plan=upPlan(items);
+  UP.batches=plan.length;
+  for(let i=0;i<plan.length;i++){
+    if(UP.cancel)break;
+    UP.batchIdx=i+1;
+    const b=plan[i];
+    UP.cur=b.items.length===1?b.items[0].rel:`${b.items[0].rel} 等 ${b.items.length} 个`;
+    upRender();
+    await upSend(b,false);
+  }
+  UP.cur='';UP.curLoaded=0;
+  if(UP.cancel){UP.phase='cancel';upRender();return;}
+  UP.sent=UP.bytes;
+  UP.phase=UP.ok?'done':'error';
+  const byReason=new Set(UP.reasons.map(r=>r.error));
+  $('#upCancel').style.display='none';
+  $('#upGo').style.display='';
+  upRender();
+  if(UP.phase==='done'){
+    setText('upEta',UP.bad?`${UP.ok} 个已上传 · ${UP.bad} 个被拒`:`${UP.ok} 个已上传，等待后台入库`);
+    toast(`上传完成：${UP.ok} 个已上传${UP.bad?`，${UP.bad} 个被拒（${[...byReason][0]||''}）`:''}`,UP.bad?'err':'ok');
+  }else{
+    setText('upEta','没有文件传上去');
+    toast(`上传失败：${[...byReason][0]||'未知原因'}`,'err');
+  }
+  // 收件箱是异步搬进文档库的：先错开刷两次，再交给排队轮询
+  [800,3000].forEach(ms=>setTimeout(()=>docsRefreshAll(false),ms));
+  if(UP.ok)upWatchQueue();
+}
+
+/* 一批 = 一个 multipart 请求。XHR 才拿得到 upload.onprogress（fetch 拿不到）。*/
+function upSend(b,retried){
+  return new Promise(res=>{
+    const fd=new FormData();
+    b.items.forEach(it=>fd.append('files',it.file,it.file.name));
+    fd.append('paths',JSON.stringify(b.items.map(it=>it.rel)));
+    fd.append('dir',UP.dir);
+    const xhr=new XMLHttpRequest();
+    UP.xhr=xhr;
+    let l0=0,t0=performance.now();
+    // 子路径部署（反代 /kb/）下必须带基址，写死 /api 会打到域名根 404
+    xhr.open('POST','/api/fs/upload');
+    xhr.setRequestHeader('X-KB-Shell','1');
+    xhr.upload.onprogress=e=>{
+      if(!e.lengthComputable)return;
+      const now=performance.now();
+      if(now-t0>320){UP.speed=(e.loaded-l0)*1000/(now-t0);l0=e.loaded;t0=now;}
+      UP.curLoaded=e.loaded;
+      upRender();
+    };
+    let settled=false;
+    const done=fn=>{if(settled)return;settled=true;UP.xhr=null;fn();};
+    xhr.onload=()=>done(()=>{
+      let d={};try{d=JSON.parse(xhr.responseText||'{}');}catch(e){}
+      if(d.where)UP.where=d.where;
+      const okHttp=xhr.status>=200&&xhr.status<300;
+      if(okHttp&&d.ok){
+        UP.ok+=(d.saved||[]).length;
+        UP.doneFiles+=b.items.length;UP.sent+=b.bytes;
+        (d.rejected||[]).forEach(x=>{
+          UP.bad++;UP.reasons.push({path:x.path,error:x.error});
+          upLog(`✕ ${x.path}：${x.error}`,'r');
+        });
+        upRender();res();
+        return;
+      }
+      const why=(d.rejected&&d.rejected[0]&&d.rejected[0].error)||d.error||('HTTP '+xhr.status);
+      if(xhr.status===429){
+        upLog('… 服务端限流，停 2 秒再继续','r');
+        setTimeout(()=>{UP.bad+=b.items.length;UP.doneFiles+=b.items.length;
+          UP.sent+=b.bytes;UP.reasons.push({path:'',error:why});upRender();res();},2000);
+        return;
+      }
+      UP.bad+=b.items.length;UP.doneFiles+=b.items.length;UP.sent+=b.bytes;
+      UP.reasons.push({path:'',error:why});
+      upLog(`✕ 本批 ${b.items.length} 个未上传：${why}`,'r');
+      upRender();res();
+    });
+    xhr.onerror=()=>done(()=>{
+      if(!retried&&!UP.cancel){
+        upLog('… 连接断了，重试本批','r');
+        res(upSend(b,true));          // await 会等这个内层 promise
+        return;
+      }
+      UP.bad+=b.items.length;UP.doneFiles+=b.items.length;UP.sent+=b.bytes;
+      UP.reasons.push({path:'',error:'网络中断'});
+      upLog(`✕ 本批 ${b.items.length} 个未上传：网络中断`,'r');
+      upRender();res();
+    });
+    xhr.onabort=()=>done(()=>res());
+    try{xhr.send(fd);}catch(e){done(()=>{UP.reasons.push({path:'',error:e.message});res();});}
+  });
+}
+
+/* 传完之后继续跟：收件箱还剩几个，文件真的进文档库了没有。
+   这一步是关键——不然用户传完一看文档库没影子，还是以为「没传上去」。*/
+function upWatchQueue(){
+  clearInterval(UP.timer);
+  if(!UP.ok)return;
+  setTimeout(()=>{if(current==='docs'){docsRefreshAll(false);}},700);
+}
+let FSDND=0;
+function fsBindDrop(){
+  const wrap=$('#uploadWrap');
+  if(!wrap||wrap.dataset.bound)return;
+  wrap.dataset.bound='1';
+  const show=()=>{wrap.classList.add('dragging');const t=$('#fsDropPath');if(t)t.textContent=upTargetLabel();};
+  const hide=()=>wrap.classList.remove('dragging');
+  ['dragenter','dragover'].forEach(t=>wrap.addEventListener(t,e=>{
+    e.preventDefault();e.stopPropagation();if(t==='dragenter')FSDND++;show();}));
+  wrap.addEventListener('dragleave',e=>{e.preventDefault();FSDND--;if(FSDND<=0){FSDND=0;hide();}});
+  wrap.addEventListener('drop',async e=>{
+    e.preventDefault();e.stopPropagation();FSDND=0;hide();
+    const items=[...(e.dataTransfer.items||[])];
+    const out=[];
+    const jobs=[];
+    items.forEach(it=>{
+      const en=it.webkitGetAsEntry&&it.webkitGetAsEntry();
+      if(en)jobs.push(fsWalkEntry(en,'',out));
+    });
+    await Promise.all(jobs);
+    if(!out.length){
+      const files=[...(e.dataTransfer.files||[])].map(f=>({file:f,rel:f.name}));
+      if(files.length)await fsPost(files);
+      return;
+    }
+    await fsPost(out);
+  });
+}
+function fsWalkEntry(entry,prefix,out){
+  return new Promise(res=>{
+    if(entry.isFile){
+      entry.file(f=>{out.push({file:f,rel:prefix?prefix+'/'+entry.name:entry.name});res();},()=>res());
+    }else if(entry.isDirectory){
+      const rd=entry.createReader();
+      const all=[];
+      const readMore=()=>rd.readEntries(async ents=>{
+        if(!ents.length){
+          const sub=prefix?prefix+'/'+entry.name:entry.name;
+          await Promise.all(all.map(x=>fsWalkEntry(x,sub,out)));
+          res();return;
+        }
+        all.push(...ents);readMore();
+      },()=>res());
+      readMore();
+    }else res();
+  });
+}
+
+/* ---- 新建 / 改名 / 移动 ---- */
+function fsMkdir(){
+  openModal('新建文件夹',`
+    <div style="font-size:11.5px;color:var(--dim);margin-bottom:9px">建在：<b style="color:var(--txt)">${esc(FS.path||'文档库')}</b></div>
+    <input class="input" id="fsNewDir" placeholder="文件夹名称" style="width:100%" onkeydown="if(event.key==='Enter')fsMkdirDo()">`,
+    [{t:'创建',cls:'primary',fn:()=>fsMkdirDo()}]);
+  setTimeout(()=>$('#fsNewDir')?.focus(),80);
+}
+async function fsMkdirDo(){
+  const name=($('#fsNewDir')?.value||'').trim();
+  if(!name)return toast('请填名称','err');
+  try{
+    await api('/api/fs/mkdir',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({path:(FS.path?FS.path+'/':'')+name})});
+    closeModal();toast('已创建','ok');
+    fsLoad(true);fsRefreshTree();
+  }catch(e){toast('创建失败：'+e.message,'err');}
+}
+function fsRename(path,name){
+  const oldName=name||path.split('/').pop();
+  openModal('重命名',`
+    <div style="font-size:11px;color:var(--dim2);margin-bottom:8px">${esc(path)}</div>
+    <input class="input" id="fsRename" value="${esc(oldName)}" style="width:100%" onkeydown="if(event.key==='Enter')fsRenameDo('${fsEnc(path)}')">`,
+    [{t:'保存',cls:'primary',fn:()=>fsRenameDo(fsEnc(path))}]);
+  setTimeout(()=>{const el=$('#fsRename');if(el){el.focus();el.select();}},80);
+}
+async function fsRenameDo(enc){
+  const path=fsDec(enc),name=($('#fsRename')?.value||'').trim();
+  if(!name)return toast('请填名称','err');
+  try{
+    const r=await api('/api/fs/rename',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({path,name})});
+    const old=r.old||path,neu=r.new||'';
+    if(neu){
+      if(UP_TARGET===old||UP_TARGET.startsWith(old+'/'))UP_TARGET=neu+UP_TARGET.slice(old.length);
+      if(AF.dir===old||AF.dir.startsWith(old+'/'))AF.dir=neu+AF.dir.slice(old.length);
+      upRenderTarget();
+    }
+    closeModal();toast('已重命名','ok');
+    docsRefreshAll(false);
+  }catch(e){toast('改名失败：'+e.message,'err');}
+}
+function fsMoveSelected(){
+  const paths=[...(FS.sel)];
+  if(!paths.length)return toast('先在目录列表左侧勾选要移动的目录','err');
+  fsMovePicker(paths,'');
+}
+function fileMoveSelected(){
+  const paths=[...(AF.sel)];
+  if(!paths.length)return toast('先勾选要移动的文章','err');
+  fsMovePicker(paths,'');
+}
+async function fsMovePicker(paths,to){
+  const req=++modalReq;
+  to=fsDec(to||'');
+  const loadingBtn=document.querySelector('#modalMask.show #modalTitle')?.textContent==='移动到…'
+    ? document.querySelector('#modalMask.show #modalFt button.primary') : null;
+  if(loadingBtn){loadingBtn.disabled=true;loadingBtn.textContent='加载中…';}
+  let d;
+  try{d=await api('/api/fs/list?path='+encodeURIComponent(to||''));}catch(e){
+    if(req!==modalReq)return;
+    if(loadingBtn&&loadingBtn.isConnected){loadingBtn.disabled=false;loadingBtn.textContent='移到这里';}
+    return toast('读取目录失败','err');
+  }
+  if(req!==modalReq)return;
+  const dirs=(d.dirs||[]).filter(x=>!paths.includes(x.path));
+  const crumb=(d.trail||[]).map(t=>`<a onclick="fsMovePicker(${JSON.stringify(paths).replace(/"/g,'&quot;')},'${fsEnc(t.path)}')" style="color:var(--dim);cursor:pointer">${esc(t.name)}</a>`).join(' / ');
+  openModal('移动到…',`
+    <div style="font-size:11.5px;color:var(--dim);margin-bottom:9px">${esc(String(paths.length))} 项 · 目标：<b style="color:var(--txt)">${esc(d.path||'文档库')}</b></div>
+    <div style="font-size:11px;color:var(--dim2);margin-bottom:9px">${crumb}</div>
+    <div style="max-height:320px;overflow:auto;border:1px solid rgba(31,37,45,.06);border-radius:8px">
+      ${dirs.length?dirs.map(x=>`<div style="padding:8px 11px;cursor:pointer;border-bottom:1px solid rgba(31,37,45,.04);font-size:12px;color:var(--txt)" onmouseover="this.style.background='rgba(228,191,116,.08)'" onmouseout="this.style.background=''" onclick="fsMovePicker(${JSON.stringify(paths).replace(/"/g,'&quot;')},'${fsEnc(x.path)}')">▣ ${esc(x.name)} <span style="color:var(--dim2);font-size:10px">${x.files}</span></div>`).join(''):'<div style="padding:16px;text-align:center;color:var(--dim2);font-size:11.5px">这里没有子目录</div>'}
+    </div>`,
+    [{t:'移到这里',cls:'primary',fn:()=>fsMoveDo(paths,d.path||'')}]);
+}
+async function fsMoveDo(paths,to){
+  try{
+    const r=await api('/api/fs/move',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({paths,to})});
+    for(const m of (r.moved||[])){
+      const old=m.old,neu=m.new;
+      if(UP_TARGET===old||UP_TARGET.startsWith(old+'/'))UP_TARGET=neu+UP_TARGET.slice(old.length);
+      if(AF.dir===old||AF.dir.startsWith(old+'/'))AF.dir=neu+AF.dir.slice(old.length);
+    }
+    upRenderTarget();
+    closeModal();
+    const ok=(r.moved||[]).length,bad=(r.failed||[]).length;
+    toast(`已移动 ${ok} 项${bad?`，${bad} 项失败：${(r.failed[0]||{}).error||''}`:''}`,bad?'err':'ok');
+    FS.sel.clear();AF.sel.clear();
+    docsRefreshAll(false);
+  }catch(e){toast('移动失败：'+e.message,'err');}
+}
+
+/* ---- 查重（当前目录 → 智能建议） ---- */
+let DUPES={data:null,keep:{},del:new Set(),page:1,scope:'',deep:true,disk:false};
+
+function dupeScopeText(){
+  const s=DUPES.scope||'';
+  if(!s)return '整个知识库';
+  const nm=s.split('/').pop();
+  return '当前范围：'+nm+(DUPES.deep?'（含子目录）':'（只看本层）');
+}
+
+async function fsShowDupes(opt){
+  opt=opt||{};
+  const scope=('scope'in opt)?opt.scope:(AF.dir||'');
+  const deep=('deep'in opt)?opt.deep:true;
+  // 先开窗给个「正在比对」的反馈：全库首次比对要 1-5 秒（状态表冷时要重建）
+  openModal('查重 · '+(scope?scope.split('/').pop():'整个知识库'),
+    '<div id="dupeBox"><div class="loading" style="padding:26px;justify-content:center"><span class="spinner"></span>'+(opt.refresh?'正在重新扫描…':'正在比对…')+'</div></div>',[]);
+  const mm=document.querySelector('#modalMask .modal');
+  if(mm)mm.classList.add('wide');
+  const qs=new URLSearchParams({path:scope,deep:deep?'1':'0'});
+  if(opt.refresh)qs.set('refresh','1');
+  let d;
+  try{d=await api('/api/fs/dupes?'+qs.toString());}
+  catch(e){
+    const box=$('#dupeBox');
+    if(box)box.innerHTML=`<div class="dupe-empty">查重失败：${esc(e.message)}</div>`;
+    toast('查重失败：'+e.message,'err');
+    return;
+  }
+  DUPES={data:d,keep:{},del:new Set(),page:1,scope:scope,deep:deep,disk:false};
+  (d.groups||[]).forEach((g,i)=>{
+    DUPES.keep[i]=g.keep;
+    if(g.safe)(g.remove||[]).forEach(p=>DUPES.del.add(p));
+  });
+  renderDupes();
+}
+
+function dupeCount(){const n=$('#dupeSelN');if(n)n.textContent=DUPES.del.size;}
+
+function renderDupes(){
+  const d=DUPES.data||{groups:[]};
+  const per=40;
+  const groups=(d.groups||[]).slice(0,per*DUPES.page);
+  const totalRemove=(d.groups||[]).reduce((a,g)=>a+(g.remove||[]).length,0);
+  const html=`
+    <div class="dupe-scope">
+      <div class="seg">
+        <button class="${DUPES.scope&&DUPES.deep?'active':''}" onclick="fsShowDupes({scope:AF.dir||'',deep:true})">当前范围·含子目录</button>
+        <button class="${DUPES.scope&&!DUPES.deep?'active':''}" onclick="fsShowDupes({scope:AF.dir||'',deep:false})">只看本层</button>
+        <button class="${!DUPES.scope?'active':''}" onclick="fsShowDupes({scope:'',deep:true})">整个知识库</button>
+      </div>
+      <span class="dupe-scope-t">${esc(dupeScopeText())}</span>
+      <span style="flex:1"></span>
+      <button class="btn sm" onclick="fsShowDupes({scope:DUPES.scope,deep:DUPES.deep,refresh:true})">↻ 重新扫描</button>
+    </div>
+    <div class="dupe-stats">
+      <span><b>${nfmt(d.group_total||0)}</b> 组重复</span>
+      <span>建议清理 <b style="color:var(--red)">${nfmt(totalRemove)}</b> 份</span>
+      <span>可回收 <b style="color:var(--orange)">${fsBytes(d.reclaim||0)}</b></span>
+      <span style="color:var(--dim2)">比对 ${nfmt((d.scan||{}).files||0)} 个文件${d.cached?'（缓存）':''}</span>
+    </div>
+    <div class="dupe-list" id="dupeList">
+      ${groups.length?groups.map((g,i)=>renderDupeGroup(i)).join(''):`<div class="dupe-empty">${esc(dupeScopeText())} 里没有发现重复文件</div>`}
+    </div>
+    <div class="dupe-foot">
+      ${d.groups&&d.groups.length>groups.length?`<button class="btn sm" onclick="DUPES.page++;renderDupes()">显示更多（${groups.length}/${d.groups.length}）</button>`:''}
+      <button class="btn sm" onclick="dupeAdoptAll()">采纳全部建议</button>
+      <button class="btn sm" onclick="dupeClearAll()">全不选</button>
+      <span style="flex:1"></span>
+      <label class="dupe-disk"><input type="checkbox" id="dupeDisk" ${DUPES.disk?'checked':''} onchange="DUPES.disk=this.checked"> 连磁盘文件一起删（不可恢复）</label>
+      <span>已选 <b id="dupeSelN" style="color:var(--txt)">${DUPES.del.size}</b></span>
+      <button class="btn sm danger" onclick="dupeDelete()">删除选中并更新知识库</button>
+    </div>
+    <div class="dupe-note">判断依据：<b style="color:var(--dim)">版本标记（定稿/修订版/v2…）&gt; 修改时间 &gt; 体积（越全越可能留）&gt; 入库状态</b>。删除默认只从知识库下架、保留原始文件，执行完自动重编译留下的知识页；想连磁盘一起删要单独勾选。每组都可以改「留哪一份」。</div>`;
+  $('#dupeBox').innerHTML=html;
+}
+
+function renderDupeGroup(i){
+  const g=DUPES.data.groups[i];
+  const keep=DUPES.keep[i]||g.keep;
+  const rows=(g.members||[]).map(m=>{
+    const isKeep=m.path===keep;
+    const checked=DUPES.del.has(m.path);
+    const rs=(g.reasons||[]).find(r=>r.path===m.path);
+    const st=STATUS[m.status]||{label:m.status_cn||m.status,color:'var(--dim2)color:'};
+    return `<div class="dupe-row ${isKeep?'keep':''}">
+      <input type="radio" name="dupek${i}" ${isKeep?'checked':''} data-kpath="${esc(m.path)}" onclick="dupePick(${i},this.dataset.kpath)" title="保留这一份">
+      <div style="min-width:0">
+        <div class="nm" title="${esc(m.name)}">${esc(m.name)}${m.copies>1?`<span class="tag gray" style="margin-left:6px">另有 ${m.copies-1} 份相同</span>`:''}</div>
+        <div class="pt" title="${esc(m.path)}">${esc(m.dir||'（根目录）')}</div>
+      </div>
+      <div style="text-align:right;font-size:10px;color:var(--dim2)">${esc(m.size_text)}<br>${esc((m.updated||'').slice(0,10))}<br><span style="color:${(STATUS[m.status]||{}).color||'var(--dim2)'}">${esc((STATUS[m.status]||{}).label||m.status_cn||'')}</span></div>
+      <div style="text-align:right">
+        ${isKeep?`<span class="tag green">留这份</span>`:`<label style="display:inline-flex;align-items:center;gap:4px;font-size:10px;color:var(--red);cursor:pointer"><input type="checkbox" data-dupe="${esc(m.path)}" ${checked?'checked':''} onchange="dupeChk(this.dataset.dupe,this.checked)">删除</label>`}
+      </div>
+      ${isKeep?`<div class="rs" style="color:var(--green)">为什么留它：${esc(g.keep_reasons||'—')}</div>`:`<div class="rs">建议删：${esc(rs?rs.reason:'重复副本')}</div>`}
+    </div>`;
+  }).join('');
+  return `<div class="dupe-g" id="dupeG${i}">
+    <div class="dupe-g-hd">
+      <span class="tag ${g.safe?'green':'orange'}">${g.kind==='identical'?'内容完全相同':'同名不同版本'}</span>
+      ${g.safe?'':'<span class="tag orange">需你确认</span>'}
+      <b style="color:var(--txt)">${esc(g.title||'')}</b>
+      <span>${esc(g.size_text||'')}</span>
+      <span style="color:var(--dim2)">可回收 ${fsBytes(g.reclaim||0)}</span>
+      <span style="flex:1"></span>
+      <button class="btn sm" onclick="dupeAdoptGroup(${i})">采纳本组</button>
+    </div>
+    ${rows}
+  </div>`;
+}
+
+function dupePick(i,path){
+  const g=DUPES.data.groups[i];
+  DUPES.keep[i]=path;
+  (g.remove||[]).forEach(p=>{if(p!==path)DUPES.del.add(p);});
+  DUPES.del.delete(path);
+  const box=$('#dupeG'+i);
+  if(box)box.outerHTML=renderDupeGroup(i);
+  dupeCount();
+}
+function dupeChk(path,on){
+  if(on)DUPES.del.add(path);else DUPES.del.delete(path);
+  dupeCount();
+}
+function dupeAdoptGroup(i){
+  const g=DUPES.data.groups[i];
+  DUPES.keep[i]=g.keep;
+  (g.remove||[]).forEach(p=>DUPES.del.add(p));
+  DUPES.del.delete(g.keep);
+  const box=$('#dupeG'+i);
+  if(box)box.outerHTML=renderDupeGroup(i);
+  dupeCount();
+}
+function dupeAdoptAll(){
+  (DUPES.data.groups||[]).forEach((g,i)=>{
+    DUPES.keep[i]=g.keep;
+    (g.remove||[]).forEach(p=>DUPES.del.add(p));
+    DUPES.del.delete(g.keep);
+  });
+  renderDupes();
+}
+function dupeClearAll(){DUPES.del=new Set();renderDupes();}
+
+async function dupeDelete(){
+  const paths=[...DUPES.del];
+  if(!paths.length)return toast('先勾选要删的（或点「采纳全部建议」）','err');
+  const disk=!!DUPES.disk;
+  if(!await kbConfirm(`将从知识库删除 ${paths.length} 份重复文件${disk?'，并删除磁盘文件（不可恢复）':'（保留原始文件）'}，然后重编译留下的知识页。继续？`))return;
+  try{
+    const r=await api('/api/docs/delete',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({paths,delete_files:disk})});
+    toast(`已处理 ${r.deleted} 份${disk?'（含文件）':''}，正在更新知识库…`,'ok');
+    const re=await api('/api/docs/reindex',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({paths})});
+    toast(`知识库已更新：清掉 ${re.dropped} 个来源 / ${re.kpages_removed} 个知识页`,'ok');
+    closeModal();docsRefreshAll(false);loadKpages();
+  }catch(e){toast('操作失败：'+e.message,'err');}
+}
+async function fsReindex(){
+  const paths=AF.sel.size?[...AF.sel]:AF.files.map(f=>f.path);
+  if(!paths.length)return toast('先选文章（或在当前筛选结果里直接用）','err');
+  if(!await kbConfirm(`让选中的 ${paths.length} 篇文章重新解析入库并重编译知识页？\n（只影响已入库的内容，磁盘文件不动）`))return;
+  try{
+    const r=await api('/api/docs/reindex',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({paths})});
+    toast(`已清掉 ${r.dropped} 个来源、${r.kpages_removed} 个知识页，编译已启动`,'ok');
+    docsRefreshAll(false);
+  }catch(e){toast('操作失败：'+e.message,'err');}
+}
+
+/* ---- 下架 / 恢复 ---- */
+function fileDeleteSelected(){
+  const paths=[...(AF.sel)];
+  if(!paths.length)return toast('先勾选要删除的文章','err');
+  docDelete(paths);
+}
+function dirDeleteSelected(){
+  dirDeleteConfirm([...(FS.sel)]);
+}
+function dirDeleteOne(path){
+  dirDeleteConfirm([path]);
+}
+function dirDeleteConfirm(paths){
+  if(!paths||!paths.length)return toast('先勾选要删除的空目录','err');
+  const nonempty=(FS.data?.dirs||[]).filter(x=>paths.includes(x.path)&&Number(x.rec_files||0)>0);
+  if(nonempty.length){
+    return toast('这些目录里还有文章，请先去「文章管理」里删除或移走：'+nonempty.map(x=>x.name).join('、'),'err');
+  }
+  const list=paths.slice(0,8).map(p=>`<div style="font-size:11px;color:var(--dim);line-height:1.7;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">· ${esc(p)}</div>`).join('');
+  openModal('删除空目录（'+paths.length+'）',`
+    <div style="font-size:12px;line-height:1.9;color:var(--txt)">只会删除<b>空文件夹</b>（可以连同里面空的子文件夹）。有文章的目录会拒绝删除，需要先去「文章管理」里把文章删除或移走。</div>
+    <div style="margin:10px 0;padding:10px 12px;background:rgba(255,255,255,.025);border-radius:8px;max-height:180px;overflow:auto">${list}</div>`,
+    [{t:'删除空目录',cls:'danger',fn:()=>doDirDelete(paths)}]);
+}
+async function doDirDelete(paths){
+  closeModal();
+  const bad=[];
+  for(const p of paths){
+    try{
+      await api('/api/fs/rmdir',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({path:p})});
+    }catch(e){bad.push({path:p,error:e.message});}
+  }
+  const removed=paths.length-bad.length;
+  FS.sel.clear();
+  for(const p of paths){
+    if(UP_TARGET===p||UP_TARGET.startsWith(p+'/'))UP_TARGET='';
+    if(AF.dir===p||AF.dir.startsWith(p+'/'))AF.dir='';
+  }
+  upRenderTarget();
+  docsRefreshAll(false);
+  if(bad.length)toast(`已删 ${removed} 个空目录；${bad.length} 个失败：${bad[0].error}`,'err');
+  else toast(`已删除 ${removed} 个空目录`,'ok');
+}
+function docDelete(paths){
+  if(!paths||!paths.length)return;
+  const list=paths.slice(0,8).map(p=>`<div style="font-size:11px;color:var(--dim);line-height:1.7;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">· ${esc(p)}</div>`).join('');
+  openModal('删除 '+paths.length+' 篇文章',`
+    <div style="font-size:12px;line-height:1.9;color:var(--txt)">不管选哪种，都会删掉它们的<b>向量块</b>、<b>知识页</b>和<b>编译状态</b>，之后检索/问答不再命中。</div>
+    <div style="margin:10px 0;padding:10px 12px;background:rgba(255,255,255,.025);border-radius:8px;max-height:180px;overflow:auto">${list}${paths.length>8?`<div style="font-size:10.5px;color:var(--dim2);margin-top:6px">…等共 ${paths.length} 项</div>`:''}</div>
+    <div style="margin-top:8px;padding:9px 12px;background:rgba(255,169,77,.09);border-left:3px solid var(--orange);border-radius:0 8px 8px 0;font-size:11px;line-height:1.8;color:var(--cyan)">第一种只清知识库、<b>原始文件留在磁盘</b>（可在「已下架」里恢复）；第二种连磁盘文件一起删，<b>不可恢复</b>。</div>`,
+    [{t:'只清知识库（留文件）',cls:'primary',fn:()=>doDocDelete(paths,false)},
+     {t:'删文件并清知识库',cls:'danger',fn:()=>doDocDelete(paths,true)}]);
+}
+async function doDocDelete(paths,delFiles){
+  closeModal();
+  try{
+    const d=await api('/api/docs/delete',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({paths,delete_files:!!delFiles})});
+    const bad=(d.failed||[]).length;
+    toast(`已下架 ${d.deleted} 份${bad?`，${bad} 份失败`:''}${delFiles?'（含文件）':''}`,bad?'err':'ok');
+    paths.forEach(p=>{AF.sel.delete(p);FS.sel.delete(p);});
+    docsRefreshAll(false);loadKpages();
+  }catch(e){toast('删除失败：'+e.message,'err');}
+}
+async function refreshUnlistedCount(){
+  try{const d=await api('/api/docs/unlisted');setText('docUnlN',(d.rows||[]).length);}catch(e){}
+}
+async function docShowUnlisted(){
+  let d;
+  try{d=await api('/api/docs/unlisted');}catch(e){toast('读取失败：'+e.message,'err');return;}
+  const rows=d.rows||[];
+  UNLIST_ROWS=rows;
+  const body=rows.length?rows.map((r,i)=>`<tr>
+      <td style="padding:7px 8px;border-bottom:1px solid rgba(31,37,45,.05);max-width:520px"><div style="font-size:11.5px;color:var(--txt);overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${esc(r.name)}</div><div style="font-size:9.5px;color:var(--dim2);overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${esc(r.source)}</div></td>
+      <td style="padding:7px 8px;border-bottom:1px solid rgba(31,37,45,.05);font-size:10px;color:var(--dim2);white-space:nowrap">${esc((r.at||'').slice(5,16))}</td>
+      <td style="padding:7px 8px;border-bottom:1px solid rgba(31,37,45,.05);font-size:10px;white-space:nowrap;color:${r.file_exists?'var(--green)':'var(--red)'}">${r.file_exists?'文件在':'文件已删'}</td>
+      <td style="padding:7px 8px;border-bottom:1px solid rgba(31,37,45,.05);text-align:right"><button class="btn sm" onclick="docRestoreOne(${i})">恢复</button></td>
+    </tr>`).join(''):'<tr><td colspan="4" style="padding:22px;text-align:center;color:var(--dim2);font-size:12px">没有已下架的文档</td></tr>';
+  openModal('已下架文档（'+rows.length+'）',`
+    <div style="font-size:11.5px;line-height:1.85;color:var(--dim);margin-bottom:10px">这些来源已从知识库移出、不再被检索问答命中。<b style="color:var(--txt)">恢复</b>只是把它们从「下架名单」里拿掉，下一轮入库（≤15 分钟）会重新解析收录；文件已被删除的恢复不了。</div>
+    <div style="max-height:420px;overflow:auto;border:1px solid rgba(31,37,45,.05);border-radius:9px">
+      <table style="width:100%;border-collapse:collapse"><thead><tr style="background:rgba(255,255,255,.03)">
+        <th style="text-align:left;padding:7px 8px;font-size:10.5px;color:var(--dim2);font-weight:500">文档</th>
+        <th style="text-align:left;padding:7px 8px;font-size:10.5px;color:var(--dim2);font-weight:500">下架时间</th>
+        <th style="text-align:left;padding:7px 8px;font-size:10.5px;color:var(--dim2);font-weight:500">文件</th>
+        <th></th></tr></thead><tbody>${body}</tbody></table></div>`,[]);
+}
+async function docRestoreOne(i){
+  const row=UNLIST_ROWS[i];
+  if(!row)return;
+  try{
+    await api('/api/docs/restore',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({paths:[row.source]})});
+    toast('已恢复，下一轮入库会重新收录','ok');
+    closeModal();docShowUnlisted();refreshUnlistedCount();loadKpages();
+  }catch(e){toast('恢复失败：'+e.message,'err');}
+}
+
+/* ---- 文件详情 / 重新处理 ---- */
+async function openDocDetail(path){
+  const r=(AF.files||[]).find(x=>x.path===path);
+  if(!r)return;
+  const st=STATUS[r.status]||{label:r.status,color:'var(--dim2)color:'};
+  openModal('文档详情 · '+r.name,`
+    <div style="display:grid;grid-template-columns:110px 1fr;gap:8px 12px;font-size:11.5px;line-height:1.7">
+      <span style="color:var(--dim2)">完整路径</span><span class="mono" style="font-size:10px;word-break:break-all">${esc(r.path)}</span>
+      <span style="color:var(--dim2)">类型 / 大小</span><span>${esc(r.type)} · ${esc(r.size_text)}</span>
+      <span style="color:var(--dim2)">业务域</span><span>${esc(r.domain||'-')}</span>
+      <span style="color:var(--dim2)">更新时间</span><span>${esc(r.updated)}</span>
+      <span style="color:var(--dim2)">状态</span><span style="color:${st.color}">${st.label} · ${r.progress||0}%<br><span style="color:var(--dim2);font-size:10.5px">${esc(r.status_note||'')}</span></span>
+      <span style="color:var(--dim2)">知识页</span><span>${r.kpage?`<a data-kpage="${esc(r.kpage.id)}" onclick="openWikiById(this.dataset.kpage)">${esc(r.kpage.title)}</a>`:'未生成'}</span>
+    </div>
+    <div style="margin-top:14px;padding:10px 12px;background:rgba(255,255,255,.025);border-radius:8px;font-size:10.5px;color:var(--dim2)">${r.status==='failed'?'该文档多次解析失败，可点「重新处理」触发 OCR 兜底。':'文档已纳入知识流水线。'}</div>`,
+    r.status==='failed'?[{t:'重新处理',cls:'primary',fn:()=>{closeModal();reprocessDoc(r.path);}}]
+      :[{t:'改名',fn:()=>{closeModal();fsRename(r.path,r.name);}}]);
+}
+async function reprocessDoc(path){
+  if(!await kbConfirm('重新解析该异常文档？后台将尝试 OCR 兜底并生成知识页，可能耗时数分钟。'))return;
+  try{
+    const r=await api('/api/reprocess',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({path})});
+    toast('已提交重新处理，完成后刷新查看','ok');
+  }catch(e){toast('提交失败：'+e.message,'err');}
+}
+async function fsOpenAt(path){
+  go('docs',document.querySelector('[data-page=docs]'));
+  await new Promise(r=>setTimeout(r,300));
+  const dir=path.includes('/')?path.slice(0,path.lastIndexOf('/')):'';
+  const name=path.split('/').pop();
+  AF.dir=dir;AF.q=name;AF.status='';AF.sel.clear();
+  const q=$('#docQ');if(q)q.value=name;
+  docsTab('files');
+  fileLoad();
+}
+
+/* 表格行内操作统一在文档页委托：与目录树/文章清单一起渲染，不依赖每次重新绑定。 */
+document.addEventListener('click',e=>{
+  const btn=e.target&&e.target.closest?e.target.closest('#v-docs [data-fsact], #v-docs [data-act]'):null;
+  if(!btn)return;
+  const fsact=btn.dataset.fsact||'';
+  const act=btn.dataset.act||'';
+  const p=btn.dataset.p||btn.dataset.path||'';
+  if(fsact){
+    e.preventDefault();e.stopPropagation();
+    if(fsact==='enter')fsEnter(fsEnc(p));
+    else if(fsact==='articles')docsShowFiles(p);
+    else if(fsact==='rename')fsRename(p,btn.dataset.name||'');
+    else if(fsact==='move')fsMovePicker([p],'');
+    else if(fsact==='del')docDelete([p]);
+    else if(fsact==='rmdir')dirDeleteOne(p);
+    return;
+  }
+  if(act){
+    e.preventDefault();e.stopPropagation();
+    if(act==='detail')openDocDetail(p);
+    else if(act==='kpage')openWikiById(btn.dataset.id||'');
+    else if(act==='reprocess')reprocessDoc(p);
+  }
+});
+
+
+
+Object.assign(window, {
+  fsPickFiles, fsPickFolder, fsUploadFiles, fsUploadFolder, fsMkdir, fsMkdirDo,
+  fsUploadFolderGo, upPickTarget, upTargetReset, upSetTarget, upTargetLabel,
+  fsRename, fsRenameDo, fsMoveSelected, fileMoveSelected, fsMovePicker, fsMoveDo,
+  fsShowDupes, dupePick, dupeChk, dupeAdoptGroup, dupeAdoptAll, dupeClearAll,
+  dupeDelete, renderDupes, fileDeleteSelected, dirDeleteSelected, dirDeleteOne,
+  docDelete, doDocDelete, docShowUnlisted, docRestoreOne, refreshUnlistedCount, openDocDetail,
+  reprocessDoc, fsOpenAt, openDocFromDash, fsEnter, fsUp, fsLoad,
+  fsRefreshTree, fsTreeReload, fsTreeClose, fsTreeOpen, fsTreeToggle,
+  fsCollapseAll, fsSetSort, setDocStatus, onDocSearch, dirToggleAll, dirToggleOne,
+  fileToggleAll, fileToggleOne, fileSelUI, dirSelUI, fsTog, fsReindex,
+  upHide, upCancel, upGoto, closeModal, openModal, openWikiById,
+  docsTab, docsShowFiles, docsClearDirFilter, dirUploadHere, fileLoad, fileLoadMore,
+  fileRender, filePills, docsRefreshAll, doDirDelete,
+  dsLoad, dsAdd, dsEdit, dsRemove, dsScan, dsBrowse, dsBrowseAt, dsBrowseUp,
+  dsPickHere, dsSave, dsKindChange, dsEstimate, arLoad, arRemove,
+  wdLoad, wdRender, wdPick, wdSave,
+  wpsDocsLoad, wpsDocsMore, wpsDocsSyncNow, wpsDocsSettings, wpsDocsGuide, onWpsDocSearch
+});
+
+  window.go = go; window.toggleSide = toggleSide; window.refreshPage = refreshPage;
+  window.runSearch = runSearch; window.runAsk = runAsk; window.loadDocs = loadDocs;
+  window.setSettingsTab = setSettingsTab; window.saveConfig = saveConfig; window.loadSettings = loadSettings;
+  window.loadKpages = loadKpages; window.selectKpage = selectKpage; window.readKpageSource = readKpageSource;
+  window.loadEval = loadEval; window.scheduleKpageSearch = scheduleKpageSearch;
+  window.addEventListener('keydown', e => {
+    if (e.key === 'Escape' && window.innerWidth <= 900) toggleSide(false);
+  });
+  window.addEventListener('resize', () => {
+    if (window.innerWidth > 900) {
+      const side = $('#side'), mask = $('#sideMask');
+      if (side) side.classList.remove('open');
+      if (mask) mask.classList.remove('show');
+    }
+  });
+  document.addEventListener('DOMContentLoaded', () => {
+    if (!EMBED) health();
+    const params = new URLSearchParams(location.search);
+    let page = params.get('page') || (location.hash ? 'settings' : '') || 'agent';
+    if (ONLY_SECTION) page = 'settings';
+    go(page);
+    if (page === 'settings') {
+      const fallback = ONLY_SECTION === 'agent' ? 'agent_model' : (ONLY_SECTION === 'wps' ? 'wps' : 'general');
+      const key = (location.hash || ('#' + fallback)).replace(/^#/, '') || fallback;
+      setSettingsTab(key);
+    }
+    if (!EMBED) setInterval(health, 60000);
+  });
+})();
+</script>
+<script src="/static/ui-v2/settings-agent.js"></script>
+<script src="/static/ui-v2/settings-wps.js"></script>
+<script src="/static/ui-v2/settings-classify.js"></script>
+</body>
+</html>

@@ -1,0 +1,1 @@
+settings has kbOrgCard=True, kbOrgOpen=True, kbOrgRetryAll=True; docs has docsOpenOrganized=True, kbOpenOrganizedLibrary=True
