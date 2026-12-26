@@ -32,6 +32,36 @@ PAGES = [('dash', '知识概览'), ('agent', '智能写作'), ('search', '语义
          ('wiki', '知识页'), ('nebula', '知识图谱'),
          ('eval', '评估优化'), ('settings', '系统设置')]
 
+# S-595：界面审计只需要静态布局，默认关 GPU 合成、冻结 CSS 动画并把 rAF 降到约 2 帧/秒。
+# 三者一起用，避免星云/粒子循环在多核上空转；确需真渲染才设 KB_AUDIT_GPU=1。
+AUDIT_QUIET_JS = r"""
+(() => {
+  const CSS = `
+    *, *::before, *::after {
+      animation-duration: 0s !important;
+      animation-delay: 0s !important;
+      animation-iteration-count: 1 !important;
+      transition-duration: 0s !important;
+      transition-delay: 0s !important;
+      scroll-behavior: auto !important;
+    }
+  `;
+  function freezeCss() {
+    const st = document.createElement('style');
+    st.textContent = CSS;
+    (document.head || document.documentElement).appendChild(st);
+  }
+  if (document.readyState === 'loading') {
+    document.addEventListener('DOMContentLoaded', freezeCss, {once: true});
+  } else {
+    freezeCss();
+  }
+  const SLOW_MS = 500;
+  window.requestAnimationFrame = (cb) => window.setTimeout(() => cb(performance.now()), SLOW_MS);
+  window.cancelAnimationFrame = (id) => window.clearTimeout(id);
+})();
+"""
+
 # 新版云图（/nebula/nexus）：独立页，不进 SPA。查三件事：
 # 1) 卡片有没有被顶出屏幕（上/下越界）
 # 2) 横向内容比屏幕宽时，滚动容器必须真的能滑（2026-12-11 的坑：
@@ -330,12 +360,20 @@ def run(a):
                          'Library/Caches/ms-playwright/chromium_headless_shell-1208/'
                          'chrome-headless-shell-mac-arm64/chrome-headless-shell'),
         ) if c and os.path.exists(c)), '/usr/bin/chromium')
-        b = p.chromium.launch(executable_path=exe,
-                              args=['--no-sandbox', '--disable-dev-shm-usage'])
+        gpu = os.environ.get('KB_AUDIT_GPU') == '1'
+        launch_args = ['--no-sandbox', '--disable-dev-shm-usage']
+        if not gpu:
+            launch_args += ['--disable-gpu', '--disable-gpu-compositing',
+                            '--disable-accelerated-2d-canvas',
+                            '--disable-features=CanvasOopRasterization']
+        b = p.chromium.launch(executable_path=exe, args=launch_args)
         for w, h, label in profiles:
             tag = f'{w}x{h}'
-            ctx = b.new_context(viewport={'width': w, 'height': h})
+            ctx = b.new_context(viewport={'width': w, 'height': h},
+                                reduced_motion='reduce') if not gpu else b.new_context(viewport={'width': w, 'height': h})
             pg = ctx.new_page()
+            if not gpu:
+                pg.add_init_script(AUDIT_QUIET_JS)
             errors = []
             pg.on('console', lambda m: errors.append(m.text[:160]) if m.type == 'error' else None)
             pg.on('pageerror', lambda e: errors.append('PAGEERROR ' + str(e)[:150]))
