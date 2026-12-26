@@ -361,7 +361,10 @@ def _is_mac_base(base):
 
 def _restart_env(base, job):
     """macOS 安装包版重启要沿用 App 壳挑好的端口（默认 8765/8766）。"""
-    if not _is_mac_base(base):
+    # Windows 源码包也带 mac/ 目录（git archive 包含全仓），不能只看 _is_mac_base。
+    # 旧版这里会把 RAG_API_PORT=verify_port+1=8771 传给 Windows kbctl，与 agent
+    # 端口冲突（S-678）；Windows 的端口由 windows/kbctl.py 自己管，不应套 mac 环境。
+    if os.name == 'nt' or not _is_mac_base(base):
         return None
     env = {}
     m = re.search(r'127\.0\.0\.1:(\d+)', job.get('verify_url') or '')

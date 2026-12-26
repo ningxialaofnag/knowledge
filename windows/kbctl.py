@@ -133,6 +133,13 @@ def build_env(base=None, env=None) -> tuple[dict, dict]:
     legacy_port = _port_value('KB_LEGACY_PORT/RAG_PORT', legacy_raw)
     api_port = _port(env, 'RAG_API_PORT', DEFAULT_PORTS['api'])
     agent_port = _port(env, 'KB_AGENT_PORT', DEFAULT_PORTS['agent'])
+    # 兼容旧 self_update（2.0.54/55 的 worker 不能自身更新）：它误把 mac 的
+    # `_restart_env` 套到 Windows 源码包（仓库里有 mac/），把 RAG_API_PORT 设成
+    # verify 端口 +1（旧站 8770→8771），正好与默认 agent 8771 冲突（S-678）。
+    # 新 self_update 已在 Windows 返回 None；这里对被旧 worker 传入的这一个
+    # 冲突值回退 API 默认端口（8766），其它真正的端口冲突仍报错。
+    if os.name == 'nt' and api_port == agent_port and env.get('RAG_API_PORT'):
+        api_port = DEFAULT_PORTS['api']
     ports = {'http': http_port, 'legacy': legacy_port, 'api': api_port, 'agent': agent_port}
     if len(set(ports.values())) != len(ports):
         raise KbctlError('四个本地端口不能相同：%r' % ports)
