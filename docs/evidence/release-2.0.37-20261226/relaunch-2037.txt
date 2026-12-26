@@ -1,0 +1,25 @@
+date: 2026-12-26 21:20:22 CST
+old_shell_pid=91212
+clean_after=4s
+--- after quit ---
+none
+--- reopen ---
+gateway_ready_after=5s
+--- after ---
+ 5011 /Applications/知识中枢.app/Contents/MacOS/知识中枢
+ 5098 /Users/kevin/Library/Application Support/知识中枢/runtime/venv/bin/python app.py
+ 5100 /Users/kevin/Library/Application Support/知识中枢/runtime/venv/bin/python api_server.py
+ 5121 /Users/kevin/Library/Application Support/知识中枢/runtime/agent-venv/bin/python main.py --host 127.0.0.1 --port 8768 --profile prod
+ 5180 /Users/kevin/Library/Application Support/知识中枢/runtime/agent-venv/bin/python -m langbot_plugin.cli.__init__ rt -s --ws-debug-port 5401
+ 5198 /Users/kevin/Library/Application Support/知识中枢/runtime/agent-venv/bin/python /Users/kevin/Library/Application Support/知识中枢/kb-next/gateway/kb_gateway.py /Users/kevin/知识中枢资料/日志/kb.sock --prefix=/app/kb-agent
+ 5220 /Users/kevin/Library/Application Support/知识中枢/runtime/venv/bin/python -
+--- about ---
+{"commit":"61172797583bc7ce022c14158e0f493a5f88d153","contact":"","copyright":"\u00a9 2026 \u65b9\u5fd7\u5b81 \u00b7 \u77e5\u8bc6\u4e2d\u67a2","copyright_line":"\u00a9 2026 \u65b9\u5fd7\u5b81 \u00b7 \u77e5\u8bc6\u4e2d\u67a2 v2.0.37","endpoints":["/api/health","/api/version","/api/about","/api/update/status"],"license":"MIT \u8bb8\u53ef\uff1b\u53ef\u81ea\u7531\u4f7f\u7528\u3001\u4fee\u6539\u3001\u5206\u53d1\uff0c\u4fdd\u7559\u7248\u6743\u58f0\u660e\u5373\u53ef\uff08\u89c1\u4ed3\u5e93 LICENSE\uff09\u3002","mobile":"","ok":true,"org":"","owner":"\u65b9\u5fd7\u5b81","product":"\u77e5\u8bc6\u4e2d\u67a2","version":"2.0.37","wechat":""}
+
+--- shell hashes ---
+2e270cf73794da3b500bcd090ecf06dc315388878898435825c9d0e66fd9c9da  /Applications/知识中枢.app/Contents/MacOS/知识中枢
+2e270cf73794da3b500bcd090ecf06dc315388878898435825c9d0e66fd9c9da  /Users/kevin/Library/Application Support/知识中枢/mac/KBShell
+2e270cf73794da3b500bcd090ecf06dc315388878898435825c9d0e66fd9c9da  /Users/kevin/知识中枢/mac/KBShell
+--- served a11y via gateway ---
+}
+bytes=    2750 has_rule=2

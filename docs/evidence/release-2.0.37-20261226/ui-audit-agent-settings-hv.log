@@ -1,0 +1,27 @@
+== hv ==
+名字  : kb-ui-audit-2037-agent-settings
+命令  : ./venv/bin/python tools/ui/audit.py --quick --pages agent,settings
+开始  : 2026-12-26 21:27:02
+预检  : 内存空闲 95%  swap 已用 0.00M  超时 3600s
+
+  320x568 agent     ok 外壳菜单3组/9项 素材面板320x421 可滚=True
+  320x568 settings  ok
+  375x667 agent     ok 外壳菜单3组/9项 素材面板375x422 可滚=True
+  375x667 settings  ok
+  390x844 agent     ok 外壳菜单3组/9项 素材面板390x402 可滚=True
+  390x844 settings  ok
+ 768x1024 agent     ok 外壳菜单3组/9项 素材面板768x402 可滚=True
+ 768x1024 settings  ok
+ 1024x768 agent     ok 外壳菜单0组/9项 素材面板460x343 可滚=True
+ 1024x768 settings  ok
+ 1440x900 agent     ok 外壳菜单3组/9项 素材面板460x343 可滚=True
+ 1440x900 settings  ok
+
+== FAIL: 0 ==
+
+== hv 账单 ==
+耗时      : 68s
+退出码    : 0
+峰值内存  : 0.70 GB
+峰值 CPU  : 41%  （macOS 单核算 100%，M4 Pro 共 1200%）
+日志      : /Users/kevin/Library/Logs/heavy/20261226-212702_kb-ui-audit-2037-agent-settings.log

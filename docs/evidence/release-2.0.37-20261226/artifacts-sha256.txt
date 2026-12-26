@@ -1,0 +1,2 @@
+2820de415dc5e07e09de89be7cbac8c34641a476a84612c8dc1a0470d07c9e79  dist/kb-agent_2.0.37_all.fpk
+7bd6f32e3c6a0fcaa1217982de11822e69db4d033f66d447da09a333255a9b3b  dist/知识中枢-2.0.37-macOS.dmg

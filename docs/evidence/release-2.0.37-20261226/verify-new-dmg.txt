@@ -1,0 +1,20 @@
+date: 2026-12-26 21:16:38 CST
+预计CRC32 $F7D3D6D2
+/dev/disk12         	GUID_partition_scheme          	
+/dev/disk12s1       	Apple_APFS                     	
+/dev/disk13         	EF57347C-0000-11AA-AA11-0030654	
+/dev/disk13s1       	41504653-0000-11AA-AA11-0030654	/private/tmp/kb-dmg-new2037.OvdaLt
+--- strict verify ---
+strict_rc=0
+--- dangling symlinks ---
+dangling=[]
+--- versions ---
+2.0.37
+KB_VERSION', '2.0.37'
+--- route + css in payload ---
+106:        b"/static/cosmos-agent.css",
+107:        b"/static/ui-v2/agent-light.css",
+108:        b"/static/ui-v2/agent-embed.css",
+111:        b"/static/ui-v2/a11y.css",
+19:#box > #input:focus,
+20:#box > #input:focus-visible {
