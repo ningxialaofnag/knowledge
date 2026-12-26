@@ -2398,9 +2398,13 @@ body.docs-page:not(.graph-page):not(.agent-page) .content{padding-bottom:0}
             </div>
           </div>
           <div class="card" id="kbStorageCard">
-            <div class="card-hd"><h3><span class="bar"></span>知识存储根目录</h3><span class="sub">全部知识资料的统一根目录（安装时先选定）</span></div>
+            <div class="card-hd"><h3><span class="bar"></span>知识存储根目录</h3><span class="sub">全部知识资料的统一根目录（安装时先选定，之后可整体迁移）</span></div>
             <div class="ds-path" id="kbStorageRoot">读取中…</div>
             <div class="ds-note" id="kbStoragePaths" style="margin:6px 0 0"></div>
+            <div class="ds-acts" style="margin-top:8px;justify-content:flex-start">
+              <button class="btn sm primary" type="button" id="kbMoveBtn" style="display:none" onclick="kbMoveOpen()">整体迁移到新盘/新文件夹…</button>
+            </div>
+            <div class="ds-note" id="kbMoveState" style="margin:6px 0 0"></div>
           </div>
           <div class="card" id="wdCard">
             <div class="card-hd"><h3><span class="bar"></span>工作目录</h3><span class="sub">上传/扫描的原件副本、整理后的文档放这里</span></div>
@@ -8004,7 +8008,9 @@ function dsPickHere(){
   if(!DS_BR.path)return toast('先点进一个目录','err');
   const p=$('dsPath');if(p)p.value=DS_BR.path;
   const b=$('dsBrowse');if(b)b.style.display='none';
-  if($('modalTitle')&&$('modalTitle').textContent.indexOf('工作目录')>=0){
+  if($('kbMoveEst')){
+    kbMoveCheck(DS_BR.path);
+  }else if($('modalTitle')&&$('modalTitle').textContent.indexOf('工作目录')>=0){
     const est=$('wdStep');if(est)est.textContent='已选择：'+DS_BR.path+'。保存后会先把现有文档复制到这里。';
   }else{
     dsEstimate();
@@ -8072,6 +8078,7 @@ async function kbStorageLoad(){
   if(!d||!d.configured){
     setText('kbStorageRoot','尚未配置统一知识存储根目录');
     setText('kbStoragePaths',(d&&d.legacy_present)?'当前仍是旧版分散存放。请先完成“复制迁移旧数据”步骤；旧数据不会删除。':'请重新运行安装器，先选择知识存储目录，再配置模型。');
+    kbMoveRefresh();
     return;
   }
   setText('kbStorageRoot',d.root||'—');
@@ -8082,6 +8089,129 @@ async function kbStorageLoad(){
   const lines=parts.filter(x=>x[1]).map(x=>x[0]+'：'+x[1]);
   if(d.issues&&d.issues.length){lines.unshift('⚠ '+d.issues.join('；'));}
   noteEl.textContent=lines.join(' ｜ ')+'。原件、整理副本、索引、配置和日志都在这个根目录内；旧位置保留不删。';
+  kbMoveRefresh();
+}
+/* S-625：知识根整体迁移（停写→完整复制+逐文件校验→切换指针→重启）。
+   复制时服务会暂停，页面保持打开并用短轮询等待新服务回来；不会自动关软件。 */
+let KB_MOVE_JOB=null, KB_MOVE_TIMER=null, KB_MOVE_BUSY=false;
+function kbMoveActive(job){
+  return !!job&&['queued','stopping','copying','switching','restarting','rolling_back'].indexOf(String(job.phase))>=0;
+}
+async function kbMoveFetchJSON(path,opts){
+  const r=await fetch((typeof KB_BASE!=='undefined'&&KB_BASE?KB_BASE:'')+path,Object.assign({cache:'no-store'},opts||{}));
+  let d=null;try{d=await r.json();}catch(e){}
+  if(!r.ok||!d||d.ok===false)throw new Error((d&&d.error)||('HTTP '+r.status));
+  return d;
+}
+function kbMoveShow(job){
+  KB_MOVE_JOB=job||null;
+  const el=$('kbMoveState');if(!el)return;
+  if(!job){el.textContent='';return;}
+  const p=String(job.phase||'');
+  const counts=(Number(job.files_total)||0)
+    ? ('（'+(Number(job.files_done)||0)+'/'+(Number(job.files_total)||0)+' 个文件，参考总量 '+dsBytes(job.bytes_total)+'）')
+    : '';
+  if(kbMoveActive(job)){
+    el.innerHTML='<span class="spinner" style="width:11px;height:11px;display:inline-block;vertical-align:-1px"></span> '
+      +esc(job.message||'正在整体迁移知识根…')+esc(counts);
+  }else if(p==='done'){
+    el.innerHTML='✓ 最近一次整体迁移已完成：'+esc(job.source_root||'')+' → '+esc(job.target_root||'')
+      +esc(counts)+(Number(job.elapsed_sec)>0?' · 耗时 '+dsDur(job.elapsed_sec):'')
+      +'。旧根完整保留；当前使用的是新根。';
+  }else if(p==='rolled_back'){
+    el.innerHTML='⚠ 新位置没有启动成功，已自动切回旧根并恢复服务：'+esc(job.error||job.message||'');
+  }else if(p==='interrupted'){
+    el.innerHTML='⚠ '+esc(job.message||'迁移进程已中断。');
+  }else if(p==='failed'){
+    el.innerHTML='⚠ 整体迁移没有完成：'+esc(job.error||job.message||'')
+      +(job.restart_ok===true?'。旧根服务已恢复，旧根未改动。':'。请查看状态并重新打开软件。');
+  }else{
+    el.textContent=job.message||'';
+  }
+}
+async function kbMoveRefresh(){
+  let d;
+  try{d=await kbMoveFetchJSON('/api/storage/relocate/status');}catch(e){return;}
+  const btn=$('kbMoveBtn');
+  if(btn){
+    btn.style.display=d.supported?'':'none';
+    btn.disabled=kbMoveActive(d.job);
+    btn.textContent=kbMoveActive(d.job)?'整体迁移进行中…':'整体迁移到新盘/新文件夹…';
+  }
+  kbMoveShow(d.job||null);
+  clearTimeout(KB_MOVE_TIMER);KB_MOVE_TIMER=null;
+  if(kbMoveActive(d.job))KB_MOVE_TIMER=setTimeout(kbMovePoll,1800);
+}
+async function kbMovePoll(){
+  let d;
+  try{d=await kbMoveFetchJSON('/api/storage/relocate/status');}catch(e){
+    const el=$('kbMoveState');
+    if(el)el.innerHTML='<span class="spinner" style="width:11px;height:11px;display:inline-block;vertical-align:-1px"></span> 服务正在暂停或重启，页面会自动接上；请不要关闭软件、不要拔出磁盘…';
+    KB_MOVE_TIMER=setTimeout(kbMovePoll,2500);
+    return;
+  }
+  kbMoveShow(d.job||null);
+  if(kbMoveActive(d.job)){KB_MOVE_TIMER=setTimeout(kbMovePoll,1800);return;}
+  const btn=$('kbMoveBtn');
+  if(btn){btn.disabled=false;btn.textContent='整体迁移到新盘/新文件夹…';}
+  if(d.job&&d.job.phase==='done'){
+    toast('知识根已整体迁移并切换到新位置','ok');
+    try{await kbStorageLoad();dsLoad();wdLoad();}catch(e){}
+  }else if(d.job){
+    toast('整体迁移没有完成：'+(d.job.error||d.job.message||''),'err');
+  }
+}
+function kbMoveOpen(){
+  if(KB_MOVE_JOB&&kbMoveActive(KB_MOVE_JOB))return toast('整体迁移正在进行，请等它完成','err');
+  const cur=(WD&&WD.knowledge_root)||'';
+  const body='<div style="display:flex;flex-direction:column;gap:11px">'
+    +'<div class="ds-note" style="margin:0">当前知识根：<span class="mono">'+esc(cur||'—')+'</span><br>这里会把整个知识根搬到另一块盘或另一个文件夹。旧根原样保留，不删除。</div>'
+    +'<label class="set-label" style="margin:0">新位置<small>必须是一个空文件夹；本机、移动硬盘、U盘都可以。移动硬盘/U盘请先接好</small></label>'
+    +'<div style="display:flex;gap:7px;align-items:center;flex-wrap:wrap">'
+    +'<input id="dsPath" value="" onchange="kbMoveCheck()" placeholder="选择或填写一个空文件夹路径" style="flex:1;min-width:0;background:rgba(0,0,0,.28);border:1px solid rgba(31,37,45,.1);border-radius:8px;color:var(--txt);padding:8px 10px;font-size:12px;font-family:ui-monospace,Menlo,monospace">'
+    +'<button class="btn sm" type="button" onclick="dsBrowse(\'\')">浏览…</button>'
+    +'<button class="btn sm" type="button" onclick="kbMoveCheck()">检查</button>'
+    +'</div>'
+    +'<div id="dsBrowse" style="display:none"></div>'
+    +'<div id="kbMoveEst" class="ds-note" style="margin:0">请选择或填写一个空文件夹，再点「检查」。</div>'
+    +'<div class="ds-note" style="margin:0">开始后软件会先暂停本地服务（界面会短暂断开），把当前根下全部文件复制到新位置并逐文件校验，把根内配置路径改到新位置，再切换知识根并自动重启服务。期间请不要关闭软件、不要拔出磁盘。复制时间取决于文件数量、大小和目标磁盘速度；空间不够或目标不是空文件夹会直接拒绝。</div>'
+    +'<div class="ds-note" style="margin:0">如果复制或校验失败，旧根和服务不受影响；如果切换后新根启动失败，会自动切回旧根并恢复服务。</div>'
+    +'</div>';
+  openModal('整体迁移知识根',body,[{t:'开始迁移…',cls:'primary',fn:()=>kbMoveStart()}]);
+}
+async function kbMoveCheck(path){
+  const box=$('kbMoveEst');if(!box)return null;
+  const p=String(path!=null?path:($('dsPath')?.value||'')).trim();
+  if(!p){box.textContent='请选择或填写一个空文件夹。';return null;}
+  box.textContent='正在检查目标并统计要复制的文件…';
+  let d;
+  try{d=await kbMoveFetchJSON('/api/storage/relocate/preview?path='+encodeURIComponent(p));}
+  catch(e){box.innerHTML='<span style="color:var(--red)">不能迁移：'+esc(e.message)+'</span>';return null;}
+  let h='当前根共 <b>'+d.files+'</b> 个文件，约 <b>'+dsBytes(d.bytes)+'</b>';
+  if(d.rewrite_files)h+='，其中 '+d.rewrite_files+' 个配置文件里的路径会改到新位置';
+  h+='；目标磁盘剩余 '+dsBytes(d.free_bytes)+'。';
+  if(!d.allowed)h+=' <span style="color:var(--red)">剩余空间不足，还差 '+dsBytes(d.shortfall_bytes)+'，请换一块空间足够的磁盘。</span>';
+  else h+=' 复制时会暂停本地服务，复制并校验完成后自动切换、重启；请预留时间并保持软件打开、磁盘连接。';
+  box.innerHTML=h;
+  return d;
+}
+async function kbMoveStart(){
+  if(KB_MOVE_BUSY)return;
+  KB_MOVE_BUSY=true;
+  try{
+    const d=await kbMoveCheck();
+    if(!d)return;
+    if(!d.allowed)return toast('目标所在磁盘剩余空间不足，换一个位置再试','err');
+    const msg='确定把整个知识存储根迁移到新位置？\n\n新位置：'+d.target+'\n\n将从当前根复制 '+d.files+' 个文件（约 '+dsBytes(d.bytes)+'）。开始后会暂停本地服务，复制并逐文件校验，再切换并自动重启；期间请不要关闭软件、不要拔出磁盘。\n\n旧根完整保留，不会删除。';
+    if(!await kbConfirm(msg,'开始迁移','取消'))return;
+    closeModal();
+    const r=await kbMoveFetchJSON('/api/storage/relocate/start',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({path:d.target})});
+    kbMoveShow(r.job||r.status?.job||null);
+    toast('已开始整体迁移，马上暂停服务并复制；页面会自动等待恢复','ok');
+    clearTimeout(KB_MOVE_TIMER);KB_MOVE_TIMER=setTimeout(kbMovePoll,1200);
+  }catch(e){
+    toast('无法开始整体迁移：'+e.message,'err');
+  }finally{KB_MOVE_BUSY=false;}
 }
 let WD=null, WD_SAVING=false;
 async function wdLoad(){

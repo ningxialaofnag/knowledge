@@ -103,6 +103,49 @@ stop_one() {  # $1=名字(app|api) $2=端口
   rm -f "$(pidfile "$name" "$port")"
 }
 
+# 正在做知识根整体迁移时，禁止用户/其它脚本重新拉起会写旧根的服务。
+# 迁移进程自己用 KB_RELOCATE_ALLOW_START=1 临时放行，放行后立刻 unset，不传给子进程。
+relocation_active() {
+  local pointer job phase pid
+  pointer="${KB_STORAGE_ROOT_FILE:-$ROOT/知识存储位置.txt}"
+  job="$(dirname "$pointer")/storage-relocate-job.json"
+  [ -f "$job" ] || return 1
+  phase="$(sed -n 's/.*"phase": "\([^"]*\)".*/\1/p' "$job" 2>/dev/null | head -1)"
+  case "$phase" in
+    queued|stopping|copying|switching|restarting|rolling_back) ;;
+    *) return 1 ;;
+  esac
+  pid="$(sed -n 's/.*"pid": \([0-9][0-9]*\).*/\1/p' "$job" 2>/dev/null | head -1)"
+  [ -n "$pid" ] && kill -0 "$pid" 2>/dev/null || return 1
+  return 0
+}
+
+# 迁移前先停掉 kbctl ingest 拉起的后台提取（它不在服务端口上，普通 stop 不会碰它）。
+stop_ingest() {
+  local f="$PIDDIR/ingest.pid" pid i
+  if [ ! -f "$f" ]; then
+    echo "[kbctl] ingest 没在跑"
+    return 0
+  fi
+  pid="$(head -1 "$f" 2>/dev/null | tr -d '[:space:]')"
+  if [ -z "$pid" ] || ! alive "$pid" || \
+     ! ps -o args= -p "$pid" 2>/dev/null | grep -q bulk_ingest; then
+    rm -f "$f"
+    echo "[kbctl] ingest 没在跑"
+    return 0
+  fi
+  echo "[kbctl] 停止 ingest pid=${pid}"
+  kill "$pid" 2>/dev/null
+  i=0
+  while alive "$pid" && [ "$i" -lt 30 ]; do sleep 1; i=$((i + 1)); done
+  if alive "$pid"; then
+    echo "[kbctl] ingest 30 秒没退，强杀"
+    kill -9 "$pid" 2>/dev/null
+    sleep 1
+  fi
+  rm -f "$f"
+}
+
 start_one() {  # $1=名字 $2=端口 $3=py脚本
   local name="$1" port="$2" script="$3"
   if healthy "$port"; then
@@ -236,6 +279,19 @@ start_gateway() {
 cmd="${1:-status}"
 shift 2>/dev/null || true
 
+# 整体迁移进行中（任务进程还活着）拒绝从外部重新启动/重启/提取；
+# 迁移进程自己用环境变量临时放行，并在这里立刻清掉，服务子进程不会继承它。
+if [ "${KB_RELOCATE_ALLOW_START:-}" = "1" ]; then
+  unset KB_RELOCATE_ALLOW_START
+elif relocation_active; then
+  case "$cmd" in
+    start|restart|ingest)
+      echo "[kbctl] 知识存储根正在整体迁移，暂时不能 ${cmd}；请等迁移完成，服务会自动恢复。" >&2
+      exit 3
+      ;;
+  esac
+fi
+
 # 启动耗时的最大头是串行等三个互不依赖的服务各自就绪（旧站 / API / 新产品）；
 # 它们可以并行拉起，全部健康后再启动网关。实测生产冷启动从点图标到网关就绪约
 # 12 秒，其中 9 秒是逐个等健康；并行后让总时间接近最慢的那个服务。
@@ -270,6 +326,16 @@ case "$cmd" in
     stop_one agent "$AGENT_PORT"
     stop_one app "$RAG_PORT"
     stop_one api "$RAG_API_PORT"
+    rm -f "$GATEWAY_SOCK"
+    ;;
+  quiesce)
+    # 只给整体迁移用：停掉一切会写知识根的进程（含后台提取），等写完再复制。
+    acquire_lock || exit 1
+    stop_one gateway "$HTTP_PORT"
+    stop_one agent "$AGENT_PORT"
+    stop_one app "$RAG_PORT"
+    stop_one api "$RAG_API_PORT"
+    stop_ingest
     rm -f "$GATEWAY_SOCK"
     ;;
   restart)
@@ -339,7 +405,7 @@ case "$cmd" in
     open "http://127.0.0.1:${HTTP_PORT}/"
     ;;
   *)
-    echo "用法: $0 {start|stop|restart|status|logs [app|api|agent|gateway]|open|ingest}" >&2
+    echo "用法: $0 {start|stop|restart|status|logs [app|api|agent|gateway]|open|ingest}（内部：quiesce）" >&2
     exit 2
     ;;
 esac
