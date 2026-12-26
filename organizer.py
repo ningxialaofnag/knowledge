@@ -433,6 +433,10 @@ def organize_conversations(root=None):
 
     done = skipped = 0
     idx = _index(root)
+    legacy_oids = {'wb-legacy', 'dsh-legacy', 'other-legacy'}
+    legacy_group_sids = {sid for (oid, sid) in groups if oid in legacy_oids}
+    mergeable_sids = {sid for (oid, sid) in groups if oid not in legacy_oids}
+    active_paths = set()
     session_paths = {}       # (origin_id, session) -> 最新台账
     legacy_paths = {}        # 旧台账只有 session，按首次认领给一个分组
     for row in idx.values():
@@ -487,6 +491,7 @@ def organize_conversations(root=None):
                 dst = old_abs
             else:
                 dst = _conv_unique_path(target)
+        active_paths.add(_rel(root, dst))
         claimed.add(_rel(root, dst))
         if old_rel:
             claimed.add(old_rel)
@@ -557,7 +562,27 @@ def organize_conversations(root=None):
         }
         append_manifest(root, rec)
         done += 1
-    return {'ok': True, 'sessions': done, 'skipped': skipped, 'groups': len(groups)}
+    # S-622：旧归档补上来源后，原来的“历史归档”分组可能已并入本机/远程分组。
+    # 只清理确认已被真实来源分组取代、且不在本次 active_paths 里的整理副本；
+    # 仍无法判断来源的旧分组、来源被删除的会话副本都保留。
+    stale_removed = 0
+    managed_root = os.path.realpath(os.path.join(root, '整理库', '对话记录'))
+    for row in idx.values():
+        prior_oid = str(row.get('origin_id') or '')
+        sid = str(row.get('session') or '')
+        rel = row.get('organized_path') or ''
+        if (prior_oid not in legacy_oids or sid not in mergeable_sids
+                or sid in legacy_group_sids or not rel or rel in active_paths):
+            continue
+        p = os.path.realpath(os.path.join(root, rel))
+        if p.startswith(managed_root + os.sep) and os.path.isfile(p):
+            try:
+                os.unlink(p)
+                stale_removed += 1
+            except OSError:
+                pass
+    return {'ok': True, 'sessions': done, 'skipped': skipped,
+            'groups': len(groups), 'stale_removed': stale_removed}
 
 
 # ---------------- 批量：把已有原件/外部采集补出整理副本 ----------------
