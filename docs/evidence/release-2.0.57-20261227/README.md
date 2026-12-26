@@ -52,3 +52,15 @@
 Windows 11 2.0.54→2.0.57 官方自动升级（含旧 worker 引导）、卸载（runtime 删除、
 知识根保留）记录、清理结果。A-10 仍未关闭（无 Windows 原生桌面壳；Windows 10/ARM64/
 32 位、OCR 等未验收）。
+
+## 2.0.57 实际上传结果（后被 2.0.58 取代）
+
+- Gitee `--site gitee`（04:57:50 起 49s，hv `kb-release-2057-gitee`）：
+  发行版 **1521846**，三附件成功，清理 v2.0.56（1521842）；因 GitHub 尚未有 2.0.57，
+  下载页暂不一致。
+- GitHub `--site github`（04:58:41 起 61s，hv `kb-release-2057-github`）：发行版
+  **498853396**，三附件成功，清理 v2.0.56（498835360）；下载页与 `--check-docs` ✓。
+- Windows 11 实机 2.0.54→2.0.57 官方 apply：下载/预检/替换文件成功，restarting
+  仍失败（S-678：旧 worker 把 mac 的 RAG_API_PORT=8771 传给 kbctl，与 agent 冲突），
+  并回滚；因此马上发 2.0.58。日志 `windows-vm-test-20261227/update-wait-2.0.57.txt`、
+  `update-status-wait-2.0.57.jsonl`。

@@ -1,6 +1,6 @@
 # 在 Windows 10 / 11 上安装知识中枢
 
-> **当前状态（2.0.57）**：2.0.57 让 kbctl 输出兼容旧版升级 worker 的 GBK 解码（S-677），修复从 2.0.54/2.0.55 官方升级时重启失败；2.0.56 修更新器 UTF-8 子进程解码（S-676）；2.0.55/2.0.54 的卸载器输出、登录启动、卸载器与首装修复（S-669–S-675）保留。2.0.51 首次提供 **Windows 源码安装器**（`windows\安装知识中枢.cmd`）与本地服务入口。仍需预装 64 位 Python 3.12 与 VC++ 2015–2022 x64 运行库，**没有 Windows 原生桌面壳**；Windows 11 x64 实机记录见 `docs/evidence/audit-20261227/windows-vm-test-20261227/` 与 `docs/evidence/release-2.0.57-20261227/`。A-10 仍未关闭（无原生桌面壳，Windows 10/ARM64/32 位、OCR 等未验收），不能把本节当作所有 Windows 10/11 设备的可用承诺。
+> **当前状态（2.0.58）**：2.0.58 修 Windows 官方升级重启被误套 mac 的 RAG_API_PORT 与 agent 端口冲突（S-678，Windows 11 实机复现）；2.0.57/2.0.56 修旧升级 worker 的 GBK 兼容与 UTF-8 子进程；2.0.54–2.0.55 的登录启动、卸载器、安装器修复保留。2.0.51 首次提供 **Windows 源码安装器**（`windows\安装知识中枢.cmd`）与本地服务入口。仍需预装 64 位 Python 3.12 与 VC++ 2015–2022 x64 运行库，**没有 Windows 原生桌面壳**；Windows 11 x64 实机记录见 `docs/evidence/audit-20261227/windows-vm-test-20261227/` 与 `docs/evidence/release-2.0.58-20261227/`。A-10 仍未关闭，不能把本节当作所有 Windows 10/11 设备的可用承诺。
 > macOS 请看 [安装-macOS.md](安装-macOS.md)，飞牛 NAS 请看 [安装-飞牛NAS.md](安装-飞牛NAS.md)。
 
 ## 你需要准备

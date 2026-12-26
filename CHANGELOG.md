@@ -13,6 +13,19 @@
 - 从目录清单里移除某个来源后，它已入库的文档怎么处理（现在只是标记“来源不存在”）
 - 安装器配置页的多目录交互，需要真机再点一遍
 
+## [2.0.58] - 2026-12-27
+
+### 修复
+
+- **Windows 升级重启被误套 mac 的 RAG_API_PORT 导致与 agent 端口冲突（S-678，Windows 11 实机复现）**：2.0.54→2.0.57 的官方 apply 通过下载、解压、pycheck、替换文件后，restarting 仍失败：`windows/kbctl.py` 报「四个本地端口不能相同：api=8771、agent=8771」；回滚同样失败。根因是 Windows 全仓 zip 含 `mac/kbctl` 与 `mac/env.mac.sh`，旧 `self_update._restart_env()` 的 `_is_mac_base()` 误判 macOS，把 `RAG_API_PORT` 设为 `verify_url` 端口 8770+1=8771，覆盖已有 8766 并与 agent 8771 冲突；旧 worker 无法被新包替换。修法：`_restart_env()` 在 `os.name=='nt'` 时返回 None；`windows/kbctl.py` 对被旧 worker 传入的 `RAG_API_PORT==agent` 冲突值回退默认 API 端口 8766（其它冲突仍报错）；新增 2 条回归。
+
+### 工程验证
+
+- Windows 相关 `test_windows_*.py`：**89 passed**（6.03s，`docs/evidence/audit-20261227/windows-vm-test-20261227/windows-regressions-2.0.58.txt`）。
+- 完整 `kb-next/scripts/check.sh`（hv `kb-check-after-s678`）：**1593 passed + 180 passed**（61.69s + 1.70s；rc=0，`docs/evidence/audit-20261227/full-check-s678-raw.log`）。
+- Windows 11 2.0.54→2.0.58 官方升级/卸载实机结果见 `docs/evidence/release-2.0.58-20261227/README.md`。
+- Windows 11 实机仍为 SYSTEM、非交互桌面；A-10 未关闭（无原生桌面壳，Windows 10/ARM64/32 位、OCR 等未验收）。
+
 ## [2.0.57] - 2026-12-27
 
 ### 修复
