@@ -1039,6 +1039,12 @@ input[type=range]::-webkit-slider-thumb{-webkit-appearance:none;width:14px;heigh
 .ds-list{display:flex;flex-direction:column;gap:9px}
 .ds-workdir{display:flex;gap:12px;align-items:flex-start;flex-wrap:wrap}
 .ds-workdir .ds-path{font-size:11px;color:var(--txt);margin-top:0}
+/* 工作目录断了 / 换了待重启：所有页面都能看到，不用先翻到设置里找。 */
+.kb-wd-banner{display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin:10px 30px 0;padding:9px 12px;border:1px solid rgba(214,96,80,.35);background:#FFF5F1;color:#8B2E20;border-radius:12px;font-size:12.5px;line-height:1.55;flex:0 0 auto}
+.kb-wd-banner[hidden]{display:none}
+.kb-wd-banner.info{border-color:rgba(181,149,95,.38);background:#FFFAEE;color:#765419}
+.kb-wd-banner .msg{flex:1 1 260px}
+@media(max-width:900px){.kb-wd-banner{margin:8px 14px 0}}
 .ds-src{display:flex;gap:12px;align-items:flex-start;flex-wrap:wrap;border:1px solid rgba(31,37,45,.06);border-radius:11px;padding:12px 13px;background:rgba(255,255,255,.018)}
 .ds-src.off{opacity:.6}
 .ds-ico{width:34px;height:34px;border-radius:9px;background:rgba(228,191,116,.1);color:var(--cyan);display:flex;align-items:center;justify-content:center;font-size:15px;flex-shrink:0}
@@ -1837,6 +1843,8 @@ body.docs-page:not(.graph-page):not(.agent-page) .content{padding-bottom:0}
         <button type="button" class="top-user" onclick="go('settings',document.querySelector('[data-page=settings]'))" title="本地工作区 · 系统设置" aria-label="本地工作区设置"><span class="tu-avatar" aria-hidden="true">知</span><span class="tu-name">本地工作区</span></button>
       </div>
     </header>
+
+    <div id="workdirBanner" class="kb-wd-banner" role="status" aria-live="polite" hidden></div>
 
     <div class="content" id="contentArea">
 
@@ -8767,6 +8775,33 @@ setInterval(()=>{if(!document.hidden&&CURRENT_PAGE==='wiki'&&!WLIB.key)loadLibra
    以前不管落在哪一页都同时拉 dashboard/ingest/libraries/agent 四组接口（约 20 次请求），
    首页还 3 秒轮询 stats —— 直接把 /api/stats 打成热点（2026-12-15 审计 UI-23）。 */
 loadStats();
+/* S-594（审计 A-11）：工作目录断开或切换待重启时，全局提醒，不让用户只在设置卡片里发现。 */
+function kbOpenWorkdirSettings(){
+  go('settings',document.querySelector('.nav-item[data-page="settings"]'));
+  setSec('dirsync',1);
+}
+async function kbWorkdirCheck(){
+  const box=$('workdirBanner'); if(!box)return;
+  let d;
+  try{d=await api('/api/workdir');}catch(e){return;}
+  const unavailable=!d||d.ok!==true||d.exists===false||d.writable===false;
+  const pending=!!d&&d.pending;
+  if(!unavailable&&!pending){box.hidden=true;box.innerHTML='';return;}
+  if(unavailable){
+    const why=(d&&d.exists===false)?'可能已断开':'现在不可写';
+    box.className='kb-wd-banner';
+    box.innerHTML='<span class="msg">工作目录不可用：'+esc((d&&d.current)||'—')+'（'+why+'）。请重新接上移动硬盘/U盘，或到「资料目录」更换目录。已复制的资料不会丢。</span>'
+      +'<button type="button" class="btn sm primary" onclick="kbWorkdirCheck()">重试</button>'
+      +' <button type="button" class="btn sm" onclick="kbOpenWorkdirSettings()">去资料目录设置</button>';
+  }else{
+    box.className='kb-wd-banner info';
+    box.innerHTML='<span class="msg">新工作目录已保存。请关闭并重新打开知识中枢后生效；重启前仍用原目录，旧目录没有删除。</span>'
+      +'<button type="button" class="btn sm" onclick="kbOpenWorkdirSettings()">查看设置</button>';
+  }
+  box.hidden=false;
+}
+kbWorkdirCheck();
+setInterval(()=>{if(!document.hidden)kbWorkdirCheck();},60000);
 try{renderSearchHist();renderSearchScopes();renderSearchResults();}catch(e){}
 async function loadConfigForAgent(){try{const c=await api('/api/config');APP_CFG=c;applyGraphConfig(c);if(CURRENT_PAGE==='graph')syncGraphPoll();setText('agentModel',c.ai?.model||'deepseek-flash');}catch(e){}}
 setInterval(()=>{if(!document.hidden&&CURRENT_PAGE==='dash')loadStats();},10000);
