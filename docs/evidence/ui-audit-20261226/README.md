@@ -14,3 +14,10 @@
 - 生产 `/api/about` = **2.0.43 / `2cda659169fd`**（2.0.43 无界面改动，本次只为补上 2.0.43 的独立收口证据）。
 - 命令：`hv kb-ui-audit-2.0.43-quick ./venv/bin/python tools/ui/audit.py --quick`（真实生产 8765，默认三层降载，未设 `KB_AUDIT_GPU`；串行只跑这一个审计）。
 - 结果：**8 页 × 6 档 = 48 项全部 ok，`== FAIL: 0 ==`**；139s，峰值内存 0.84GB，峰值 CPU 65%（macOS 单核口径），退出码 0。完整日志 [`ui-audit-quick-2.0.43.log`](ui-audit-quick-2.0.43.log)（hv 原始日志 `~/Library/Logs/heavy/20261226-234804_kb-ui-audit-2.0.43-quick.log`）。
+
+## 2.0.59 复跑（2026-12-27 05:35–05:37）
+
+- 生产 `/api/about` = **2.0.59 / `7d1a5751f041b94c2a9ea178a05af5ae549587db`**，`/api/health` status=ok；8765 首页 HTTP 200。2.0.59 无界面页面改动，本次补上 2.0.59 独立收口证据。
+- 命令：`hv kb-ui-audit-2.0.59-quick ./venv/bin/python tools/ui/audit.py --quick`（真实生产 8765，默认三层降载，未设 `KB_AUDIT_GPU`；串行只跑这一个审计）。
+- 结果：**8 页 × 6 档 = 48 项全部 ok，`== FAIL: 0 ==`**；140s，峰值内存 0.85GB，峰值 CPU 74%（macOS 单核口径），退出码 0。完整输出 [`ui-audit-quick-2.0.59.log`](ui-audit-quick-2.0.59.log)（hv 原始日志 `~/Library/Logs/heavy/20261227-053515_kb-ui-audit-2.0.59-quick.log`）。
+- 仍只代表 `--quick` 48 项；非 `--quick` 的完整视口矩阵未重跑，不写成「全量审计通过」。
