@@ -93,6 +93,17 @@ enum KBBuild {
     static let year = "$YEAR"
 }
 SWIFT
+# 桌面壳只显示版本/作者/微信/年份，不嵌入 commit。否则会出现循环：
+# 壳二进制要提交进仓库、而 commit 又取决于这份二进制的哈希。
+cat > "$BUILD/BuildInfoShell.swift" <<SWIFT
+// 由 mac/installer/build.sh 生成，给桌面壳用（不含 commit，见上）。
+enum KBBuild {
+    static let version = "$VERSION"
+    static let owner = "$OWNER"
+    static let wechat = "$WECHAT"
+    static let year = "$YEAR"
+}
+SWIFT
 
 echo "▶ 编译（arm64 + x86_64 通用二进制）"
 swiftc -O -parse-as-library \
@@ -108,9 +119,9 @@ file "$BUILD/$EXEC"
 
 echo "▶ 编译桌面壳（WKWebView，在自家窗口里跑，不开浏览器）"
 swiftc -O -parse-as-library -target arm64-apple-macosx13.0 \
-  -o "$BUILD/KBShell.arm64" AppShell.swift "$BUILD/BuildInfo.swift"
+  -o "$BUILD/KBShell.arm64" AppShell.swift "$BUILD/BuildInfoShell.swift"
 swiftc -O -parse-as-library -target x86_64-apple-macosx13.0 \
-  -o "$BUILD/KBShell.x86_64" AppShell.swift "$BUILD/BuildInfo.swift"
+  -o "$BUILD/KBShell.x86_64" AppShell.swift "$BUILD/BuildInfoShell.swift"
 lipo -create -output "$BUILD/KBShell" "$BUILD/KBShell.arm64" "$BUILD/KBShell.x86_64"
 echo "  ✓ 壳 $(du -h "$BUILD/KBShell" | cut -f1)"
 # S-627：源码归档靠仓库里预编译的 mac/KBShell 自升级桌面壳；打包时校验它与当前
