@@ -1,0 +1,4 @@
+faee814de02f37bcf3187a5d788bda3911257a6ebeb2381edb0b459c9a4f4299  dist/kb-agent_2.0.40_all.fpk
+6da5ea373afc25d67b6aba3add121f3ebd1c2dd2d67c61c256023abe50ea5a35  dist/知识中枢-2.0.40-macOS.dmg
+052ab0fadd9d914b7b1c5aa2b4591752b532d00da6a5c9ef206e588d1757f4cc  /private/tmp/kb-dmg-2040.2kULnV/知识中枢 安装器.app/Contents/Resources/payload/mac/KBShell
+052ab0fadd9d914b7b1c5aa2b4591752b532d00da6a5c9ef206e588d1757f4cc  mac/KBShell

@@ -1,0 +1,25 @@
+date: 2026-12-26 22:06–22:10 CST
+生产版本: 2.0.40 (f56ef3dcf05f)，本机自升级操作 20261226-220526-57120a done
+
+1) S-631 生产复核（2.0.40 生效）
+POST /api/run_task {"task":"compile_docs","limit":3} → pid 97988
+fast_compile.log:
+[2026-12-26 22:06:19] === 快速编译 === 待处理=3 已编译=1 并发=3
+[2026-12-26 22:06:28] [1/3] ✓ 国电电力北京分公司科技信息部大数据中心运维服务单一来源.pdf 实体4 概念8 关系11
+[2026-12-26 22:06:30] [2/3] ✓ 6200202108P00019采购结果审定数据.xlsx 实体7 概念8 关系4
+[2026-12-26 22:06:31] [3/3] ✓ 国电电力北京分公司科技信息部集团新ERP接口实施单一来源.pdf 实体6 概念8 关系9
+[2026-12-26 22:06:31] === 完成 === 成功3 失败0 节点38 边87 耗时0.2min
+→ OOXML xlsx 首次真实编译成功（2.0.39 时 read_text 返回 0 字符 → 内容过短）
+/api/stats after: compiled=4, nodes=38, edges=87, kpages=2, kpage_covered=2
+
+2) S-633 生产复核（2.0.40 只修到旧站 8767；8765 网关仍等 180s TTL）
+- 22:06:18 前后 GET 8765 /api/nebula/meta → total_nodes=16, total_edges=25, ts=1798293978
+- 22:06:31 graph.json 写成 38 节点 / 87 边（30934 B，mtime 1798293991）
+- 22:06:33–43 连续 10 次 GET 8765 /api/nebula/meta → 全部仍 16/25（ts 未变）
+- 22:09:40 GET 8765 /api/nebula/meta → 仍然 16/25（此时 age>180，触发后台重算）
+- 22:09:43 再 GET → 38/87（ts=1798294180）——仍靠 180s TTL
+- 直连旧站 8767 GET /api/nebula/meta：首次调用后约 2 秒 → 38/87；根目录 nebula_data 副本的 _stale 修复有效
+- 证据：agent.log 有 400+ 条 GET /api/nebula/meta（8768 新智能体处理）；app.log 自升级后无 /api/nebula/meta 请求
+  → 8765 网关把 /api/nebula/* 路由给新智能体；它的 kb-next 副本 nebula_data.py 与
+    legacy_graph.get_graph()（10 秒时间窗）仍是旧缓存逻辑。
+→ 2.0.41：在 kb-next 副本补同一文件键失效判断，并让 legacy_graph 缓存按 graph.json 键失效。

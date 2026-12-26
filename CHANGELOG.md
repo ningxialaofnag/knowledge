@@ -13,12 +13,25 @@
 - 从目录清单里移除某个来源后，它已入库的文档怎么处理（现在只是标记“来源不存在”）
 - 安装器配置页的多目录交互，需要真机再点一遍
 
+## [2.0.41] - 2026-12-26
+
+### 修复
+
+- **星云底稿不随编译刷新（S-633 续；2.0.40 没修到网关实际走的路径）**：2.0.40 真实编译 3 篇成功后 `/api/stats` 立刻显示 38 节点 / 87 边，但 `GET 8765 /api/nebula/meta` 连续 10 次（22:06:33–43）仍是 16/25；等到 22:09:40（距 22:06:18 缓存建立已超过 180 秒）才在后台重算变成 38/87。排查：`agent.log` 有 400+ 条 `/api/nebula/meta` 请求、旧站 `app.log` 自升级后没有——8765 网关把 `/api/nebula/*` 路由给新智能体（8768），用的是 `kb-next/src/langbot/pkg/product/web_user/nebula_data.py` 这份副本（2.0.40 只改了根目录旧站副本）；而且它的 `legacy_graph.get_graph()` 还有一层 10 秒时间窗缓存，后台重算若撞进窗口会把旧图当成新底稿。2.0.41 在 kb-next 副本补上同一 `_graph_key()` / `_stale(age)` 判断，并让 `legacy_graph.get_graph()` 的缓存键包含 graph.json 的 (mtime_ns, size)——文件被编译子进程改写即重读，10 秒窗口只在文件没变时生效。新增 `kb-next/tests/product/test_nebula_cache_kbnext.py` 2 条。
+- 2.0.40 的根目录旧站副本修复保留：直连 8767 的 `/api/nebula/meta` 实测首次调用后约 2 秒即从 16/25 变 38/87。
+
+### 工程验证
+
+- 新增 `test_nebula_cache_kbnext.py` 2 条先红后绿（旧代码：无 `_graph_key` / `legacy_graph` 10 秒窗内不重读）。
+- 2.0.40 生产真实编译：`compile_docs` limit=3 → 成功 3 失败 0（含 1 篇 xlsx OOXML，S-631 真修好）→ 节点 38 边 87。
+- 全量门禁与生产复核（2.0.41 升级后：编译 1 篇 → 8765 `/api/nebula/meta` 应在 30 秒轮询窗口内变新数，不再等 180 秒）见 `docs/evidence/compile-real-20261226/`、`docs/evidence/release-2.0.41-20261226/`。
+
 ## [2.0.40] - 2026-12-26
 
 ### 修复
 
 - **快速编译对 OOXML 文档读不出正文（S-631，高）**：2.0.39 真实跑通首篇 PDF（16 节点 / 25 边）后发现：生产运行环境没装 `markitdown`（`deploy/requirements-server.txt` 说明它不在最小依赖里），而 `fast_compile.read_text` 的非 PDF 分支只试 `from markitdown import MarkItDown`，导入失败就返回空串，`extract()` 报「内容过短」。按后缀统计剩余 228 个候选：docx 174、pdf 42、xlsx 7、pptx 5——**186 个 OOXML 文档全都会失败**。现在非 PDF（以及 PDF 文本层不足时）改调 `doc_pipeline.convert_to_md(path, allow_ocr=False)`：它先试 markitdown，缺失/为空时直读 OOXML 部件；`allow_ocr=False` 保持快速编译「跳过扫描件 OCR」的原意。生产同型 probe：xlsx 457 字符 / docx 368 字符（修前均为 0）。新增 `kb-next/tests/product/test_fast_compile_readtext.py` 2 条（stub 路由 + 真实 docx 屏蔽 markitdown）。
-- **编译子进程写图后星云底稿最长 3 分钟不刷新（S-633，中）**：实测 21:50:59 `graph.json` 写完，21:53:24 `/api/nebula/meta` 仍是 `total_nodes=0`，等 `GRAPH_TTL=180s` 过期并触发后台重算后才变 16/25。原因是 `nebula_data.invalidate()` 只清调用进程的 `_cache['ts']`，而 `fast_compile.py` / `night_worker.py` 是独立子进程，碰不到常驻 app 进程；`payload()/payload_js()` 只看 age。新增 `_graph_key()`（graph.json 的 mtime_ns + size）与 `_stale(age)`：每次取底稿时文件键变了就按过期处理（旧底稿先发、后台重算）。新增 `kb-next/tests/product/test_nebula_cache_graph_change.py` 2 条。
+- **编译子进程写图后星云底稿最长 3 分钟不刷新（S-633，中；本版只修了旧站根目录副本，网关实际走 kb-next 副本，2.0.41 补全）**：实测 21:50:59 `graph.json` 写完，21:53:24 `/api/nebula/meta` 仍是 `total_nodes=0`，等 `GRAPH_TTL=180s` 过期并触发后台重算后才变 16/25。原因是 `nebula_data.invalidate()` 只清调用进程的 `_cache['ts']`，而 `fast_compile.py` / `night_worker.py` 是独立子进程，碰不到常驻 app 进程；`payload()/payload_js()` 只看 age。新增 `_graph_key()`（graph.json 的 mtime_ns + size）与 `_stale(age)`：每次取底稿时文件键变了就按过期处理（旧底稿先发、后台重算）。新增 `kb-next/tests/product/test_nebula_cache_graph_change.py` 2 条。
 - **只登记未修（低）**：`gen_kpages` 候选不过滤 0 字节文件（`0000test.txt` 0 B 排在首位），首次 `limit=3` 验证浪费 1 个名额报「内容不足」，之后状态自动计满不再重试；见 S-632。不影响有正文文档生成知识页（同轮 2 篇成功、质量 100/100）。
 
 ### 工程验证
