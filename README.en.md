@@ -15,11 +15,11 @@
 > only to the endpoint *you* configured. 2.0 keeps optional native LangBot Space / marketplace /
 > telemetry integrations — disable them if you do not want those external connections.
 
-`MIT licensed` · `macOS 13+` · `fnOS NAS` · `Linux` · `Windows: x64 source installer (Python 3.12 required; tested on Windows 11 x64, no native shell)`
+`MIT licensed` · `macOS 13+` · `fnOS NAS` · `Linux` · `Windows: x64 source installer (Python 3.12 required; tested on Windows 11 x64; Edge WebView2 desktop window added in 2.0.60)`
 
-> **Current version: 2.0.59 (Personal Edition, 2026-12-27).** 2.0.59 fixes the Windows uninstaller cleanup hang (S-679): `--remove-program` now removes the program directory while preserving the knowledge root. It keeps the 2.0.54–2.0.58 Windows additions and fixes: optional per-user login startup, uninstaller, Windows 11 x64 first-install and official-upgrade path, GBK-safe console output, UTF-8 update output, and legacy-updater port handling. There is still no native Windows desktop shell; Windows 10, ARM64/32-bit systems and real PaddleOCR remain unaccepted, so A-10 remains open.
+> **Current version: 2.0.60 (Personal Edition, 2026-12-27).** 2.0.60 adds a Windows desktop window shell (S-680) built on Edge WebView2: it starts and closes the four local services with the window, keeps a single instance, and falls back to the browser when WebView2 or window creation is unavailable. It keeps the 2.0.59 uninstaller cleanup fix and the 2.0.54–2.0.58 Windows installer, login-start, and uninstaller work. Windows 10, ARM64/32-bit systems, real PaddleOCR and a complete ordinary-user GUI walkthrough remain unaccepted, so A-10 remains open.
 >
-> 2.0.59 engineering evidence: Windows-related tests **89 passed**; full `kb-next/scripts/check.sh` **1593+180 passed** (65.88s + 1.98s). On a real Windows 11 x64 VM (Parallels), the installer, official upgrade 2.0.54→2.0.58, login-start registry on/off, and the fixed uninstaller that removes the program directory while keeping the knowledge root were exercised. The VM ran in a non-interactive SYSTEM session, not a complete ordinary-user desktop walkthrough.
+> 2.0.60 engineering record: Windows-related tests **98 passed**; full `kb-next/scripts/check.sh` **1602+180 passed** (68s / 0.81 GB). The Windows 11 x64 VM previously exercised the installer, official upgrade, login-start registry on/off, and uninstaller cleanup; the new WebView2 shell still needs real-machine validation.
 
 ---
 
@@ -144,7 +144,7 @@ Mirrors (same builds): [GitHub releases](https://github.com/ningxialaofnag/knowl
 | **fnOS NAS (x86_64)** | `kb-agent_<version>_all.fpk` (~83 MB) | **[Latest release](https://github.com/ningxialaofnag/knowledge/releases/latest)** · Install `nodejs_v22` from the App Center first · [guide (zh)](docs/安装-飞牛NAS.md) |
 | **macOS 13+** (Apple Silicon / Intel) | `KnowledgeHub-<version>-macOS.dmg` (~56 MB) | **[Latest release](https://github.com/ningxialaofnag/knowledge/releases/latest)** · Double-click installer, native WKWebView app · [guide (zh)](docs/安装-macOS.md) |
 | **Linux** (Debian / Ubuntu / openSUSE) | Docker or source | [deploy/README.md](deploy/README.md) |
-| **Windows 10 / 11** | `知识中枢-<version>-Windows-x64.zip` | Requires 64-bit Python 3.12 and the VC++ runtime; Windows 11 x64 tested for install/upgrade/uninstall, still no desktop shell · [install guide](docs/安装-Windows.md) |
+| **Windows 10 / 11** | `知识中枢-<version>-Windows-x64.zip` | Requires 64-bit Python 3.12 and the VC++ runtime; Windows 11 x64 tested for install/upgrade/uninstall; 2.0.60 adds an Edge WebView2 desktop window · [install guide](docs/安装-Windows.md) |
 
 The table carries no version numbers on purpose: **version numbers expire, links do not.** The version in an
 asset name is just that package's own name — the top entry on the releases page is the newest build.

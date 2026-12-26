@@ -8,10 +8,23 @@
 
 计划中，没定日期：
 
-- Windows 原生桌面壳；Windows 10/ARM64/32 位、真实 PaddleOCR 与普通交互用户的完整日常流程验收（Windows 11 x64 已实机验证安装、官方升级、登录启动与卸载）
+- Windows 10/ARM64/32 位、真实 PaddleOCR 与普通交互用户的完整日常流程验收（Windows 11 x64 已实机验证安装、官方升级、登录启动与卸载；2.0.60 已提供 WebView2 桌面窗口壳，待普通桌面用户真机验收）
 - `.pptx` 正文过短被误判为解析失败（当前阈值 30 字，PPT 正文常常更短）
 - 从目录清单里移除某个来源后，它已入库的文档怎么处理（现在只是标记“来源不存在”）
 - 安装器配置页的多目录交互，需要真机再点一遍
+
+## [2.0.60] - 2026-12-27
+
+### 新增
+
+- **Windows 原生桌面窗口壳（S-680，代码层；A-10 未关闭）**：新增 `windows/kbshell.py`，用 `pywebview` + Edge WebView2 打开独立窗口，不再只是一次性打开默认浏览器。它复用 `windows/kbctl.py` 的知识根、端口和四服务契约：窗口前先启动服务，关闭窗口默认停四服务（`--keep-running` 可保留）；同一知识根只开一个壳，重复启动唤起已有窗口。缺 WebView2 或窗口创建失败时回退浏览器并提示，日志写 `<知识根>\日志\shell.log`。`启动知识中枢.cmd` 改用 `pythonw.exe` 运行窗口壳；安装器启动服务后优先开窗口壳、失败回退浏览器；`deploy/requirements-windows.txt` 增加 `pywebview==6.2.1`，Windows 源码包及第三方许可说明同步；`--check` 可只检查 WebView2/pywebview。
+
+### 工程验证
+
+- Windows 相关 `test_windows_*.py`：**98 passed**（6.36s）；新增 `test_windows_shell_s680.py` 9 条，覆盖启动→窗口→关闭清理、`--keep-running`、单实例唤起、窗口失败清理、WebView2 缺失回退、窗口参数、启动脚本/打包清单。
+- 完整 `kb-next/scripts/check.sh`：S-680 代码树（hv `kb-check-shell-s680`）**1602 passed + 180 passed**（62.28s + 2.00s；rc=0，`full-check-shell-s680-raw.log`）；2.0.60 版本树（hv `kb-check-2060`）同数通过（114.44s + 2.62s；121s / 0.82GB，`full-check-2060-raw.log`），版本同步后未出现测试回归。
+- `uv pip compile --python-platform windows --python-version 3.12` 解析通过：`pywebview==6.2.1`、`pythonnet==3.2.1`、`clr-loader==0.3.1`、`cffi==2.1.1` 等均能解析；Windows 真机的 WebView2 窗口/普通用户桌面验收仍待补。
+- 2.0.59 真实生产 `--quick` UI 审计 8 页 × 6 档 **48 项全部 ok，FAIL: 0**（`docs/evidence/ui-audit-20261226/ui-audit-quick-2.0.59.log`）。
 
 ## [2.0.59] - 2026-12-27
 

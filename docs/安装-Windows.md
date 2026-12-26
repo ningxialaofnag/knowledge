@@ -1,6 +1,6 @@
 # 在 Windows 10 / 11 上安装知识中枢
 
-> **当前状态（2.0.59）**：2.0.59 修 Windows 卸载器退出后的清理批处理卡住（S-679，Windows 11 实机复现）；2.0.58 修升级重启误套 mac 的 RAG_API_PORT 端口冲突（S-678）；2.0.56/2.0.57 修更新器 UTF-8 与旧 worker GBK 兼容；2.0.54–2.0.55 的登录启动、卸载器、安装器修复保留。2.0.51 首次提供 **Windows 源码安装器**（`windows\安装知识中枢.cmd`）与本地服务入口。仍需预装 64 位 Python 3.12 与 VC++ 2015–2022 x64 运行库，**没有 Windows 原生桌面壳**；Windows 11 x64 实机记录见 `docs/evidence/audit-20261227/windows-vm-test-20261227/` 与 `docs/evidence/release-2.0.59-20261227/`。A-10 仍未关闭，不能把本节当作所有 Windows 10/11 设备的可用承诺。
+> **当前状态（2.0.60）**：2.0.60 新增 **Windows 桌面窗口壳**（S-680，pywebview + Edge WebView2）：双击入口用 `pythonw.exe` 打开独立窗口，调用同一 `windows\kbctl.py` 启停四服务；关闭窗口默认停止服务，`--keep-running` 可保留；缺 WebView2 或窗口创建失败回退浏览器。2.0.59 的卸载清理修复与 2.0.54–2.0.58 的安装、登录启动、卸载器修复保留。仍需预装 64 位 Python 3.12 与 VC++ 2015–2022 x64 运行库。**新窗口壳的真机/普通用户桌面验收尚未完成，仍没有图形安装/卸载向导**；Windows 11 x64 实机记录见 `docs/evidence/audit-20261227/windows-vm-test-20261227/` 与 `docs/evidence/release-2.0.60-20261227/`。A-10 仍未关闭，不能把本节当作所有 Windows 10/11 设备的可用承诺。
 > macOS 请看 [安装-macOS.md](安装-macOS.md)，飞牛 NAS 请看 [安装-飞牛NAS.md](安装-飞牛NAS.md)。
 
 ## 你需要准备
@@ -31,9 +31,23 @@
      和新智能体依赖 `deploy\requirements-agent.txt`；
    - 下载并校验 ONNX 向量模型与 tokenizer；
    - 做一次实际编码/导入自检；
-   - 调 `windows\kbctl.py start` 启动四个本地服务，并打开 `http://127.0.0.1:8765/`。
-5. 看到「安装完成」后即可使用；以后双击 `windows\启动知识中枢.cmd` 启动，
+   - 调 `windows\kbctl.py start` 启动四个本地服务，再打开桌面窗口（WebView2）；
+     窗口壳不可用时回退浏览器 `http://127.0.0.1:8765/`。
+5. 看到「安装完成」后即可使用；以后双击 `windows\启动知识中枢.cmd` 打开桌面窗口，
    `windows\停止知识中枢.cmd` 停止，`windows\查看状态.cmd` 看四个服务状态。
+
+## Windows 桌面窗口（2.0.60）
+
+- **启动**：`windows\启动知识中枢.cmd` 用 `runtime\venv\Scripts\pythonw.exe` 运行
+  `windows\kbshell.py`。它复用 `kbctl.py` 的知识根、端口和四服务契约，服务健康后
+  用 pywebview 原生窗口（Edge WebView2）显示 `http://127.0.0.1:8765/`。
+- **关闭**：关闭窗口默认停止四个本地服务；命令行加 `--keep-running`（例如
+  `windows\启动知识中枢.cmd --keep-running`）则保留服务。重复双击只唤起已有窗口，
+  不会启动第二套服务；窗口壳自身日志在 `<知识根>\日志\shell.log`。
+- **WebView2**：Windows 11 通常已带 Edge WebView2 运行时；缺失时窗口壳会提示并回退
+  默认浏览器，也可从 <https://developer.microsoft.com/microsoft-edge/webview2/> 安装。
+  只做环境检查：
+  `runtime\venv\Scripts\python.exe windows\kbshell.py --check`。
 
 ## 登录启动与卸载
 
@@ -66,13 +80,14 @@
 
 ## 当前边界
 
-- **没有 Windows 原生桌面壳（窗口程序）**：入口是 `.cmd` + 浏览器
-  `http://127.0.0.1:8765/`；已有首次安装器、停止/查看状态、可选登录启动与卸载脚本，
-  但没有图形安装/卸载向导弹窗。
+- **桌面窗口已提供但真机验收未完成**：2.0.60 起入口是 `.cmd` 调 WebView2 窗口壳；
+  缺 WebView2 时回退浏览器。已有首次安装器、停止/查看状态、可选登录启动与卸载脚本，
+  **仍没有图形安装/卸载向导弹窗**；窗口壳的普通桌面用户显示/关闭交互尚未实机验收。
 - **需要 Python 3.12 x64**：安装器不会自动下载 Python；Python 不在时 `.cmd` 会给出
   python.org 下载地址。
 - 自动升级（源码包模式）会使用 `windows\kbctl.py restart` 重启，并优先比对
-   `deploy\requirements-windows.txt`；Windows 11 实机记录见 2.0.59 发布证据。
+  `deploy\requirements-windows.txt`；2.0.60 会把 pywebview / pythonnet / clr-loader
+  装入旧站 venv；Windows 11 实机记录见 2.0.60 发布证据。
 - Windows 11 实机上已验证：首次安装（需 VC++ 运行库）、四服务启动/状态/重启、
   `/api/about`、登录启动注册表开关。Windows 10、ARM64 与 32 位系统、杀毒软件拦截、
   普通交互用户完整日常流程、真实 PaddleOCR 首次模型下载与识别仍未验收；ARM64 请勿按本文安装。
@@ -92,3 +107,7 @@
 6. **提示 ONNX Runtime 无法加载 / DLL load failed**：安装或重装 Microsoft Visual C++
    2015–2022 x64 运行库（<https://aka.ms/vs/17/release/vc_redist.x64.exe>），重启
    命令行后重跑 `windows\安装知识中枢.cmd`；已有 venv、模型与知识数据会保留。
+7. **桌面窗口没出现/提示缺 WebView2**：先看 `<知识根>\日志\shell.log`，运行
+   `runtime\venv\Scripts\python.exe windows\kbshell.py --check`；缺组件时重跑安装器
+   安装 pywebview，并按提示安装 Microsoft Edge WebView2 运行时。此时窗口壳会自动
+   回退默认浏览器，服务仍可用；窗口没出现时不要重复启动多份服务。
