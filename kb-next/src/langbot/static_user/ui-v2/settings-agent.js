@@ -575,13 +575,14 @@
         <div class="grow">
           <b>${esc(c.name || c.platform_label || '渠道')}</b>
           <div class="agent-code">${esc(c.platform_label || c.platform || '')}${c.transport_label ? ' · ' + esc(c.transport_label) : ''}${c.account_id ? ' · ' + esc(c.account_id) : ''}</div>
+          ${c.platform === 'wechat' ? '<div class="agent-meta">微信机器人：只用于机器人收发消息，不会读取或同步个人微信聊天记录。</div>' : ''}
           <div class="agent-meta">${c.runtime && c.runtime.running ? '运行中' : '未运行'}${c.runtime && c.runtime.reason ? '（' + esc(c.runtime.reason) + '）' : ''} · 白名单 ${Number(c.allowlist_count || 0)} 人</div>
         </div>
         <span class="agent-op ${c.status === 'running' ? 'ok' : (c.enabled ? 'warn' : '')}">${esc(CHANNEL_STATUS_LABELS[c.status] || c.status || '未知')}</span>
         ${c.enabled
           ? `<button type="button" class="btn sm" onclick="agentToggleChannel(${jarg(c.uuid)}, false)">停用</button>`
           : `<button type="button" class="btn sm" onclick="agentToggleChannel(${jarg(c.uuid)}, true)">启用</button>`}
-      </div>`).join('') : '<div class="empty">还没有渠道。微信点“微信扫码登录”，其他平台在下方选择并保存。</div>';
+      </div>`).join('') : '<div class="empty">还没有渠道。要连接微信机器人，点「登录微信机器人（不读聊天记录）」；其他平台在下方选择并保存。想同步聊天记录，请返回「对话记录」，不要在这里扫码。</div>';
   }
 
   function renderLogs(logs) {
@@ -687,7 +688,7 @@
     }
     note.textContent = meta.join(' · ') + (platform.note ? '。' + platform.note : '');
     if (platform.id === 'wechat') {
-      form.innerHTML = '<div class="info-note">微信渠道使用上方“微信扫码登录”，不需要填写配置表单。</div>';
+      form.innerHTML = '<div class="info-note">微信在这里只支持连接机器人：使用上方「登录微信机器人（不读聊天记录）」，不需要填写配置表单；它不是个人微信消息同步。</div>';
       return;
     }
     const schema = platform.schema || [];
@@ -782,7 +783,7 @@
     const platform = selectedPlatform();
     if (!platform) return;
     if (platform.id === 'wechat') {
-      setState('agentChannelFormState', '微信请使用扫码登录');
+      setState('agentChannelFormState', '微信机器人请使用上方扫码登录（不会读取聊天记录）');
       return;
     }
     const adapterConfig = {};
@@ -971,14 +972,14 @@
         clearQrTimer();
         $('#agentQrBox').hidden = true;
         await loadAgentChannels();
-        setState('agentChannelsState', '微信登录成功' + (d.enabled ? '' : '（已保存但停用）'));
+        setState('agentChannelsState', '微信机器人已登录（仅用于机器人对话，不会读取聊天记录）' + (d.enabled ? '' : '；已保存但停用'));
         return;
       }
       if (d.status === 'saved_disabled') {
         clearQrTimer();
         $('#agentQrBox').hidden = true;
         await loadAgentChannels();
-        setState('agentChannelsState', '登录成功但已停用：' + (d.conflict || d.message || '存在旧轮询者'));
+        setState('agentChannelsState', '微信机器人已登录但已停用：' + (d.conflict || d.message || '存在旧轮询者'));
         return;
       }
       if (d.status === 'expired') {
@@ -995,7 +996,7 @@
         setState('agentChannelsState', d.error || '扫码失败');
         return;
       }
-      $('#agentQrState').textContent = '等待微信扫码确认…' + (d.status ? '（' + d.status + '）' : '');
+      $('#agentQrState').textContent = '等待微信扫描机器人登录二维码…' + (d.status ? '（' + d.status + '）' : '');
     } catch (e) {
       $('#agentQrState').textContent = '查询扫码状态失败：' + e.message;
     }
@@ -1004,7 +1005,7 @@
 
   async function agentStartQr() {
     clearQrTimer();
-    setState('agentChannelsState', '启动扫码登录…');
+    setState('agentChannelsState', '启动微信机器人登录…');
     try {
       const d = await api('/api/product/settings/channels/wechat/qr', { method: 'POST', body: '{}' });
       S.qrSession = d.session_id || '';
@@ -1015,7 +1016,7 @@
       const link = $('#agentQrLink'); if (link) { link.hidden = true; link.removeAttribute('href'); }
       const cancelBtn = $('#agentQrCancel'); if (cancelBtn) cancelBtn.textContent = '取消扫码';
       $('#agentQrBox').hidden = false;
-      $('#agentQrState').textContent = '请用微信扫码确认登录';
+      $('#agentQrState').textContent = '请用微信扫描下方机器人登录二维码（这只用于机器人对话，不会同步聊天记录）';
       setState('agentChannelsState', '二维码已生成，等待扫码');
       pollQr();
     } catch (e) { setState('agentChannelsState', '启动扫码失败：' + e.message); }

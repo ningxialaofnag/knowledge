@@ -138,6 +138,26 @@ def main():
         check('微信同步请求明确拒绝且不跳去渠道',
               r.status_code == 400 and '暂不支持' in str((r.get_json() or {}).get('error'))
               and '渠道' in str((r.get_json() or {}).get('error')), str(r.get_json()))
+        print('[5b] 渠道页把微信机器人说清楚，避免再次误当成聊天记录同步')
+        new_shell = (ROOT / 'kb-next' / 'src' / 'langbot' / 'templates_user' / 'main.html').read_text(encoding='utf-8')
+        channel_js = (ROOT / 'kb-next' / 'src' / 'langbot' / 'static_user' / 'ui-v2' /
+                      'settings-agent.js').read_text(encoding='utf-8')
+        check('旧壳侧栏与页头不再只叫“渠道”',
+              'data-sec="agent_channels" onclick="setSec(\'agent_channels\',1)">机器人渠道<' in tmpl
+              and '给机器人收发消息用 · 不是聊天记录同步' in tmpl
+              and '机器人渠道（不是聊天记录同步）' in new_shell)
+        check('新壳渠道页顶部显著写明“不会读取、导出或同步个人微信聊天记录”',
+              'id="agentWechatNotSync"' in new_shell
+              and '不会读取、导出或同步你的个人微信聊天记录' in new_shell
+              and '个人微信聊天记录目前不支持自动同步' in new_shell)
+        check('微信登录按钮与状态都标明是机器人',
+              '登录微信机器人（不读聊天记录）' in new_shell
+              and '微信机器人已登录（仅用于机器人对话，不会读取聊天记录）' in channel_js
+              and '微信扫码登录' not in new_shell)
+        check('空状态与微信平台提示不再把人导向“微信扫码登录”',
+              '想同步聊天记录，请返回「对话记录」' in channel_js
+              and '它不是个人微信消息同步' in channel_js
+              and '微信机器人：只用于机器人收发消息，不会读取或同步个人微信聊天记录' in channel_js)
     finally:
         config.SOURCES_DIR, config.DATA_DIR, config.CONV_DIR = old
         shutil.rmtree(tmp, ignore_errors=True)

@@ -292,8 +292,8 @@ def register_routes(app, ap) -> None:
             if mapped is not None:
                 return mapped
             if getattr(ap, 'logger', None) is not None:
-                ap.logger.exception('微信扫码登录启动失败')
-            return jsonify({'ok': False, 'error': 'wechat_qr_start_failed', 'message': '微信扫码登录启动失败'}), 503
+                ap.logger.exception('微信机器人登录启动失败')
+            return jsonify({'ok': False, 'error': 'wechat_qr_start_failed', 'message': '微信机器人登录启动失败'}), 503
         return jsonify(payload), 201
 
     @app.get('/api/product/settings/channels/wechat/qr/<session_id>')

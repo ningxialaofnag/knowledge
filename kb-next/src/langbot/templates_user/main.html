@@ -639,7 +639,7 @@
             <span class="set-tab-sep" aria-hidden="true">智能写作</span>
             <button type="button" data-set="agent_model" onclick="setSettingsTab('agent_model')">模型</button>
             <button type="button" data-set="agent_chat" onclick="setSettingsTab('agent_chat')">对话助手</button>
-            <button type="button" data-set="agent_channels" onclick="setSettingsTab('agent_channels')">渠道</button>
+            <button type="button" data-set="agent_channels" onclick="setSettingsTab('agent_channels')">机器人渠道</button>
             <button type="button" data-set="agent_flow" onclick="setSettingsTab('agent_flow')">流程与角色</button>
             <button type="button" data-set="agent_ext" onclick="setSettingsTab('agent_ext')">插件与技能</button>
             <button type="button" data-set="agent_policy" onclick="setSettingsTab('agent_policy')">权限与出站</button>
@@ -914,9 +914,10 @@
 
           <div class="set-panel" data-set="agent_channels">
             <div class="card set-card">
-              <div class="section-title" style="margin-top:0"><span class="bar"></span>渠道（原生适配器）</div>
+              <div class="section-title" style="margin-top:0"><span class="bar"></span>机器人渠道（不是聊天记录同步）</div>
+              <div class="agent-note" id="agentWechatNotSync"><b>这里的微信登录是「微信机器人」，不是聊天记录同步。</b>扫码后只能让机器人在微信里收发消息、问答；<b>不会读取、导出或同步你的个人微信聊天记录</b>。要同步已有聊天记录，请到「系统设置 → 对话记录」；豆包、DeepSeek Harness、WorkBuddy 有各自入口，个人微信聊天记录目前不支持自动同步。已误登录的机器人请在下方点「停用」。</div>
               <div id="agentChannels"><div class="loading">读取渠道…</div></div>
-              <div class="set-actions"><button type="button" class="btn" onclick="loadAgentChannels()">刷新状态</button><button type="button" class="btn primary" onclick="agentStartQr()">微信扫码登录</button><span class="state" id="agentChannelsState"></span></div>
+              <div class="set-actions"><button type="button" class="btn" onclick="loadAgentChannels()">刷新状态</button><button type="button" class="btn primary" onclick="agentStartQr()">登录微信机器人（不读聊天记录）</button><span class="state" id="agentChannelsState"></span></div>
               <div id="agentQrBox" class="agent-box" hidden>
                 <img id="agentQrImg" alt="授权二维码" style="width:180px;height:180px;background:#fff;border-radius:10px;display:block">
                 <a id="agentQrLink" class="btn" target="_blank" rel="noreferrer" hidden>前往平台授权</a>
@@ -1097,7 +1098,7 @@
     settings: {title:'系统设置', sub:'知识生成、采集同步与图谱参数', group:'管理'},
     unavailable: {title:'入口暂缓', sub:'该页面尚未接入或已按计划暂缓', group:'提示'}
   };
-  const SET_TITLES = {general:'概览', gen:'生成设置', graph:'知识图谱', task:'自动任务', dirsync:'资料目录', wps:'WPS同步', classify:'分类设置', agent_model:'模型', agent_chat:'对话助手', agent_channels:'渠道', agent_flow:'流程与角色', agent_ext:'插件与技能', agent_policy:'权限与出站', about:'关于与版权'};
+  const SET_TITLES = {general:'概览', gen:'生成设置', graph:'知识图谱', task:'自动任务', dirsync:'资料目录', wps:'WPS同步', classify:'分类设置', agent_model:'模型', agent_chat:'对话助手', agent_channels:'机器人渠道', agent_flow:'流程与角色', agent_ext:'插件与技能', agent_policy:'权限与出站', about:'关于与版权'};
   let current = 'agent';
   let cfg = null;
   let inflight = false;
