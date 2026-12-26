@@ -1,0 +1,23 @@
+rm dist/kb-agent_2.0.0_all.fpk
+rm dist/kb-agent_2.0.1_all.fpk
+rm dist/kb-agent_2.0.2_all.fpk
+rm dist/kb-agent_2.0.3_all.fpk
+rm dist/kb-agent_2.0.4_all.fpk
+rm dist/kb-agent_2.0.5_all.fpk
+rm dist/kb-agent_2.0.6_all.fpk
+rm dist/知识中枢-2.0.0-macOS.dmg
+rm dist/知识中枢-2.0.1-macOS.dmg
+rm dist/知识中枢-2.0.2-macOS.dmg
+rm dist/知识中枢-2.0.3-macOS.dmg
+rm dist/知识中枢-2.0.4-macOS.dmg
+rm dist/知识中枢-2.0.5-macOS.dmg
+rm dist/知识中枢-2.0.6-macOS.dmg
+rm -r /Users/kevin/Library/Application Support/知识中枢-backup-pre-2.0.1-20261226
+rm -r /Users/kevin/Library/Application Support/知识中枢-backup-pre-2.0.1-20261226 (ok)
+rm -r /Users/kevin/Library/Application Support/知识中枢-backup-pre-2.0.2-20261226 (ok)
+rm -r /Users/kevin/Library/Application Support/知识中枢-backup-pre-2.0.3-20261226 (ok)
+rm -r /Users/kevin/Library/Application Support/知识中枢-backup-pre-2.0.4-20261226 (ok)
+rm -r /Users/kevin/Library/Application Support/知识中枢-backup-pre-2.0.5-20261226 (ok)
+rm -r /Users/kevin/Library/Application Support/知识中枢-backup-pre-2.0.6-20261226 (ok)
+FAILED /private/tmp/kb-dmg-202
+rm -r /private/tmp/kb-prod-205 (ok)
