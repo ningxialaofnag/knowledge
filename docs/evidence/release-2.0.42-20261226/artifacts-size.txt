@@ -1,0 +1,2 @@
+87347886 dist/kb-agent_2.0.42_all.fpk
+52150467 dist/知识中枢-2.0.42-macOS.dmg
