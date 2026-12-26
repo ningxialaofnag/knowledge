@@ -59,7 +59,7 @@ def _log(base, msg):
     line = '%s %s' % (time.strftime('%Y-%m-%d %H:%M:%S'), msg)
     print(line, flush=True)
     try:
-        path = os.path.join(base, 'logs', 'update.log')
+        path = os.path.join(_knowledge_log_dir(base), 'update.log')
         os.makedirs(os.path.dirname(path), exist_ok=True)
         with open(path, 'a', encoding='utf-8') as f:
             f.write(line + '\n')
@@ -68,7 +68,7 @@ def _log(base, msg):
 
 
 def _tail(base, n=24):
-    path = os.path.join(base, 'logs', 'update.log')
+    path = os.path.join(_knowledge_log_dir(base), 'update.log')
     try:
         with open(path, encoding='utf-8', errors='replace') as f:
             return ''.join(f.readlines()[-n:])[-4000:]

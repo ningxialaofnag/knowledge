@@ -570,6 +570,23 @@ class ArchiveUpdateTest(unittest.TestCase):
             os.path.join(self.data, 'update', 'backups', 'arch-0.0.82', 'launcher')))
 
 
+    def test_archive_upgrade_logs_follow_knowledge_root(self):
+        # S-616/S-627：已配置知识根时，更新日志不能又在程序目录里建 logs/update.log。
+        root = os.path.join(self.tmp, '知识根')
+        logdir = os.path.join(root, '日志')
+        os.makedirs(logdir)
+        with open(os.path.join(self.base, '知识存储位置.txt'), 'w', encoding='utf-8') as f:
+            f.write(root + '\n')
+        port = self._server()
+        url = self._zip('0.0.82')
+        jobpath = self._job(port, url, '0.0.82', 'a' * 40)
+        r = self._worker(jobpath)
+        self.assertEqual(r.returncode, 0, r.stdout + r.stderr)
+        self.assertTrue(os.path.isfile(os.path.join(logdir, 'update.log')))
+        self.assertIn('升级完成：0.0.82',
+                      open(os.path.join(logdir, 'update.log'), encoding='utf-8').read())
+        self.assertFalse(os.path.exists(os.path.join(self.base, 'logs', 'update.log')))
+
     def _seed_old_backups(self):
         backups = os.path.join(self.data, 'update', 'backups')
         os.makedirs(backups, exist_ok=True)
