@@ -59,6 +59,13 @@ BASE_MODULES = (
     'xlrd', 'markdown', 'pdfplumber', 'pypdf', 'reportlab', 'PIL',
     'paddle', 'paddleocr',
 )
+# 不能拿 langbot / langbot_plugin 当依赖探针：_agent_env() 会把 kb-next/src 与
+# kb-next/sdk/src 放进 PYTHONPATH，全新 venv 也能 find_spec 到源码，于是首次
+# 安装会跳过 requirements-agent.txt（S-665）。这里只查第三方包。
+AGENT_BASE_MODULES = (
+    'quart', 'hypercorn', 'litellm', 'aiocqhttp', 'pydantic', 'sqlalchemy',
+    'sqlmodel', 'alembic', 'cryptography', 'httpx', 'aiohttp', 'tiktoken',
+)
 
 
 class SetupError(RuntimeError):
@@ -265,6 +272,12 @@ def _module_missing(python, modules, env) -> list[str]:
     return list(modules)
 
 
+def agent_deps_missing(layout, env) -> list[str]:
+    """只查第三方 marker；langbot 源码在 PYTHONPATH 上，不能证明依赖已装。"""
+    return _module_missing(layout['agent_python'], AGENT_BASE_MODULES,
+                           _agent_env(layout, env))
+
+
 def ensure_python() -> None:
     if sys.version_info[:2] != (3, 12):
         raise SetupError(
@@ -318,8 +331,7 @@ def ensure_deps(layout, env) -> None:
     if _module_missing(layout['venv_python'], BASE_MODULES, env):
         _pip_install(layout['venv_python'], 'deploy/requirements-windows.txt', env,
                      base, cache, '旧站')
-    agent_env = _agent_env(layout, env)
-    if _module_missing(layout['agent_python'], ('langbot',), agent_env):
+    if agent_deps_missing(layout, env):
         _pip_install(layout['agent_python'], 'deploy/requirements-agent.txt', env,
                      base, cache, '新智能体')
 
@@ -415,6 +427,9 @@ def verify_runtime(layout, env) -> None:
     if miss:
         raise SetupError('旧站依赖仍缺少：%s' % '、'.join(miss))
     _encoder_probe(layout, env)
+    agent_miss = agent_deps_missing(layout, env)
+    if agent_miss:
+        raise SetupError('新智能体依赖仍缺少：%s' % '、'.join(agent_miss))
     agent_env = _agent_env(layout, env)
     r = subprocess.run(
         [str(layout['agent_python']), '-c',
@@ -447,8 +462,7 @@ def inspect_install(base, env) -> dict:
     root = current_root(env, pointer)
     root_ok = bool(root) and os.path.isdir(root) and os.access(root, os.W_OK)
     base_missing = _module_missing(layout['venv_python'], BASE_MODULES, env)
-    agent_missing = _module_missing(
-        layout['agent_python'], ('langbot',), _agent_env(layout, env))
+    agent_missing = agent_deps_missing(layout, env)
     model = model_status(layout)
     steps = {
         'root': root_ok,
