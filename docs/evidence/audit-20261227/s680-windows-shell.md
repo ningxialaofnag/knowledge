@@ -33,8 +33,8 @@
   keep-running、单实例唤起、WebView2 缺失回退、启动失败不误停、窗口失败清理、
   pywebview 参数、`--check`、启动脚本/打包/许可契约。
 - 相邻 Windows 测试：S-680 单独落地时 **98 passed**（7.56s，
-  `windows-regressions-2.0.60.txt`）；合入 S-681/S-682/S-683 后 **106 passed**
-  （7.35s，`windows-regressions-2.0.60-final.txt`）。
+  `windows-regressions-2.0.60.txt`）；合入 S-681/S-682/S-683/S-684 后
+  **109 passed**（8.20s，`windows-regressions-2.0.60-final.txt`）。
 - 完整 `kb-next/scripts/check.sh`（hv `kb-check-shell-s680`）：**1602 passed +
   180 passed**（62.28s + 2.00s；hv 68s / 0.81GB / 100% 单核；rc=0，
   `full-check-shell-s680-raw.log`）。版本与文档同步后的版本树另跑 hv

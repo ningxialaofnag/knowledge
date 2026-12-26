@@ -477,6 +477,38 @@ def _encoder_probe(layout, env) -> None:
         raise SetupError('向量模型自检失败：无法完成一次编码（见上面的报错）')
 
 
+def check_shell_problem(base, env, layout) -> str:
+    """用旧站 venv 的 Python 跑 kbshell --check；setup 自身是系统 Python。
+
+    S-684：系统 Python 里没有 pywebview，直接 import windows.kbshell 会误判
+    “缺 WebView2”，于是安装器总是回退浏览器。这里改为专用 venv 子进程检查。
+    """
+    py = str(layout['venv_python'])
+    script = str(Path(base) / 'windows' / 'kbshell.py')
+    if not Path(py).is_file() or not Path(script).is_file():
+        return '缺少窗口壳解释器或脚本'
+    try:
+        r = subprocess.run(
+            [py, script, '--check'],
+            cwd=str(base),
+            env=env,
+            capture_output=True,
+            text=True,
+            encoding='utf-8',
+            errors='replace',
+            timeout=90,
+        )
+    except (OSError, subprocess.SubprocessError) as exc:
+        return '运行窗口壳检查失败：%s' % exc
+    if r.returncode == 0:
+        return ''
+    text = '\n'.join(x for x in ((r.stdout or ''), (r.stderr or '')) if x).strip()
+    marker = [ln for ln in text.splitlines() if 'KB_SHELL_CHECK_FAIL' in ln]
+    if marker:
+        return marker[-1].split('KB_SHELL_CHECK_FAIL', 1)[-1].strip()
+    return '窗口壳检查失败（rc=%s）：%s' % (r.returncode, text[-500:])
+
+
 def verify_runtime(layout, env) -> None:
     miss = _module_missing(layout['venv_python'], BASE_MODULES, env)
     if miss:
@@ -512,11 +544,7 @@ def start_services(base, env, layout) -> None:
     if env.get('KB_WINDOWS_SETUP_NO_BROWSER') not in ('1', 'true', 'yes'):
         shell_problem = ''
         if os.name == 'nt':
-            try:
-                from windows import kbshell
-                shell_problem = kbshell.webview2_problem()
-            except Exception as exc:  # noqa: BLE001
-                shell_problem = str(exc)
+            shell_problem = check_shell_problem(base, env, layout)
         if not shell_problem and launch_shell(base, env, layout):
             say('已打开知识中枢桌面窗口。')
         else:
