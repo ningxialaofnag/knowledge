@@ -2406,6 +2406,15 @@ body.docs-page:not(.graph-page):not(.agent-page) .content{padding-bottom:0}
             </div>
             <div class="ds-note" id="kbMoveState" style="margin:6px 0 0"></div>
           </div>
+          <div class="card" id="kbOrgCard">
+            <div class="card-hd"><h3><span class="bar"></span>整理库</h3><span class="sub">自动分好的副本 · 可浏览、重试待确认、手动改分类和撤销</span></div>
+            <div class="ds-note" id="kbOrgSummary" style="margin:0">读取中…</div>
+            <div class="ds-acts" style="margin-top:8px;justify-content:flex-start">
+              <button class="btn sm primary" type="button" id="kbOrgOpenBtn" onclick="kbOrgOpen()">打开整理库…</button>
+              <button class="btn sm" type="button" id="kbOrgRetryAllBtn" onclick="kbOrgRetryAll(false)">重试全部待确认</button>
+            </div>
+            <div class="ds-note" style="margin:6px 0 0">整理库只放副本，原件库不动。待确认可以重试；分错了可以手动改到固定大类，或撤销上次调整。对话副本请在「对话记录」里改名/备注。</div>
+          </div>
           <div class="card" id="wdCard">
             <div class="card-hd"><h3><span class="bar"></span>工作目录</h3><span class="sub">上传/扫描的原件副本、整理后的文档放这里</span></div>
             <div class="ds-workdir">
@@ -8079,6 +8088,7 @@ async function kbStorageLoad(){
     setText('kbStorageRoot','尚未配置统一知识存储根目录');
     setText('kbStoragePaths',(d&&d.legacy_present)?'当前仍是旧版分散存放。请先完成“复制迁移旧数据”步骤；旧数据不会删除。':'请重新运行安装器，先选择知识存储目录，再配置模型。');
     kbMoveRefresh();
+    kbOrgSummaryLoad();
     return;
   }
   setText('kbStorageRoot',d.root||'—');
@@ -8090,6 +8100,7 @@ async function kbStorageLoad(){
   if(d.issues&&d.issues.length){lines.unshift('⚠ '+d.issues.join('；'));}
   noteEl.textContent=lines.join(' ｜ ')+'。原件、整理副本、索引、配置和日志都在这个根目录内；旧位置保留不删。';
   kbMoveRefresh();
+  kbOrgSummaryLoad();
 }
 /* S-625：知识根整体迁移（停写→完整复制+逐文件校验→切换指针→重启）。
    复制时服务会暂停，页面保持打开并用短轮询等待新服务回来；不会自动关软件。 */
@@ -8212,6 +8223,179 @@ async function kbMoveStart(){
   }catch(e){
     toast('无法开始整体迁移：'+e.message,'err');
   }finally{KB_MOVE_BUSY=false;}
+}
+/* A-20：整理库浏览、手动重分类、待确认重试与撤销。所有操作只动整理库副本，原件库不动。 */
+const KB_ORG_TYPES=['方案报告','标准规范','政策法规','学术文献','技术资料','会议纪要','项目资料','对话记录','其他'];
+let KB_ORG_PAGE=0, KB_ORG_LIMIT=50, KB_ORG_BUSY=false, KB_ORG_TOTAL=0;
+async function kbOrgSummaryLoad(){
+  const el=$('kbOrgSummary'), retry=$('kbOrgRetryAllBtn');
+  if(!el)return;
+  try{
+    const d=await kbMoveFetchJSON('/api/organized/summary');
+    el.textContent='共 '+d.total+' 份整理副本：已归类 '+d.done+'，待确认 '+d.pending+'，可撤销 '+d.undoable+'。'
+      +(d.conversations?('其中对话副本 '+d.conversations+' 份在「对话记录」管理。'):'');
+    if(retry)retry.disabled=!(d.pending>0)||KB_ORG_BUSY;
+  }catch(e){
+    el.textContent='整理库暂不可用：'+(e.message||'');
+    if(retry)retry.disabled=true;
+  }
+}
+function kbOrgOpen(){
+  KB_ORG_PAGE=0;
+  const typeOpts=KB_ORG_TYPES.map(t=>'<option value="'+esc(t)+'">'+esc(t)+'</option>').join('');
+  const selStyle='background:rgba(0,0,0,.28);border:1px solid rgba(31,37,45,.1);border-radius:8px;color:var(--txt);padding:7px 9px;font-size:12px';
+  const body='<div style="white-space:normal">'
+    +'<div id="kbOrgModalSummary" class="ds-note" style="margin:0 0 10px">读取整理库…</div>'
+    +'<div style="display:flex;gap:7px;flex-wrap:wrap;align-items:center;margin:0 0 10px">'
+    +'<select id="kbOrgState" onchange="KB_ORG_PAGE=0;kbOrgLoad()" style="'+selStyle+'">'
+    +'<option value="">全部状态</option><option value="pending">待确认</option><option value="done">已归类</option></select>'
+    +'<select id="kbOrgType" onchange="KB_ORG_PAGE=0;kbOrgLoad()" style="'+selStyle+'"><option value="">全部大类</option>'+typeOpts+'</select>'
+    +'<input id="kbOrgQuery" class="input" placeholder="按文件名、原路径、年份搜索" style="flex:1;min-width:160px;font-size:12px">'
+    +'<button class="btn sm" type="button" onclick="KB_ORG_PAGE=0;kbOrgLoad()">查询</button>'
+    +'<button class="btn sm" type="button" id="kbOrgRetryAllBtn2" onclick="kbOrgRetryAll(true)">重试全部待确认</button>'
+    +'</div>'
+    +'<div id="kbOrgList"><div class="loading"><span class="spinner"></span>读取整理库…</div></div>'
+    +'<div id="kbOrgPager" class="ds-note" style="margin:8px 0 0;display:flex;gap:8px;align-items:center;justify-content:space-between"></div>'
+    +'<div class="ds-note" style="margin:10px 0 0">说明：整理库只放分类副本，原件库不变。移动盘/U盘不可用时先接好再操作；分类不对可手动归到固定大类，之后能点「撤销上次调整」恢复上一版位置。对话整理副本请在「对话记录」里改名或加备注。</div>'
+    +'</div>';
+  openModal('整理库',body,[{t:'刷新',fn:()=>kbOrgLoad()}],{wide:true});
+  kbOrgLoad();
+}
+function kbOrgRowContext(btn){
+  const row=btn&&btn.closest?btn.closest('[data-kb-org-row]'):null;
+  return row?{row:row,doc:row.getAttribute('data-doc')||''}:null;
+}
+async function kbOrgLoad(){
+  const list=$('kbOrgList');
+  if(!list)return;
+  const stateEl=$('kbOrgState'), typeEl=$('kbOrgType'), qEl=$('kbOrgQuery');
+  const state=stateEl?stateEl.value:'';
+  const category=typeEl?typeEl.value:'';
+  const q=qEl?qEl.value.trim():'';
+  list.innerHTML='<div class="loading"><span class="spinner"></span>读取整理库…</div>';
+  let d;
+  try{
+    d=await kbMoveFetchJSON('/api/organized/list?state='+encodeURIComponent(state)
+      +'&category='+encodeURIComponent(category)+'&q='+encodeURIComponent(q)
+      +'&offset='+KB_ORG_PAGE+'&limit='+KB_ORG_LIMIT);
+  }catch(e){
+    list.innerHTML='<div class="empty">整理库读取失败：'+esc(e.message||'')+'</div>';
+    return;
+  }
+  KB_ORG_TOTAL=d.total||0;
+  const sum=d.summary||{};
+  const showRange=KB_ORG_TOTAL?(('第 '+(d.offset+1)+'–'+(d.offset+(d.items||[]).length)+' 条，共 '+KB_ORG_TOTAL+' 条') ): '没有匹配的记录';
+  const sm=$('kbOrgModalSummary');
+  if(sm)sm.textContent='整理库：已归类 '+(sum.done||0)+'，待确认 '+(sum.pending||0)+'，可撤销 '+(sum.undoable||0)+'。当前筛选：'+showRange+'。';
+  if(!d.items||!d.items.length){
+    list.innerHTML='<div class="empty">没有符合条件的整理记录。<br><button class="btn sm" type="button" onclick="KB_ORG_PAGE=0;kbOrgLoad()">刷新</button></div>';
+    const pg=$('kbOrgPager'); if(pg)pg.innerHTML='';
+    return;
+  }
+  list.innerHTML=d.items.map(kbOrgRowHTML).join('');
+  const pg=$('kbOrgPager');
+  if(pg){
+    const prev='<button class="btn sm" type="button" '+(d.offset>0?'':'disabled')+' onclick="kbOrgPage(-1)">上一页</button>';
+    const next='<button class="btn sm" type="button" '+((d.offset+KB_ORG_LIMIT)<KB_ORG_TOTAL?'':'disabled')+' onclick="kbOrgPage(1)">下一页</button>';
+    pg.innerHTML='<span>每页 '+KB_ORG_LIMIT+' 条 · 共 '+KB_ORG_TOTAL+' 条</span><span style="display:flex;gap:7px">'+prev+next+'</span>';
+  }
+}
+function kbOrgRowHTML(it){
+  const type=it.content_type||'待确认';
+  const pending=it.state!=='done';
+  const conv=!!it.session;
+  const missing=it.organized_exists===false;
+  let actions='';
+  if(conv){
+    actions='<div class="ds-note" style="margin:7px 0 0">对话整理副本：请在「对话记录」里改名/备注，这里不改它的分类。</div>';
+  }else{
+    let opts='';
+    if(pending)opts+='<option value="">选择大类…</option>';
+    KB_ORG_TYPES.forEach(t=>{opts+='<option value="'+esc(t)+'"'+(it.content_type===t?' selected':'')+'>'+esc(t)+'</option>';});
+    actions='<div style="display:flex;gap:6px;flex-wrap:wrap;align-items:center;margin-top:8px">'
+      +'<select class="kbOrgSel" '+(missing?'disabled ':'')+'style="background:rgba(0,0,0,.28);border:1px solid rgba(31,37,45,.1);border-radius:8px;color:var(--txt);padding:6px 8px;font-size:11.5px">'+opts+'</select>'
+      +'<button class="btn sm primary" type="button" '+(missing?'disabled ':'')+'onclick="kbOrgReclassRow(this)">'+(pending?'归到这个大类':'改归类')+'</button>'
+      +(pending?'<button class="btn sm" type="button" '+(missing?'disabled ':'')+'onclick="kbOrgRetryRow(this)">重试</button>':'')
+      +(it.undoable?'<button class="btn sm" type="button" '+(missing?'disabled ':'')+'onclick="kbOrgUndoRow(this)">撤销上次调整</button>':'')
+      +'</div>';
+  }
+  const badge='display:inline-block;border:1px solid rgba(228,191,116,.35);border-radius:999px;padding:1px 8px;font-size:10.5px;color:var(--gold);white-space:nowrap';
+  const stateBadge=pending
+    ?'<span style="'+badge+';color:var(--warn,#d69a3a)">待确认</span>'
+    :'<span style="'+badge+';color:var(--green,#3E7D61)">已归类</span>';
+  return '<div data-kb-org-row data-doc="'+esc(it.doc_id)+'" style="border:1px solid rgba(31,37,45,.08);border-radius:10px;padding:11px 12px;margin:0 0 8px;background:rgba(255,255,255,.02)">'
+    +'<div style="display:flex;justify-content:space-between;gap:10px;flex-wrap:wrap">'
+    +'<div style="min-width:0;flex:1 1 240px"><b style="color:var(--txt);font-size:12.5px;overflow-wrap:anywhere">'+esc(it.filename||'(未命名)')+'</b>'
+    +'<div class="ds-note" style="margin:2px 0 0;font-family:ui-monospace,Menlo,monospace;overflow-wrap:anywhere">'+esc(it.organized_path||'')+'</div></div>'
+    +'<div style="display:flex;gap:6px;flex-wrap:wrap;align-items:flex-start"><span style="'+badge+'">'+esc(type)+'</span><span style="'+badge+'">'+esc(it.year||'未标日期')+'</span>'+stateBadge+'</div>'
+    +'</div>'
+    +(missing?'<div class="ds-note" style="margin:6px 0 0;color:var(--red,#c65d57)">⚠ 整理副本文件不在了（可能被手动移动/删除或磁盘未接）；原件库仍保留。先恢复文件或磁盘再操作。</div>':'')
+    +'<div class="ds-note" style="margin:5px 0 0;overflow-wrap:anywhere">原件：'+esc(it.source_path||'—')+'</div>'
+    +'<div class="ds-note" style="margin:2px 0 0;overflow-wrap:anywhere">分类依据：'+esc(it.reason||'—')+(it.undoable?(' · 可撤销 '+it.undo_depth+' 步'):'')+'</div>'
+    +actions+'</div>';
+}
+function kbOrgPage(delta){
+  KB_ORG_PAGE=Math.max(0,KB_ORG_PAGE+delta*KB_ORG_LIMIT);
+  kbOrgLoad();
+}
+async function kbOrgPost(path,body){
+  if(KB_ORG_BUSY)throw new Error('上一个整理库操作还没完成，请稍等');
+  KB_ORG_BUSY=true;
+  try{
+    return await kbMoveFetchJSON(path,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(body||{})});
+  }finally{KB_ORG_BUSY=false;}
+}
+async function kbOrgAfterChange(){
+  await kbOrgLoad();
+  await kbOrgSummaryLoad();
+}
+async function kbOrgReclassRow(btn){
+  const ctx=kbOrgRowContext(btn); if(!ctx)return;
+  const sel=ctx.row.querySelector('.kbOrgSel'); const category=sel?sel.value:'';
+  if(!category)return toast('请先选择要归入的大类','err');
+  if(KB_ORG_BUSY)return toast('正在处理上一个整理库操作，请稍等','err');
+  if(!await kbConfirm('把这份整理副本归到「'+category+'」？\n\n只移动整理库里的副本，原件库不动；之后可以点「撤销上次调整」恢复。','确认归类','取消'))return;
+  try{
+    const d=await kbOrgPost('/api/organized/reclassify',{doc_id:ctx.doc,category:category});
+    toast(d.changed?('已归到「'+category+'」'):'它已经是这个分类','ok');
+    await kbOrgAfterChange();
+  }catch(e){toast('改分类失败：'+(e.message||''),'err');}
+}
+async function kbOrgRetryRow(btn){
+  const ctx=kbOrgRowContext(btn); if(!ctx)return;
+  if(KB_ORG_BUSY)return toast('正在处理上一个整理库操作，请稍等','err');
+  try{
+    const d=await kbOrgPost('/api/organized/retry',{doc_id:ctx.doc});
+    if(d.changed)toast('已重新归类为「'+(d.record&&d.record.content_type||'')+'」','ok');
+    else toast('重试后仍拿不准，保留在待确认：'+((d.record&&d.record.reason)||'类型不确定'),'ok');
+    await kbOrgAfterChange();
+  }catch(e){toast('重试失败：'+(e.message||''),'err');}
+}
+async function kbOrgUndoRow(btn){
+  const ctx=kbOrgRowContext(btn); if(!ctx)return;
+  if(KB_ORG_BUSY)return toast('正在处理上一个整理库操作，请稍等','err');
+  if(!await kbConfirm('撤销这份文档最近一次整理调整，恢复上一版分类和整理位置？\n\n原件库不动；台账会追加一条撤销记录。','撤销上次调整','取消'))return;
+  try{
+    const d=await kbOrgPost('/api/organized/undo',{doc_id:ctx.doc});
+    toast('已撤销，恢复为「'+((d.record&&(d.record.content_type||'待确认'))||'上一版')+'」','ok');
+    await kbOrgAfterChange();
+  }catch(e){toast('撤销失败：'+(e.message||''),'err');}
+}
+async function kbOrgRetryAll(fromModal){
+  if(KB_ORG_BUSY)return toast('正在处理上一个整理库操作，请稍等','err');
+  const btn=fromModal?$('kbOrgRetryAllBtn2'):$('kbOrgRetryAllBtn');
+  if(!await kbConfirm('重新检查所有待确认项？\n\n只重新读取原件并尝试自动归类；仍拿不准的会继续留在「待确认」，不会硬塞进大类。','开始重试','取消'))return;
+  const old=btn?btn.textContent:'';
+  if(btn){btn.disabled=true;btn.textContent='正在重试…';}
+  try{
+    const d=await kbOrgPost('/api/organized/retry',{all:true});
+    toast('重试完成：新归类 '+d.done+' 条，仍待确认 '+d.pending+' 条'+(d.errors?('，'+d.errors+' 条出错'):''),d.errors?'warn':'ok');
+    await kbOrgAfterChange();
+  }catch(e){toast('重试失败：'+(e.message||''),'err');}
+  finally{
+    if(btn){btn.textContent=old;if(fromModal)btn.disabled=false;}
+    if(!fromModal)await kbOrgSummaryLoad();
+  }
 }
 let WD=null, WD_SAVING=false;
 async function wdLoad(){
@@ -9259,9 +9443,11 @@ function kbConfirm(message, okText='确定', cancelText='取消'){
     setTimeout(()=>cancel.focus(),0);
   });
 }
-function openModal(title,body,actions){
+function openModal(title,body,actions,opts){
   const mask=$('modalMask');
   if(!mask.classList.contains('show'))modalReturnFocus=document.activeElement;
+  const box=mask.querySelector('.modal');
+  if(box)box.classList.toggle('wide',!!(opts&&opts.wide));
   $('modalTitle').textContent=title;
   $('modalBody').innerHTML=body;
   $('modalFt').innerHTML='';

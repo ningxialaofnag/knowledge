@@ -338,6 +338,9 @@
               </div>
             </div>
           </div>
+          <div style="display:flex;justify-content:flex-end;margin:0 0 8px">
+            <button type="button" class="btn sm" id="docsOpenOrganized" onclick="kbOpenOrganizedLibrary()" title="浏览整理库，重试待确认，手动改分类或撤销">整理库：浏览 · 重试 · 改分类</button>
+          </div>
           <div class="docs-tabs" role="tablist" aria-label="文档管理分区">
             <button type="button" class="docs-tab active" id="docsTabFiles" role="tab" aria-selected="true" aria-controls="docsPaneFiles" data-docs-tab="files" onclick="docsTab('files')">
               <span class="docs-tab-ico"><svg class="ui-ic" viewBox="0 0 24 24" aria-hidden="true"><use href="#i-doc"></use></svg></span>
@@ -2393,6 +2396,14 @@ function wpsDocsOpen(){
   if(!WPS.loaded)wpsDocsLoad(true);
 }
 
+function kbOpenOrganizedLibrary(){
+  try{
+    if(window.parent&&window.parent!==window&&typeof window.parent.kbOrgOpen==='function'){
+      window.parent.kbOrgOpen();return;
+    }
+  }catch(e){}
+  window.top.location.href='/?page=settings#dirsync';
+}
 function docsTab(name){
   if(name!=='files'&&name!=='dirs'&&name!=='upload'&&name!=='wps')name='files';
   if(name==='wps'&&!WPS.enabled)name='files';
