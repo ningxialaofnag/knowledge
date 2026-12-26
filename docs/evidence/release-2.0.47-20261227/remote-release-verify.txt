@@ -1,0 +1,8 @@
+local version 2.0.47
+GitHub list HTTP 200 [('v2.0.47', [('kb-agent_2.0.47_all.fpk', 87587431), ('KnowledgeHub-2.0.47-macOS.dmg', 53106816)])]
+Gitee list [('v2.0.47', [('知识中枢-2.0.47-macOS.dmg', None), ('kb-agent_2.0.47_all.fpk', None), ('v2.0.47.zip', None), ('v2.0.47.tar.gz', None)])]
+--- remote tags
+[gitee]
+610df4ccb6f9e18b20c3ef07077923f26ab36a3d	refs/tags/v2.0.47
+[github]
+610df4ccb6f9e18b20c3ef07077923f26ab36a3d	refs/tags/v2.0.47

@@ -1,0 +1,111 @@
+FFFFF                                                                    [100%]
+=================================== FAILURES ===================================
+_____________ test_windows_upload_kick_writes_marker_without_bash ______________
+
+tmp_path = PosixPath('/private/var/folders/8l/jr8q7d6d1_d_s703l_rs3hx40000gn/T/pytest-of-kevin/pytest-70/test_windows_upload_kick_write0')
+monkeypatch = <_pytest.monkeypatch.MonkeyPatch object at 0x104bb5dc0>
+
+    def test_windows_upload_kick_writes_marker_without_bash(tmp_path, monkeypatch):
+        marker = tmp_path / ".compile_kick"
+        monkeypatch.setattr(uh, "KICK", str(marker))
+    
+        def fail_popen(*args, **kwargs):
+            raise AssertionError("Windows kick must not try to launch /bin/bash")
+    
+        monkeypatch.setattr(subprocess, "Popen", fail_popen)
+        monkeypatch.setattr(os, "name", "nt")
+    
+>       assert uh.kick_compile("windows-upload") is True
+E       AssertionError: assert False is True
+E        +  where False = <function kick_compile at 0x104c22840>('windows-upload')
+E        +    where <function kick_compile at 0x104c22840> = uh.kick_compile
+
+/private/tmp/kb-s653-before/kb-next/tests/product/test_windows_compile_kick_s653.py:28: AssertionError
+----------------------------- Captured stderr call -----------------------------
+[2026-12-27 01:21:13,181] ERROR rag: 拉起知识编译失败
+Traceback (most recent call last):
+  File "/private/tmp/kb-s653-before/upload_handler.py", line 348, in kick_compile
+    subprocess.Popen(['/bin/bash', script], cwd=BASE,
+  File "/private/tmp/kb-s653-before/kb-next/tests/product/test_windows_compile_kick_s653.py", line 23, in fail_popen
+    raise AssertionError("Windows kick must not try to launch /bin/bash")
+AssertionError: Windows kick must not try to launch /bin/bash
+------------------------------ Captured log call -------------------------------
+ERROR    rag:upload_handler.py:353 拉起知识编译失败
+Traceback (most recent call last):
+  File "/private/tmp/kb-s653-before/upload_handler.py", line 348, in kick_compile
+    subprocess.Popen(['/bin/bash', script], cwd=BASE,
+  File "/private/tmp/kb-s653-before/kb-next/tests/product/test_windows_compile_kick_s653.py", line 23, in fail_popen
+    raise AssertionError("Windows kick must not try to launch /bin/bash")
+AssertionError: Windows kick must not try to launch /bin/bash
+_________________ test_windows_compile_mode_respects_schedule __________________
+
+monkeypatch = <_pytest.monkeypatch.MonkeyPatch object at 0x104bb4bc0>
+
+    def test_windows_compile_mode_respects_schedule(monkeypatch):
+        import config_manager as cm
+        from tools import kb_window
+    
+        monkeypatch.setattr(kb_window, "now", lambda: (False, "18:00", "08:30", 10))
+        monkeypatch.setattr(cm, "get", lambda path, default=None: True)
+>       assert uh._windows_compile_mode() == "wait"
+               ^^^^^^^^^^^^^^^^^^^^^^^^
+E       AttributeError: module 'upload_handler' has no attribute '_windows_compile_mode'
+
+tests/product/test_windows_compile_kick_s653.py:39: AttributeError
+________ test_windows_compile_kick_uses_python_worker_and_clears_marker ________
+
+tmp_path = PosixPath('/private/var/folders/8l/jr8q7d6d1_d_s703l_rs3hx40000gn/T/pytest-of-kevin/pytest-70/test_windows_compile_kick_uses0')
+monkeypatch = <_pytest.monkeypatch.MonkeyPatch object at 0x104bb9520>
+
+    def test_windows_compile_kick_uses_python_worker_and_clears_marker(tmp_path, monkeypatch):
+        marker = tmp_path / ".compile_kick"
+        marker.write_text("2026-12-27 01:00:00 upload\n", encoding="utf-8")
+        state = tmp_path / "night_state.json"
+        monkeypatch.setattr(uh, "KICK", str(marker))
+        monkeypatch.setattr(uh, "BASE", str(tmp_path))
+        monkeypatch.setattr(uh.config, "DATA_DIR", str(tmp_path))
+        monkeypatch.setattr(os, "name", "nt")
+        monkeypatch.delenv("RAG_COMPILE_MODE", raising=False)
+        monkeypatch.delenv("RAG_DISABLE_OCR", raising=False)
+>       monkeypatch.setattr(uh, "_windows_compile_mode", lambda: "night")
+E       AttributeError: <module 'upload_handler' from '/private/tmp/kb-s653-before/upload_handler.py'> has no attribute '_windows_compile_mode'
+
+/private/tmp/kb-s653-before/kb-next/tests/product/test_windows_compile_kick_s653.py:59: AttributeError
+_________ test_windows_compile_kick_day_mode_and_waits_outside_window __________
+
+tmp_path = PosixPath('/private/var/folders/8l/jr8q7d6d1_d_s703l_rs3hx40000gn/T/pytest-of-kevin/pytest-70/test_windows_compile_kick_day_0')
+monkeypatch = <_pytest.monkeypatch.MonkeyPatch object at 0x104bbbaa0>
+
+    def test_windows_compile_kick_day_mode_and_waits_outside_window(tmp_path, monkeypatch):
+        marker = tmp_path / ".compile_kick"
+        marker.write_text("upload\n", encoding="utf-8")
+        state = tmp_path / "night_state.json"
+        monkeypatch.setattr(uh, "KICK", str(marker))
+        monkeypatch.setattr(uh, "BASE", str(tmp_path))
+        monkeypatch.setattr(uh.config, "DATA_DIR", str(tmp_path))
+        monkeypatch.setattr(os, "name", "nt")
+        monkeypatch.setenv("KB_DAY_BATCH", "12")
+        monkeypatch.setenv("KB_DAY_MINUTES", "6")
+    
+        def fail_run(*args, **kwargs):
+            raise AssertionError("不在窗口内时不应启动编译")
+    
+>       monkeypatch.setattr(uh, "_windows_compile_mode", lambda: "wait")
+E       AttributeError: <module 'upload_handler' from '/private/tmp/kb-s653-before/upload_handler.py'> has no attribute '_windows_compile_mode'
+
+/private/tmp/kb-s653-before/kb-next/tests/product/test_windows_compile_kick_s653.py:97: AttributeError
+________ test_windows_app_enables_kick_watcher_and_calls_python_helper _________
+
+    def test_windows_app_enables_kick_watcher_and_calls_python_helper():
+        src = (ROOT / "app.py").read_text(encoding="utf-8")
+>       assert "os.environ.get('KB_COMPILE_KICK_WATCH') == '1' or os.name == 'nt'" in src
+E       assert "os.environ.get('KB_COMPILE_KICK_WATCH') == '1' or os.name == 'nt'" in '#!/usr/bin/env python3\n"""知识管理系统 - 完整版 (审计加固后)\n\n改动要点: 输入校验 / 可选认证 / CORS 收敛 / gzip+ETag 缓存 / 原子配置写入 /\n上传白名单 / 动态统...启 Basic Auth\',\n                       config.HOST)\n    app.run(host=config.HOST, port=config.PORT, threaded=True)\n'
+
+tests/product/test_windows_compile_kick_s653.py:121: AssertionError
+=========================== short test summary info ============================
+FAILED tests/product/test_windows_compile_kick_s653.py::test_windows_upload_kick_writes_marker_without_bash
+FAILED tests/product/test_windows_compile_kick_s653.py::test_windows_compile_mode_respects_schedule
+FAILED tests/product/test_windows_compile_kick_s653.py::test_windows_compile_kick_uses_python_worker_and_clears_marker
+FAILED tests/product/test_windows_compile_kick_s653.py::test_windows_compile_kick_day_mode_and_waits_outside_window
+FAILED tests/product/test_windows_compile_kick_s653.py::test_windows_app_enables_kick_watcher_and_calls_python_helper
+5 failed in 0.12s

@@ -1,0 +1,3 @@
+a83d024876cc1447dc054c1dc5b3549396173099d851941702cb83132d6f9b77  /Applications/知识中枢.app/Contents/MacOS/知识中枢
+a83d024876cc1447dc054c1dc5b3549396173099d851941702cb83132d6f9b77  /Users/kevin/Library/Application Support/知识中枢/mac/KBShell
+a83d024876cc1447dc054c1dc5b3549396173099d851941702cb83132d6f9b77  mac/KBShell
