@@ -376,6 +376,11 @@ def _login_set(**kw):
             _LOGIN['updated_at'] = _now_text()
 
 
+def _login_still_current(gen):
+    with _LOGIN_GUARD:
+        return gen == _LOGIN_GEN and not (_LOGIN_STOP is not None and _LOGIN_STOP.is_set())
+
+
 def login_public():
     with _LOGIN_GUARD:
         d = {k: v for k, v in _LOGIN.items() if k not in ('gen',)}
@@ -449,6 +454,8 @@ def _login_poll(session, csrf, token, gen):
             r = session.get(API_BASE + '/passport/web/check_qrconnect/',
                             params={'next': next_url, 'token': token, 'aid': LOGIN_AID},
                             headers={'x-tt-passport-csrf-token': csrf}, timeout=15)
+            if not _login_still_current(gen):
+                return
             j = r.json() or {}
             d = j.get('data') or {}
             code = d.get('error_code', j.get('error_code', -1))
@@ -467,6 +474,8 @@ def _login_poll(session, csrf, token, gen):
                 if last != status:
                     _login_set(state='scanned', message='已扫码，请在手机上点确认')
             elif status == 'confirmed':
+                if not _login_still_current(gen):
+                    return
                 _login_set(state='confirmed', message='已确认，正在保存登录…')
                 redirect = str(d.get('redirect_url') or '')
                 if redirect.startswith('http'):
@@ -479,11 +488,15 @@ def _login_poll(session, csrf, token, gen):
                         session.get(API_BASE + '/chat/', timeout=20)
                     except Exception:
                         pass
+                if not _login_still_current(gen):
+                    return
                 cookies = _cookie_dict(session)
                 if not cookies.get('sessionid'):
                     _login_set(state='error', message='登录确认了，但没有拿到登录态，请重新扫码')
                     return
                 name = _fetch_login_name(session)
+                if not _login_still_current(gen):
+                    return
                 _save_session(cookies, name=name, expires_at=_session_cookie_expiry(session))
                 if not os.path.exists(_config_file()):
                     try:
@@ -506,6 +519,10 @@ def start_login():
     """获取二维码并在后台轮询扫码状态。不会阻塞当前请求。"""
     global _LOGIN_STOP, _LOGIN_THREAD, _LOGIN_SESSION, _LOGIN_GEN, _LOGIN_TOKEN, _LOGIN_CSRF
     _cancel_login_thread()
+    with _LOGIN_GUARD:
+        _LOGIN_GEN = uuid.uuid4().hex  # 立即作废旧轮询线程，别让它回来覆盖新状态
+        _LOGIN.update({'state': 'fetching', 'message': '正在获取二维码…',
+                       'qr_data_url': '', 'name': '', 'updated_at': _now_text()})
     gen = uuid.uuid4().hex
     session = _new_http_session()
     try:
@@ -552,7 +569,10 @@ def _cancel_login_thread():
 
 def cancel_login():
     _cancel_login_thread()
-    _login_set(state='idle', message='已取消登录', qr_data_url='')
+    with _LOGIN_GUARD:
+        _LOGIN_GEN = uuid.uuid4().hex   # 在飞请求回来也不能再把状态改回 waiting_scan
+        _LOGIN.update({'state': 'idle', 'message': '已取消登录', 'qr_data_url': '',
+                       'updated_at': _now_text()})
     return {'ok': True}
 
 

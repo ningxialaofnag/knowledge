@@ -31,17 +31,17 @@
 
 | 项目 | 结果 | 证据 |
 |---|---|---|
-| 新增 `tests/test_doubao_sync.py` | **63 项全过**：扫码状态机、Cookie 0600、不泄漏、首次/增量幂等、两种目标、拔盘失败、分块/秒级时间、调度判断、配置校验、路由与界面入口 | `root-tests.txt` |
+| 新增 `tests/test_doubao_sync.py` | **67 项全过**：扫码状态机（含在飞请求取消竞态）、Cookie 0600、不泄漏、首次/增量幂等、两种目标、拔盘失败、分块/秒级时间、调度判断、配置校验、路由与界面入口 | `root-tests.txt` |
 | 根工程相关回归 | `test_workdir` 43/0、`test_upload_dir_safety_1212` 全过、`test_conv_sync_simplify` 23/0、`test_dirsync` 29/0、`test_conv_auto`/`test_conv_sync_lock`/`test_conv_sources`/`test_conv_dedupe`/`test_paths_env_1212` 全过 | `root-tests.txt` |
 | kb-next 全量门禁 | **1476 passed + 180 passed，rc=0**；hv 70s、峰值内存 0.78GB、峰值 CPU 99% | `full-check.txt` |
 | 真实登录态隔离实跑（不碰生产） | 18 个会话、首次 **104.7s / 13005 条消息 / 40 个 Markdown / 16,789,779 字节**；第二次 **3.0s / 新增 0 / 更新 0**；峰值内存 0.19GB；归档 18 日文件、**13005 条**（秒级时间戳修复后） | `live-sync-isolated.txt`、`regen-seconds-check.txt` |
 | 扫码接口实网探测 | `start_login()` 拿到 `data:image/png` 二维码（长度 3550），轮询状态 `waiting_scan`，取消后 `idle`；**未代替用户用手机确认** | `qr-endpoint-live.txt` |
 | 隔离实例界面巡检 | 旧壳设置页 1440x900 / 390x844 / 768x1024 均 **FAIL:0**（仅加载隔离临时数据，无生产改动） | `ui-audit-settings-1440.txt`、`ui-audit-settings-mobile.txt` |
 
-`tests/test_doubao_sync.py` 里的登录用本地假 passport 服务验证状态机，同步用假豆包 API 验证增量/失败/文件夹等分支；真实 API 的读取用现有本机豆包登录态在 `/tmp` 隔离目录实跑。**真实手机扫码确认**仍是现场验证项，不把它写成已完成。
+`tests/test_doubao_sync.py` 里的登录用本地假 passport 服务验证状态机（含取消竞态：取消后在飞请求回来仍保持 idle），同步用假豆包 API 验证增量/失败/文件夹等分支；真实 API 的读取用现有本机豆包登录态在 `/tmp` 隔离目录实跑。**真实手机扫码确认**仍是现场验证项，不把它写成已完成。
 
 ## 边界
 
-- 未动生产数据/服务/NAS；未删旧 Downloads 守护（用户尚未在应用内完成首次扫码登录，待登录成功后再停旧守护，避免中断）。
+- 本证据采集时未动生产数据/服务/NAS；未删旧 Downloads 守护（用户尚未在应用内完成首次扫码登录，待登录成功后再停旧守护，避免中断）。
 - 不提供豆包官方开放 API（个人历史会话并无官方开放 API）；走豆包网页自己的登录态和会话接口，所以浏览器登录态过期时需要重新扫码；此点已在界面与说明中写明。
 - 未做真实外部账号以外的验收；未改 Windows 安装包。

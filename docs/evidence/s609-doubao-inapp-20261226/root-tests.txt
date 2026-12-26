@@ -8,6 +8,11 @@
   ok   首次登录自动保存默认同步设置（知识中枢对话记录、仅手动）
   ok   重新获取二维码不删除已保存登录
   ok   取消登录后原登录态仍在
+[1b] 取消登录时，已在飞的扫码请求回来也不能覆盖 idle
+  ok   启动登录成功
+  ok   轮询确实进入了服务器请求
+  ok   取消后在飞请求返回也不会把状态改回 waiting_scan
+  ok   取消后仍未登录
 [2] 同步到知识中枢「对话记录」：首次同步、增量、幂等
   ok   保存为知识中枢对话记录
   ok   首次同步成功
@@ -69,7 +74,7 @@
   ok   旧「选导出文件」主入口已移除：选择豆包导出的文件…
   ok   旧「选导出文件」主入口已移除：在豆包 App 里导出聊天记录（Markdown）
 
-== 通过 63 项 / 失败 0 项 ==
+== 通过 67 项 / 失败 0 项 ==
 rc=0
 ===== tests/test_workdir.py =====
 [1] 工作目录：状态与安全切换
@@ -135,20 +140,20 @@ rc=0
   ok   set 拒绝 templates
   ok   拒绝后合法目录仍可保存
   ok   非法值没有改坏落盘配置
-[2026-12-26 12:55:30,245] WARNING rag: 配置目录非法, 回退默认: '/var/folders/qf/qzxyhpbj3qz00pl25dhhhmxh0000gn/T/upload-dir-safe-eh1eupt2/templates'
-[2026-12-26 12:55:30,245] WARNING rag: 配置目录非法, 回退默认: '/var/folders/qf/qzxyhpbj3qz00pl25dhhhmxh0000gn/T/upload-dir-safe-eh1eupt2/data/config'
-[2026-12-26 12:55:30,245] WARNING rag: 配置目录非法, 回退默认: '/var/folders/qf/qzxyhpbj3qz00pl25dhhhmxh0000gn/T/upload-dir-safe-eh1eupt2/templates'
-[2026-12-26 12:55:30,245] WARNING rag: 配置目录非法, 回退默认: '/var/folders/qf/qzxyhpbj3qz00pl25dhhhmxh0000gn/T/upload-dir-safe-eh1eupt2/data/config'
+[2026-12-26 13:05:21,540] WARNING rag: 配置目录非法, 回退默认: '/var/folders/qf/qzxyhpbj3qz00pl25dhhhmxh0000gn/T/upload-dir-safe-0ti_9jmo/templates'
+[2026-12-26 13:05:21,540] WARNING rag: 配置目录非法, 回退默认: '/var/folders/qf/qzxyhpbj3qz00pl25dhhhmxh0000gn/T/upload-dir-safe-0ti_9jmo/data/config'
+[2026-12-26 13:05:21,540] WARNING rag: 配置目录非法, 回退默认: '/var/folders/qf/qzxyhpbj3qz00pl25dhhhmxh0000gn/T/upload-dir-safe-0ti_9jmo/templates'
+[2026-12-26 13:05:21,540] WARNING rag: 配置目录非法, 回退默认: '/var/folders/qf/qzxyhpbj3qz00pl25dhhhmxh0000gn/T/upload-dir-safe-0ti_9jmo/data/config'
   ok   _inbox 遇到非法配置回退默认
-[2026-12-26 12:55:30,245] WARNING rag: 配置目录非法, 回退默认: '/var/folders/qf/qzxyhpbj3qz00pl25dhhhmxh0000gn/T/upload-dir-safe-eh1eupt2/templates'
-[2026-12-26 12:55:30,245] WARNING rag: 配置目录非法, 回退默认: '/var/folders/qf/qzxyhpbj3qz00pl25dhhhmxh0000gn/T/upload-dir-safe-eh1eupt2/data/config'
-[2026-12-26 12:55:30,246] WARNING rag: 配置目录非法, 回退默认: '/var/folders/qf/qzxyhpbj3qz00pl25dhhhmxh0000gn/T/upload-dir-safe-eh1eupt2/templates'
-[2026-12-26 12:55:30,246] WARNING rag: 配置目录非法, 回退默认: '/var/folders/qf/qzxyhpbj3qz00pl25dhhhmxh0000gn/T/upload-dir-safe-eh1eupt2/data/config'
+[2026-12-26 13:05:21,540] WARNING rag: 配置目录非法, 回退默认: '/var/folders/qf/qzxyhpbj3qz00pl25dhhhmxh0000gn/T/upload-dir-safe-0ti_9jmo/templates'
+[2026-12-26 13:05:21,540] WARNING rag: 配置目录非法, 回退默认: '/var/folders/qf/qzxyhpbj3qz00pl25dhhhmxh0000gn/T/upload-dir-safe-0ti_9jmo/data/config'
+[2026-12-26 13:05:21,541] WARNING rag: 配置目录非法, 回退默认: '/var/folders/qf/qzxyhpbj3qz00pl25dhhhmxh0000gn/T/upload-dir-safe-0ti_9jmo/templates'
+[2026-12-26 13:05:21,541] WARNING rag: 配置目录非法, 回退默认: '/var/folders/qf/qzxyhpbj3qz00pl25dhhhmxh0000gn/T/upload-dir-safe-0ti_9jmo/data/config'
   ok   _docdir 遇到非法配置回退默认
-[2026-12-26 12:55:30,246] WARNING rag: 收件箱与文档库重叠, 回退默认: '/private/var/folders/qf/qzxyhpbj3qz00pl25dhhhmxh0000gn/T/upload-dir-safe-eh1eupt2/custom_inbox' / '/private/var/folders/qf/qzxyhpbj3qz00pl25dhhhmxh0000gn/T/upload-dir-safe-eh1eupt2/custom_inbox'
-[2026-12-26 12:55:30,246] WARNING rag: 收件箱与文档库重叠, 回退默认: '/private/var/folders/qf/qzxyhpbj3qz00pl25dhhhmxh0000gn/T/upload-dir-safe-eh1eupt2/custom_inbox' / '/private/var/folders/qf/qzxyhpbj3qz00pl25dhhhmxh0000gn/T/upload-dir-safe-eh1eupt2/custom_inbox'
-[2026-12-26 12:55:30,247] WARNING rag: 收件箱与文档库重叠, 回退默认: '/private/var/folders/qf/qzxyhpbj3qz00pl25dhhhmxh0000gn/T/upload-dir-safe-eh1eupt2/custom_inbox' / '/private/var/folders/qf/qzxyhpbj3qz00pl25dhhhmxh0000gn/T/upload-dir-safe-eh1eupt2/custom_inbox'
-[2026-12-26 12:55:30,247] WARNING rag: 收件箱与文档库重叠, 回退默认: '/private/var/folders/qf/qzxyhpbj3qz00pl25dhhhmxh0000gn/T/upload-dir-safe-eh1eupt2/custom_inbox' / '/private/var/folders/qf/qzxyhpbj3qz00pl25dhhhmxh0000gn/T/upload-dir-safe-eh1eupt2/custom_inbox'
+[2026-12-26 13:05:21,541] WARNING rag: 收件箱与文档库重叠, 回退默认: '/private/var/folders/qf/qzxyhpbj3qz00pl25dhhhmxh0000gn/T/upload-dir-safe-0ti_9jmo/custom_inbox' / '/private/var/folders/qf/qzxyhpbj3qz00pl25dhhhmxh0000gn/T/upload-dir-safe-0ti_9jmo/custom_inbox'
+[2026-12-26 13:05:21,541] WARNING rag: 收件箱与文档库重叠, 回退默认: '/private/var/folders/qf/qzxyhpbj3qz00pl25dhhhmxh0000gn/T/upload-dir-safe-0ti_9jmo/custom_inbox' / '/private/var/folders/qf/qzxyhpbj3qz00pl25dhhhmxh0000gn/T/upload-dir-safe-0ti_9jmo/custom_inbox'
+[2026-12-26 13:05:21,541] WARNING rag: 收件箱与文档库重叠, 回退默认: '/private/var/folders/qf/qzxyhpbj3qz00pl25dhhhmxh0000gn/T/upload-dir-safe-0ti_9jmo/custom_inbox' / '/private/var/folders/qf/qzxyhpbj3qz00pl25dhhhmxh0000gn/T/upload-dir-safe-0ti_9jmo/custom_inbox'
+[2026-12-26 13:05:21,541] WARNING rag: 收件箱与文档库重叠, 回退默认: '/private/var/folders/qf/qzxyhpbj3qz00pl25dhhhmxh0000gn/T/upload-dir-safe-0ti_9jmo/custom_inbox' / '/private/var/folders/qf/qzxyhpbj3qz00pl25dhhhmxh0000gn/T/upload-dir-safe-0ti_9jmo/custom_inbox'
   ok   运行时重叠配置回退默认
   ok   外部工作目录作为文档库通过校验
   ok   外部工作目录下的子目录通过校验
