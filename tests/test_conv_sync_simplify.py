@@ -109,9 +109,11 @@ def main():
 
         print('[4] 模板只保留一个主操作，路径输入收进高级')
         tmpl = (ROOT / 'templates' / 'main.html').read_text(encoding='utf-8')
-        for must in ('id="csRunAllBtn"', '立即同步全部', '选择豆包导出的文件…',
-                     'csUploadDoubao(this)', 'csOpenChannels()', '高级：没自动找到'):
+        for must in ('id="csRunAllBtn"', '立即同步全部', 'id="csDoubaoSlot"',
+                     '登录豆包', '同步设置', 'csDoubaoLogin()', 'csDoubaoConfig()',
+                     'csOpenChannels()', '高级：没自动找到'):
             check('界面包含 %s' % must, must in tmpl)
+        check('旧的“选导出文件”主入口已换成应用内登录', '选择豆包导出的文件…' not in tmpl)
         for gone in ('怎么配（点开看）', '四个来源各自独立', '自动探测</button>'):
             check('界面不再出现 %s' % gone, gone not in tmpl)
         check('一对一来源的写入按钮放在可展开的高级区里',

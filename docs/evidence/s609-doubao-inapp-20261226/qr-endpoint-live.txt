@@ -1,0 +1,3 @@
+start_login {'ok': True, 'state': 'waiting_scan', 'message': '请用手机抖音扫码，并在手机上确认登录', 'qr_data_url': 'len=3550', 'expires_at': '2026-12-26 12:56:36'}
+poll {'state': 'waiting_scan', 'message': '请用手机抖音扫码，并在手机上确认登录', 'name': '', 'started_at': '2026-12-26 12:55:36', 'expires_at': '2026-12-26 12:56:36', 'updated_at': '2026-12-26 12:55:36'}
+after cancel idle

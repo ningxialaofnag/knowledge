@@ -2706,6 +2706,13 @@ if __name__ == '__main__':
     threading.Thread(target=_warm_all, daemon=True).start()
     # 2026-12-26 用户明确：资料目录只在点「立即同步」时才复制（S-600）。
     # 不再在应用进程内自动启动目录同步线程；NAS 仍由系统 cron 走 dirsync CLI。
+    # 豆包同步由用户在应用内单独设置「仅手动/每 N 分钟/每天」；这里只起一个轻量检查线程，
+    # 随 app 进程运行、随 app 关闭，不新开端口/进程。
+    try:
+        import doubao_sync as _dbs
+        _dbs.start_scheduler()
+    except Exception:
+        ru.log.warning('豆包定时同步调度未启动（不影响手动同步）', exc_info=True)
     if not ru.auth_enabled() and config.HOST not in ('127.0.0.1', 'localhost'):
         ru.log.warning('服务监听 %s 且未启用认证; 可设置 RAG_AUTH_USER/RAG_AUTH_PASS 开启 Basic Auth',
                        config.HOST)
