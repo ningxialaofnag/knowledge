@@ -13,6 +13,18 @@
 - 从目录清单里移除某个来源后，它已入库的文档怎么处理（现在只是标记“来源不存在”）
 - 安装器配置页的多目录交互，需要真机再点一遍
 
+## [2.0.42] - 2026-12-26
+
+### 修复
+
+- **「编译文档」成功一次后再点就被 409 挡住（S-634，高）**：2.0.41 真实编译 1 篇成功（22:16:51「完成 成功1 失败0 节点43 边92」）后，再 `POST /api/run_task {"task":"compile_docs","limit":1}` → `{"error":"任务 compile_docs 正在运行 (PID 17039)","ok":false}`，`/api/task_status` 也报 `alive:true`；实际 `ps -o stat` 是 `17039 15920 Z <defunct>`，父进程 15920 正是 app.py。根因：`api_run_task` 用 `subprocess.Popen` 起任务后从不 `wait()`，子进程退出成僵尸，`os.kill(pid, 0)` 对僵尸仍成功 → 判活为真 → 409，得重启 App 才恢复。修法：`_pid_alive()` 先 `kill(0)` 确认存在，再 `os.waitpid(pid, os.WNOHANG)` 回收本进程已退出的子进程并判 False（非本进程子进程 `ChildProcessError` 仍按存在处理）；`api_run_task` 的 409 门与 `/api/task_status`、`/api/settings/status` 的 alive/running 统一改用它。新增 `kb-next/tests/product/test_task_pid_alive_zombie.py` 3 条（真实子进程僵尸被回收 / 运行中子进程与自身为真 / `api_run_task` 不再用裸 `os.kill`）。
+
+### 工程验证
+
+- 先红：旧 `app.py` 下 2 failed（僵尸仍被判活、`api_run_task` 未用 `_pid_alive`）→ 修后 3 passed；`ruff` clean；`py_compile app.py` OK。
+- 全量门禁 `kb-next/scripts/check.sh`：**1494 passed + 180 passed**（65s，峰值 0.78GB，CPU 99%，rc=0）。
+- 2.0.41 生产复核（修复前基线）：一次 `compile_docs` 后成为僵尸 17039 → 第二次 409；`docs/evidence/compile-real-20261226/s634-zombie-409.txt`。2.0.42 升级后生产复核：连续两次 `compile_docs` 都成功（见 `docs/evidence/release-2.0.42-20261226/`）。
+
 ## [2.0.41] - 2026-12-26
 
 ### 修复
