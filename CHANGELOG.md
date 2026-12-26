@@ -13,6 +13,19 @@
 - 从目录清单里移除某个来源后，它已入库的文档怎么处理（现在只是标记“来源不存在”）
 - 安装器配置页的多目录交互，需要真机再点一遍
 
+## [2.0.55] - 2026-12-27
+
+### 修复
+
+- **Windows 卸载器停止服务时输出乱码（S-675，Windows 11 实机发现）**：`uninstall.py --yes --keep-runtime` 功能成功，但子进程 `python -c` 只导入 `windows.kbctl` 并直接调 `stop()`，绕过了 `main()` 里的 `use_utf8_stdio()`；停止日志用 GBK 写出、父进程按 UTF-8 解码，出现「ֹͣ gateway」等乱码。现在 `_stop_services_code()` 在子进程开头导入并调用 `use_utf8_stdio()`；`test_windows_uninstall_s670.py` 增 1 条契约测试（10 条）。
+
+### 工程验证
+
+- Windows 相关测试 `test_windows_*.py`：**83 passed**（4.96s，`docs/evidence/audit-20261227/windows-vm-test-20261227/windows-regressions-2.0.55.txt`）。
+- 完整 `kb-next/scripts/check.sh`（hv `kb-check-after-s675`）：**1587 passed + 180 passed**（60.23s + 2.35s；rc=0，`docs/evidence/audit-20261227/full-check-s675-raw.log`）。
+- Windows 11 实机：2.0.54 → 2.0.55 正式包自动升级、卸载（含 `runtime\` 删除与知识根保留）结果见 `docs/evidence/release-2.0.55-20261227/README.md`。
+- Windows 11 实机仍为 SYSTEM、非交互桌面；A-10 未关闭（无原生桌面壳，Windows 10/ARM64/32 位、OCR 等未验收）。
+
 ## [2.0.54] - 2026-12-27
 
 ### 新增

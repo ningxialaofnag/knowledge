@@ -1,6 +1,6 @@
 # 在 Windows 10 / 11 上安装知识中枢
 
-> **当前状态（2.0.54）**：2.0.54 新增可选登录启动（S-669）和卸载脚本（S-670），并修复中文 Windows 管道输出在 GBK 下因 ✓ 崩溃（S-671，已在 Windows 11 实机复现）。2.0.51 首次提供 **Windows 源码安装器**（`windows\安装知识中枢.cmd`）与本地服务入口。仍需预装 64 位 Python 3.12，**没有 Windows 原生桌面壳**；Windows 11 x64 实机已完成首次安装、四服务启动、读回与登录启动开关验证（`docs/evidence/audit-20261227/windows-vm-test-20261227/`）；官方自动升级与卸载见 2.0.54 发布证据。A-10 仍未关闭（无原生桌面壳，Windows 10/ARM64/32 位、OCR 等未验收），不能把本节当作所有 Windows 10/11 设备的可用承诺。
+> **当前状态（2.0.55）**：2.0.55 修卸载器停止服务时的 GBK 乱码（S-675）；2.0.54 新增可选登录启动（S-669）和卸载脚本（S-670），并修中文 Windows 管道输出、ONNX Runtime/编码自检、autostart 路径（S-671–S-674，Windows 11 实机复现）。2.0.51 首次提供 **Windows 源码安装器**（`windows\安装知识中枢.cmd`）与本地服务入口。仍需预装 64 位 Python 3.12 与 VC++ 2015–2022 x64 运行库，**没有 Windows 原生桌面壳**；Windows 11 x64 实机记录见 `docs/evidence/audit-20261227/windows-vm-test-20261227/` 与 `docs/evidence/release-2.0.55-20261227/`。A-10 仍未关闭（无原生桌面壳，Windows 10/ARM64/32 位、OCR 等未验收），不能把本节当作所有 Windows 10/11 设备的可用承诺。
 > macOS 请看 [安装-macOS.md](安装-macOS.md)，飞牛 NAS 请看 [安装-飞牛NAS.md](安装-飞牛NAS.md)。
 
 ## 你需要准备
