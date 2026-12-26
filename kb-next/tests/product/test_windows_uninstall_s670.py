@@ -118,10 +118,10 @@ def test_cleanup_command_waits_for_pid_and_quotes_paths(tmp_path):
     target = tmp_path / '知识 中枢' / 'runtime'
     text = uninstall.cleanup_batch_text([target], 4242)
 
-    assert 'PID eq 4242' in text
-    assert 'find "4242"' in text
+    assert 'tasklist' not in text and 'find "' not in text
+    assert 'ping -n 4 127.0.0.1' in text
     assert 'rmdir /s /q "%s"' % str(target) in text
-    assert text.index(':kbwait') < text.index(':kbclean') < text.index('rmdir /s /q')
+    assert text.count('rmdir /s /q "%s"' % str(target)) == 4
 
 
 def test_direct_runtime_removal_when_not_running_from_it(tmp_path):

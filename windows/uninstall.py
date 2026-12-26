@@ -180,45 +180,29 @@ def stop_services(base, env):
 
 
 def cleanup_batch_text(targets, wait_pid) -> str:
-    """退出后清理用的 .cmd 内容；等当前 Python 退出后再 rmdir。"""
+    """退出后清理用的 .cmd 内容；固定等几秒 + 多次 rmdir，不再用 tasklist 循环。
+
+    Windows 11 实机发现：原先按 PID 轮询 `tasklist | find` 的批处理在父进程退出后
+    仍会卡住，runtime 一直没删（S-679）。uninstaller 退出只需毫秒级；这里固定
+    等 3 秒即开始删，每个目标最多尝试 4 次（每次再等 1 秒），没有标签/变量循环，
+    也没有 PID 文本匹配，避免卡死。wait_pid 保留只为调用签名兼容。
+    """
     lines = [
         '@echo off',
         'setlocal enableextensions',
         'cd /d "%TEMP%"',
-        'set "__kb_wait=0"',
-        ':kbwait',
-        'tasklist /FI "PID eq %d" 2>nul | find "%d" >nul' % (int(wait_pid), int(wait_pid)),
-        'if errorlevel 1 goto kbclean',
-        'set /a __kb_wait+=1',
-        'if %__kb_wait% GEQ 60 goto kbclean',
-        'ping -n 2 127.0.0.1 >nul',
-        'goto kbwait',
-        ':kbclean',
-        'ping -n 3 127.0.0.1 >nul',
+        'ping -n 4 127.0.0.1 >nul',
     ]
-    for index, target in enumerate(
-            sorted((_abs_path(t) for t in targets), key=len, reverse=True)):
+    for target in sorted((_abs_path(t) for t in targets), key=len, reverse=True):
         q = '"' + str(target).replace('%', '%%') + '"'
-        # 程序目录里正被 cmd.exe 读取的 .cmd 可能晚几十毫秒才释放；重试十次，
-        # 避免只差一个文件就留下半个目录。`__kbtryN` 是普通变量，不在括号块里，
-        # 每行执行时展开，不用延迟展开。
-        lines += [
-            'set /a __kbtry%d=0' % index,
-            ':kbdel%d' % index,
-            'if not exist %s goto kbnext%d' % (q, index),
-            'rmdir /s /q %s >nul 2>nul' % q,
-            'set /a __kbtry%d+=1' % index,
-            'if %%__kbtry%d%% GEQ 10 goto kbnext%d' % (index, index),
-            'ping -n 2 127.0.0.1 >nul',
-            'goto kbdel%d' % index,
-            ':kbnext%d' % index,
-        ]
+        for _ in range(4):
+            lines.append('if exist %s rmdir /s /q %s >nul 2>nul' % (q, q))
+            lines.append('ping -n 2 127.0.0.1 >nul')
     lines += [
         'del "%~f0" >nul 2>nul',
         'rmdir "%~dp0" >nul 2>nul',
     ]
     return '\r\n'.join(lines) + '\r\n'
-
 
 def schedule_cleanup(targets, wait_pid=None, temp_root=None):
     """写入临时 .cmd 并脱离启动；返回批处理路径（没有目标则返回空串）。"""
