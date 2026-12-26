@@ -92,6 +92,19 @@ WRITING = """() => {
 }"""
 
 
+# 只做布局/可见性审计，不需要真渲染动画。冻结动画能把无头渲染的 CPU 从多核降到单核以内。
+FREEZE_CSS = """
+*, *::before, *::after {
+  animation-duration: 0s !important;
+  animation-delay: 0s !important;
+  animation-iteration-count: 1 !important;
+  transition-duration: 0s !important;
+  transition-delay: 0s !important;
+  scroll-behavior: auto !important;
+}
+"""
+
+
 def _chromium(playwright):
     candidates = [
         os.environ.get('KB_CHROMIUM'),
@@ -102,7 +115,17 @@ def _chromium(playwright):
     executable = next((path for path in candidates if path and os.path.exists(path)), None)
     if not executable:
         raise RuntimeError('找不到 chromium（可用 KB_CHROMIUM 指定路径）')
-    return playwright.chromium.launch(headless=True, executable_path=executable, args=['--no-sandbox'])
+    args = ['--no-sandbox', '--force-device-scale-factor=1', '--hide-scrollbars']
+    # 默认关掉 GPU 合成（审计只截图，不需要硬件渲染）。
+    # 确需真渲染时用 KB_AUDIT_GPU=1 打开，但会占多个 CPU 核，跑完记得关。
+    if os.environ.get('KB_AUDIT_GPU', '0') != '1':
+        args += [
+            '--disable-gpu',
+            '--disable-gpu-compositing',
+            '--disable-accelerated-2d-canvas',
+            '--disable-features=CanvasOopRasterization',
+        ]
+    return playwright.chromium.launch(headless=True, executable_path=executable, args=args)
 
 
 def _profile(text: str) -> tuple[int, int]:
@@ -133,7 +156,12 @@ def run(url: str, profiles: list[tuple[int, int]], out_dir: Path, only: set[str]
                     page.on('pageerror', lambda exc, errors=errors: errors.append(str(exc)))
                     checks: dict = {}
                     try:
+                        page.emulate_media(reduced_motion='reduce')
                         page.goto(url.rstrip('/') + path, wait_until='networkidle', timeout=45000)
+                        try:
+                            page.add_style_tag(content=FREEZE_CSS)
+                        except Exception:
+                            pass
                         page.wait_for_timeout(300)
                         checks['title'] = page.locator('#pageTitle').inner_text(timeout=3000) == expected_title
                         checks['view_visible'] = page.locator(view_selector).is_visible()
