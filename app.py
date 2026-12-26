@@ -103,6 +103,13 @@ try:
 except Exception as _e:  # noqa: BLE001
     ru.log.warning('知识根整体迁移模块注册失败: %s', _e)
 
+# 整理库浏览/手动重分类/待确认重试/撤销（A-20）。可选模块：起不来只影响整理库入口。
+try:
+    import organizer_web
+    organizer_web.register(app)
+except Exception as _e:  # noqa: BLE001
+    ru.log.warning('整理库管理模块注册失败: %s', _e)
+
 
 # ── 子路径前缀改写 ────────────────────────────────────────────────
 # 飞牛自带 nginx 没有编译 sub_filter 模块，所以子路径部署（/kb/ 反代）

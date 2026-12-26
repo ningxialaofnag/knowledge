@@ -23,6 +23,7 @@ import re
 import shutil
 import time
 import zipfile
+from contextlib import contextmanager
 from datetime import datetime
 
 from knowledge_types import is_knowledge_file
@@ -64,6 +65,7 @@ _YEAR_DATE = re.compile(r'(?<!\d)((?:19|20)\d{2})(?:年|[._-]\d{1,2}|\d{2}\d{2})
 _YEAR_BARE = re.compile(r'(?<!\d)((?:19|20)\d{2})(?!\d)')
 _UNSAFE = re.compile(r'[\x00-\x1f\x7f]')
 _manifest_cache = {'path': None, 'stamp': None, 'index': {}}
+UNDO_LIMIT = 20
 
 
 def _root(root=None):
@@ -226,6 +228,21 @@ def _manifest_path(root):
     return os.path.join(root, MANIFEST_REL)
 
 
+@contextmanager
+def _lock(root):
+    """同一知识根内的整理/手动调整串行化；锁文件不参与知识内容。"""
+    if not os.path.isdir(root):
+        raise RuntimeError('知识存储根目录不可用：%s' % root)
+    lock_path = os.path.join(root, '系统数据', '整理', '.lock')
+    os.makedirs(os.path.dirname(lock_path), exist_ok=True)
+    with open(lock_path, 'a+', encoding='utf-8') as f:
+        fcntl.flock(f.fileno(), fcntl.LOCK_EX)
+        try:
+            yield
+        finally:
+            fcntl.flock(f.fileno(), fcntl.LOCK_UN)
+
+
 def _index(root):
     path = _manifest_path(root)
     try:
@@ -281,7 +298,7 @@ def _copy_verified(src, dst):
             pass
 
 
-def _dest_path(root, category, year, reason, filename):
+def _dest_path(root, category, year, reason, filename, ignore=None):
     if category:
         folder = os.path.join(root, '整理库', category, _safe_component(year or '未标日期', 20))
     else:
@@ -290,7 +307,8 @@ def _dest_path(root, category, year, reason, filename):
     candidate = os.path.join(folder, name)
     stem, ext = os.path.splitext(name)
     i = 2
-    while os.path.exists(candidate):
+    ignore_real = os.path.realpath(ignore) if ignore else ''
+    while os.path.exists(candidate) and os.path.realpath(candidate) != ignore_real:
         candidate = os.path.join(folder, '%s (%d)%s' % (stem, i, ext))
         i += 1
     return candidate
@@ -305,6 +323,15 @@ def organize_file(src, root=None, source_hint='', text=None, year_hint='',
     root = _root(root)
     if not root:
         raise RuntimeError('还没有配置知识存储根目录，无法整理')
+    with _lock(root):
+        return _organize_file_locked(
+            src, root=root, source_hint=source_hint, text=text,
+            year_hint=year_hint, session=session, source_path=source_path)
+
+
+def _organize_file_locked(src, root=None, source_hint='', text=None, year_hint='',
+                          session='', source_path=None):
+    root = _root(root)
     src = os.path.realpath(os.path.abspath(os.path.expanduser(str(src))))
     if not os.path.isfile(src):
         raise ValueError('原件不存在或不是文件：%s' % src)
@@ -391,6 +418,14 @@ def organize_conversations(root=None):
     root = _root(root)
     if not root:
         return {'ok': True, 'sessions': 0, 'skipped': 0, 'conversations_dir_missing': True}
+    if not os.path.isdir(os.path.join(root, '对话记录')):
+        return {'ok': True, 'sessions': 0, 'skipped': 0, 'conversations_dir_missing': True}
+    with _lock(root):
+        return _organize_conversations_locked(root=root)
+
+
+def _organize_conversations_locked(root=None):
+    root = _root(root)
     conv_dir = os.path.join(root, '对话记录')
     if not os.path.isdir(conv_dir):
         return {'ok': True, 'sessions': 0, 'skipped': 0, 'conversations_dir_missing': True}
@@ -649,6 +684,371 @@ def organize_tree(root=None, include_external=False):
     conv = organize_conversations(root=root)
     return {'ok': True, 'done': done, 'skipped': skipped, 'pending': pending,
             'errors': errors, 'conversations': conv, 'total': len(seen)}
+
+
+# ---------------- A-20：浏览、手动重分类、待确认重试、撤销 ----------------
+def _require_root(root=None):
+    root = _root(root)
+    if not root:
+        raise RuntimeError('还没有配置知识存储根目录')
+    if not os.path.isdir(root):
+        raise RuntimeError('知识存储根目录不可用：%s' % root)
+    return root
+
+
+def _organized_abs(root, rel):
+    if not isinstance(rel, str) or not rel.strip():
+        raise ValueError('台账缺少整理副本路径')
+    path = rel if os.path.isabs(rel) else os.path.join(root, rel)
+    base = os.path.realpath(os.path.join(root, '整理库'))
+    real = os.path.realpath(path)
+    try:
+        inside = os.path.commonpath([base, real]) == base
+    except ValueError:
+        inside = False
+    if not inside or real == base:
+        raise ValueError('整理副本路径不在整理库内，已拒绝')
+    return real
+
+
+def _source_abs(root, rel):
+    if not isinstance(rel, str) or not rel.strip():
+        return ''
+    path = rel if os.path.isabs(rel) else os.path.join(root, rel)
+    return os.path.realpath(path)
+
+
+def _copy_sha_ok(path, row):
+    expected = str(row.get('source_sha256') or '')
+    if not expected and str(row.get('doc_id') or '').startswith('sha256:'):
+        expected = str(row['doc_id']).split(':', 1)[1]
+    return bool(expected) and os.path.isfile(path) and _sha256(path) == expected
+
+
+def _move_without_overwrite(src, dst):
+    """移动整理副本，目标已存在绝不覆盖；同盘优先硬链接原子占位，跨盘退回复制。"""
+    src = os.path.realpath(src)
+    dst = os.path.realpath(dst)
+    if src == dst:
+        return
+    if os.path.exists(dst) or os.path.islink(dst):
+        raise FileExistsError('目标位置已有同名文件，未覆盖：%s' % os.path.basename(dst))
+    os.makedirs(os.path.dirname(dst), exist_ok=True)
+    try:
+        os.link(src, dst)
+    except OSError as e:
+        import errno
+        if e.errno not in (errno.EXDEV, errno.EPERM, errno.EOPNOTSUPP,
+                           errno.ENOTSUP, errno.EMLINK, errno.ENOSYS):
+            raise
+    else:
+        try:
+            os.unlink(src)
+        except OSError:
+            try:
+                os.unlink(dst)
+            except OSError:
+                pass
+            raise
+        return
+    # 不支持硬链接的盘（如 exFAT）：先独占占位，再复制到临时文件，校验后替换自己的占位。
+    fd = os.open(dst, os.O_WRONLY | os.O_CREAT | os.O_EXCL, 0o600)
+    os.close(fd)
+    tmp = dst + '.kb-organizing-adjust-%d' % os.getpid()
+    try:
+        shutil.copy2(src, tmp)
+        if _sha256(src) != _sha256(tmp):
+            raise RuntimeError('移动整理副本时校验不一致：%s' % dst)
+        os.replace(tmp, dst)
+        os.unlink(src)
+    except Exception:
+        try:
+            os.unlink(tmp)
+        except OSError:
+            pass
+        try:
+            os.unlink(dst)
+        except OSError:
+            pass
+        raise
+
+
+def _undo_snapshot(row):
+    return {
+        'content_type': row.get('content_type') or '',
+        'year': row.get('year') or '未标日期',
+        'confidence': row.get('confidence', 0),
+        'reason': row.get('reason') or '',
+        'organized_path': row.get('organized_path') or '',
+        'state': row.get('state') or '',
+        'manual': bool(row.get('manual')),
+    }
+
+
+def _undo_stack(row):
+    return [x for x in (row.get('undo') or []) if isinstance(x, dict)]
+
+
+def _public_row(row, root):
+    rel = row.get('organized_path') or ''
+    try:
+        exists = bool(rel and os.path.isfile(_organized_abs(root, rel)))
+    except ValueError:
+        exists = False
+    out = {k: row.get(k) for k in (
+        'doc_id', 'source_path', 'source_sha256', 'content_type', 'year',
+        'confidence', 'reason', 'organized_path', 'state', 'rule_version',
+        'organized_at', 'previous_paths', 'session', 'origin_id', 'origin_label',
+        'custom_title', 'manual', 'adjusted_at', 'adjust_kind') if k in row}
+    out['filename'] = os.path.basename(rel)
+    out['undoable'] = bool(_undo_stack(row))
+    out['undo_depth'] = len(_undo_stack(row))
+    out['organized_exists'] = exists
+    return out
+
+
+def organization_summary(root=None):
+    """当前台账（每个 doc_id 取最后一条）的计数，供设置页与界面列表使用。"""
+    root = _require_root(root)
+    rows = list(_index(root).values())
+    counts = {}
+    for row in rows:
+        typ = row.get('content_type') or '待确认'
+        counts[typ] = counts.get(typ, 0) + 1
+    return {
+        'total': len(rows),
+        'done': sum(1 for r in rows if r.get('state') == 'done'),
+        'pending': sum(1 for r in rows if r.get('state') == 'pending'),
+        'conversations': sum(1 for r in rows if r.get('session')),
+        'undoable': sum(1 for r in rows if _undo_stack(r) and not r.get('session')),
+        'types': counts,
+        'root': root,
+    }
+
+
+def list_organizations(root=None, state='', category='', q='', offset=0, limit=50):
+    root = _require_root(root)
+    rows = list(_index(root).values())
+    state = str(state or '').strip()
+    category = str(category or '').strip()
+    q = str(q or '').strip().lower()
+    if state:
+        rows = [r for r in rows if (r.get('state') or '') == state]
+    if category:
+        rows = [r for r in rows if (r.get('content_type') or '待确认') == category]
+    if q:
+        rows = [r for r in rows if q in ' '.join(str(r.get(k) or '') for k in (
+            'organized_path', 'source_path', 'content_type', 'reason', 'year')).lower()]
+    rows.sort(key=lambda r: (str(r.get('adjusted_at') or r.get('organized_at') or ''),
+                             str(r.get('doc_id') or '')), reverse=True)
+    total = len(rows)
+    try:
+        offset = max(0, int(offset))
+    except (TypeError, ValueError):
+        offset = 0
+    try:
+        limit = int(limit)
+    except (TypeError, ValueError):
+        limit = 50
+    limit = max(1, min(limit, 200))
+    return {
+        'ok': True, 'total': total, 'offset': offset, 'limit': limit,
+        'items': [_public_row(r, root) for r in rows[offset:offset + limit]],
+        'summary': organization_summary(root),
+    }
+
+
+def _next_undo(row, snapshot):
+    stack = _undo_stack(row)
+    stack.append(snapshot)
+    return stack[-UNDO_LIMIT:]
+
+
+def _move_and_record(root, row, target, updates):
+    """把现有整理副本移到 target，追加一条新台账；台账写失败则把文件移回。"""
+    old_abs = _organized_abs(root, row.get('organized_path'))
+    target = os.path.realpath(target)
+    if not _copy_sha_ok(old_abs, row):
+        raise ValueError('整理副本内容与台账不一致或文件不存在，未修改')
+    moved = old_abs != target
+    if moved:
+        _move_without_overwrite(old_abs, target)
+    new_rel = _rel(root, target)
+    rec = dict(row)
+    rec.update(updates)
+    rec['organized_path'] = new_rel
+    rec['organized_at'] = _now()
+    rec['adjusted_at'] = rec['organized_at']
+    prev = list(row.get('previous_paths') or [])
+    if moved and row.get('organized_path') and new_rel != row.get('organized_path'):
+        prev.append(row.get('organized_path'))
+    rec['previous_paths'] = prev
+    try:
+        append_manifest(root, rec)
+    except Exception:
+        if moved:
+            try:
+                _move_without_overwrite(target, old_abs)
+            except Exception as rollback_error:  # noqa: BLE001
+                raise RuntimeError('台账写入失败，且整理副本回退失败：%s' % rollback_error)
+        raise
+    return rec
+
+
+def reclassify_document(doc_id, category, root=None):
+    """手动把一份普通文档的整理副本改到固定大类下；原件不动，可撤销。"""
+    root = _require_root(root)
+    doc_id = str(doc_id or '').strip()
+    category = str(category or '').strip()
+    if category not in TYPES:
+        raise ValueError('只能归到固定大类之一：' + '、'.join(TYPES))
+    with _lock(root):
+        row = _index(root).get(doc_id)
+        if not row:
+            raise ValueError('找不到这条整理记录，请刷新后重试')
+        if row.get('session'):
+            raise ValueError('对话整理副本由「对话记录」页管理，不能在这里改分类')
+        if row.get('state') == 'done' and row.get('content_type') == category:
+            return {'ok': True, 'changed': False, 'record': _public_row(row, root)}
+        old_abs = _organized_abs(root, row.get('organized_path'))
+        filename = os.path.basename(old_abs)
+        target = _dest_path(root, category, row.get('year'), row.get('reason') or '',
+                            filename, ignore=old_abs)
+        updates = {
+            'content_type': category,
+            'state': 'done',
+            'confidence': 1.0,
+            'reason': '手动归类为：' + category,
+            'manual': True,
+            'adjust_kind': 'manual',
+        }
+        updates['undo'] = _next_undo(row, _undo_snapshot(row))
+        rec = _move_and_record(root, row, target, updates)
+        return {'ok': True, 'changed': True, 'record': _public_row(rec, root)}
+
+
+def _source_hint_for(root, row):
+    source = _source_abs(root, row.get('source_path') or '')
+    rel = _rel(root, source) if source else ''
+    parts = rel.split(os.sep) if rel else []
+    ext_map = {'std': 'extlib:std', 'lit': 'extlib:lit', 'law': 'extlib:law',
+               'spec': 'extlib:spec'}
+    if len(parts) >= 4 and parts[0] == '外部采集' and parts[1] == 'files':
+        return ext_map.get(parts[2], '')
+    if '对话' in parts[:3] or any('豆包' in x for x in parts):
+        return '对话记录'
+    return ''
+
+
+def retry_pending(doc_id, root=None):
+    """只重试待确认项：重新读原件分类；能确定就移出待确认，仍不确定保持不动。"""
+    root = _require_root(root)
+    doc_id = str(doc_id or '').strip()
+    with _lock(root):
+        row = _index(root).get(doc_id)
+        if not row:
+            raise ValueError('找不到这条整理记录，请刷新后重试')
+        if row.get('session'):
+            raise ValueError('对话整理副本由「对话记录」页管理，不能在这里重试')
+        if row.get('state') != 'pending':
+            raise ValueError('这条已经归类完成，不需要重试')
+        src = _source_abs(root, row.get('source_path') or '')
+        name = os.path.basename(src)
+        if not src or not os.path.isfile(src):
+            raise ValueError('原件已不在原位置，无法重试（原件没有被软件删除）')
+        if not is_knowledge_file(name):
+            raise ValueError('不是知识中枢管理的文件类型（不整理、不复制）')
+        info = classify(src, source_hint=_source_hint_for(root, row))
+        category = info.get('content_type')
+        conf = info.get('confidence', 0)
+        if not category or conf < CONFIDENCE_MIN:
+            # 仍不确定：绝不硬塞；只刷新最近一次尝试的原因与年份。
+            rec = dict(row)
+            rec.update({
+                'year': info.get('year') or row.get('year') or '未标日期',
+                'confidence': conf,
+                'reason': info.get('reason') or row.get('reason') or '类型不确定',
+                'adjusted_at': _now(), 'adjust_kind': 'retry',
+            })
+            if any(rec.get(k) != row.get(k) for k in
+                   ('year', 'confidence', 'reason', 'adjusted_at', 'adjust_kind')):
+                append_manifest(root, rec)
+            return {'ok': True, 'changed': False, 'still_pending': True,
+                    'record': _public_row(rec, root)}
+        old_abs = _organized_abs(root, row.get('organized_path'))
+        target = _dest_path(root, category, info.get('year'), info.get('reason') or '',
+                            os.path.basename(old_abs), ignore=old_abs)
+        updates = {
+            'content_type': category, 'year': info.get('year') or '未标日期',
+            'state': 'done', 'confidence': conf, 'reason': info.get('reason') or '',
+            'manual': False, 'adjust_kind': 'retry',
+        }
+        updates['undo'] = _next_undo(row, _undo_snapshot(row))
+        rec = _move_and_record(root, row, target, updates)
+        return {'ok': True, 'changed': True, 'still_pending': False,
+                'record': _public_row(rec, root)}
+
+
+def retry_all_pending(root=None, limit=0):
+    """批量重试待确认项；逐项独立提交，一项失败不影响其它项。"""
+    root = _require_root(root)
+    rows = [r for r in _index(root).values()
+            if r.get('state') == 'pending' and not r.get('session')]
+    rows.sort(key=lambda r: str(r.get('organized_at') or ''))
+    if limit:
+        rows = rows[:max(0, int(limit))]
+    out = {'ok': True, 'tried': 0, 'done': 0, 'pending': 0, 'errors': 0,
+           'failed': []}
+    for row in rows:
+        out['tried'] += 1
+        try:
+            r = retry_pending(row.get('doc_id'), root=root)
+            if r.get('changed'):
+                out['done'] += 1
+            else:
+                out['pending'] += 1
+        except Exception as e:  # noqa: BLE001
+            out['errors'] += 1
+            if len(out['failed']) < 10:
+                out['failed'].append({'doc_id': row.get('doc_id'),
+                                      'error': str(e)[:200]})
+    out['remaining'] = organization_summary(root)['pending']
+    return out
+
+
+def undo_document(doc_id, root=None):
+    """撤销该文档最近一次手动归类/重试；文件与台账一起恢复，再写一条新台账。"""
+    root = _require_root(root)
+    doc_id = str(doc_id or '').strip()
+    with _lock(root):
+        row = _index(root).get(doc_id)
+        if not row:
+            raise ValueError('找不到这条整理记录，请刷新后重试')
+        if row.get('session'):
+            raise ValueError('对话整理副本由「对话记录」页管理，不能在这里撤销')
+        stack = _undo_stack(row)
+        if not stack:
+            raise ValueError('这条没有可撤销的调整')
+        prior = stack.pop()
+        ptype = prior.get('content_type') or ''
+        pstate = prior.get('state') or ('done' if ptype else 'pending')
+        if pstate == 'done' and ptype not in TYPES:
+            raise ValueError('上一版分类记录无效，不能撤销')
+        if pstate == 'pending' and ptype:
+            raise ValueError('上一版整理状态无效，不能撤销')
+        target = _organized_abs(root, prior.get('organized_path'))
+        old_abs = _organized_abs(root, row.get('organized_path'))
+        if target != old_abs and (os.path.exists(target) or os.path.islink(target)):
+            raise ValueError('原来的整理位置已有文件，无法覆盖；未执行撤销')
+        updates = {
+            'content_type': ptype, 'year': prior.get('year') or '未标日期',
+            'confidence': prior.get('confidence', 0),
+            'reason': prior.get('reason') or '',
+            'state': pstate, 'manual': bool(prior.get('manual')),
+            'adjust_kind': 'undo', 'undo': stack,
+        }
+        rec = _move_and_record(root, row, target, updates)
+        return {'ok': True, 'changed': True, 'record': _public_row(rec, root)}
 
 
 def main(argv=None):
