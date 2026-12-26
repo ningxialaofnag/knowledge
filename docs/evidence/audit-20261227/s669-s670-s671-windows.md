@@ -52,7 +52,7 @@ A-10 仍未关闭（仍无 Windows 原生桌面壳，Windows 10/ARM64/32 位、�
 
 ## 工程验证
 
-- S-669/S-670/S-671 新增 16 条 + 相邻 Windows 安装/控制测试，定点合计 **31 passed**。
+- S-669/S-670/S-671 新增 16 条 + 相邻 Windows 安装/控制测试，定点合计 **30 passed**（27 + S-671 的 3 条）；加上 S-672–S-674 的 7 条，全量 `test_windows_*.py` 最终 **82 passed**（`windows-vm-test-20261227/windows-regressions.txt`）。
 - S-669/S-670 完成后完整 `kb-next/scripts/check.sh`：
   **1576 passed + 180 passed**（63.16s + 1.99s；hv 71s / 0.82GB / 98%，rc=0），
   原始日志 `full-check-s669-s670-raw.log`。

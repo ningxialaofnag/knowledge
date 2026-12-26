@@ -29,7 +29,7 @@
 
 ### 工程验证
 
-- 定点回归：S-669 4 条 + S-670 9 条 + S-671 3 条，与既有 Windows 安装/控制相邻测试合计 **27 passed**（S-671 并入后 31 passed）；S-672 2 条 + S-673 4 条 + S-674 1 条；ruff、`py_compile` 通过。
+- 定点回归：S-669 4 条 + S-670 9 条 + S-671 3 条，与既有 Windows 安装/控制相邻测试合计 **27 passed**（S-671 并入后 30 passed）；S-672 2 条 + S-673 4 条 + S-674 1 条；最终 `kb-next/tests/product/test_windows_*.py` **82 passed**（4.96s，`docs/evidence/audit-20261227/windows-vm-test-20261227/windows-regressions.txt`）；ruff、`py_compile` 通过。
 - S-669/S-670 后完整 `kb-next/scripts/check.sh`（hv `kb-check-after-s669-s670`，03:55:02 起）：**1576 passed + 180 passed**（63.16s + 1.99s；hv 71s / 0.82GB / 98% 单核，rc=0），原始日志 `docs/evidence/audit-20261227/full-check-s669-s670-raw.log`；S-671 后完整门禁（hv `kb-check-after-s669-s670-s671`，04:10:53 起）：**1579 passed + 180 passed**（75.97s + 2.21s；hv 83s / 0.82GB / 98%，rc=0），原始日志 `docs/evidence/audit-20261227/full-check-s671-raw.log`。
 - S-672/S-673/S-674 后完整门禁（hv `kb-check-after-s672-s674`，04:18:59 起）：**1586 passed + 180 passed**（59.59s + 1.68s；hv 64s / 0.79GB / 99%，rc=0），原始日志 `docs/evidence/audit-20261227/full-check-s672-s674-raw.log`。
 - Windows 11 x64 实机（Parallels，中文 Windows 11 10.0.22000）：旧 2.0.53 包在新系统缺 VC++ 运行库时先复现 S-673，安装微软 `vc_redist.x64.exe` 后复现 S-672（编码成功但 `if v` 报数组真值错误）；修后 `setup.py --check` 全项 ✓、`KB_ENCODER_OK 2 512`、`KB_AGENT_IMPORT_OK`。合入 S-671–S-674 的 2.0.54 源码在实机四服务全部健康（api/app/agent/gateway）、`kbctl status` rc=0、`/api/about` 200 / 2.0.54、根页面 HTTP 200；`autostart.py --status/--on/--off` 对真实 HKCU Run 读写通过。详见 `docs/evidence/audit-20261227/windows-vm-test-20261227/`。
