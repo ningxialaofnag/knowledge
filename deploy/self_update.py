@@ -366,6 +366,14 @@ def _restart_cmd(base, job):
     custom = job.get('restart_cmd')
     if custom:
         return custom if isinstance(custom, list) else ['bash', '-lc', str(custom)]
+    # Windows 没有 bash，也不能靠 Linux/macOS 的脚本；用同仓的 Python 服务控制器。
+    # 必须放在 _is_mac_base 之前：源码树在 Windows 上同样带着 mac/kbctl，
+    # 只看“文件存在”会误判成 macOS 并去调 bash。
+    if os.name == 'nt':
+        kbctl = os.path.join(base, 'windows', 'kbctl.py')
+        if not os.path.isfile(kbctl):
+            raise ue.UpdateError('找不到 Windows 重启入口（windows/kbctl.py）')
+        return [sys.executable, kbctl, 'restart']
     # macOS（git 源码或安装包版）：用 mac/kbctl（flock/systemctl 在这上面没有）
     if _is_mac_base(base):
         return ['bash', os.path.join(base, 'mac', 'kbctl'), 'restart']
