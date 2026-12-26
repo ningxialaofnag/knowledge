@@ -1,0 +1,31 @@
+S-194 选项 (a) 补丁 · 真 uv sync --frozen 复演（隔离 worktree；主仓未应用）
+时间：2026-12-26 09:03–09:06 (+0800)
+基线：主仓 HEAD 6a5a5b16（sync-055，工作区干净）；在隔离 worktree /private/tmp/kb-s194-uvsync（detached，基于 6a5a5b16）应用 PENDING-DECISIONS-20261226/s194-ocr-fix.patch。
+目的：补上 08:54–09:00 那轮的环境缺口——那轮因 files.pythonhosted.org 代理不通，隔离 venv 是离线拼装的，**未证明** uv 能按补丁后的锁文件真正下载/安装 PyObjC 轮子。
+
+一、网络复查（只读）
+- `curl -o /tmp/... https://files.pythonhosted.org/packages/22/52/.../pyobjc_core-13.1-cp312-cp312-macosx_10_13_universal2.whl`
+  → HTTP 200 / 770376 字节（与 uv.lock 中 size 一致）；随后删除临时文件。
+- 结论：上一轮失败是暂时的代理不通（"tunnel error"），本轮 files.pythonhosted.org 可达。
+
+二、真 `uv sync --frozen`（补丁后锁文件，隔离 venv）
+- `cd /private/tmp/kb-s194-uvsync/kb-next && uv sync --frozen` → **rc=0**（2.74s；从零创建隔离 .venv，Python 3.12.13，uv 0.12.0）。
+- 安装结果：pyobjc-core 13.1 / pyobjc-framework-cocoa 13.1 / pyobjc-framework-coreml 13.1 /
+  pyobjc-framework-quartz 13.1 / pyobjc-framework-vision 13.1（.venv/lib/python3.12/site-packages 下 5 个 dist-info）。
+- 再跑一次 `uv sync --frozen` → rc=0（"Checked 190 packages in 38ms"）。
+- `.venv/bin/python -c "import Vision, Quartz, objc"` → OK；`Vision.__file__` 指向隔离 worktree 的 .venv（不是旧站 venv）。
+
+三、真 OCR（补丁后的运行路径，隔离 venv）
+- `PYTHONPATH=src:sdk/src:.. .venv/bin/python` 调 `kb_core.tools.doc_read._read_image("/Users/kevin/知识中枢/docs/evidence/release-2.0.5-20261226/prod-settings.png")`
+  → **42 行 / 0.53s**（同一张截图；输出含「知识中枢」「系统设置」「选择模型服务」等）。
+- 注：截图不在隔离 worktree 的 docs 里（忽略/未跟踪），故以主仓绝对路径只读引用；未改主仓任何文件。
+
+四、全量门禁（隔离 worktree + 真 uv sync 的 venv）
+- `UV_NO_SYNC=1 ./scripts/check.sh` → **rc=0**
+  · tests/product + tests/native_agent：**1461 passed**（18 warnings，90.04s）
+  · tests/kb_core + tests/legacy：**173 passed**（7 warnings，3.59s）
+  · 前序 compileall / ruff / check_no_flask / check_no_cloud 全过（脚本 rc=0 才进入 pytest 两段）。
+
+五、边界
+- 主仓未应用补丁；未改主仓依赖/锁/venv/版本；未发版；未动生产/NAS。隔离 worktree 与日志用后删除。
+- 仍未做：真安装器点「安装依赖」、真自升级到含补丁版本（选项 a 未获批准，不应用、不发布）。
