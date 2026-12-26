@@ -1823,11 +1823,8 @@ def api_settings_status():
         for name, st in task.items():
             if not isinstance(st, dict) or not st.get('pid'):
                 continue
-            try:
-                os.kill(int(st['pid']), 0)
+            if _pid_alive(st.get('pid')):
                 running[name] = st
-            except (OSError, ValueError):
-                pass
         return jsonify({
             'ok': True, 'inventory': {'total': inv['total'], 'counts': inv['counts'],
                                        'size': inv['total_size_text'],
@@ -1959,12 +1956,7 @@ def api_task_status():
     for name, st in task.items():
         if not isinstance(st, dict):
             continue
-        try:
-            os.kill(int(st.get('pid')), 0)
-            alive = True
-        except (OSError, ValueError, TypeError):
-            alive = False
-        out[name] = {**st, 'alive': alive}
+        out[name] = {**st, 'alive': _pid_alive(st.get('pid'))}
     rs = ru.read_json(os.path.join(config.DATA_DIR, 'reprocess_state.json'), {}) or {}
     return jsonify({'ok': True, 'tasks': out, 'reprocess': rs})
 
@@ -2028,12 +2020,8 @@ def api_run_task():
     state_file = os.path.join(config.DATA_DIR, 'task_state.json')
     state = ru.read_json(state_file, {}) or {}
     prev = state.get(task) or {}
-    if prev.get('pid'):
-        try:
-            os.kill(int(prev['pid']), 0)
-            return jsonify({'ok': False, 'error': f'任务 {task} 正在运行 (PID {prev["pid"]})'}), 409
-        except (OSError, ValueError):
-            pass
+    if _pid_alive(prev.get('pid')):
+        return jsonify({'ok': False, 'error': f'任务 {task} 正在运行 (PID {prev["pid"]})'}), 409
     try:
         log_path = os.path.join(config.LOG_DIR, 'manual_task.log')
         os.makedirs(config.LOG_DIR, exist_ok=True)
@@ -2064,11 +2052,27 @@ LIB_RUN_FILE = os.path.join(config.DATA_DIR, 'library_run.json')
 
 
 def _pid_alive(pid):
+    """进程是否仍在运行。
+
+    S-634：子进程跑完但没人 wait 时是僵尸（Z），os.kill(pid, 0) 仍然成功；旧检查把它
+    当成「任务正在运行」，于是「编译文档」成功跑完一次后再点就永远 409，直到重启 App。
+    这里先 kill(0) 确认存在，再用 waitpid(WNOHANG) 回收本进程已退出的子进程；
+    回收到了就说明它早已结束。非本进程的子进程（ChildProcessError）无法 wait，按存在处理。
+    """
     try:
-        os.kill(int(pid), 0)
-        return True
+        n = int(pid)
+        os.kill(n, 0)
     except (OSError, ValueError, TypeError):
         return False
+    try:
+        wpid, _status = os.waitpid(n, os.WNOHANG)
+        if wpid == n:
+            return False
+    except ChildProcessError:
+        pass
+    except OSError:
+        pass
+    return True
 
 
 def _lib_runs():

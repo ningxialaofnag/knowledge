@@ -1,0 +1,11 @@
+date: 2026-12-26 22:19:34
+--- ps
+  PID  PPID STAT ELAPSED COMMAND
+17039 15920 Z      02:56 <defunct>
+--- task_state compile_docs
+{"pid": 17039, "started": "2026-12-26 22:16:38", "cmd": ["/Users/kevin/Library/Application Support/知识中枢/runtime/venv/bin/python", "fast_compile.py", "1", "30"]}
+--- 第二次 POST /api/run_task compile_docs
+{"error":"\u4efb\u52a1 compile_docs \u6b63\u5728\u8fd0\u884c (PID 17039)","ok":false}
+
+--- 任务状态接口
+{"ok":true,"reprocess":{},"tasks":{"compile_docs":{"alive":true,"cmd":["/Users/kevin/Library/Application Support/\u77e5\u8bc6\u4e2d\u67a2/runtime/venv/bin/python","fast_compile.py","1","30"],"pid":17039,"started":"2026-12-26 22:16:38"},"gen_kpages":{"alive":false,"cmd":["/Users/kevin/Library/Application Support/\u77e5\u8bc6\u4e2d\u67a2/runtime/venv/bin/python","knot.py","3"],"pid":73408,"started":"2026-12-26 21:53:41"},"process_inbox":{"alive":false,"cmd":["/Users/kevin/Library/Application Suppo
