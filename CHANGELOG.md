@@ -13,6 +13,18 @@
 - 从目录清单里移除某个来源后，它已入库的文档怎么处理（现在只是标记“来源不存在”）
 - 安装器配置页的多目录交互，需要真机再点一遍
 
+## [2.0.56] - 2026-12-27
+
+### 修复
+
+- **Windows 官方自动升级在重启服务时因 GBK 解码失败（S-676，Windows 11 实机复现）**：2.0.54→2.0.55 的官方 `apply` 下载、解压、pycheck、替换程序文件都成功，到 restarting 阶段失败并回滚：`deploy/self_update._run()` 以 `subprocess.run(capture_output=True, text=True)` 读取 `windows/kbctl.py restart` 的 UTF-8 中文输出，但中文 Windows 没指定 `encoding` 时按 GBK 解码 → `UnicodeDecodeError: 'gbk' codec can't decode byte 0xac`；回滚重启也因同一原因失败。修法：`self_update._base_env()` 设 `PYTHONUTF8=1`、`PYTHONIOENCODING=utf-8`；`deploy/self_update.py` 与 `update_engine.py` 的 8 处 `text=True` subprocess 调用都加 `encoding='utf-8', errors='replace'`；新增 `test_windows_update_encoding_s676.py` 3 条。
+
+### 工程验证
+
+- Windows 相关测试与全量门禁结果待本轮执行；Windows 11 2.0.54→2.0.55 官方升级失败记录在 `docs/evidence/audit-20261227/windows-vm-test-20261227/update-*.json*`。
+- 正式 2.0.56 包的 Windows 11 官方升级与卸载结果见 `docs/evidence/release-2.0.56-20261227/README.md`。
+- Windows 11 实机仍为 SYSTEM、非交互桌面；A-10 未关闭（无原生桌面壳，Windows 10/ARM64/32 位、OCR 等未验收）。
+
 ## [2.0.55] - 2026-12-27
 
 ### 修复

@@ -8,9 +8,9 @@
 **把散落各处的知识汇进一个库：自动整理、检索、编译成知识页，再让任何智能体调用它写东西。**
 文件在硬盘、文章在公众号、对话在豆包 / WorkBuddy / DSH、WPS 云文档里的文字都能收进来；知识数据与检索默认在本机完成，模型只用你自己配的端点。2.0 保留可选的 LangBot 原生 Space / 市场 / 遥测接线，不需要时请自行关闭。
 
-> **当前版本：2.0.55（个人版，2026-12-27）。** 2.0.55 修复 Windows 卸载器停止服务时把 UTF-8 输出解成 GBK 乱码（S-675）。2.0.54 新增 Windows 可选登录启动（S-669）与卸载器（S-670），并修中文 Windows 管道输出/ONNX Runtime 自检（S-671–S-674，Windows 11 实机复现）；仍无 Windows 原生桌面壳，A-10 未关闭。
+> **当前版本：2.0.56（个人版，2026-12-27）。** 2.0.56 修复 Windows 官方自动升级重启时把 UTF-8 输出按 GBK 解码而失败（S-676，Windows 11 实机复现）。2.0.55 的卸载器输出修复（S-675）；2.0.54 的 Windows 可选登录启动（S-669）、卸载器（S-670）与 S-671–S-674 仍在；仍无 Windows 原生桌面壳，A-10 未关闭。
 >
-> 2.0.55 工程与 Windows 11 实机记录见 CHANGELOG 与 `docs/evidence/`（`windows-vm-test-20261227/`、`release-2.0.55-20261227/`）。
+> 2.0.56 工程与 Windows 11 实机记录见 CHANGELOG 与 `docs/evidence/`（`windows-vm-test-20261227/`、`release-2.0.56-20261227/`）。
 
 | 项 | 现状 |
 |---|---|
@@ -574,7 +574,7 @@ static/ templates/    前端（无构建步骤，改完刷新即可）
 
 **飞牛 NAS 与 macOS 都出了包，我自己在日用，同事也在用。**（版本号与逐版变更见 [CHANGELOG](CHANGELOG.md)，包在[下载页](docs/下载.md)）
 
-2.0.55（个人版）修 Windows 卸载器停止服务时的乱码（S-675）；2.0.54 新增 Windows 可选登录启动（S-669）和卸载器（S-670），并修 Windows 管道输出/ONNX Runtime 自检（S-671–S-674，Windows 11 实机复现）。Windows 源码安装器自 2.0.51 提供，仍需预装 64 位 Python 3.12 与 VC++ 运行库，没有 Windows 原生桌面壳；A-10 未关闭。此前各版本的逐条变更见 [CHANGELOG.md](CHANGELOG.md)。
+2.0.56（个人版）修 Windows 自动升级重启子进程的 GBK 解码崩溃（S-676，Windows 11 实机复现）；2.0.55 的卸载器输出修复（S-675）与 2.0.54 的 Windows 登录启动/卸载器/安装器修复保留。仍需预装 64 位 Python 3.12 与 VC++ 运行库，没有 Windows 原生桌面壳；A-10 未关闭。
 
 - ✅ 飞牛 fnOS：应用中心装上就能用（fpk 在 [发行版](https://gitee.com/pcmsc/knowledge/releases)），
   Python/依赖/向量模型由安装包备好，装完开 `http://<NAS地址>:8765/`

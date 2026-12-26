@@ -48,3 +48,12 @@
 待上传后补：GitHub/Gitee release ID、公网附件核对、本机官方自升级读回与壳哈希、
 Windows 11 2.0.54→2.0.55 官方自动升级、卸载（runtime 删除、知识根保留）记录、清理结果。
 A-10 仍未关闭（无 Windows 原生桌面壳；Windows 10/ARM64/32 位、OCR 等未验收）。
+
+## 2.0.55 实际上传结果（后被 2.0.56 取代）
+
+- 首轮 04:28:31 在 GitHub/Gitee 建版均返回 HTTP 0/空（3s）；第二次 `hv kb-release-2055`
+  04:28:38 起用 103s 成功：GitHub 发行版 **498828539**、Gitee **1521822**，各三附件
+  上传并通过；清理 2.0.54 两个旧发行版；下载页/`--check-docs` ✓。日志：
+  `release-upload.log`（子进程）、`release-upload-hv.txt`（hv 账单）。
+- 未在本机做 2.0.55 官方自升级：随后 Windows 11 实机发现 2.0.54→2.0.55 官方 apply
+  在 restarting 因 GBK 解码失败（S-676），立即发 2.0.56；2.0.55 由 2.0.56 清理。
