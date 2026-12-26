@@ -1,0 +1,7 @@
+local version 2.0.48
+GitHub 200 [('v2.0.48', 498682070, [('kb-agent_2.0.48_all.fpk', 87591849), ('KnowledgeHub-2.0.48-macOS.dmg', 53107948)])]
+Gitee [('v2.0.48', 1521497, [('知识中枢-2.0.48-macOS.dmg', None), ('kb-agent_2.0.48_all.fpk', None), ('v2.0.48.zip', None), ('v2.0.48.tar.gz', None)])]
+[gitee]
+f308e52ac7b638e00ad5cb4579cdf76e079a7dba	refs/tags/v2.0.48
+[github]
+f308e52ac7b638e00ad5cb4579cdf76e079a7dba	refs/tags/v2.0.48

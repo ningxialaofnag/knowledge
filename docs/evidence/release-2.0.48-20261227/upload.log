@@ -1,0 +1,25 @@
+== hv ==
+名字  : kb-release-2048-retry
+命令  : ./venv/bin/python scripts/kb_release.py
+开始  : 2026-12-27 01:49:47
+预检  : 内存空闲 95%  swap 已用 0.00M  超时 3600s
+
+发布 2.0.48：2 个包
+  GitHub 发行版 v2.0.48 id=498682070（已有附件 2 个）
+    · 已有，跳过 KnowledgeHub-2.0.48-macOS.dmg
+    · 已有，跳过 kb-agent_2.0.48_all.fpk
+  GitHub 保留当前版本 v2.0.48，清理旧发行版 0 个
+  Gitee 发行版 v2.0.48 id=1521497（已有附件 4 个）
+    · 已有，跳过 知识中枢-2.0.48-macOS.dmg
+    · 已有，跳过 kb-agent_2.0.48_all.fpk
+  Gitee 保留当前版本 v2.0.48，清理旧发行版 0 个
+已更新 docs/下载.md（记得提交）
+✓ 下载页与发行版一致（最新 2.0.48）
+结果：GitHub=✓，Gitee=✓，下载页=✓
+
+== hv 账单 ==
+耗时      : 12s
+退出码    : 0
+峰值内存  : 0.04 GB
+峰值 CPU  : 1%  （macOS 单核算 100%，M4 Pro 共 1200%）
+日志      : /Users/kevin/Library/Logs/heavy/20261227-014946_kb-release-2048-retry.log
