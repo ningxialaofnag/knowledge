@@ -7,6 +7,7 @@ ROOT = Path(__file__).resolve().parents[3]
 OLD_MAIN = ROOT / 'templates' / 'main.html'
 NEW_MAIN = ROOT / 'kb-next' / 'src' / 'langbot' / 'templates_user' / 'main.html'
 ENV = ROOT / 'mac' / 'env.mac.sh'
+APP = ROOT / 'app.py'
 
 
 def _block(text: str, start_marker: str) -> str:
@@ -38,7 +39,9 @@ def test_source_forms_do_not_promise_automatic_copying():
 
 def test_mac_app_scheduler_is_off_by_default():
     text = ENV.read_text(encoding='utf-8')
-    assert 'KB_DIRSYNC_IN_APP="${KB_DIRSYNC_IN_APP:-0}"' in text
+    # 不能是 :-0：自升级重启时旧 app 进程会把 1 继承给 kbctl；必须无条件写 0。
+    assert 'export KB_DIRSYNC_IN_APP=0' in text
+    assert 'threading.Thread(target=_dirsync_auto_loop' not in APP.read_text(encoding='utf-8')
 
 
 def test_expansion_of_fixed_templates_does_not_edit_sync_frequency_ui():
