@@ -81,7 +81,7 @@ def _run(args, base, timeout=120, extra_env=None):
     env = _base_env()
     if extra_env:
         env.update({str(k): str(v) for k, v in extra_env.items()})
-    return subprocess.run(args, cwd=base, capture_output=True, text=True,
+    return subprocess.run(args, cwd=base, capture_output=True, text=True, encoding='utf-8', errors='replace',
                           timeout=timeout, env=env)
 
 
@@ -90,6 +90,11 @@ def _base_env():
     env['GIT_TERMINAL_PROMPT'] = '0'
     env['LC_ALL'] = 'C'
     env['LANG'] = 'C'
+    # Windows 上 Python 子进程（kbctl / pycheck / pip）经管道输出时，若没有 UTF-8
+    # 模式会按 ANSI 代码页（中文 Windows 为 GBK）写出；父进程按 UTF-8 读会抛
+    # UnicodeDecodeError（S-676）。显式打开 UTF-8 并对父侧解码保底。
+    env['PYTHONUTF8'] = '1'
+    env['PYTHONIOENCODING'] = 'utf-8'
     return env
 
 
@@ -262,7 +267,7 @@ def _preflight_target(base, target_commit, target_version, deps_changed):
             os.makedirs(os.path.join(data_root, sub), exist_ok=True)
         env = _preflight_env(data_root)
         p = subprocess.run([sys.executable, '-c', 'import app'], cwd=stage,
-                           capture_output=True, text=True, timeout=180, env=env)
+                           capture_output=True, text=True, encoding='utf-8', errors='replace', timeout=180, env=env)
         _log(base, '预检 import app rc=%s：%s' %
              (p.returncode, ((p.stdout or '') + (p.stderr or ''))[-300:]))
         if p.returncode != 0:
@@ -529,7 +534,7 @@ def _download_archive(job, base):
                 p = subprocess.run(
                     [curl, '-fsSL', '--max-time', '300', '-A', 'curl/8.7.1',
                      '-o', tmp, url],
-                    capture_output=True, text=True, timeout=330)
+                    capture_output=True, text=True, encoding='utf-8', errors='replace', timeout=330)
                 if p.returncode != 0 or not os.path.isfile(tmp):
                     raise ue.UpdateError('curl rc=%s %s' %
                                          (p.returncode, (p.stderr or '')[-200:]))
@@ -623,7 +628,7 @@ def _preflight_archive(base, stage_root, target_version, deps_changed):
     env = _preflight_env(data_root)
     try:
         p = subprocess.run([sys.executable, '-c', 'import app'], cwd=stage_root,
-                           capture_output=True, text=True, timeout=240, env=env)
+                           capture_output=True, text=True, encoding='utf-8', errors='replace', timeout=240, env=env)
     except Exception as e:  # noqa: BLE001
         raise ue.UpdateError('新版本预检未通过（import app）：%s' % str(e)[:500])
     _log(base, '预检 import app rc=%s：%s' %

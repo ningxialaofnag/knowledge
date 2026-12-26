@@ -181,7 +181,7 @@ def _git(base, args, timeout=60):
     try:
         p = subprocess.run(
             ['git', '-C', base] + list(args),
-            capture_output=True, text=True, timeout=timeout,
+            capture_output=True, text=True, encoding='utf-8', errors='replace', timeout=timeout,
             env=_git_env(),
         )
     except FileNotFoundError:
@@ -278,7 +278,7 @@ def local_version(base=None):
 def _is_ancestor(base, older, newer):
     p = subprocess.run(
         ['git', '-C', base, 'merge-base', '--is-ancestor', older, newer],
-        capture_output=True, text=True, timeout=30, env=_git_env(),
+        capture_output=True, text=True, encoding='utf-8', errors='replace', timeout=30, env=_git_env(),
     )
     if p.returncode == 0:
         return True
@@ -528,7 +528,7 @@ def _ls_remote_tags_any(remote_url=None):
         # `.kb-release.json` 的提交 SHA 比较，同版本会被误判成“补发更新”。
         p = subprocess.run(
             ['git', 'ls-remote', '--tags', url, 'refs/tags/v*'],
-            capture_output=True, text=True, timeout=45, env=_git_env())
+            capture_output=True, text=True, encoding='utf-8', errors='replace', timeout=45, env=_git_env())
         if p.returncode == 0:
             direct = {}
             peeled = {}
@@ -822,7 +822,7 @@ def _launch_detached(base, job_path):
             python, worker, '--job', job_path,
         ]
         try:
-            r = subprocess.run(cmd, capture_output=True, text=True, timeout=30)
+            r = subprocess.run(cmd, capture_output=True, text=True, encoding='utf-8', errors='replace', timeout=30)
         except Exception as e:  # noqa: BLE001
             raise UpdateError('启动独立升级进程失败：%s' % _redact(str(e)))
         if r.returncode != 0:
