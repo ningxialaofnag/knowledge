@@ -220,14 +220,13 @@ SOURCES = [
         'kind': 'wb', 'env': 'WB_HOME', 'check': _count_babi,
         'cmd': ['conv_babi_sync.py'],
         'defaults': _wb_candidates(),
-        'desc': 'WorkBuddy 本机会话（.workbuddy/projects/*.jsonl，直接读库，不用导 md）',
+        'desc': '只读取这台电脑的 WorkBuddy 本地会话（.workbuddy/projects/*.jsonl）；其他电脑和手机云端的记录不会自动出现在这里',
         'steps': [
-            '填 WorkBuddy 的 .workbuddy 目录（里面应有 projects/ 与 workbuddy.db）',
-            '点「立即同步」：先读它自己的会话记录，旧版 md 目录还有文件时也一并导入（幂等）',
-            '自动同步那条会按「多久同步一次」顺带导入，所以不开页面也会自动跟上',
+            '只读取这台电脑的 WorkBuddy 本地会话（.workbuddy/projects/*.jsonl）',
+            '其他电脑的本地记录不会自动同步：在那台电脑上用 WorkBuddy「设置 → 数据与安全 → 电脑数据迁移」导入这台电脑后，再点「立即同步」',
+            '手机上的云电脑任务与本机记录是分开的；旧电脑已不可用时官方也无法找回它上面的本地任务',
         ],
-        'help': '入口是 conv_babi_sync.py；旧机的 md 分段（YYYY-MM-DD#会话号-pNNN.md）'
-                '只要还在 sources/workdocs/对话/xiaomi 里就会被顺带导入。',
+        'help': '官方说明：只有云电脑任务跨设备；这台电脑任务保存在本机，手机只能查看云电脑任务或连接某台已授权的电脑。旧机的 md 分段仍在 sources/workdocs/对话/xiaomi 里时会被顺带导入。',
         'extra': 'wb',
     },
     {

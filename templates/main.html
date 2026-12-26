@@ -7180,7 +7180,7 @@ function csRender(){
   const autoText=auto.enabled?('自动同步开着 · 每 '+(auto.interval_min||30)+' 分钟'):'自动同步已关闭';
   let h='<div class="cs-card cs-simple">'
     +'<div class="mb-hd"><b>点一下就行</b><span class="mb-st '+(auto.enabled?'on':'warn')+'">'+esc(autoText)+'</span></div>'
-    +'<div class="mb-desc">DeepSeek Harness 和 WorkBuddy 会自动找到，不用填路径。豆包在下面登录一次，之后由知识中枢自己同步；首次完整同步之后只补新对话，重复点不会多算。</div>'
+    +'<div class="mb-desc">DeepSeek Harness 和 WorkBuddy 会自动找到这台电脑上的记录，不用填路径；WorkBuddy 其他电脑的本地记录不会自动出现在这里，操作见下方说明。豆包在下面登录一次，之后由知识中枢自己同步；首次完整同步之后只补新对话，重复点不会多算。</div>'
     +'<div class="cs-simple-act"><button class="btn primary" id="csRunAllBtn" onclick="csRunAll()">立即同步全部</button><span class="dim">'+last+'</span></div>'
     +'</div>';
   h+='<div id="csDoubaoSlot"></div>';
@@ -7193,8 +7193,9 @@ function csRender(){
   }
   if(babi){
     const ok=babi.state==='ready';
-    h+='<div class="cs-row"><div class="cs-row-main"><b>WorkBuddy 聊天记录</b>'
-      +'<div class="cs-line">'+(ok?('已自动找到 '+nfmt(babi.files||0)+' 个会话文件，不用设置。'+(babi.archived?' 已归档 '+nfmt(babi.archived)+' 条。':'')):'还没找到，打开过 WorkBuddy 后这里会自动出现；装在特别的位置时到下面“高级”里手动选。')+'</div></div>'
+    h+='<div class="cs-row"><div class="cs-row-main"><b>WorkBuddy（这台电脑）</b>'
+      +'<div class="cs-line">'+(ok?('已找到这台电脑上 '+nfmt(babi.files||0)+' 个会话文件，不用设置。'+(babi.archived?' 已归档 '+nfmt(babi.archived)+' 条。':'')):'还没找到这台电脑上的 WorkBuddy 会话；其他电脑和手机云端的记录不会自动同步。')+'</div>'
+      +'<div class="cs-help">其他电脑的本地记录不会自动过来。请在那台电脑仍能打开 WorkBuddy 时，用它官方的「设置 → 数据与安全 → 电脑数据迁移」导入这台电脑，再回来点「立即同步全部」。手机上的云电脑任务不在这份本机记录里。</div></div>'
       +'<span class="mb-st '+(ok?'on':'warn')+'">'+esc(babi.running?'正在同步…':(ok?'已找到':'没找到'))+'</span></div>';
   }
   h+='<div class="cs-row"><div class="cs-row-main"><b>微信聊天记录</b><div class="cs-line">暂不支持同步个人微信的消息记录。「系统设置 → 渠道 → 微信」只是连接聊天机器人，它收到的消息不等于你的微信聊天记录。</div></div>'
