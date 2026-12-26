@@ -247,13 +247,12 @@ SOURCES = [
     {
         'key': 'wechat', 'name': '微信', 'icon': '◍', 'color': '#63e6be',
         'kind': 'channel',
-        'desc': '微信不单独归档：消息经通道转给 DSH / WorkBuddy，落在它们的会话里',
+        'desc': '个人微信聊天记录暂不支持自动同步；渠道里的微信只是聊天机器人',
         'steps': [
-            '先在「08 移动端配置」里把微信扫码配对连上',
-            '微信里跟助手聊：消息进入该助手的会话，随后由 DSH / WorkBuddy 两条同步带进来',
-            '想确认是否通了：看下面两个来源的「已归档」条数在涨',
+            '「系统设置 → 渠道 → 微信」是连接机器人，收到的只是发给机器人的消息',
+            '它不会读取你的个人微信聊天记录，也不是微信消息同步',
         ],
-        'help': '微信通道只做消息收发，不直接写 conversations/，所以这里没有「立即同步」。',
+        'help': '个人微信没有可用的官方历史消息同步接口；不要把机器人登录当成微信聊天记录同步。',
     },
 ]
 
@@ -407,7 +406,7 @@ def run_source(key, wait=False):
     if not src:
         return {'ok': False, 'error': '未知来源'}
     if src['kind'] == 'channel':
-        return {'ok': False, 'error': '微信没有独立导入器：先配对通道，它会跟着 DSH / WorkBuddy 的会话进来'}
+        return {'ok': False, 'error': '个人微信聊天记录暂不支持同步；渠道里的微信只是聊天机器人，不会读取你的微信消息'}
     if _is_running(key):
         return {'ok': True, 'running': True, 'msg': '正在同步，别重复点'}
     if src['key'] == 'dsh' and _sync_lock_busy():

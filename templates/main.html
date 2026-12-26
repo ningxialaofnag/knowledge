@@ -7197,8 +7197,8 @@ function csRender(){
       +'<div class="cs-line">'+(ok?('已自动找到 '+nfmt(babi.files||0)+' 个会话文件，不用设置。'+(babi.archived?' 已归档 '+nfmt(babi.archived)+' 条。':'')):'还没找到，打开过 WorkBuddy 后这里会自动出现；装在特别的位置时到下面“高级”里手动选。')+'</div></div>'
       +'<span class="mb-st '+(ok?'on':'warn')+'">'+esc(babi.running?'正在同步…':(ok?'已找到':'没找到'))+'</span></div>';
   }
-  h+='<div class="cs-row"><div class="cs-row-main"><b>微信聊天</b><div class="cs-line">不用在这里配置。先在「系统设置 → 渠道」里连接微信；之后微信里的聊天会跟着 DeepSeek Harness / WorkBuddy 一起进对话记录。</div></div>'
-    +'<div class="cs-acts"><button class="btn sm" type="button" onclick="csOpenChannels()">去渠道连接 →</button></div></div>';
+  h+='<div class="cs-row"><div class="cs-row-main"><b>微信聊天记录</b><div class="cs-line">暂不支持同步个人微信的消息记录。「系统设置 → 渠道 → 微信」只是连接聊天机器人，它收到的消息不等于你的微信聊天记录。</div></div>'
+    +'<span class="mb-st warn">未支持</span></div>';
   let adv='';
   [dsh,babi].forEach(function(s){
     if(!s)return;
@@ -7363,7 +7363,6 @@ async function csRunAll(){
   }catch(e){toast('同步失败：'+e.message,'err');}
   finally{if(document.body.contains(b)){b.disabled=false;b.textContent=old;}}
 }
-function csOpenChannels(){setSec('agent_channels',1);}
 async function csDetect(k){
   try{
     const d=await api('/api/conv/sync/detect',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({key:k})});
