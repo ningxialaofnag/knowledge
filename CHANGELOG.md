@@ -13,6 +13,18 @@
 - 从目录清单里移除某个来源后，它已入库的文档怎么处理（现在只是标记“来源不存在”）
 - 安装器配置页的多目录交互，需要真机再点一遍
 
+## [2.0.39] - 2026-12-26
+
+### 修复
+
+- **「编译文档」永远编译 0 篇（S-630）**：`fast_compile.py::candidates()` 中 `if p in done ... out.append(p)` 被错误地缩进到 `except OSError:` 里面；而 `except` 分支第一行就是 `continue`，所以每次正常取到文件大小后都会跳过追加，候选列表恒为空。结果界面“编译文档 30/更新知识库”和 `/api/run_task compile_docs` 不报错、却一篇都不送模型编译；知识页 `kpages=0`，图谱 `nodes=0/edges=0`，nebula 页面一直空。
+- 修复：把去重/已尝试次数过滤与 `out.append(p)` 恢复到 `for` 循环主体；新增 `test_fast_compile_candidates.py`（先红 1 failed → 修后 1 passed）覆盖非空文件入选、0 字节跳过、已编译跳过、失败 3 次跳过、非文档后缀跳过、按文件大小排序。
+- 修复后只读核对生产知识根：**候选 229 篇**（修前函数恒为 0）；从最小 2,846 B 的 PDF 开始，预计首次批量会先编这些文本型小文档。
+
+### 工程验证
+
+- `tests/product/test_fast_compile_candidates.py` 先红 `assert [] == [small.docx, medium.pdf]` → 修后 1 passed；ruff clean；待 2.0.39 全量门禁与发布实测见 `docs/evidence/release-2.0.39-20261226/`。
+
 ## [2.0.38] - 2026-12-26
 
 ### 修复
