@@ -8,10 +8,28 @@
 
 计划中，没定日期：
 
-- Windows 安装包（壳和安装器都还没有 Windows 版）
+- Windows 桌面壳、卸载器与 Windows 实机验收（首次安装器已提供，但仍未实机验收）
 - `.pptx` 正文过短被误判为解析失败（当前阈值 30 字，PPT 正文常常更短）
 - 从目录清单里移除某个来源后，它已入库的文档怎么处理（现在只是标记“来源不存在”）
 - 安装器配置页的多目录交互，需要真机再点一遍
+
+## [2.0.51] - 2026-12-27
+
+### 新增
+
+- **Windows 首次安装器与启动入口（S-662，代码层/安装器；A-10 未关闭）**：新增 `windows/setup.py`、`windows/安装知识中枢.cmd`、`windows/启动知识中枢.cmd`、`windows/停止知识中枢.cmd`、`windows/查看状态.cmd` 与 `deploy/requirements-windows.txt`。首次安装先选知识根（写 `%APPDATA%\知识中枢\知识存储位置.txt`），建 `runtime/venv` 与 `runtime/agent-venv`，装旧站（ONNX 编码器 + PaddleOCR）与新智能体依赖，下载并 SHA-256 校验 ONNX / tokenizer，实际跑编码与 `import langbot` 自检，再调 `windows/kbctl.py start` 打开 8765；不依赖 bash/git/管理员，重复运行跳过已完成步骤。
+- 新增 `kb-next/tests/product/test_windows_setup_s662.py` 11 条回归：路径与知识根指针、拒绝静默换根、只读预检、错误哈希、依赖清单与模型 SHA 契约、`.cmd` 不调用 bash、自动升级的 Windows 清单/`Scripts/python.exe` 与 Windows 源码包识别。
+
+### 修复
+
+- **Windows 自动升级选错依赖清单/解释器（S-663，代码层；A-10 未关闭）**：`deploy/self_update.py` 在 `os.name == 'nt'` 时比较/安装 `deploy/requirements-windows.txt`（旧版没有该清单时按依赖变更处理，回滚旧版没有时退回 `requirements-server.txt`），`_agent_python()` 按平台查找 `Scripts/python.exe`；`update_engine` 与 self_update 用 `windows/kbctl.py + windows/setup.py` 识别无 `.git` 的 Windows 源码安装包为 archive 更新目标。
+
+### 工程验证
+
+- `test_windows_setup_s662.py` **11 passed**（0.06s）；`uv pip compile --python-platform windows --python-version 3.12` 对旧站 **110** 包 / 新智能体 **182** 包均 rc=0；安装器的下载函数真实下载并校验 tokenizer 439,125 B / ONNX 94,851,877 B，SHA 与 `mac/install.sh` 一致。
+- 根 `tests/test_self_update.py` **5 passed**（18.3s）、`tests/test_archive_update.py` **24 passed**、`tests/test_update_engine.py` **11 passed**；完整 `kb-next/scripts/check.sh` **1554 + 180 passed**（63.03s + 2.01s；hv 68s / 0.81GB / 99%），证据 `docs/evidence/audit-20261227/full-check-s662.log`。
+- 追加用 `windows/kbctl.py` 在临时根/端口上拉起四个**真实**服务（api/app/agent/gateway）实测 6.7s 全健康，`/api/about` 200/2.0.50、`status` rc=0、`stop` 后四探针全 False（`docs/evidence/audit-20261227/s661-real-services-hv.log`）。
+- **仍未实机**：没有 Windows 实机、桌面壳、卸载器、开机启动；Windows 上的安装/升级重启/文件权限/Paddle OCR、ARM64/32 位均未验收。A-10 不关闭，NAS/Hnas 未动；A-01/A-03/A-06/A-07/A-09/A-12/A-13 留给用户。
 
 ## [2.0.50] - 2026-12-27
 

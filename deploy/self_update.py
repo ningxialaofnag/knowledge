@@ -152,6 +152,29 @@ def _sha_text(text):
     return hashlib.sha256((text or '').encode('utf-8')).hexdigest()
 
 
+def _venv_python(venv):
+    """虚拟环境里的解释器：Windows 是 Scripts/python.exe，POSIX 是 bin/python。"""
+    if os.name == 'nt':
+        return os.path.join(venv, 'Scripts', 'python.exe')
+    return os.path.join(venv, 'bin', 'python')
+
+
+def _requirements_rel():
+    """自升级要比较/安装的旧站依赖清单；Windows 使用自己的清单。"""
+    if os.name == 'nt':
+        return 'deploy/requirements-windows.txt'
+    return 'deploy/requirements-server.txt'
+
+
+def _requirements_path(base):
+    """代码切换后实际存在的依赖清单；旧版 Windows 若没有专用清单则回退 server。"""
+    rel = _requirements_rel()
+    path = os.path.join(base, rel)
+    if os.path.isfile(path):
+        return path
+    return os.path.join(base, 'deploy', 'requirements-server.txt')
+
+
 # S-588：macOS 安装包版的自升级原来只比对/安装 requirements-server.txt（旧站），
 # requirements-agent.txt（新智能体 kb-next 的依赖，例如 S-194 的 PyObjC）变了不安装，
 # 升级后代码已更新、agent-venv 仍缺包。归档升级时把新智能体的依赖也一起同步。
@@ -169,11 +192,11 @@ def _agent_python(base):
         if os.environ.get(name):
             cands.append(os.environ[name])
     if os.environ.get('KB_AGENT_VENV'):
-        cands.append(os.path.join(os.environ['KB_AGENT_VENV'], 'bin', 'python'))
+        cands.append(_venv_python(os.environ['KB_AGENT_VENV']))
     runtime = os.environ.get('KB_RUNTIME_DIR') or os.path.join(base, 'runtime')
-    cands.append(os.path.join(runtime, 'agent-venv', 'bin', 'python'))
-    cands.append(os.path.join(base, 'runtime', 'agent-venv', 'bin', 'python'))
-    cands.append(os.path.join(base, 'kb-next', '.venv', 'bin', 'python'))
+    cands.append(_venv_python(os.path.join(runtime, 'agent-venv')))
+    cands.append(_venv_python(os.path.join(base, 'runtime', 'agent-venv')))
+    cands.append(_venv_python(os.path.join(base, 'kb-next', '.venv')))
     for py in cands:
         if py and os.path.isfile(py) and os.access(py, os.X_OK):
             return py
@@ -448,7 +471,7 @@ def _rollback(base, data_dir, op_id, job, old_commit, target_commit,
     if deps_changed and deps_installed:
         try:
             p = _run([sys.executable, '-m', 'pip', 'install', '-q',
-                      '-r', 'deploy/requirements-server.txt'], base, timeout=600)
+                      '-r', _requirements_path(base)], base, timeout=600)
             if p.returncode != 0:
                 _log(base, '依赖回退失败（代码已回退）：%s' % (p.stderr or p.stdout)[-300:])
         except Exception as e:  # noqa: BLE001
@@ -814,8 +837,8 @@ def _run_archive(job):
     try:
         _log(base, '安装包版升级开始：%s → %s (%s)' %
              (old_version or '?', target_version, tag))
-        if not ue._is_mac_package(base):
-            raise ue.UpdateError('当前目录不是 macOS 安装包版，不能按归档升级')
+        if not (ue._is_mac_package(base) or ue._is_windows_package(base)):
+            raise ue.UpdateError('当前目录不是受支持的安装包版（macOS / Windows），不能按归档升级')
         cur = ue.local_version(base)
         if old_version and cur and cur != old_version:
             raise ue.UpdateError('本地版本已变化（%s → %s），请重新检查更新' % (old_version, cur))
@@ -839,8 +862,9 @@ def _run_archive(job):
 
         old_req = ''
         new_req = ''
-        for path, which in ((os.path.join(base, 'deploy', 'requirements-server.txt'), 'old'),
-                            (os.path.join(stage_root, 'deploy', 'requirements-server.txt'), 'new')):
+        req_rel = _requirements_rel()
+        for path, which in ((os.path.join(base, req_rel), 'old'),
+                            (os.path.join(stage_root, req_rel), 'new')):
             try:
                 with open(path, encoding='utf-8') as f:
                     if which == 'old':
@@ -890,7 +914,7 @@ def _run_archive(job):
             _op_update(data_dir, op_id, state='installing_deps', phase='正在安装依赖',
                        message='依赖清单有变化，正在更新依赖…')
             p = _run([sys.executable, '-m', 'pip', 'install', '-q',
-                      '-r', 'deploy/requirements-server.txt'], base, timeout=1800)
+                      '-r', _requirements_path(base)], base, timeout=1800)
             if p.returncode != 0:
                 raise ue.UpdateError('依赖安装失败：%s' % (p.stderr or p.stdout)[-700:])
             _log(base, '依赖安装完成')
@@ -1025,14 +1049,15 @@ def run(job_path):
             raise ue.UpdateError('本地有 Gitee 尚未包含的提交（分叉），不能自动升级')
 
         # 依赖清单先比对，预检据此决定是否做 import 冒烟
+        req_rel = _requirements_rel()
         old_req = ''
         try:
-            old_req = _git(base, ['show', '%s:deploy/requirements-server.txt' % head], timeout=15)
+            old_req = _git(base, ['show', '%s:%s' % (head, req_rel)], timeout=15)
         except ue.UpdateError:
             pass
         new_req = ''
         try:
-            new_req = _git(base, ['show', '%s:deploy/requirements-server.txt' % got], timeout=15)
+            new_req = _git(base, ['show', '%s:%s' % (got, req_rel)], timeout=15)
         except ue.UpdateError:
             pass
         deps_changed = _sha_text(old_req) != _sha_text(new_req)
@@ -1072,9 +1097,9 @@ def run(job_path):
         # 4) 依赖有变化才重装
         if deps_changed:
             _op_update(data_dir, op_id, state='installing_deps', phase='正在安装依赖',
-                       message='requirements-server.txt 有变化，正在更新依赖…')
+                       message='%s 有变化，正在更新依赖…' % req_rel)
             p = _run([sys.executable, '-m', 'pip', 'install', '-q',
-                      '-r', 'deploy/requirements-server.txt'], base, timeout=1800)
+                      '-r', _requirements_path(base)], base, timeout=1800)
             if p.returncode != 0:
                 raise ue.UpdateError('依赖安装失败：%s' %
                                      (p.stderr or p.stdout)[-700:])

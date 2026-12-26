@@ -52,12 +52,15 @@ def gh_asset_name(name, ver):
     所以发行版里统一用 KnowledgeHub-<ver>-macOS.dmg；本地 dist/ 仍保留中文名。"""
     if name.endswith("-macOS.dmg"):
         return f"KnowledgeHub-{ver}-macOS.dmg"
+    if name.endswith("-Windows-x64.zip"):
+        return f"KnowledgeHub-{ver}-Windows-x64.zip"
     return name
 
 
 def artifacts(ver):
     out = []
-    for name in (f"知识中枢-{ver}-macOS.dmg", f"kb-agent_{ver}_all.fpk"):
+    for name in (f"知识中枢-{ver}-macOS.dmg", f"kb-agent_{ver}_all.fpk",
+                 f"知识中枢-{ver}-Windows-x64.zip"):
         p = os.path.join(DIST, name)
         if os.path.exists(p):
             out.append((name, p, os.path.getsize(p)))
@@ -65,10 +68,11 @@ def artifacts(ver):
 
 
 def artifacts_complete(ver, files):
-    """两个平台的安装包都在，才允许把旧发行版清掉。"""
+    """macOS / NAS / Windows 三个包都在，才允许把旧发行版清掉。"""
     names = {nm for nm, _, _ in files}
     return all(n in names for n in
-               (f"知识中枢-{ver}-macOS.dmg", f"kb-agent_{ver}_all.fpk"))
+               (f"知识中枢-{ver}-macOS.dmg", f"kb-agent_{ver}_all.fpk",
+                f"知识中枢-{ver}-Windows-x64.zip"))
 
 
 def older_tag(tag, ver):
@@ -254,6 +258,7 @@ def check_docs(ver):
         (re.compile(r"releases/download/v(\d+\.\d+\.\d+)"), "发行版直链"),
         (re.compile(r"version-(\d+\.\d+\.\d+)"), "版本徽章"),
         (re.compile(r"kb-agent_(\d+\.\d+\.\d+)_all"), "附件名"),
+        (re.compile(r"知识中枢-(\d+\.\d+\.\d+)-Windows-x64"), "Windows 附件名"),
         (re.compile(r"^(?:\*\*)?(\d+\.\d+\.\d+)（", re.M), "项目状态"),
     )
     stale = []
@@ -295,7 +300,7 @@ def main():
     if not files:
         sys.exit(f"dist/ 里没有 {ver} 的安装包，先打包")
     if not artifacts_complete(ver, files):
-        sys.exit(f"dist/ 里 {ver} 的 fpk / DMG 不齐，不上传，也不清理旧发行版")
+        sys.exit(f"dist/ 里 {ver} 的 fpk / DMG / Windows zip 不齐，不上传，也不清理旧发行版")
     print(f"发布 {ver}：{len(files)} 个包")
     results = {}
     if site in ("both", "github"):

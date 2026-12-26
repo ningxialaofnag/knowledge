@@ -71,6 +71,8 @@ def gitee_releases():
                 assets["fpk"] = a.get("browser_download_url")
             elif nm.endswith("-macOS.dmg"):
                 assets["dmg"] = a.get("browser_download_url")
+            elif nm.endswith("-Windows-x64.zip"):
+                assets["win"] = a.get("browser_download_url")
         out[tag] = {
             "date": (r.get("created_at") or "")[:10],
             "name": r.get("name") or tag,
@@ -97,6 +99,8 @@ def github_releases():
                 assets["fpk"] = rec
             elif nm.endswith("-macOS.dmg"):
                 assets["dmg"] = rec
+            elif nm.endswith("-Windows-x64.zip"):
+                assets["win"] = rec
         out[tag] = assets
     return out
 
@@ -144,6 +148,13 @@ def render():
         lines.append(
             f"| **macOS 13+**（Apple Silicon / Intel） | `知识中枢-{newest.lstrip('v')}-macOS.dmg` | "
             f"{link(ga.get('dmg'), '下载 dmg', size)} | {link((ha.get('dmg') or (None,))[0], '镜像')} |")
+    if ga.get("win") or ha.get("win"):
+        size = mb(ha["win"][1]) if ha.get("win") else ""
+        lines.append(
+            f"| **Windows 10 / 11**（x64，需先装 Python 3.12） | "
+            f"`知识中枢-{newest.lstrip('v')}-Windows-x64.zip` | "
+            f"{link(ga.get('win'), '下载 zip', size)} | "
+            f"{link((ha.get('win') or (None,))[0], '镜像')} |")
     lines += [
         "",
         "> 本表自动生成，**只展示当前主线版本**。旧版安装包不再保留；历史改动见 [CHANGELOG.md](../CHANGELOG.md)。",
@@ -181,7 +192,8 @@ def main():
         for site_name, rels in (("Gitee", gt), ("GitHub", gh)):
             item = rels.get(f"v{ver}") or {}
             assets = item.get("assets", {}) if site_name == "Gitee" else item
-            for platform, key in (("飞牛 fpk", "fpk"), ("macOS DMG", "dmg")):
+            for platform, key in (("飞牛 fpk", "fpk"), ("macOS DMG", "dmg"),
+                                  ("Windows zip", "win")):
                 if not assets.get(key):
                     problems.append(f"{site_name} 当前版缺 {platform}")
         all_tags = sorted(set(gt) | set(gh), key=vkey, reverse=True)

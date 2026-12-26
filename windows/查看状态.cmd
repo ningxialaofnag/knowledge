@@ -1,0 +1,12 @@
+@echo off
+chcp 65001 >nul
+setlocal
+cd /d "%~dp0.."
+if not exist "runtime\venv\Scripts\python.exe" (
+  echo 还没有安装，请先运行 windows\安装知识中枢.cmd。
+  pause
+  exit /b 1
+)
+"runtime\venv\Scripts\python.exe" windows\kbctl.py status
+if not "%errorlevel%"=="0" pause
+endlocal

@@ -215,7 +215,7 @@ def _pick_remote(base, preferred=None):
 
 
 def installation_info(base=None, preferred_remote=None):
-    """返回当前安装是否支持自升级：带 Gitee 远端的 git 源码安装，或 macOS 安装包版（archive）。"""
+    """返回当前安装是否支持自升级：带 Gitee 远端的 git 源码安装，或 macOS/Windows 安装包版（archive）。"""
     base = base or default_base()
     out = {
         'supported': False,
@@ -229,10 +229,10 @@ def installation_info(base=None, preferred_remote=None):
     except UpdateError:
         inside = ''
     if inside != 'true':
-        # macOS 安装包版（DMG 安装器铺进 ~/Library/Application Support/知识中枢 的
-        # payload）没有 .git，但有 mac/kbctl + mac/env.mac.sh。它也走 Gitee 的
-        # vX.Y.Z 标签升级：下载源码归档、只换程序文件（数据/运行时不动）。
-        if _is_mac_package(base):
+        # macOS 安装包版（DMG）和 Windows 源码安装包都没有 .git：前者有 mac/kbctl，
+        # 后者有 windows/kbctl.py + windows/setup.py。都走 Gitee 的 vX.Y.Z 标签升级：
+        # 下载源码归档、只换程序文件（数据/运行时不动）。
+        if _is_mac_package(base) or _is_windows_package(base):
             out.update({
                 'supported': True,
                 'mode': 'archive',
@@ -460,6 +460,12 @@ def _is_mac_package(base):
     return (os.path.isfile(os.path.join(base, 'mac', 'kbctl')) and
             os.path.isfile(os.path.join(base, 'mac', 'env.mac.sh')) and
             os.path.isfile(os.path.join(base, 'mac', 'install.sh')))
+
+
+def _is_windows_package(base):
+    """Windows 首次安装器铺出来的源码目录（同样没有 .git）。"""
+    return (os.path.isfile(os.path.join(base, 'windows', 'kbctl.py')) and
+            os.path.isfile(os.path.join(base, 'windows', 'setup.py')))
 
 
 def _read_release_marker(base):

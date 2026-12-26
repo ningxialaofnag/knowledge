@@ -1,0 +1,541 @@
+#!/usr/bin/env python3
+"""windows/setup.py — 知识中枢 Windows 首次安装器（S-662）。
+
+只使用标准库，在 Windows 上运行（需要 64 位 Python 3.12）。它做五件事：
+
+1. 先让用户选定知识存储目录（也可以用 --root 指定，--yes 使用默认目录）；
+2. 在 runtime/venv 与 runtime/agent-venv 建两个虚拟环境；
+3. 按 requirements-windows.txt 与 requirements-agent.txt 装依赖；
+4. 下载并校验向量模型（ONNX 与 tokenizer），再实际跑一次编码自检；
+5. 调用 windows/kbctl.py start，打开 http://127.0.0.1:8765/。
+
+这一步只解决「拿到 Windows 源码归档后能装起来、能启动」。它不改系统 Python、
+不需要管理员权限、不需要 bash/git；但**没有 Windows 桌面壳**，关闭命令行窗口后
+服务仍由 windows/kbctl.py 以脱离进程运行。安装器本身仍待 Windows 实机验收。
+"""
+from __future__ import annotations
+
+import argparse
+import contextlib
+import hashlib
+import json
+import os
+import subprocess
+import sys
+import urllib.error
+import urllib.parse
+import urllib.request
+import webbrowser
+from pathlib import Path
+
+BASE = Path(__file__).resolve().parent.parent
+if str(BASE) not in sys.path:
+    sys.path.insert(0, str(BASE))
+
+import storage_root  # noqa: E402
+from windows import kbctl  # noqa: E402
+
+APP_NAME = '知识中枢'
+DEFAULT_ROOT_NAME = '知识中枢资料'
+
+# 与 mac/install.sh 保持一致：同一个公开来源、同一份 SHA-256。
+MS_BASE = ('https://modelscope.cn/api/v1/models/Xenova/bge-small-zh-v1.5/'
+           'repo?Revision=master&FilePath=')
+SHA_ONNX = '69a0b846f4f116b5e6aabf9546ea6754d02264f3211a13a1bd69b31b8040749a'
+SHA_TOKENIZER = '48cea5d44424912a6fd1ea647bf4fe50b55ab8b1e5879c3275f80e339e8fae26'
+ONNX_NAME = 'bge-small-zh-v1.5.onnx'
+TOKEN_DIR = Path('models') / 'AI-ModelScope--bge-small-zh-v1.5' / 'snapshots' / 'master'
+
+PYPI_MIRRORS = (
+    'https://pypi.tuna.tsinghua.edu.cn/simple',
+    'https://mirrors.aliyun.com/pypi/simple',
+    'https://pypi.org/simple',
+)
+
+BASE_MODULES = (
+    'flask', 'flask_cors', 'lancedb', 'pyarrow', 'numpy', 'scipy', 'pandas',
+    'onnxruntime', 'tokenizers', 'jieba', 'rank_bm25', 'requests', 'psutil',
+    'docx', 'openpyxl', 'pptx', 'mammoth', 'fitz', 'qrcode', 'olefile',
+    'xlrd', 'markdown', 'pdfplumber', 'pypdf', 'reportlab', 'PIL',
+    'paddle', 'paddleocr',
+)
+
+
+class SetupError(RuntimeError):
+    """可以直接展示给用户的安装错误。"""
+
+
+def say(text='') -> None:
+    print(text, flush=True)
+
+
+def _read_pointer(path) -> str:
+    try:
+        with open(path, encoding='utf-8') as f:
+            for line in f:
+                raw = line.strip()
+                if raw and not raw.startswith('#'):
+                    return raw
+    except OSError:
+        pass
+    return ''
+
+
+def _sha256(path) -> str:
+    h = hashlib.sha256()
+    with open(path, 'rb') as f:
+        for chunk in iter(lambda: f.read(1024 * 1024), b''):
+            h.update(chunk)
+    return h.hexdigest()
+
+
+def venv_python(venv) -> Path:
+    """虚拟环境里的解释器：Windows Scripts/python.exe，POSIX bin/python。"""
+    sub = 'Scripts' if os.name == 'nt' else 'bin'
+    return Path(venv) / sub / 'python.exe' if os.name == 'nt' else Path(venv) / sub / 'python'
+
+
+def runtime_paths(base=None, env=None) -> dict:
+    """解析安装/检查用的目录；和 windows/kbctl.py 的优先级保持一致。"""
+    base = Path(base or BASE).resolve()
+    env = os.environ if env is None else env
+    runtime = Path(env.get('KB_RUNTIME_DIR') or base / 'runtime')
+
+    venv = None
+    if env.get('KB_VENV_DIR'):
+        venv = Path(env['KB_VENV_DIR'])
+    else:
+        for cand in (runtime / 'venv', base / 'venv'):
+            if venv_python(cand).is_file():
+                venv = cand
+                break
+        venv = venv or runtime / 'venv'
+
+    agent_root = Path(env.get('KB_AGENT_ROOT') or base / 'kb-next')
+    agent_venv = Path(env.get('KB_AGENT_VENV') or runtime / 'agent-venv')
+    if not env.get('KB_AGENT_VENV'):
+        for cand in (runtime / 'agent-venv', agent_root / '.venv'):
+            if venv_python(cand).is_file():
+                agent_venv = cand
+                break
+
+    if env.get('KB_MODELS_DIR'):
+        model_root = Path(env['KB_MODELS_DIR'])
+    elif (runtime / 'models' / 'onnx' / ONNX_NAME).is_file():
+        model_root = runtime / 'models'
+    elif (base / 'models' / 'onnx' / ONNX_NAME).is_file():
+        model_root = base / 'models'
+    else:
+        model_root = runtime / 'models'
+
+    return {
+        'base': base,
+        'runtime': runtime,
+        'venv': venv,
+        'venv_python': venv_python(venv),
+        'agent_root': agent_root,
+        'agent_venv': agent_venv,
+        'agent_python': venv_python(agent_venv),
+        'model_root': model_root,
+        'onnx': model_root / 'onnx' / ONNX_NAME,
+        'tokenizer_dir': model_root / TOKEN_DIR,
+        'pointer': Path(kbctl.pointer_path(str(base), env)),
+    }
+
+
+def model_status(layout) -> dict:
+    """返回模型文件与校验结果；缺文件时不算错误，交给 ensure_models 处理。"""
+    onnx = Path(layout['onnx'])
+    tok = Path(layout['tokenizer_dir']) / 'tokenizer.json'
+    out = {'onnx': str(onnx), 'tokenizer': str(tok),
+           'onnx_ok': False, 'tokenizer_ok': False}
+    if onnx.is_file():
+        try:
+            out['onnx_ok'] = _sha256(onnx) == SHA_ONNX
+        except OSError:
+            pass
+    if tok.is_file():
+        try:
+            out['tokenizer_ok'] = _sha256(tok) == SHA_TOKENIZER
+        except OSError:
+            pass
+    out['ok'] = out['onnx_ok'] and out['tokenizer_ok']
+    return out
+
+
+def current_root(env, pointer) -> str:
+    root = (env.get('KB_KNOWLEDGE_ROOT') or env.get('KB_STORAGE_ROOT') or '').strip()
+    return os.path.realpath(os.path.abspath(os.path.expanduser(root))) if root else (
+        _read_pointer(pointer) or '')
+
+
+@contextlib.contextmanager
+def _patched_environ(values):
+    """临时设置 storage_root 需要读取的环境变量；退出恢复，测试也不污染本机。"""
+    old = {k: os.environ.get(k) for k in values}
+    try:
+        for key, value in values.items():
+            if value is None:
+                os.environ.pop(key, None)
+            else:
+                os.environ[key] = str(value)
+        yield
+    finally:
+        for key, value in old.items():
+            if value is None:
+                os.environ.pop(key, None)
+            else:
+                os.environ[key] = value
+
+
+def configure_root(base, env, root=None, yes=False, ask=input):
+    """选定/读取知识根，并把它写进 windows/kbctl 使用的应用级指针。"""
+    base = Path(base).resolve()
+    pointer = Path(kbctl.pointer_path(str(base), env))
+    existing = current_root(env, pointer)
+    if existing:
+        root_abs = os.path.realpath(os.path.abspath(os.path.expanduser(existing)))
+        if root and os.path.realpath(os.path.abspath(os.path.expanduser(str(root)))) != root_abs:
+            raise SetupError(
+                '这台机器已经配置了知识存储目录（%s）。已有数据不能直接切到新目录；'
+                '请在知识中枢「系统设置 → 资料目录」用迁移向导。' % root_abs)
+        if not os.path.isdir(root_abs):
+            raise SetupError('已配置的知识存储目录不存在：%s（移动盘可能没接上）' % root_abs)
+    else:
+        if not root:
+            default = os.path.join(os.path.expanduser('~'), DEFAULT_ROOT_NAME)
+            root = default if yes else (ask('知识存储目录 [默认 %s]: ' % default).strip()
+                                        or default)
+        # 只让 storage_root 看到新根；继承了别的 KB_KNOWLEDGE_ROOT 时不能静默覆盖。
+        with _patched_environ({'KB_STORAGE_ROOT_FILE': str(pointer),
+                               'KB_KNOWLEDGE_ROOT': None, 'KB_STORAGE_ROOT': None}):
+            root_abs = storage_root.set_root(str(root))['root']
+
+    if not os.path.isdir(root_abs):
+        raise SetupError('知识存储目录不存在：%s' % root_abs)
+    with _patched_environ({'KB_STORAGE_ROOT_FILE': str(pointer),
+                           'KB_KNOWLEDGE_ROOT': root_abs, 'KB_STORAGE_ROOT': root_abs}):
+        storage_root.ensure_layout(root_abs)
+        if not _read_pointer(pointer):
+            # 旧环境变量直接指定了根，但还没有落盘指针：补一份，之后 kbctl 能自己找到。
+            storage_root.set_root(root_abs)
+    env.update(storage_root.env_for(root_abs))
+    env['KB_STORAGE_ROOT_FILE'] = str(pointer)
+    env['KB_KNOWLEDGE_ROOT'] = root_abs
+    env['KB_STORAGE_ROOT'] = root_abs
+    return root_abs, str(pointer)
+
+
+def _agent_env(layout, env) -> dict:
+    """与 windows/kbctl.service_specs 相同的 PYTHONPATH，用于安装后的导入自检。"""
+    paths = [str(Path(layout['agent_root']) / 'src'),
+             str(Path(layout['agent_root']) / 'sdk' / 'src'),
+             str(layout['base'])]
+    if env.get('PYTHONPATH'):
+        paths.append(env['PYTHONPATH'])
+    out = dict(env)
+    out['PYTHONPATH'] = os.pathsep.join(paths)
+    out['KB_PROFILE'] = env.get('KB_PROFILE', 'prod')
+    return out
+
+
+def _run(cmd, base, env, timeout=None):
+    return subprocess.run([str(x) for x in cmd], cwd=str(base), env=env,
+                          timeout=timeout, check=False)
+
+
+def _module_missing(python, modules, env) -> list[str]:
+    if not Path(python).is_file():
+        return list(modules)
+    code = (
+        'import importlib.util as u, json\n'
+        'mods = %r\n'
+        'miss = [m for m in mods if u.find_spec(m) is None]\n'
+        'print("KB_MISSING=" + json.dumps(miss))\n'
+    ) % (list(modules),)
+    r = subprocess.run([str(python), '-c', code], capture_output=True, text=True,
+                       env=env, timeout=120)
+    line = next((x for x in (r.stdout or '').splitlines() if x.startswith('KB_MISSING=')),
+                '')
+    if r.returncode == 0 and line:
+        try:
+            return list(json.loads(line.split('=', 1)[1]))
+        except ValueError:
+            pass
+    return list(modules)
+
+
+def ensure_python() -> None:
+    if sys.version_info[:2] != (3, 12):
+        raise SetupError(
+            'Windows 安装器需要 64 位 Python 3.12（当前 %s）。'
+            '请从 https://www.python.org/downloads/windows/ 安装 Python 3.12 x64 后重开。'
+            % sys.version.split()[0])
+
+
+def ensure_venvs(layout) -> None:
+    base = layout['base']
+    for label, venv in (('旧站', layout['venv']), ('新智能体', layout['agent_venv'])):
+        py = venv_python(venv)
+        if py.is_file():
+            continue
+        if Path(venv).exists():
+            raise SetupError('%s虚拟环境目录已存在但缺少解释器：%s（请删除该目录后重试）'
+                             % (label, venv))
+        say('创建%s虚拟环境：%s' % (label, venv))
+        r = subprocess.run([sys.executable, '-m', 'venv', str(venv)], cwd=str(base))
+        if r.returncode != 0 or not py.is_file():
+            raise SetupError('创建%s虚拟环境失败：%s' % (label, venv))
+
+
+def _pip_install(python, requirements, env, base, cache_dir, label) -> None:
+    req = Path(base) / requirements
+    if not req.is_file():
+        raise SetupError('缺少依赖清单：%s' % req)
+    Path(cache_dir).mkdir(parents=True, exist_ok=True)
+    log_path = Path(cache_dir) / ('pip-win-%s.log' % label)
+    last = ''
+    for mirror in PYPI_MIRRORS:
+        say('安装%s依赖：%s' % (label, mirror))
+        envp = dict(env)
+        envp.update({'PIP_DISABLE_PIP_VERSION_CHECK': '1', 'PIP_NO_INPUT': '1',
+                     'PIP_ROOT_USER_ACTION': 'ignore'})
+        with open(log_path, 'ab') as logf:
+            r = subprocess.run(
+                [str(python), '-m', 'pip', 'install', '--progress-bar', 'on',
+                 '--timeout', '60', '--retries', '3', '-i', mirror, '-r', str(req)],
+                cwd=str(base), env=envp, stdout=logf, stderr=subprocess.STDOUT)
+        if r.returncode == 0:
+            return
+        last = log_path.read_text(encoding='utf-8', errors='replace')[-1200:]
+        say('%s依赖源不可用（rc=%s），换下一个源。' % (label, r.returncode))
+    raise SetupError('%s依赖安装失败。日志末尾：\n%s' % (label, last))
+
+
+def ensure_deps(layout, env) -> None:
+    base = layout['base']
+    cache = layout['runtime'] / 'cache'
+    if _module_missing(layout['venv_python'], BASE_MODULES, env):
+        _pip_install(layout['venv_python'], 'deploy/requirements-windows.txt', env,
+                     base, cache, '旧站')
+    agent_env = _agent_env(layout, env)
+    if _module_missing(layout['agent_python'], ('langbot',), agent_env):
+        _pip_install(layout['agent_python'], 'deploy/requirements-agent.txt', env,
+                     base, cache, '新智能体')
+
+
+def _model_url(rel: str) -> str:
+    return MS_BASE + urllib.parse.quote(rel, safe='')
+
+
+def _download_file(rel: str, dest: Path, expected_sha: str = '', required=True) -> bool:
+    dest = Path(dest)
+    if dest.is_file():
+        if not expected_sha or _sha256(dest) == expected_sha:
+            return True
+        say('已有文件校验不一致，重新下载：%s' % dest.name)
+    dest.parent.mkdir(parents=True, exist_ok=True)
+    part = dest.with_name(dest.name + '.part')
+    url = _model_url(rel)
+    try:
+        req = urllib.request.Request(url, headers={
+            'User-Agent': 'knowledgehub-windows-installer'})
+        with urllib.request.urlopen(req, timeout=90) as resp, open(part, 'wb') as out:
+            total = int(resp.headers.get('Content-Length') or 0)
+            got = 0
+            nxt = 8 * 1024 * 1024
+            while True:
+                chunk = resp.read(1024 * 1024)
+                if not chunk:
+                    break
+                out.write(chunk)
+                got += len(chunk)
+                if got >= nxt:
+                    say('  %s：%.1f MB%s' % (
+                        dest.name, got / 1048576.0,
+                        (' / %.1f MB' % (total / 1048576.0)) if total else ''))
+                    nxt += 8 * 1024 * 1024
+        got_sha = _sha256(part)
+        if expected_sha and got_sha != expected_sha:
+            raise SetupError(
+                '%s 校验失败（%s）。文件不完整或被替换，已删除临时文件：%s'
+                % (dest.name, got_sha[:16], url))
+        os.replace(part, dest)
+        return True
+    except (OSError, urllib.error.URLError, SetupError) as exc:
+        try:
+            part.unlink()
+        except OSError:
+            pass
+        if not required:
+            say('警告：可选文件 %s 没有下载成功（%s）；不影响启动。' % (dest.name, exc))
+            return False
+        raise SetupError('下载 %s 失败：%s\n可手工从 %s 下载后放到 %s'
+                         % (dest.name, exc, url, dest)) from exc
+
+
+def ensure_models(layout) -> None:
+    st = model_status(layout)
+    if not st['onnx_ok']:
+        say('下载向量模型 ONNX（约 91 MB）…')
+        _download_file('onnx/model.onnx', Path(layout['onnx']), expected_sha=SHA_ONNX)
+    if not st['tokenizer_ok']:
+        say('下载分词器 tokenizer.json…')
+        _download_file('tokenizer.json', Path(layout['tokenizer_dir']) / 'tokenizer.json',
+                       expected_sha=SHA_TOKENIZER)
+    # 补充配置缺失时仍能跑（最长长度回退 512）；下载失败只警告。
+    for name in ('tokenizer_config.json', 'config.json'):
+        dest = Path(layout['tokenizer_dir']) / name
+        if not dest.is_file():
+            _download_file(name, dest, required=False)
+
+
+def _encoder_probe(layout, env) -> None:
+    code = (
+        'import os, sys\n'
+        'sys.path.insert(0, %r)\n'
+        'os.environ["RAG_ONNX_MODEL"] = %r\n'
+        'os.environ["RAG_MODEL_PATH"] = %r\n'
+        'import embed_onnx\n'
+        'enc = embed_onnx.make_encoder(%r, %r, threads=2)\n'
+        'if enc is None:\n'
+        '    raise SystemExit("make_encoder 返回 None")\n'
+        'v = enc.encode(["知识中枢 Windows 安装自检", "second check sentence"])\n'
+        'print("KB_ENCODER_OK", len(v), len(v[0]) if v else 0)\n'
+    ) % (str(layout['base']), str(layout['onnx']), str(layout['tokenizer_dir']),
+         str(layout['tokenizer_dir']), str(layout['onnx']))
+    r = subprocess.run([str(layout['venv_python']), '-c', code],
+                       cwd=str(layout['base']), env=env, timeout=180)
+    if r.returncode != 0:
+        raise SetupError('向量模型自检失败：无法完成一次编码（见上面的报错）')
+
+
+def verify_runtime(layout, env) -> None:
+    miss = _module_missing(layout['venv_python'], BASE_MODULES, env)
+    if miss:
+        raise SetupError('旧站依赖仍缺少：%s' % '、'.join(miss))
+    _encoder_probe(layout, env)
+    agent_env = _agent_env(layout, env)
+    r = subprocess.run(
+        [str(layout['agent_python']), '-c',
+         'import langbot; print("KB_AGENT_IMPORT_OK")'],
+        cwd=str(layout['agent_root']), env=agent_env, timeout=180)
+    if r.returncode != 0:
+        raise SetupError('新智能体依赖自检失败：无法导入 langbot')
+
+
+def start_services(base, env, layout) -> None:
+    say('启动知识中枢四个本地服务…')
+    r = subprocess.run(
+        [str(layout['venv_python']), str(Path(base) / 'windows' / 'kbctl.py'), 'start'],
+        cwd=str(base), env=env)
+    if r.returncode != 0:
+        raise SetupError('服务启动失败，请看上面的 kbctl 日志')
+    _, info = kbctl.build_env(str(base), env)
+    port = info['ports']['http']
+    say('%s 已启动：http://127.0.0.1:%s/' % (APP_NAME, port))
+    if env.get('KB_WINDOWS_SETUP_NO_BROWSER') not in ('1', 'true', 'yes'):
+        try:
+            webbrowser.open('http://127.0.0.1:%d/' % port)
+        except Exception as exc:  # noqa: BLE001
+            say('未能自动打开浏览器（%s），请手工打开上面的地址。' % exc)
+
+
+def inspect_install(base, env) -> dict:
+    layout = runtime_paths(base, env)
+    pointer = layout['pointer']
+    root = current_root(env, pointer)
+    root_ok = bool(root) and os.path.isdir(root) and os.access(root, os.W_OK)
+    base_missing = _module_missing(layout['venv_python'], BASE_MODULES, env)
+    agent_missing = _module_missing(
+        layout['agent_python'], ('langbot',), _agent_env(layout, env))
+    model = model_status(layout)
+    steps = {
+        'root': root_ok,
+        'venv': Path(layout['venv_python']).is_file(),
+        'agent_venv': Path(layout['agent_python']).is_file(),
+        'base_deps': not base_missing,
+        'agent_deps': not agent_missing,
+        'models': model['ok'],
+    }
+    return {
+        'ok': all(steps.values()),
+        'python': '%d.%d.%d' % sys.version_info[:3],
+        'root': root,
+        'pointer': str(pointer),
+        'venv': str(layout['venv']),
+        'agent_venv': str(layout['agent_venv']),
+        'model_root': str(layout['model_root']),
+        'steps': steps,
+        'missing_modules': base_missing,
+        'missing_agent_modules': agent_missing,
+        'model': model,
+    }
+
+
+def print_inspect(st: dict) -> None:
+    mark = lambda ok: '✓' if ok else '✗'  # noqa: E731
+    say('Python：%s %s' % (st['python'], mark(st['python'].startswith('3.12.'))))
+    say('知识存储目录：%s %s' % (st['root'] or '未配置', mark(st['steps']['root'])))
+    say('旧站虚拟环境：%s %s' % (st['venv'], mark(st['steps']['venv'])))
+    say('新智能体虚拟环境：%s %s' % (st['agent_venv'], mark(st['steps']['agent_venv'])))
+    say('旧站依赖：%s' % mark(st['steps']['base_deps']))
+    say('新智能体依赖：%s' % mark(st['steps']['agent_deps']))
+    say('向量模型：%s（%s）' % (mark(st['steps']['models']), st['model_root']))
+    if st['missing_modules']:
+        say('  缺旧站依赖：' + '、'.join(st['missing_modules']))
+    if st['missing_agent_modules']:
+        say('  缺新智能体依赖：' + '、'.join(st['missing_agent_modules']))
+
+
+def install(base, env, root=None, yes=False, start=True) -> dict:
+    base = Path(base).resolve()
+    ensure_python()
+    root_abs, pointer = configure_root(base, env, root=root, yes=yes)
+    say('知识存储目录：%s' % root_abs)
+    layout = runtime_paths(base, env)
+    ensure_venvs(layout)
+    ensure_deps(layout, env)
+    ensure_models(layout)
+    verify_runtime(layout, env)
+    if start:
+        start_services(base, env, layout)
+    return {'ok': True, 'root': root_abs, 'pointer': pointer,
+            'venv': str(layout['venv']), 'agent_venv': str(layout['agent_venv']),
+            'model_root': str(layout['model_root'])}
+
+
+def main(argv=None) -> int:
+    ap = argparse.ArgumentParser(description='知识中枢 Windows 首次安装器')
+    ap.add_argument('--check', action='store_true', help='只检查已装好的状态，不下载/不写盘')
+    ap.add_argument('--root', default='', help='知识存储目录（首次安装使用）')
+    ap.add_argument('--yes', action='store_true', help='不问问题；使用默认知识存储目录')
+    ap.add_argument('--no-start', action='store_true', help='装完依赖与模型后不启动服务')
+    ap.add_argument('--json', action='store_true', help='--check 时输出 JSON')
+    ns = ap.parse_args(argv)
+    try:
+        if os.name != 'nt':
+            raise SetupError('windows/setup.py 只在 Windows 上运行；macOS 用 mac/install.sh，'
+                             'Linux/NAS 用 deploy/install.sh。')
+        env = dict(os.environ)
+        if ns.check:
+            st = inspect_install(BASE, env)
+            if ns.json:
+                print(json.dumps(st, ensure_ascii=False, indent=2))
+            else:
+                print_inspect(st)
+            return 0 if st['ok'] else 1
+        ensure_python()
+        install(BASE, env, root=(ns.root or None), yes=ns.yes, start=not ns.no_start)
+        say('安装完成。下次启动可双击：windows\\启动知识中枢.cmd')
+        return 0
+    except SetupError as exc:
+        print('安装失败：%s' % exc, file=sys.stderr)
+        return 1
+    except KeyboardInterrupt:
+        print('\n已取消。', file=sys.stderr)
+        return 130
+
+
+if __name__ == '__main__':
+    sys.exit(main())
