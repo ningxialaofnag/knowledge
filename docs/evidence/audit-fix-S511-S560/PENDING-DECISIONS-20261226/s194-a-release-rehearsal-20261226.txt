@@ -1,0 +1,30 @@
+S-194 选项 (a) + S-588 v2：整包发版演练（隔离 worktree；主仓未应用、未发布）
+时间：2026-12-26 09:20–09:30 (+0800)
+基线：主仓 HEAD e1202730（sync-055，工作区干净）
+演练 worktree：/private/tmp/kb-rel-a（detached，基于 e1202730；应用 s194-ocr-fix.patch + s588-selfupdate-agent-deps.patch v2 后升版 2.0.8；用后删除）
+目的：用户若选 (a)，验证「两补丁一起应用 → 升版 → 文档 → 门禁 → 两包」整条发版链能走通、会得到什么数字。
+
+一、演练内容（全部只在 worktree 内）
+1. 应用两份补丁：`git apply` s194-ocr-fix.patch、s588-selfupdate-agent-deps.patch（v2），均 rc=0。
+2. 升版：`./scripts/kb_ver.sh 2.0.8` → 版本源全部同步（config.py / kb-next/pyproject.toml / PRODUCT_VERSION / langbot/__init__.py / kb_core/__init__.py / uv.lock / 内置扩展 5 个 / UPSTREAM.md 产品版本与回退文案），CHANGELOG 插入 [2.0.8] 空条目；`kb_ver.sh --check` → **✓ 版本一致：2.0.8**。
+3. 文档：README.md（4 处 2.0.7→2.0.8）、README.en.md（3 处）改当前版本；CHANGELOG [2.0.8] 填演练草案正文（S-194 + S-588 两条）。
+4. `python3 scripts/kb_release.py --check-docs` → **✓ 文档里没有陈旧的版本下载链接（当前 2.0.8）**，rc=0。
+5. 依赖与锁：`cd kb-next && uv sync --frozen` → rc=0（Checked 190 packages）；`uv lock --check --default-index https://pypi.org/simple` → **rc=0**（Resolved 195 packages）。注：不带 `--default-index` 时本机默认源是清华镜像，uv 会报 lock 需要更新（源 URL 不同），属环境口径，非版本问题。
+6. 版本记录测试（隔离 venv）：`tests/product/test_version_records.py` **4 passed**；`tests/product/test_version_script.py` **3 passed**。
+7. 全量门禁：`UV_NO_SYNC=1 ./scripts/check.sh` → **rc=0**：**1461 passed**（86.43s）+ **173 passed**（2.69s）；compileall / ruff / check_no_flask / check_no_cloud 全过。
+8. 补齐打包输入（rsync --ignore-existing 从主仓拷被忽略的 docs/models/static 等；排除 .git / venv / kb-next/.venv / dist / 构建目录 / logs / data / sources / __pycache__；另复制 dist/用户手册.pdf），随后实建两包：
+   - `./deploy/build_fpk.sh` → rc=0：`dist/kb-agent_2.0.8_all.fpk` **87,566,063 字节**，载荷 **3269 文件**，`manifest` 的 `version = 2.0.8`；SHA-256 `60d54f6769de5b68af78982a39a619920879a574b3660ccf111b8f770f214069`。
+   - `VERSION=2.0.8 ./mac/installer/build.sh` → rc=0：`dist/知识中枢-2.0.8-macOS.dmg` **55,788,701 字节**，签名自检通过；只读挂载后 `知识中枢 安装器.app/Contents/Info.plist` 的 `CFBundleShortVersionString` / `CFBundleVersion` 均为 **2.0.8**；SHA-256 `bc820fd12415857c07d7f6aa95f04ea6b20382ff3c747043e54e72e7f5781ca1`。
+9. 包内抽查（FPK 的 app.tgz）：
+   - `kb/deploy/requirements-agent.txt` 含 pyobjc 行（grep -c pyobjc = 14 行，含 5 个 pyobjc 包及哈希/标记）；
+   - `kb/run.sh` 第 167 行 `export PYTHONPATH="$AGENT_ROOT/src:$AGENT_ROOT/sdk/src:$ROOT..."`（安装根已追加）；
+   - `kb/mac/install.sh` 依赖探针列表出现 `Vision` / `Quartz`（两处列表各见）。
+
+二、结论
+- 选项 (a) 的执行链在隔离环境已走通：**两补丁 + 升 2.0.8 + 文档 + 全量门禁（1461+173）+ 两包实建 + 版本核对** 全部通过，可请用户拍板。
+- 演练产物（两个 2.0.8 包）仅用于验证，**不用于发布/上传**，已随 worktree 删除。
+
+三、未做 / 边界
+- 主仓产品代码、依赖、锁、venv、版本号、README、CHANGELOG、生产、NAS 全部未动（主仓仍 2.0.7 / e1202730）。
+- 未做：真实上传发行版、清旧发行版、更新下载页、本机自升级到 2.0.8、真实安装器点「安装依赖」、NAS 升级（NAS 不在线）、真实模型/渠道验收。
+- 仍需用户拍板：S-194 选 (a)/(b)/(c)；S-573（旧历史明文密码是否轮换/清理）、S-566 B（重写公开历史）、S-561（其它部署历史清洗口径）、S-510（cron 发布流程）、S-433（真实渠道凭据）。

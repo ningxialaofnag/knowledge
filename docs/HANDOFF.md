@@ -4,8 +4,19 @@
 >
 > **当前批准范围（2026-12-25 21:05 用户最新指令）**：本项目从现在起由本机 DSH 正式接管全部开发，**唯一开发主线与权威源码是 Mac 仓库 `/Users/kevin/知识中枢` 的 `sync-055`**；NAS 及其 DSH 不再开发、不再改代码或配置，只作为生产部署环境（未经用户另行明确指令不改动）。后续需求只在本机主线开发、验证、提交并按流程发布；若发现 NAS 上有未入库的历史源码，只读取回主线审阅，不交回 NAS 开发。
 
-更新时间：**2026-12-26 09:35**（**待决复核·S-588 补丁补全 git 源码模式**：09:18 的 `s588-selfupdate-agent-deps.patch` 只覆盖 Mac 安装包（archive）自升级；本轮把同文件 git 源码模式也接上——比对 `git show <head|got>:deploy/requirements-agent.txt`，变化时用 agent-venv 的 python 按镜像 `pip install -r`（失败走已有回滚），`_rollback()` 在代码回滚后按旧清单再装回；补丁升级为 **v2**（3 文件 +244/-3，含 archive 3 条 + git 2 条新回归）。隔离演练 `/private/tmp/kb-s588-git`（2d94f69e + v2，主仓未应用）：先红 2 failed → `test_self_update.py` **5 passed**、`test_archive_update.py` **13 passed**、`test_update_engine.py` **10 passed**；`uv sync --frozen` rc=0；`UV_NO_SYNC=1 ./scripts/check.sh` → **1461 + 173 passed，rc=0**；对主仓 `git apply --check` 通过。**S-194 选项 (a) 须连同 s588 v2 一起批准/应用/发版**（archive 与 git 两条自升级路径都覆盖）。主仓产品代码/依赖/版本/生产/NAS 未动。证据 [s588-selfupdate-agent-deps-git-rehearsal-20261226.txt](evidence/audit-fix-S511-S560/PENDING-DECISIONS-20261226/s588-selfupdate-agent-deps-git-rehearsal-20261226.txt)。其余待决不变：S-573 / S-566 B / S-561 / S-510 / S-433 / S-194 选 a/b/c。
+更新时间：**2026-12-26 09:30**（**待决复核·S-194 选项 (a) 整包发版演练（隔离 worktree，主仓未应用）**：在 `/private/tmp/kb-rel-a`（e1202730 + `s194-ocr-fix.patch` + `s588-selfupdate-agent-deps.patch` v2）跑 `./scripts/kb_ver.sh 2.0.8` → 全部版本源 ✓；README 中/英改当前版本（4+3 处）+ CHANGELOG 草案；`kb_release.py --check-docs` ✓ 2.0.8；`uv lock --check --default-index https://pypi.org/simple` rc=0；版本记录 4 + 版本脚本 3 passed；`check.sh` **1461 + 173 passed，rc=0**；实建两包：FPK **87,566,063 字节 / 3269 文件 / manifest 2.0.8**，DMG **55,788,701 字节 / Info.plist 2.0.8 / 签名自检通过**；包内 requirements-agent.txt 含 pyobjc、run.sh PYTHONPATH 含 `$ROOT`、mac/install.sh 探针含 Vision/Quartz。**选项 (a) 发版链已演练走通**；演练产物不用作发布、已随 worktree 删除；主仓产品代码/依赖/版本/生产/NAS 未动。证据 [s194-a-release-rehearsal-20261226.txt](evidence/audit-fix-S511-S560/PENDING-DECISIONS-20261226/s194-a-release-rehearsal-20261226.txt)。仍需你定 S-194 (a)/(b)/(c)、S-573、S-566 B、S-561、S-510、S-433。
 
+## 2026-12-26 09:30 待决复核：S-194 选项 (a) + S-588 v2 整包发版演练（隔离 worktree，主仓未应用）
+
+- 目的：若用户选 (a)，验证「两补丁一起应用 → 升版 → 文档 → 门禁 → 两包」整条链可走通。
+- 隔离 worktree `/private/tmp/kb-rel-a`（`e1202730` + `s194-ocr-fix.patch` + `s588-selfupdate-agent-deps.patch` v2，用后删除；主仓未应用）：
+  - `./scripts/kb_ver.sh 2.0.8` 同步全部版本源（config.py、kb-next/pyproject.toml、PRODUCT_VERSION、langbot/__init__.py、kb_core/__init__.py、uv.lock、内置扩展 5 个、UPSTREAM.md 产品版本+回退文案）+ CHANGELOG 插 [2.0.8] 条目；`kb_ver.sh --check` ✓ 2.0.8；
+  - README.md（4 处）与 README.en.md（3 处）改当前版本 2.0.8；CHANGELOG 填演练草案；`python3 scripts/kb_release.py --check-docs` ✓（当前 2.0.8）；
+  - `cd kb-next && uv sync --frozen` rc=0；`uv lock --check --default-index https://pypi.org/simple` rc=0（不带 `--default-index` 时本机默认清华镜像会被判 lock 需更新，属环境口径）；`tests/product/test_version_records.py` **4 passed**、`test_version_script.py` **3 passed**；
+  - `UV_NO_SYNC=1 ./scripts/check.sh` → **rc=0：1461 passed（86.43s）+ 173 passed（2.69s）**；compileall / ruff / check_no_flask / check_no_cloud 全过；
+  - rsync `--ignore-existing` 补齐打包输入（docs/models/static 等被忽略文件；另复制 dist/用户手册.pdf）后：`./deploy/build_fpk.sh` rc=0 → FPK **87,566,063 字节 / 3269 文件 / manifest version = 2.0.8**（SHA-256 `60d54f67…`）；`VERSION=2.0.8 ./mac/installer/build.sh` rc=0 → DMG **55,788,701 字节**，只读挂载 Info.plist `CFBundleShortVersionString`/`CFBundleVersion` 均为 2.0.8，签名自检通过（SHA-256 `bc820fd1…`）；
+  - 包内抽查：FPK 的 app.tgz 里 `kb/deploy/requirements-agent.txt` 含 pyobjc（14 行）、`kb/run.sh` 第 167 行 PYTHONPATH 已追加 `$ROOT`、`kb/mac/install.sh` 探针含 Vision/Quartz。
+- 演练产物仅为验证，**不用于发布/上传**，已随 worktree 删除。主仓代码、依赖、锁、venv、版本号、README、CHANGELOG、生产、NAS 均未动（仍 2.0.7 / e1202730）。证据 [s194-a-release-rehearsal-20261226.txt](evidence/audit-fix-S511-S560/PENDING-DECISIONS-20261226/s194-a-release-rehearsal-20261226.txt)。
 ## 2026-12-26 09:35 待决复核·S-588 补丁补全 git 源码模式（隔离 worktree，主仓未应用）
 
 - 背景：09:18 的 `s588-selfupdate-agent-deps.patch` 只改 archive 模式（Mac DMG 安装版）；`deploy/self_update.py::run()` 的 git 源码模式同样只比对/安装 `deploy/requirements-server.txt`，升级到含 S-194 选项 (a)（PyObjC）的版本后 agent-venv 仍缺 Vision/Quartz。
