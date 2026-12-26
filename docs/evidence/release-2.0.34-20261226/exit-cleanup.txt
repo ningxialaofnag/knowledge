@@ -1,0 +1,13 @@
+open: health=200 after 7.07s version=2.0.34 commit=adedd72728583cc56defd53f2a8b6a56f437fef4
+shells: ['40903 /Applications/知识中枢.app/Contents/MacOS/知识中枢']
+quit: shell_gone=+0.11s ports_gone=+0.37s service_procs_gone=+3.16s
+after quit: shells=[]
+after quit: listeners=NONE
+after quit: service_procs=NONE
+legacy data: absent
+legacy logs: absent
+legacy sources: absent
+legacy inbox: absent
+legacy 知识库位置.txt: absent
+reopen: health=200 after 5.19s version=2.0.34 commit=adedd72728583cc56defd53f2a8b6a56f437fef4
+reopen shells: ['41139 /Applications/知识中枢.app/Contents/MacOS/知识中枢']

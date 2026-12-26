@@ -1,0 +1,9 @@
+apps:
+5128066        0 drwxr-xr-x    3 kevin            staff                  96 Dec 26 20:39 /Applications/知识中枢.app
+8576911        0 lrwxr-xr-x    1 kevin            staff                  30 Dec 26 20:18 /Users/kevin/Applications/知识中枢.app -> /Applications/知识中枢.app
+
+dist:
+total 279528
+-rw-r--r--  1 kevin  staff    84M Dec 26 20:35 kb-agent_2.0.34_all.fpk
+-rw-------  1 kevin  staff   2.6M Dec 25 11:21 用户手册.pdf
+-rw-r--r--@ 1 kevin  staff    50M Dec 26 20:36 知识中枢-2.0.34-macOS.dmg
