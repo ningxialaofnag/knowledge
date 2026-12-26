@@ -1,0 +1,41 @@
+S-194 只读演练：补安装根 + 补 PyObjC 后 kb-next 读图 OCR 可用（未改主仓代码/依赖/venv）
+时间：2026-12-26 08:46–08:50 (+0800)
+基线：HEAD 36325d01（工作区干净）；本机生产 2.0.7
+
+一、现状（真调工具函数 kb_core.tools.doc_read._read_image）
+  cd kb-next && PYTHONPATH="$ROOT/kb-next/src:$ROOT/kb-next/sdk/src" .venv/bin/python - <图>
+  结果：ToolError 图片识别失败（OCR 不可用）：ModuleNotFoundError: No module named 'ocr_engine'
+
+二、只补安装根、不补 PyObjC
+  PYTHONPATH 追加 $ROOT 后同一调用：
+  stderr [WARNING rag: Vision OCR 失败 prod-settings.png: No module named 'Vision']
+  函数返回 ToolError「这张图里没识别出文字（可能是纯照片、图表或字太小）…」
+  → 不是 OCR 成功：ocr_engine.ocr_image() 对 Vision 异常只 warning + 返回 ''，doc_read 把它当成「没认出字」
+
+三、只读演练：kb-next/.venv + 安装根 + 旧站 venv 的 PyObjC 13.1（未安装、未改任何 venv）
+  PYTHONPATH="$ROOT/kb-next/src:$ROOT/kb-next/sdk/src:$ROOT:$ROOT/venv/lib/python3.12/site-packages" \
+    kb-next/.venv/bin/python ...
+  - objc 13.1 / Vision / Quartz 可导入；ocr_engine.plat.IS_MAC=True
+  - ocr_engine.ocr_image(docs/evidence/release-2.0.5-20261226/prod-settings.png)
+      → 0.9s，42 行，实际识别出「知识中枢」「系统设置」「选择模型服务」等文字
+  - 真正调用 kb_core.tools.doc_read._read_image(同一张图) → 42 行，工具路径端到端通过
+  注：venv/ 是旧站运行时，这里只把它的 PyObjC 当「已验证可用的依赖」做只读演练；不是提案内容。
+
+四、真修面的边界（只读核查）
+  - 依赖：kb-next/pyproject.toml 无任何 objc 依赖；kb-next/uv.lock 无；deploy/requirements-agent.txt（自锁导出）无；
+    旧站 deploy/requirements-mac.txt:46 有 pyobjc-framework-Vision==13.1，旧 venv 实际有 Vision/Quartz/objc 13.1
+  - 版本：kb-next/.venv、venv、旧站 venv 都是 Python 3.12.13（同一小版本线）
+  - 启动环境两处写死 PYTHONPATH=.../src:.../sdk/src：
+      mac/kbctl:152（macOS 生产 launcher，ROOT=安装根）
+      deploy/fpk/payload/run.sh:167（FPK/NAS launcher，ROOT=安装根）
+  - 生产安装根（~/Library/Application Support/知识中枢）确实有 ocr_engine.py / ocr_mac.py / rag_utils.py / plat.py / paddle_boot.py；
+    若把安装根追加在 kb-next/src、sdk/src 之后：与这两个目录顶层模块重名 0 冲突（脚本比对）
+  - 旧站没有现成 HTTP OCR 接口：app.py / api_server.py 无 ocr 路由（grep 命中的都是 docroots 字样）→
+    「改走旧站 OCR 接口」目前并非现成选项，需要新写接口 + 调用，改动更大
+
+五、结论（供待决 8 选项 a 参考）
+  已验证的最小面：① kb-next 依赖加 PyObjC Vision/Quartz（仅 Darwin）并重导 uv.lock、deploy/requirements-agent.txt；
+  ② 两处 launcher 在 PYTHONPATH 末尾追加安装根（或等价让 ocr_engine 可达的方式）；
+  ③ 安装探针 mac/install.sh have_agent_deps 可加 Vision/Quartz 检查（macOS）；④ 重新发版。
+  只读演练里「安装根 + PyObjC 13.1」一到，同一工具函数在同一张截图上返回 42 行（0.9s）。
+  未改：产品代码、依赖、锁、venv、版本、发布、生产、NAS；本文件只是待决依据。
