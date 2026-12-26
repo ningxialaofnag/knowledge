@@ -1,0 +1,5 @@
+patched doubao_sync.start_login() against real Doubao passport (temp DATA_DIR, no scan by agent):
+{"ok": true, "state": "waiting_scan", "message": "请用手机抖音或豆包 App 扫码，并在手机上确认登录", "qr_data_url": "<len 3550>", "expires_at": "2026-12-26 13:23:53"}
+{"state": "waiting_scan", "message": "请用手机抖音或豆包 App 扫码，并在手机上确认登录", "name": "", "started_at": "2026-12-26 13:22:53", "expires_at": "2026-12-26 13:23:53", "updated_at": "2026-12-26 13:22:53"}
+cancel {"ok": true}
+after_cancel {"state": "idle", "message": "已取消登录", "started_at": "2026-12-26 13:22:53", "expires_at": "2026-12-26 13:23:53", "updated_at": "2026-12-26 13:22:53"}

@@ -54,6 +54,23 @@ POLL_INTERVAL = 1.5
 LOGIN_TIMEOUT = 120
 API_BASE = 'https://www.doubao.com'
 LOGIN_AID = 497858
+# 与豆包网页版登录实际参数保持一致（aid 与 device_platform 必须配套）：
+# 缺参数时手机端确认后 check_qrconnect 可能返回 2156「服务繁忙」而没有
+# status；旧实现把它当普通失败继续轮询，桌面端就永远停在「已扫码」。
+QR_PARAMS = {
+    'aid': str(LOGIN_AID),
+    'language': 'zh',
+    'next': 'https://www.doubao.com',
+    'is_from_ttaccountsdk': '1',
+    'passport_jssdk_version': '4.4.6',
+    'passport_jssdk_type': 'normal',
+    'account_app_language': 'zh-CN',
+    'multi_login': '1',
+    'account_sdk_source': 'web',
+    'device_platform': 'web',
+    'os_type': '1',
+    'terminal_type': '2',
+}
 API_QS = ('version_code=20800&language=zh&device_platform=web&doubao_device_platform=web'
           '&aid=497858&real_aid=497858&pkg_type=release_version&device_id=2684343782221740')
 UA = ('Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 '
@@ -381,6 +398,15 @@ def _login_still_current(gen):
         return gen == _LOGIN_GEN and not (_LOGIN_STOP is not None and _LOGIN_STOP.is_set())
 
 
+def _qr_params(extra=None):
+    """官方 passport 参数；ts 每次刷新，不能缓存旧时间。"""
+    p = dict(QR_PARAMS)
+    p['ts'] = str(int(time.time()))
+    if extra:
+        p.update(extra)
+    return p
+
+
 def login_public():
     with _LOGIN_GUARD:
         d = {k: v for k, v in _LOGIN.items() if k not in ('gen',)}
@@ -426,10 +452,11 @@ def _read_qr_response(data):
     return token, qr_url, exp, ''
 
 
-def _fetch_login_name(session):
+def _fetch_login_name(session, csrf=''):
     """只取昵称，不保存手机号/邮箱等字段。"""
     try:
-        r = session.get(API_BASE + '/passport/account/info/v2/', timeout=15)
+        headers = {'x-tt-passport-csrf-token': csrf} if csrf else None
+        r = session.get(API_BASE + '/passport/account/info/v2/', headers=headers, timeout=15)
         if r.status_code != 200:
             return ''
         d = (r.json() or {}).get('data') or {}
@@ -438,9 +465,8 @@ def _fetch_login_name(session):
         return ''
 
 
-def _login_poll(session, csrf, token, gen):
+def _login_poll(session, csrf, token, gen, expires_at=None):
     global _LOGIN_SESSION
-    next_url = 'https://www.doubao.com'
     last = ''
     started = time.monotonic()
     while True:
@@ -450,26 +476,42 @@ def _login_poll(session, csrf, token, gen):
         if time.monotonic() - started >= LOGIN_TIMEOUT:
             _login_set(state='expired', message='二维码已过期，请重新获取')
             return
+        # 官方二维码约 60 秒有效。不能只等 check_qrconnect 主动回 expired：
+        # 实测过期后旧实现会一直停在 scanned，直到 120 秒总超时才变过期。
+        if expires_at and time.time() >= float(expires_at):
+            _login_set(state='expired', message='二维码已过期，请重新获取')
+            return
         try:
             r = session.get(API_BASE + '/passport/web/check_qrconnect/',
-                            params={'next': next_url, 'token': token, 'aid': LOGIN_AID},
+                            params=_qr_params({'token': token}),
                             headers={'x-tt-passport-csrf-token': csrf}, timeout=15)
             if not _login_still_current(gen):
                 return
             j = r.json() or {}
             d = j.get('data') or {}
-            code = d.get('error_code', j.get('error_code', -1))
+            raw_code = d.get('error_code', j.get('error_code', 0))
+            code = str(raw_code)
             desc = str(d.get('description') or '')
-            if code not in (0, '0') or str(j.get('message') or '').lower() not in ('success', ''):
+            msg = str(j.get('message') or '')
+            if code not in ('0',) or msg.lower() not in ('success', ''):
                 if 'expired' in desc.lower() or '过期' in desc:
                     _login_set(state='expired', message='二维码已过期，请重新获取')
                     return
-                time.sleep(POLL_INTERVAL)
-                continue
+                if code in ('2156', '2157'):
+                    # 手机端已确认后官方偶尔短暂「服务繁忙」；保留轮询并告诉
+                    # 用户正在确认，不要静默卡在旧状态。
+                    _login_set(message='豆包正在确认登录，请稍候…')
+                    time.sleep(POLL_INTERVAL)
+                    continue
+                # 其它非 0 错误（例如 2035 非法请求）要明确报出来，绝不能
+                # 当作仍在等待扫码而一直转圈。
+                _login_set(state='error',
+                           message='豆包登录确认失败（%s：%s），请重新获取二维码' % (code, desc or msg or '未知错误'))
+                return
             status = str(d.get('status') or '')
             if status == 'new':
                 if last != status:
-                    _login_set(state='waiting_scan', message='请用手机抖音扫码，并在手机上确认登录')
+                    _login_set(state='waiting_scan', message='请用手机抖音或豆包 App 扫码，并在手机上确认登录')
             elif status == 'scanned':
                 if last != status:
                     _login_set(state='scanned', message='已扫码，请在手机上点确认')
@@ -494,7 +536,7 @@ def _login_poll(session, csrf, token, gen):
                 if not cookies.get('sessionid'):
                     _login_set(state='error', message='登录确认了，但没有拿到登录态，请重新扫码')
                     return
-                name = _fetch_login_name(session)
+                name = _fetch_login_name(session, csrf)
                 if not _login_still_current(gen):
                     return
                 _save_session(cookies, name=name, expires_at=_session_cookie_expiry(session))
@@ -526,15 +568,24 @@ def start_login():
     gen = uuid.uuid4().hex
     session = _new_http_session()
     try:
-        session.get(API_BASE + '/login', timeout=20)
+        # 与真实网页一致：先访问 /chat/ 落地 ttwid/odin_tt 等设备 Cookie，
+        # 否则手机确认后登录态可能无法绑定到本会话。
+        session.get(API_BASE + '/chat/', timeout=20)
         r = session.get(API_BASE + '/passport/safe/csrf_token/', params={'aid': LOGIN_AID}, timeout=20)
         if r.status_code != 200:
             return {'ok': False, 'error': '豆包登录服务返回 %s，请稍后再试' % r.status_code}
         csrf = session.cookies.get('passport_csrf_token') or session.cookies.get('passport_csrf_token_default') or ''
         if not csrf:
+            try:
+                csrf = str(((r.json() or {}).get('data') or {}).get('passport_csrf_token') or '')
+            except Exception:
+                csrf = ''
+        if not csrf:
+            csrf = session.cookies.get('passport_csrf_token') or session.cookies.get('passport_csrf_token_default') or ''
+        if not csrf:
             return {'ok': False, 'error': '没有拿到豆包登录校验值，请稍后再试'}
         r = session.get(API_BASE + '/passport/web/get_qrcode/',
-                        params={'next': 'https://www.doubao.com', 'aid': LOGIN_AID},
+                        params=_qr_params(),
                         headers={'x-tt-passport-csrf-token': csrf}, timeout=20)
         token, qr_url, exp, err = _read_qr_response(r.json() or {})
         if err:
@@ -549,15 +600,15 @@ def start_login():
         _LOGIN_GEN = gen
         _LOGIN_TOKEN = token
         _LOGIN_CSRF = csrf
-        _LOGIN.update({'state': 'waiting_scan', 'message': '请用手机抖音扫码，并在手机上确认登录',
+        _LOGIN.update({'state': 'waiting_scan', 'message': '请用手机抖音或豆包 App 扫码，并在手机上确认登录',
                        'qr_data_url': qr_url, 'name': '', 'started_at': _now_text(),
                        'expires_at': time.strftime('%Y-%m-%d %H:%M:%S', time.localtime(exp)) if exp else None,
                        'updated_at': _now_text(), 'gen': gen})
-    t = threading.Thread(target=_login_poll, args=(session, csrf, token, gen),
+    t = threading.Thread(target=_login_poll, args=(session, csrf, token, gen, exp),
                          name='doubao-login-poll', daemon=True)
     _LOGIN_THREAD = t
     t.start()
-    return {'ok': True, 'state': 'waiting_scan', 'message': '请用手机抖音扫码，并在手机上确认登录',
+    return {'ok': True, 'state': 'waiting_scan', 'message': '请用手机抖音或豆包 App 扫码，并在手机上确认登录',
             'qr_data_url': qr_url, 'expires_at': _LOGIN['expires_at']}
 
 
