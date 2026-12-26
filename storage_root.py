@@ -100,6 +100,11 @@ def configured_root() -> str:
     env_root = root_from_env()
     if env_root:
         return env_root
+    return pointer_root()
+
+
+def pointer_root() -> str:
+    """只读应用级指针文件里的根（不看当前进程继承的环境变量）。"""
     raw = _read_first_line(pointer_file())
     return _abs(raw) if raw else ''
 
@@ -323,6 +328,35 @@ def set_root(raw: str) -> dict:
     pointer = _write_pointer(root)
     layout.update({'pointer': pointer, 'notes': notes})
     return layout
+
+
+def switch_root_pointer(raw: str, *, expected_current: str) -> str:
+    """整体迁移校验通过后，把应用级指针从 expected_current 原子切到新根。
+
+    只允许在同一块盘的迁移完成后调用；必须确认新根已有本产品标记，且指针
+    仍然是预期旧根（避免并发升级/手工修改时覆盖别人的新配置）。不修改环境
+    变量：正在运行的进程仍用旧路径，必须重启后读新指针；旧根一个文件不删。
+    """
+    target = _abs(raw)
+    expected = _abs(expected_current)
+    current = pointer_root()
+    if not current:
+        raise ValueError('当前没有应用级知识存储指针，不能整体切换')
+    if current != expected:
+        raise ValueError('知识存储指针已经变化（当前 %s），拒绝覆盖；请重启软件后重试' % current)
+    if target == current or _overlap(target, current):
+        raise ValueError('新知识根不能与旧根相同或互相包含')
+    if not os.path.isdir(target):
+        raise ValueError('新知识根不存在：%s' % target)
+    marker_path = os.path.join(target, MARKER_NAME)
+    try:
+        with open(marker_path, encoding='utf-8') as f:
+            marker = json.load(f)
+    except (OSError, ValueError) as e:
+        raise ValueError('新知识根缺少有效的根标记：%s' % marker_path) from e
+    if marker.get('schema') != SCHEMA or marker.get('kind') not in (None, KIND):
+        raise ValueError('新知识根的根标记不是本产品创建的：%s' % marker_path)
+    return _write_pointer(target)
 
 
 def _dir_info(path: str) -> dict:

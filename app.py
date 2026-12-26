@@ -96,6 +96,13 @@ try:
 except Exception as _e:  # noqa: BLE001
     ru.log.warning('对话记录同步注册失败: %s', _e)
 
+# 知识根整体迁移（/api/storage/relocate/*，S-625）。可选模块：起不来只影响换根入口。
+try:
+    import storage_web
+    storage_web.register(app)
+except Exception as _e:  # noqa: BLE001
+    ru.log.warning('知识根整体迁移模块注册失败: %s', _e)
+
 
 # ── 子路径前缀改写 ────────────────────────────────────────────────
 # 飞牛自带 nginx 没有编译 sub_filter 模块，所以子路径部署（/kb/ 反代）
