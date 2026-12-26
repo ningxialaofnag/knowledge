@@ -2742,19 +2742,19 @@ def _compile_kick_loop():
     while True:
         try:
             marker = os.path.join(config.DATA_DIR, '.compile_kick')
-            if os.path.isfile(marker):
-                if os.name == 'nt':
-                    import upload_handler as _uh
-                    _uh.windows_compile_kick_once()
-                elif (not ru.pid_alive(_night_run_lock_pid())
-                      and os.path.isfile(script)):
-                    ru.log.info('检测到 .compile_kick，启动 night_run.sh')
-                    p = subprocess.run(['/bin/bash', script], cwd=BASE,
-                                       stdin=subprocess.DEVNULL,
-                                       stdout=subprocess.DEVNULL,
-                                       stderr=subprocess.DEVNULL,
-                                       start_new_session=True)
-                    ru.log.info('night_run.sh 退出 rc=%s', p.returncode)
+            if os.name == 'nt':
+                import upload_handler as _uh
+                _uh.windows_compile_tick()
+            elif (os.path.isfile(marker)
+                  and not ru.pid_alive(_night_run_lock_pid())
+                  and os.path.isfile(script)):
+                ru.log.info('检测到 .compile_kick，启动 night_run.sh')
+                p = subprocess.run(['/bin/bash', script], cwd=BASE,
+                                   stdin=subprocess.DEVNULL,
+                                   stdout=subprocess.DEVNULL,
+                                   stderr=subprocess.DEVNULL,
+                                   start_new_session=True)
+                ru.log.info('night_run.sh 退出 rc=%s', p.returncode)
         except Exception:
             ru.log.exception('编译信号监视线程异常（下一轮继续）')
         time.sleep(60)

@@ -446,6 +446,28 @@ def windows_compile_kick_once():
     return True
 
 
+def windows_compile_tick():
+    """S-656：Windows 的夜间编译不能只等上传信号。
+
+    app 的编译信号线程每轮调用：已有 .compile_kick 时消费它；没有信号、夜间开关开着、
+    当前在设置窗口内且有积压（或尚无 night_state）时，补写一个夜间调度信号并运行
+    与上传相同的 Python worker。这样 Windows 也能像 night_run.sh 一样，在没有新上传时
+    自动处理已有积压；白天/关闭开关不自动起、也不创建信号。
+    """
+    if os.name != 'nt':
+        return False
+    if os.path.isfile(KICK):
+        return windows_compile_kick_once()
+    if _windows_compile_mode() != 'night':
+        return False
+    state_path = os.path.join(config.DATA_DIR, 'night_state.json')
+    if os.path.isfile(state_path) and _windows_compile_backlog() <= 0:
+        return False
+    if not kick_compile('night-schedule'):
+        return False
+    return windows_compile_kick_once()
+
+
 # ---------- 异步入库(上传接口只入队, 不在请求线程里跑重活) ----------
 _q_lock = threading.Lock()
 _q_running = False

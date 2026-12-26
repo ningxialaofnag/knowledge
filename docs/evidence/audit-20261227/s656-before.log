@@ -1,0 +1,72 @@
+FFFF                                                                     [100%]
+=================================== FAILURES ===================================
+_____________ test_windows_night_tick_starts_without_upload_marker _____________
+
+tmp_path = PosixPath('/private/var/folders/8l/jr8q7d6d1_d_s703l_rs3hx40000gn/T/pytest-of-kevin/pytest-78/test_windows_night_tick_starts0')
+monkeypatch = <_pytest.monkeypatch.MonkeyPatch object at 0x10564ed50>
+
+    def test_windows_night_tick_starts_without_upload_marker(tmp_path, monkeypatch):
+        marker, state = _setup(tmp_path, monkeypatch)
+        monkeypatch.setattr(uh, "_windows_compile_mode", lambda: "night")
+        import config_manager as cm
+        monkeypatch.setattr(cm, "get", lambda path, default=None: 25)
+        monkeypatch.delenv("RAG_COMPILE_MODE", raising=False)
+        monkeypatch.delenv("RAG_DISABLE_OCR", raising=False)
+        calls = []
+        with _install_fake_worker(tmp_path, state, calls):
+>           assert uh.windows_compile_tick() is True
+                   ^^^^^^^^^^^^^^^^^^^^^^^
+E           AttributeError: module 'upload_handler' has no attribute 'windows_compile_tick'. Did you mean: '_windows_compile_mode'?
+
+/private/tmp/kb-s656-before/kb-next/tests/product/test_windows_night_schedule_s656.py:47: AttributeError
+__________ test_windows_night_tick_skips_when_backlog_zero_or_daytime __________
+
+tmp_path = PosixPath('/private/var/folders/8l/jr8q7d6d1_d_s703l_rs3hx40000gn/T/pytest-of-kevin/pytest-78/test_windows_night_tick_skips_0')
+monkeypatch = <_pytest.monkeypatch.MonkeyPatch object at 0x10565e630>
+
+    def test_windows_night_tick_skips_when_backlog_zero_or_daytime(tmp_path, monkeypatch):
+        marker, state = _setup(tmp_path, monkeypatch)
+        state.write_text(json.dumps({"backlog": 0}), encoding="utf-8")
+        monkeypatch.setattr(uh, "_windows_compile_mode", lambda: "night")
+        monkeypatch.setattr(subprocess, "run",
+                            lambda *a, **k: (_ for _ in ()).throw(AssertionError("backlog=0 不应起编译")))
+>       assert uh.windows_compile_tick() is False
+               ^^^^^^^^^^^^^^^^^^^^^^^
+E       AttributeError: module 'upload_handler' has no attribute 'windows_compile_tick'. Did you mean: '_windows_compile_mode'?
+
+/private/tmp/kb-s656-before/kb-next/tests/product/test_windows_night_schedule_s656.py:59: AttributeError
+_______ test_windows_night_tick_does_not_auto_start_when_night_disabled ________
+
+tmp_path = PosixPath('/private/var/folders/8l/jr8q7d6d1_d_s703l_rs3hx40000gn/T/pytest-of-kevin/pytest-78/test_windows_night_tick_does_n0')
+monkeypatch = <_pytest.monkeypatch.MonkeyPatch object at 0x10565f5f0>
+
+    def test_windows_night_tick_does_not_auto_start_when_night_disabled(tmp_path, monkeypatch):
+        marker, state = _setup(tmp_path, monkeypatch)
+        state.write_text(json.dumps({"backlog": 5}), encoding="utf-8")
+        monkeypatch.setattr(uh, "_windows_compile_mode", lambda: "wait")
+>       assert uh.windows_compile_tick() is False
+               ^^^^^^^^^^^^^^^^^^^^^^^
+E       AttributeError: module 'upload_handler' has no attribute 'windows_compile_tick'. Did you mean: '_windows_compile_mode'?
+
+/private/tmp/kb-s656-before/kb-next/tests/product/test_windows_night_schedule_s656.py:72: AttributeError
+_____ test_windows_night_tick_consumes_existing_upload_marker_even_in_day ______
+
+tmp_path = PosixPath('/private/var/folders/8l/jr8q7d6d1_d_s703l_rs3hx40000gn/T/pytest-of-kevin/pytest-78/test_windows_night_tick_consum0')
+monkeypatch = <_pytest.monkeypatch.MonkeyPatch object at 0x1056a4b00>
+
+    def test_windows_night_tick_consumes_existing_upload_marker_even_in_day(tmp_path, monkeypatch):
+        marker, state = _setup(tmp_path, monkeypatch)
+        marker.write_text("upload\n", encoding="utf-8")
+        called = []
+        monkeypatch.setattr(uh, "windows_compile_kick_once", lambda: called.append(True) or True)
+>       assert uh.windows_compile_tick() is True
+               ^^^^^^^^^^^^^^^^^^^^^^^
+E       AttributeError: module 'upload_handler' has no attribute 'windows_compile_tick'. Did you mean: '_windows_compile_mode'?
+
+/private/tmp/kb-s656-before/kb-next/tests/product/test_windows_night_schedule_s656.py:81: AttributeError
+=========================== short test summary info ============================
+FAILED tests/product/test_windows_night_schedule_s656.py::test_windows_night_tick_starts_without_upload_marker
+FAILED tests/product/test_windows_night_schedule_s656.py::test_windows_night_tick_skips_when_backlog_zero_or_daytime
+FAILED tests/product/test_windows_night_schedule_s656.py::test_windows_night_tick_does_not_auto_start_when_night_disabled
+FAILED tests/product/test_windows_night_schedule_s656.py::test_windows_night_tick_consumes_existing_upload_marker_even_in_day
+4 failed in 0.97s

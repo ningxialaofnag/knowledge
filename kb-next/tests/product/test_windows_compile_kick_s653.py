@@ -119,5 +119,5 @@ def test_windows_compile_kick_day_mode_and_waits_outside_window(tmp_path, monkey
 def test_windows_app_enables_kick_watcher_and_calls_python_helper():
     src = (ROOT / "app.py").read_text(encoding="utf-8")
     assert "os.environ.get('KB_COMPILE_KICK_WATCH') == '1' or os.name == 'nt'" in src
-    assert "_uh.windows_compile_kick_once()" in src
+    assert "_uh.windows_compile_tick()" in src
     assert "subprocess.run(['/bin/bash', script]" in src  # POSIX 原路径保留

@@ -13,6 +13,19 @@
 - 从目录清单里移除某个来源后，它已入库的文档怎么处理（现在只是标记“来源不存在”）
 - 安装器配置页的多目录交互，需要真机再点一遍
 
+## [2.0.48] - 2026-12-27
+
+### 修复
+
+- **Windows 无上传信号时夜间自动编译（S-656，中，代码层）**：2.0.47 只解决了上传信号触发；如果已有文档积压、夜里没有新上传，Windows 没有 `night_run.sh`/cron 调度器，仍不会自动编译。现 app 的编译信号线程每轮在 Windows 调用 `windows_compile_tick()`：已有 `.compile_kick` 时照常消费；没有信号、`enable_night` 打开、当前在设置窗口内，且 `night_state.json` 显示有积压或尚无状态时，自动写 `night-schedule` 信号并用 `sys.executable` 跑 Python worker 处理；白天、关闭开关或 `backlog=0` 不自动起。**代码层模拟验证，Windows 安装包/桌面壳/实机仍待验收，A-10 未关闭。**
+
+### 工程验证
+
+- 新增 `test_windows_night_schedule_s656.py` 4 条：无信号夜间自动写调度并运行 Python worker、批次沿用 `doc_batch`；`backlog=0`/白天不自动启动；关闭开关不自动启动；已有上传信号优先消费。旧代码临时 worktree 4 failed → 修后 4 passed。
+- 连同 S-646/S-647/S-649–S-654 相邻 Windows 回归共 21 passed；全量门禁 **1525+180 passed**（66.3s+2.1s / 0.81GB，`docs/evidence/audit-20261227/full-check-s656.log`）。
+- 未做 Windows 实机；无上传时依赖 `night_state.json` 判断积压，Windows 安装包/壳与真机仍需验收。
+
+
 ## [2.0.47] - 2026-12-27
 
 ### 修复
