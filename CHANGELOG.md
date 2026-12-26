@@ -13,6 +13,19 @@
 - 从目录清单里移除某个来源后，它已入库的文档怎么处理（现在只是标记“来源不存在”）
 - 安装器配置页的多目录交互，需要真机再点一遍
 
+## [2.0.57] - 2026-12-27
+
+### 修复
+
+- **旧版 Windows 升级 worker 无法解码新版 kbctl 的 UTF-8 中文输出（S-677）**：S-676 修的是 2.0.56 的 worker；但 2.0.54/2.0.55 用户点击官方升级时仍运行旧 worker（`subprocess.run(text=True)` 未指定 encoding，按 GBK 解码），新包替换后的 `windows/kbctl.py` 强制 UTF-8 输出会使其 `UnicodeDecodeError`。修法：`windows/console.py` 新增 `use_compatible_stdio()`（保留当前编码、仅 errors='replace'），`kbctl.py` 的 main 改用它；setup/autostart/uninstall 仍用 `use_utf8_stdio`。旧 worker 得到 GBK 可解输出，新 worker 由 `_base_env()` 的 `PYTHONUTF8=1` 得到 UTF-8；新增 1 条 GBK 兼容回归。
+
+### 工程验证
+
+- Windows 相关 `test_windows_*.py`：**87 passed**（5.84s，`docs/evidence/audit-20261227/windows-vm-test-20261227/windows-regressions-2.0.57.txt`）。
+- 完整 `kb-next/scripts/check.sh`（hv `kb-check-after-s677`）：**1591 passed + 180 passed**（62.20s + 1.64s；rc=0，`docs/evidence/audit-20261227/full-check-s677-raw.log`）。
+- Windows 11 2.0.54→2.0.57 官方升级/卸载结果见 `docs/evidence/release-2.0.57-20261227/README.md`。
+- Windows 11 实机仍为 SYSTEM、非交互桌面；A-10 未关闭（无原生桌面壳，Windows 10/ARM64/32 位、OCR 等未验收）。
+
 ## [2.0.56] - 2026-12-27
 
 ### 修复

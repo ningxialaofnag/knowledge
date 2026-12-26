@@ -53,3 +53,13 @@
 待上传后补：GitHub/Gitee release ID、公网附件核对、本机官方自升级读回与壳哈希、
 Windows 11 2.0.54→2.0.56 官方自动升级、卸载（runtime 删除、知识根保留）记录、清理结果。
 A-10 仍未关闭（无 Windows 原生桌面壳；Windows 10/ARM64/32 位、OCR 等未验收）。
+
+## 2.0.56 实际上传结果（后被 2.0.57 取代）
+
+- 首轮 04:36:31 起，累计 983s：GitHub 发行版 **498835360** 的 DMG/FPK 成功、Windows
+  zip 在 900s 后 HTTP 000；Gitee **1521842** 三附件全部成功并清理 v2.0.55；
+  因 GitHub 少 zip，未清理 GitHub 旧版，下载页暂不一致。
+- 分站重试 `--site github`（04:53:23 起 24s）：跳过已有 DMG/FPK，**Windows zip 上传
+  成功**，清理 GitHub v2.0.55（498828539），下载页与 `--check-docs` ✓。
+- 最终两站只留 v2.0.56 发行版、各三附件；本机未做 2.0.56 自升级（随后 Windows 11
+  实机发现旧 worker 从 2.0.54/55 升级仍会按 GBK 解码新 kbctl，需发 2.0.57，S-677）。
