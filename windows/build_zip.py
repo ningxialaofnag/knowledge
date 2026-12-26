@@ -24,6 +24,8 @@ REQUIRED = (
     'windows/kbctl.py',
     'windows/安装知识中枢.cmd',
     'windows/启动知识中枢.cmd',
+    'windows/autostart.py',
+    'windows/开机启动.cmd',
     'deploy/requirements-windows.txt',
     'deploy/requirements-agent.txt',
     'config.py',

@@ -527,6 +527,15 @@ def print_inspect(st: dict) -> None:
         say('  缺新智能体依赖：' + '、'.join(st['missing_agent_modules']))
 
 
+def set_login_autostart(base, env, enabled: bool) -> str:
+    """设置当前用户的登录启动项；失败转成可直接展示的 SetupError。"""
+    from windows import autostart  # noqa: PLC0415 - 只在 Windows 需要
+    try:
+        return autostart.set_enabled(base, runtime_paths(base, env), enabled)
+    except autostart.AutostartError as exc:
+        raise SetupError(str(exc)) from exc
+
+
 def install(base, env, root=None, yes=False, start=True) -> dict:
     base = Path(base).resolve()
     ensure_python()
@@ -551,6 +560,11 @@ def main(argv=None) -> int:
     ap.add_argument('--yes', action='store_true', help='不问问题；使用默认知识存储目录')
     ap.add_argument('--no-start', action='store_true', help='装完依赖与模型后不启动服务')
     ap.add_argument('--json', action='store_true', help='--check 时输出 JSON')
+    group = ap.add_mutually_exclusive_group()
+    group.add_argument('--autostart', action='store_true',
+                       help='安装完成后设为登录 Windows 后自动启动（当前用户）')
+    group.add_argument('--no-autostart', action='store_true',
+                       help='安装完成后关闭登录自动启动（不改其它启动项）')
     ns = ap.parse_args(argv)
     try:
         if os.name != 'nt':
@@ -566,6 +580,12 @@ def main(argv=None) -> int:
             return 0 if st['ok'] else 1
         ensure_python()
         install(BASE, env, root=(ns.root or None), yes=ns.yes, start=not ns.no_start)
+        if ns.autostart or ns.no_autostart:
+            value = set_login_autostart(BASE, env, bool(ns.autostart))
+            if ns.autostart:
+                say('已开启登录 Windows 后自动启动：%s' % value)
+            else:
+                say('已关闭登录 Windows 后自动启动。')
         say('安装完成。下次启动可双击：windows\\启动知识中枢.cmd')
         return 0
     except SetupError as exc:
