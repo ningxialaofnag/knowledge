@@ -1,5 +1,5 @@
 diff --git a/deploy/self_update.py b/deploy/self_update.py
-index 6c3ee975..f75bf3db 100644
+index 6c3ee975..df4e6d7d 100644
 --- a/deploy/self_update.py
 +++ b/deploy/self_update.py
 @@ -88,6 +88,53 @@ def _sha_text(text):
@@ -56,7 +56,31 @@ index 6c3ee975..f75bf3db 100644
  def _stage_target(base, target_commit):
      """把目标提交解到临时目录，供预检；不动线上工作区。"""
      stage = tempfile.mkdtemp(prefix='kb-update-stage-')
-@@ -761,6 +808,20 @@ def _run_archive(job):
+@@ -318,7 +365,8 @@ def _restart_and_verify(base, data_dir, op_id, cmd, verify_url,
+ 
+ 
+ def _rollback(base, data_dir, op_id, job, old_commit, target_commit,
+-              deps_changed, deps_installed, verify_url, verify_timeout=180):
++              deps_changed, deps_installed, verify_url, verify_timeout=180,
++              agent_deps_changed=False, agent_deps_installed=False):
+     """回滚代码并重启旧版。返回 (ok, message)。"""
+     _op_update(data_dir, op_id, state='rolling_back', phase='正在回滚',
+                message='新版启动失败，正在恢复升级前的代码…')
+@@ -344,6 +392,13 @@ def _rollback(base, data_dir, op_id, job, old_commit, target_commit,
+                 _log(base, '依赖回退失败（代码已回退）：%s' % (p.stderr or p.stdout)[-300:])
+         except Exception as e:  # noqa: BLE001
+             _log(base, '依赖回退异常（代码已回退）：%s' % e)
++    if agent_deps_changed and agent_deps_installed:
++        # S-588：新智能体依赖也回退到旧版本清单（代码已 reset --keep 回旧版）
++        try:
++            _install_agent_deps(base)
++            _log(base, '新智能体依赖已按旧版本清单回退')
++        except Exception as e:  # noqa: BLE001
++            _log(base, '新智能体依赖回退异常（代码已回退）：%s' % e)
+     last = ''
+     for n in (1, 2):
+         try:
+@@ -761,6 +816,20 @@ def _run_archive(job):
              except OSError:
                  pass
          deps_changed = _sha_text(old_req) != _sha_text(new_req)
@@ -77,7 +101,7 @@ index 6c3ee975..f75bf3db 100644
  
          _preflight_archive(base, stage_root, target_version, deps_changed)
  
-@@ -792,6 +853,11 @@ def _run_archive(job):
+@@ -792,6 +861,11 @@ def _run_archive(job):
                  raise ue.UpdateError('依赖安装失败：%s' % (p.stderr or p.stdout)[-700:])
              _log(base, '依赖安装完成')
  
@@ -89,6 +113,60 @@ index 6c3ee975..f75bf3db 100644
          _op_update(data_dir, op_id, state='checking', phase='正在做升级前检查',
                     message='运行 pycheck，确认新代码不会一启动就报错…')
          p = _run([sys.executable, 'tools/pycheck.py'], base, timeout=300)
+@@ -878,6 +952,8 @@ def run(job_path):
+     verify_timeout = float(job.get('verify_timeout') or 180)
+     deps_changed = False
+     deps_installed = False
++    agent_deps_changed = False
++    agent_deps_installed = False
+     merged = False
+     try:
+         _log(base, '更新开始：%s %s → %s (%s)' %
+@@ -927,6 +1003,19 @@ def run(job_path):
+             pass
+         deps_changed = _sha_text(old_req) != _sha_text(new_req)
+ 
++        # S-588：新智能体的依赖清单（requirements-agent.txt）也一并比对
++        old_agent_req = ''
++        try:
++            old_agent_req = _git(base, ['show', '%s:deploy/requirements-agent.txt' % head], timeout=15)
++        except ue.UpdateError:
++            pass
++        new_agent_req = ''
++        try:
++            new_agent_req = _git(base, ['show', '%s:deploy/requirements-agent.txt' % got], timeout=15)
++        except ue.UpdateError:
++            pass
++        agent_deps_changed = _sha_text(old_agent_req) != _sha_text(new_agent_req)
++
+         # 2.5) 在临时目录预检目标版本；不动线上代码。失败时线上旧进程照常服务。
+         _op_update(data_dir, op_id, state='checking', phase='正在预检新版本',
+                    message='在临时目录检查 %s（pycheck%s），不触碰线上代码…' %
+@@ -958,6 +1047,13 @@ def run(job_path):
+             deps_installed = True
+             _log(base, '依赖安装完成')
+ 
++        if agent_deps_changed:
++            _op_update(data_dir, op_id, state='installing_deps', phase='正在安装依赖',
++                       message='requirements-agent.txt 有变化，正在更新新智能体依赖…')
++            _install_agent_deps(base)
++            agent_deps_installed = True
++            _log(base, '新智能体依赖安装完成')
++
+         # 5) 切换完成后再查一遍当前工作树的静态语法
+         _op_update(data_dir, op_id, state='checking', phase='正在做升级前检查',
+                    message='运行 pycheck，确认新代码不会一启动就报错…')
+@@ -1009,7 +1105,9 @@ def run(job_path):
+             rb_ok, rb_msg = _rollback(base, data_dir, op_id, job,
+                                       old_commit, target_commit,
+                                       deps_changed, deps_installed, verify_url,
+-                                      verify_timeout=verify_timeout)
++                                      verify_timeout=verify_timeout,
++                                      agent_deps_changed=agent_deps_changed,
++                                      agent_deps_installed=agent_deps_installed)
+             _log(base, '回滚：ok=%s %s' % (rb_ok, rb_msg))
+         else:
+             # 没合入新代码；但工作区可能在 fetch 前已干净，不需要改写。
 diff --git a/tests/test_archive_update.py b/tests/test_archive_update.py
 index d0d2e070..85053494 100644
 --- a/tests/test_archive_update.py
@@ -177,3 +255,96 @@ index d0d2e070..85053494 100644
      def test_archive_upgrade_passes_pycheck_with_runtime_site_packages(self):
          # S-582：安装版的运行时依赖在 <base>/runtime/.../site-packages 下；归档
          # 替换后的 pycheck 不能把第三方 Python 2 兼容文件当成项目语法错误。
+diff --git a/tests/test_self_update.py b/tests/test_self_update.py
+index f70e5815..f686e0ad 100644
+--- a/tests/test_self_update.py
++++ b/tests/test_self_update.py
+@@ -160,6 +160,88 @@ class SelfUpdateTest(unittest.TestCase):
+             with open(os.path.join(repo, 'bad.py'), 'w', encoding='utf-8') as f:
+                 f.write('def broken(:\n')
+ 
++    def _add_version(self, version, agent_req, extra='ok'):
++        """在 seed 仓库追加一个带 requirements-agent.txt 的新版本并推到远端。"""
++        self._write_tree(self.seed, version, extra=extra)
++        with open(os.path.join(self.seed, 'deploy', 'requirements-agent.txt'), 'w',
++                  encoding='utf-8') as f:
++            f.write(agent_req)
++        run(['git', 'add', '-A'], self.seed)
++        run(['git', 'commit', '-qm', 'v%s' % version], self.seed)
++        run(['git', 'tag', 'v%s' % version], self.seed)
++        run(['git', 'push', '-q', 'origin', 'main'], self.seed)
++        run(['git', 'push', '-q', 'origin', 'v%s' % version], self.seed)
++        return run(['git', 'rev-parse', 'HEAD'], self.seed).stdout.strip()
++
++    def _fake_agent_python(self):
++        """假的 agent-venv python：只记录被怎么调用，不真的 pip install。"""
++        d = os.path.join(self.tmp, 'fake-agent-venv', 'bin')
++        os.makedirs(d, exist_ok=True)
++        py = os.path.join(d, 'python')
++        self.agent_log = os.path.join(self.tmp, 'fake-agent-pip.log')
++        with open(py, 'w', encoding='utf-8') as f:
++            f.write('#!/bin/sh\n')
++            f.write('echo "$@" >> "%s"\n' % self.agent_log)
++            f.write('exit 0\n')
++        os.chmod(py, 0o755)
++        return py
++
++    def _agent_pip_calls(self):
++        if not os.path.exists(self.agent_log):
++            return []
++        return [x for x in read_text(self.agent_log).splitlines() if x.strip()]
++
++    def test_git_upgrade_installs_changed_agent_requirements(self):
++        # S-588：git 源码模式同样要在 requirements-agent.txt 变化时装进 agent-venv；
++        # 清单未变则不再重复安装。
++        c85 = self._add_version('0.0.85', 'new-agent-pkg==2.0\n')
++        c86 = self._add_version('0.0.86', 'new-agent-pkg==2.0\n')
++        self._fake_agent_python()
++        os.environ['KB_AGENT_PY'] = os.path.join(self.tmp, 'fake-agent-venv', 'bin', 'python')
++        try:
++            p, job = self._job('0.0.85', 'v0.0.85', c85, '0.0.81', self.old_commit)
++            r = self._worker(p)
++            self.assertEqual(r.returncode, 0, r.stdout + r.stderr)
++            calls = self._agent_pip_calls()
++            self.assertEqual(len(calls), 1, calls)
++            self.assertIn('-r deploy/requirements-agent.txt', calls[0])
++            self.assertEqual(run(['git', 'rev-parse', 'HEAD'], self.work).stdout.strip(), c85)
++
++            p2, job2 = self._job('0.0.86', 'v0.0.86', c86, '0.0.85', c85)
++            r2 = self._worker(p2)
++            self.assertEqual(r2.returncode, 0, r2.stdout + r2.stderr)
++            self.assertEqual(len(self._agent_pip_calls()), 1, '依赖清单没变不该重装')
++        finally:
++            os.environ.pop('KB_AGENT_PY', None)
++
++    def test_git_rollback_restores_agent_requirements(self):
++        # S-588：新智能体依赖已更新、随后新版启动失败 → 代码回滚后也要按旧清单装回
++        c87 = self._add_version('0.0.87', 'new-agent-pkg==2.0\n')
++        fail_new = [
++            'bash', '-c',
++            'cd "$1" || exit 1\n'
++            'if grep -q "\'0.0.87\'" config.py; then exit 1; fi\n'
++            'echo restarted >> "$2"\n',
++            'x', self.work, self.marker,
++        ]
++        self._fake_agent_python()
++        os.environ['KB_AGENT_PY'] = os.path.join(self.tmp, 'fake-agent-venv', 'bin', 'python')
++        try:
++            p, job = self._job('0.0.87', 'v0.0.87', c87, '0.0.81', self.old_commit,
++                               restart_cmd=fail_new)
++            r = self._worker(p)
++            self.assertEqual(r.returncode, 1, r.stdout + r.stderr)
++            self.assertEqual(run(['git', 'rev-parse', 'HEAD'], self.work).stdout.strip(),
++                             self.old_commit)
++            op = self._read_op()
++            self.assertEqual(op['state'], 'failed')
++            self.assertTrue(op.get('rollback_ok'), op.get('error'))
++            calls = self._agent_pip_calls()
++            self.assertGreaterEqual(len(calls), 2, calls)
++            self.assertIn('-r deploy/requirements-agent.txt', calls[-1])
++        finally:
++            os.environ.pop('KB_AGENT_PY', None)
++
+     def _job(self, target_version, tag, target_commit, from_version, from_commit,
+              restart_cmd=None):
+         job = {
