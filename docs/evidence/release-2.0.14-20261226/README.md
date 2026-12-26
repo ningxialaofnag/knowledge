@@ -18,15 +18,15 @@
 | 产品全量门禁 `kb-next/scripts/check.sh` | **1476 passed + 180 passed，rc=0**；hv 70s、峰值内存 0.52GB、峰值 CPU 99% | `full-check-detail.txt` |
 | 根工程目录回归 | `tests/test_workdir.py` **43/0**（含 S-601 复制到一半失败模拟：修复前 2 项失败，修复后通过） | `root-tests.txt` |
 | 根工程对话同步回归 | `tests/test_conv_sync_simplify.py` **19/0**；`test_conv_auto`、`test_conv_sync_lock`、`test_conv_sources`、`test_conv_dedupe`、`test_paths_env_1212` 全过；`test_dirsync.py` 29/0 | `root-tests.txt` |
-| 隔离实例界面巡检 | 旧壳设置页与产品壳资料目录页，1440x900 + 390x844 均 **FAIL:0** | `ui-audit-old-settings.log`、`ui-audit-new-settings.log` |
-| 升级后生产设置页断言 | 1440/900/768/390/320 各档均 **SETTINGS: OK**，覆盖 17 节逐一切换、原有控件 ID、默认值、无横向溢出、控制台 0 报错 | `prod-settings-check.log` |
+| 隔离实例界面巡检 | 旧壳设置页与产品壳资料目录页，1440x900 + 390x844 均 **FAIL:0** | `ui-audit-old-settings.txt`、`ui-audit-new-settings.txt` |
+| 升级后生产设置页断言 | 1440/900/768/390/320 各档均 **SETTINGS: OK**，覆盖 17 节逐一切换、原有控件 ID、默认值、无横向溢出、控制台 0 报错 | `prod-settings-check.txt` |
 
 ## 构建与发布
 
 - FPK：`dist/kb-agent_2.0.14_all.fpk`，**87,670,976 B**，SHA-256 `49f33763ceb2c64d5e6007cfe3986a274f4e163644f35f32df411cc77e0144a8`
 - DMG：`dist/知识中枢-2.0.14-macOS.dmg`，**55,111,213 B**，SHA-256 `ad5565fc8f31c3d3a008297633b79a3fb63e1f042ba3d2c108e00a4278d870a1`
 - 两站发行版均上传成功并各只保留当前版本：GitHub release `498025995`、Gitee release `1517285`，各清理旧 `v2.0.13` 发行版。`docs/下载.md` 已由 `kb_release.py` 更新并与发行版核对一致。
-- Gitee `main` = `8975274a…`；GitHub `main` = `8975274a…`（`gh-push.log`）；两站 `v2.0.14` 标签已同步。
+- Gitee `main` = `8975274a…`（发布时）；GitHub `main` = 同步到发布提交；收口后两端 main = `74cf5b6e…`（`gh-push.txt`）；两站 `v2.0.14` 标签已同步（tag 指向发布提交 `8975274a…`）。
 
 ## 本机官方自升级
 

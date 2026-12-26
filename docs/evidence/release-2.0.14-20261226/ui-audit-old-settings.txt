@@ -1,0 +1,4 @@
+ 1440x900 settings  ok
+  390x844 settings  ok
+
+== FAIL: 0 ==
