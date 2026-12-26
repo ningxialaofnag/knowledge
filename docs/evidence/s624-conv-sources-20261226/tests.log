@@ -1,0 +1,263 @@
+===== test_conv_sources =====
+  ok   导入源目录已隔离到临时目录
+
+== classify 来源判定 ==
+  ok   doubao
+  ok   dsh
+  ok   bus
+  ok   xiaomi
+  ok   uuid → 巴比
+  ok   未知 → other
+  ok   空 → other
+
+== 豆包解析 ==
+  ok   解析出 3 条
+  ok   会话 id 正确
+  ok   角色：我=user
+  ok   角色：豆包=assistant
+  ok   ### 不打断分段（第二条含小标题全文）
+  ok   无会话 ID 的文件跳过
+
+== 实时同步目录：文件名不含豆包也能识别 ==
+  ok   按会话 ID 找到标题命名的对话
+  ok   普通 md 不计入对话文件数
+  ok   状态计数同样认导出文件
+
+== 导入（幂等） ==
+  ok   首轮写入 3 条
+  ok   二轮幂等 0 条
+  ok   落到 2026-10-02
+  ok   按时间排序
+
+== summarize / detail ==
+  ok   总数 4
+  ok   豆包 3 / DSH 1
+  ok   按来源过滤：豆包 3 条
+  ok   预览只留该来源
+  ok   详情过滤 DSH 1 条
+  ok   详情带 sender
+  ok   未知日期返回 None
+  ok   路径穿越返回 None
+
+ALL PASS
+rc=0
+===== test_conv_labels =====
+
+== 来源身份与改名备注的持久化 ==
+  ok   两个本机 WorkBuddy 来源 id 不同
+  ok   来源身份稳定
+  ok   来源显示名能区分版本
+  ok   保存自定义名与备注
+  ok   配置在知识根内
+  ok   再读一致
+  ok   其它来源不受影响
+  ok   拒绝过长的显示名
+  ok   清空后删除记录
+
+== 两个 WorkBuddy 同名会话不互相覆盖 ==
+  ok   两个来源各 2 条都保留
+  ok   每条消息带来源 id
+  ok   重复同步不新增、不丢改名
+  ok   新增消息仍沿用原来源身份
+  ok   改名后重同步仍保留
+  ok   新增消息也带来源
+  ok   旧导出消息能唯一归属时补来源身份
+  ok   补来源不新增重复消息
+  ok   来源映射未变时不重复扫描补写
+
+== 对话详情：按来源列出会话并可改名 ==
+  ok   同一天列出三个来源会话（两来源同名 + 一个唯一会话）
+  ok   两个同名会话互不混淆且计数正确
+  ok   只有改名的来源显示自定义名与备注
+  ok   消息带来源显示名
+  ok   详情不影响 summary 缓存口径
+
+== 整理副本跟随改名，原件不动 ==
+  ok   整理出三个来源会话副本
+  ok   三份副本文件存在
+  ok   自定义显示名进入整理副本文件名
+  ok   整理副本含来源与备注
+  ok   重复整理幂等
+  ok   改名只更新对应会话副本
+  ok   旧自定义名文件被新名替换
+  ok   原件 JSON 与 WorkBuddy 原件未改
+  ok   清空自定义名恢复默认整理文件名
+  ok   补来源合并同一句旧副本而不留重复
+  ok   去重只去掉旧副本，唯一消息仍在
+  ok   同一会话合并后只留一份整理副本
+
+== DSH：本机 + 跨设备同名会话分开 ==
+  ok   远程 DSH staging 拉取成功
+  ok   本机与 NAS 的同名 DSH 会话都保留
+  ok   DSH 消息区分本机与 NAS 来源
+  ok   NAS 来源显示用户起的名字
+  ok   DSH 状态按来源分开记录
+  ok   DSH 重复同步不重复
+  ok   历史 DSH 消息能唯一归属时补来源
+  ok   无法判断归属的历史同名会话不猜来源
+  ok   来源回填只执行一次
+
+== 改名接口 ==
+  ok   POST 保存成功
+  ok   接口同时更新整理副本
+  ok   GET 读回改名和备注
+  ok   过长显示名返回 400
+
+== 远程来源改名后旧消息显示新来源名 ==
+  ok   远程来源改名成功
+  ok   旧消息用远程来源当前名字显示
+
+50 passed, 0 failed
+rc=0
+===== test_conv_dedupe =====
+  ok   naive/aware 同 seq
+  ok   同一毫秒
+  ok   标题前缀不影响内容身份
+  ok   分隔线/图片标记不影响内容身份
+  ok   扫描发现 2 条重复
+  ok   唯一消息数 2
+  ok   merge_days 按内容挡住旧 seq
+  ok   合并后文件不变
+  ok   去重后剩 2 条
+  ok   唯一消息未丢
+  ok   重复正文只留一条
+  ok   保留更完整的标题版本
+  ok   生成备份
+  ok   备份含被删的 2 条
+
+all passed
+rc=0
+===== test_conv_auto =====
+  ok   没有记录时自动轮该跑
+  ok   刚跑过没过间隔，不跑
+  ok   过 31 分钟，应跑
+  ok   失败后 5 分钟重试
+  ok   关闭自动同步后不跑
+  ok   状态文件写了 _run.now
+  ok   状态文件写了 per-source dsh
+  ok   auto 状态写了 last_run/last_attempt
+  ok   _auto_info 读到开关与间隔
+  ok   _auto_info 读到上次成功
+  ok   _data_updated 能算数据新鲜度
+  ok   探测到 cron 持有同步锁
+  ok   锁占用时一键同步不报成功
+  ok   释放锁后探测为闲
+
+all passed
+rc=0
+===== test_conv_sync_lock =====
+  ok   第一个实例拿到锁
+  ok   第二个实例拿不到锁
+  ok   释放后可以再拿
+
+all passed
+rc=0
+===== test_conv_sync_simplify =====
+[1] 默认目录选择：有导出文件的目录优先于空壳 sources
+  ok   选中有豆包文件的下载目录
+[2] 选文件导入豆包：不填目录也能保存并触发一键同步
+  ok   返回 200 且文件已改名并落到豆包导入目录
+  ok   非 Markdown 被跳过且在返回中说明
+  ok   保存的豆包目录指向导入位置
+  ok   导入后触发一次立即同步全部
+  ok   一键同步把豆包目录传给后台脚本
+  ok   WorkBuddy 父目录会规范化成 .workbuddy
+[3] 上传失败与没有文件有明确提示
+  ok   没选文件返回 400 与中文提示
+  ok   只选非 Markdown 返回 400 且不触发同步
+[4] 模板只保留一个主操作，路径输入收进高级
+  ok   界面包含 id="csRunAllBtn"
+  ok   界面包含 立即同步全部
+  ok   界面包含 id="csDoubaoSlot"
+  ok   界面包含 登录豆包
+  ok   界面包含 同步设置
+  ok   界面包含 csDoubaoLogin()
+  ok   界面包含 csDoubaoConfig()
+  ok   界面包含 高级：没自动找到
+  ok   界面包含 只是连接聊天机器人
+  ok   微信不再被引导成个人聊天记录同步
+  ok   旧的“选导出文件”主入口已换成应用内登录
+  ok   界面不再出现 怎么配（点开看）
+  ok   界面不再出现 四个来源各自独立
+  ok   界面不再出现 自动探测</button>
+  ok   一对一来源的写入按钮放在可展开的高级区里
+[4b] WorkBuddy 只宣称读取这台电脑，并给出官方迁移路线
+  ok   界面包含 WorkBuddy（这台电脑）
+  ok   界面包含 其他电脑的本地记录不会自动过来
+  ok   界面包含 设置 → 数据与安全 → 电脑数据迁移
+  ok   界面包含 手机上的云电脑任务不在这份本机记录里
+  ok   WorkBuddy 来源描述说明只读这台电脑
+[5] 微信渠道不是个人微信聊天记录同步
+  ok   状态文案说清「渠道里的微信只是聊天机器人」
+  ok   微信同步请求明确拒绝且不跳去渠道
+[5b] 渠道页把微信机器人说清楚，避免再次误当成聊天记录同步
+  ok   旧壳侧栏与页头不再只叫“渠道”
+  ok   新壳渠道页顶部显著写明“不会读取、导出或同步个人微信聊天记录”
+  ok   微信登录按钮与状态都标明是机器人
+  ok   空状态与微信平台提示不再把人导向“微信扫码登录”
+
+== 通过 35 项 / 失败 0 项 ==
+rc=0
+===== test_remote_sources =====
+  ok   保存两个来源
+  ok   拉取两个来源成功
+  ok   WorkBuddy staging
+  ok   WorkBuddy 只拉 jsonl
+  ok   DSH staging
+  ok   DSH 只留 v4 zstd
+  ok   staging 在知识根内
+  ok   离线来源记失败但不影响其他来源
+  ok   离线时保留上次成功副本
+  ok   离线后配置没有被吞掉
+  ok   状态显示上次错误与副本
+  ok   SSH 配置可保存
+  ok   拒绝非法配置
+  ok   拒绝非法配置
+  ok   删除来源但不删 staging
+
+15 passed, 0 failed
+rc=0
+===== test_workbuddy_sources =====
+  ok   自动发现两个本机版本
+  ok   未保存时默认两个都选
+  ok   老的/新版名称能区分
+  ok   保存选择只选新版
+  ok   导出只读选中目录
+  ok   允许一个都不选 = 不读任何本机目录
+  ok   空选择不会回退自动发现
+  ok   手动 WB_HOME 仍优先
+
+8 passed, 0 failed
+rc=0
+===== test_organizer =====
+  ok   方案报告分类
+  ok   年份取标题
+  ok   整理副本落在 方案报告/2022
+  ok   整理副本内容一致
+  ok   原件未被移动
+  ok   标准规范分类
+  ok   标准规范年份
+  ok   会议纪要分类
+  ok   对话来源 → 对话记录
+  ok   拿不准 → 待确认
+  ok   读不出正文且仅弱标题 → 待确认
+  ok   同内容复用整理副本
+  ok   同内容不写第二份
+  ok   同名不同内容不覆盖
+  ok   原名内容未被覆盖
+  ok   原件库中同名新文件仍在
+  ok   台账 JSONL 写到根内
+  ok   台账可回指原件
+  ok   对话会话整理两份
+  ok   对话 Markdown 落盘
+  ok   对话文件名带标题
+  ok   对话 Markdown 有双方内容
+  ok   重复整理对话幂等
+  ok   会话增长只更新原文件
+  ok   增长后的新消息进入整理副本
+  ok   批量整理可运行
+  ok   外部采集按库映射到标准规范
+  ok   批量重跑不重复整理
+
+28 passed, 0 failed
+rc=0
