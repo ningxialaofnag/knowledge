@@ -7246,7 +7246,11 @@ async function csDbTick(){
           if(first)setTimeout(csDoubaoConfig,250);
           csDbEnsurePoll();return;
         }
-        if(l.state==='expired'||l.state==='error'||l.state==='idle'){
+        if(l.state==='verify_required'){
+          const qi=$('csQrImg');if(qi)qi.style.display='none';
+          const msg=window.__KB_NATIVE_SHELL__?(l.message||'豆包要求完成账号安全验证'):'豆包要求完成账号安全验证。请在手机抖音 App 按提示完成验证，完成后回到这里；本窗口会继续等待，不用重新扫码。';
+          if(st)st.innerHTML='<b>'+esc(msg)+'</b>';
+        }else if(l.state==='expired'||l.state==='error'||l.state==='idle'){
           csQrActive=false;
           const qi=$('csQrImg');if(qi)qi.style.display='none';
           if(st){st.innerHTML='<b>'+esc(l.message||'二维码已失效')+'</b>';}
@@ -7265,7 +7269,10 @@ async function csDoubaoLogin(){
     const d=await api('/api/conv/sync/doubao/login/start',{method:'POST',headers:{'Content-Type':'application/json'},body:'{}'});
     if(!d.ok)throw new Error(d.error||'获取二维码失败');
     csQrActive=true;
-    openModal('登录豆包','<div class="mb-qr"><img id="csQrImg" alt="豆包登录二维码" src="'+esc(d.qr_data_url)+'"><div class="t"><b>请用手机抖音或豆包 App 扫码，并在手机上确认</b></div><div class="t" id="csQrStatus">'+esc(d.message||'等待扫码…')+'</div><small>手机抖音或豆包 App 扫一扫，再在手机上点确认即可（豆包账号通用），电脑上不用安装豆包。知识中枢只保存登录态，不保存你的密码，也不会把登录信息发给其它人。</small></div>',[{t:'重新获取二维码',fn:function(){closeModal();csDoubaoLogin();}}]);
+    const native=!!window.__KB_NATIVE_SHELL__;
+    const webLogin=native?'<a class="btn sm primary" href="/doubao-web-login" target="_blank" rel="noopener noreferrer" style="margin-top:8px">用豆包官方网页登录（可完成安全验证）</a>':'';
+    const note=native?'扫码后若豆包要求账号安全验证（2046），请用上面的官方网页登录完成验证；扫码窗口会继续等待，不会把它当失败中断。知识中枢只保存登录态，不保存你的密码，也不会把登录信息发给其它人。':'扫码后若豆包要求账号安全验证（2046），请在手机抖音 App 按提示完成验证后再继续；窗口会继续等待，不会把 2046 当失败中断。知识中枢只保存登录态，不保存你的密码，也不会把登录信息发给其它人。';
+    openModal('登录豆包','<div class="mb-qr"><img id="csQrImg" alt="豆包登录二维码" src="'+esc(d.qr_data_url)+'"><div class="t"><b>请用手机抖音或豆包 App 扫码，并在手机上确认</b></div><div class="t" id="csQrStatus">'+esc(d.message||'等待扫码…')+'</div>'+webLogin+'<small>'+note+'</small></div>',[{t:'重新获取二维码',fn:function(){closeModal();csDoubaoLogin();}}]);
     csDbEnsurePoll();
   }catch(e){toast('登录豆包失败：'+e.message,'err');}
 }
