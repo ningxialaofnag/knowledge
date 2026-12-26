@@ -101,7 +101,18 @@ FREQS = ('daily', 'weekly', 'monthly', 'interval')
 
 # 状态/日志/runs.json 的根目录。测试会直接改这个模块级变量指向临时目录，
 # 所以下面的函数一律在调用时读它，不要在 import 时把路径算死。
-EXT_DIR = os.path.join(_root.DATA_DIR, 'extlib')
+def _initial_ext_dir() -> str:
+    # S-616：知识根模式下原样归档统一放 <根>/外部采集；旧部署保持 data/extlib。
+    env_dir = (os.environ.get('RAG_EXT_DIR') or '').strip()
+    if env_dir:
+        return os.path.abspath(os.path.expanduser(env_dir))
+    root = getattr(_root, 'KNOWLEDGE_ROOT', '') or ''
+    if root:
+        return os.path.join(root, '外部采集')
+    return os.path.join(_root.DATA_DIR, 'extlib')
+
+
+EXT_DIR = _initial_ext_dir()
 
 
 # --------------------------------------------------------------------------

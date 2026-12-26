@@ -131,8 +131,10 @@ def validate_upload_dir(v):
         top = rel.replace(os.sep, '/').split('/')[0]
         if top in PROTECTED_UPLOAD_TOP or top.startswith('.'):
             raise ValueError(f'上传目录不能指向代码/模板/配置/运行目录: {p}')
-    elif not (work and under(p, work)):
-        raise ValueError(f'路径越界: {p} 不在 {BASE} 或当前工作目录内')
+    else:
+        kr = getattr(config, 'KNOWLEDGE_ROOT', '') or ''
+        if not ((work and under(p, work)) or (kr and under(p, kr))):
+            raise ValueError(f'路径越界: {p} 不在 {BASE}、知识根或当前工作目录内')
     return p
 
 
@@ -256,6 +258,12 @@ def load():
         cfg = _deep_merge(d, json.loads(json.dumps(DEFAULT)))
     else:
         cfg = json.loads(json.dumps(DEFAULT))
+    # S-616：知识根模式下列表/收件箱也以根为准，旧 system.json 里指向程序目录的
+    # 上传目录不能把新资料偷偷写回旧位置。
+    if getattr(config, 'KNOWLEDGE_ROOT', ''):
+        up = cfg.setdefault('upload', {})
+        up['inbox_dir'] = config.INBOX_DIR
+        up['doc_dir'] = config.WORKDOCS_DIR
     # S-599：用户通过「更换工作目录」选定新目录后，config.WORKDOCS_DIR 来自
     # 知识库位置.txt；旧 data/config/system.json 里的 upload.doc_dir 往往还记着
     # 出厂默认目录（最初 init 持久化下来的）。不跟随会让目录同步/上传解析继续

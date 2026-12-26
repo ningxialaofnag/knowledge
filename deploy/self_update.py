@@ -76,6 +76,53 @@ def _base_env():
     return env
 
 
+def _preflight_env(data_root):
+    """预检隔离环境：不继承线上知识根，所有可写路径都指向临时 data_root。"""
+    env = _base_env()
+    for key in ('KB_KNOWLEDGE_ROOT', 'KB_STORAGE_ROOT', 'KB_STORAGE_ROOT_FILE',
+                'KB_DATA_DIR', 'KB_SOURCES_DIR', 'KB_WORKDOCS_DIR', 'KB_WORKDOCS_LIST',
+                'KB_CONV_DIR', 'KB_INBOX_DIR', 'KB_LOG_DIR', 'KB_OUTPUT_DIR',
+                'KB_OUTPUT_DIR_FILE', 'KB_VAULT_DIR', 'KB_AGENT_HOME',
+                'RAG_WORKDOCS_DIR', 'RAG_WORKDOCS_LIST', 'RAG_CONV_DIR', 'RAG_EXT_DIR',
+                'RAG_EXT_DIR', 'RAG_OUTPUT_DIR', 'RAG_OUTPUT_DIR_FILE', 'RAG_KB_DROP',
+                'RAG_WIKI_DIR', 'RAG_VAULT_DIR', 'RAG_AGENT_HOME', 'KB_AGENT_IM_INBOX'):
+        env.pop(key, None)
+    env.update({
+        'KB_UPDATE_DISABLE': '1',
+        'HF_HUB_OFFLINE': '1',
+        'OMP_NUM_THREADS': '1',
+        'PYTHONUNBUFFERED': '1',
+        'RAG_DATA_DIR': os.path.join(data_root, 'data'),
+        'RAG_SOURCES_DIR': os.path.join(data_root, 'sources'),
+        'RAG_INBOX_DIR': os.path.join(data_root, 'inbox'),
+        'RAG_LOG_DIR': os.path.join(data_root, 'logs'),
+        'RAG_PORT': '18765',
+        'RAG_API_PORT': '18766',
+    })
+    return env
+
+
+def _knowledge_log_dir(base):
+    """S-616 根模式用 <根>/日志；旧安装仍用程序目录/logs。"""
+    root = (os.environ.get('KB_KNOWLEDGE_ROOT') or os.environ.get('KB_STORAGE_ROOT') or '').strip()
+    if not root:
+        pointer = (os.environ.get('KB_STORAGE_ROOT_FILE') or '').strip()
+        if not pointer:
+            pointer = os.path.join(base, '知识存储位置.txt')
+        try:
+            with open(pointer, encoding='utf-8') as f:
+                for line in f:
+                    raw = line.strip()
+                    if raw and not raw.startswith('#'):
+                        root = raw
+                        break
+        except OSError:
+            pass
+    if root:
+        return os.path.join(os.path.expanduser(root), '日志')
+    return os.path.join(base, 'logs')
+
+
 def _git(base, args, timeout=120):
     p = _run(['git'] + list(args), base, timeout=timeout)
     if p.returncode != 0:
@@ -173,19 +220,7 @@ def _preflight_target(base, target_commit, target_version, deps_changed):
         data_root = os.path.join(stage, '.kb-preflight')
         for sub in ('data', 'sources', 'inbox', 'logs'):
             os.makedirs(os.path.join(data_root, sub), exist_ok=True)
-        env = _base_env()
-        env.update({
-            'KB_UPDATE_DISABLE': '1',
-            'HF_HUB_OFFLINE': '1',
-            'OMP_NUM_THREADS': '1',
-            'PYTHONUNBUFFERED': '1',
-            'RAG_DATA_DIR': os.path.join(data_root, 'data'),
-            'RAG_SOURCES_DIR': os.path.join(data_root, 'sources'),
-            'RAG_INBOX_DIR': os.path.join(data_root, 'inbox'),
-            'RAG_LOG_DIR': os.path.join(data_root, 'logs'),
-            'RAG_PORT': '18765',
-            'RAG_API_PORT': '18766',
-        })
+        env = _preflight_env(data_root)
         p = subprocess.run([sys.executable, '-c', 'import app'], cwd=stage,
                            capture_output=True, text=True, timeout=180, env=env)
         _log(base, '预检 import app rc=%s：%s' %
@@ -288,7 +323,7 @@ def _restart_env(base, job):
     port = m.group(1) if m else '8765'
     env['RAG_PORT'] = port
     api = ''
-    logs = os.path.join(base, 'logs')
+    logs = _knowledge_log_dir(base)
     try:
         names = sorted(os.listdir(logs))
     except OSError:
@@ -530,19 +565,7 @@ def _preflight_archive(base, stage_root, target_version, deps_changed):
     data_root = os.path.join(stage_root, '.kb-preflight')
     for sub in ('data', 'sources', 'inbox', 'logs'):
         os.makedirs(os.path.join(data_root, sub), exist_ok=True)
-    env = _base_env()
-    env.update({
-        'KB_UPDATE_DISABLE': '1',
-        'HF_HUB_OFFLINE': '1',
-        'OMP_NUM_THREADS': '1',
-        'PYTHONUNBUFFERED': '1',
-        'RAG_DATA_DIR': os.path.join(data_root, 'data'),
-        'RAG_SOURCES_DIR': os.path.join(data_root, 'sources'),
-        'RAG_INBOX_DIR': os.path.join(data_root, 'inbox'),
-        'RAG_LOG_DIR': os.path.join(data_root, 'logs'),
-        'RAG_PORT': '18765',
-        'RAG_API_PORT': '18766',
-    })
+    env = _preflight_env(data_root)
     try:
         p = subprocess.run([sys.executable, '-c', 'import app'], cwd=stage_root,
                            capture_output=True, text=True, timeout=240, env=env)

@@ -78,8 +78,9 @@ SKIP_DIRS = {'@eaDir', '#recycle', '$RECYCLE.BIN', 'System Volume Information',
              'venv', '.venv', '.stfolder', '.stversions'}
 
 # 只同步「能解析入库」的文档类型；图片/压缩包/音视频留在原处，不当资料收
-DOC_EXTS = ('.docx', '.doc', '.pdf', '.pptx', '.xlsx', '.wps',
-            '.md', '.markdown', '.txt', '.csv', '.html', '.htm')
+# 与统一迁移共用同一份清单（knowledge_types.py），不在两处各写一套。
+from knowledge_types import KNOWLEDGE_EXTS
+DOC_EXTS = KNOWLEDGE_EXTS
 
 MAX_FILE_MB = int(os.environ.get('RAG_DIRSYNC_MAX_MB', str(getattr(config, 'MAX_FILE_MB', 1024))))
 DEFAULT_LIMIT = int(os.environ.get('RAG_DIRSYNC_LIMIT', '60'))

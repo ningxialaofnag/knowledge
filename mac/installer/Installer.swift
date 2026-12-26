@@ -171,6 +171,14 @@ struct Row: Identifiable {
     var manual = ""
 }
 
+struct WbCandidate: Identifiable {
+    let id: String
+    let name: String
+    let path: String
+    let files: Int
+    let ready: Bool
+}
+
 // MARK: - 主控制器
 final class Model: ObservableObject {
     @Published var rows: [Row] = []
@@ -213,7 +221,18 @@ final class Model: ObservableObject {
         "\(apiKey.trimmingCharacters(in: .whitespacesAndNewlines))|" +
         "\(modelName.trimmingCharacters(in: .whitespacesAndNewlines))"
     }
-    var canSave: Bool { testPassed && testedSig == currentSig && !cfgBusy }
+    @Published var storageRoot = ""
+    @Published var storageSaved = false
+    @Published var storageOK = false
+    @Published var storageMsg = ""
+    @Published var legacyInstall = false
+    @Published var wbCandidates: [WbCandidate] = []
+    @Published var wbSelected: Set<String> = []
+    @Published var wbSaved = false
+    @Published var wbLoaded = false
+    @Published var wbMsg = ""
+    var needsStorageRoot: Bool { !legacyInstall && !storageSaved }
+    var canSave: Bool { testPassed && testedSig == currentSig && !cfgBusy && !needsStorageRoot }
     @Published var cfgDiag = ""
     @Published var folderOK = false
     @Published var folderMsg = ""
@@ -582,12 +601,70 @@ final class Model: ObservableObject {
     /// 用户选的原文件目录写在这一份文件里：壳启动时读它。
     /// 用纯文本而不是 plist/环境变量 —— 用户自己也能打开看、改，出问题好查。
     static var workdocsFile: String { KB.support + "/知识库位置.txt" }
+    static var storageFile: String { KB.support + "/知识存储位置.txt" }
 
     func openConfig() {
         stage = .config
         cfgMsg = "正在读取这台机器已有的配置…"
-        readLauncherRoot()
+        readInstalledState()
         loadConfig()
+        loadWorkbuddySources()
+    }
+
+    static func readStoragePointer() -> String {
+        guard let s = try? String(contentsOfFile: storageFile, encoding: .utf8) else { return "" }
+        for ln in s.split(separator: "\n") {
+            let v = ln.trimmingCharacters(in: .whitespacesAndNewlines)
+            if v.isEmpty || v.hasPrefix("#") { continue }
+            return URL(fileURLWithPath: (v as NSString).expandingTildeInPath)
+                .standardizedFileURL.resolvingSymlinksInPath().path
+        }
+        return ""
+    }
+
+    /// 区分三种安装：全新（必须先选知识存储根）；旧版未迁移（沿用旧目录，不静默切换）；
+    /// 已选知识根（读根内文档清单）。
+    func readInstalledState() {
+        storageRoot = Self.readStoragePointer()
+        let oldList = FileManager.default.fileExists(atPath: Self.workdocsFile)
+        legacyInstall = storageRoot.isEmpty && oldList
+        storageSaved = !storageRoot.isEmpty
+        storageOK = storageSaved
+        if legacyInstall {
+            readLauncherRoot()
+            return
+        }
+        pendingRoots = []
+        savedRoots = []
+        folderSaved = false
+        if !storageRoot.isEmpty {
+            let list = storageRoot + "/知识库位置.txt"
+            let docs = Self.firstListedDir(list) ?? (storageRoot + "/原件库/我的文档")
+            dataRoot = docs
+            pendingRoots = [docs]
+            savedRoots = [docs]
+            folderSaved = true
+            if !FileManager.default.fileExists(atPath: storageRoot) {
+                storageOK = false
+                storageMsg = "这个知识存储目录现在不可用（移动盘可能没接上）：\(storageRoot)"
+            } else {
+                storageMsg = "已保存：知识中枢的全部资料都会存放这个根目录下。"
+            }
+        } else {
+            dataRoot = ""
+            storageMsg = ""
+        }
+    }
+
+    static func firstListedDir(_ path: String) -> String? {
+        guard let s = try? String(contentsOfFile: path, encoding: .utf8) else { return nil }
+        for ln in s.split(separator: "\n") {
+            let v = ln.trimmingCharacters(in: .whitespacesAndNewlines)
+            if v.isEmpty || v.hasPrefix("#") { continue }
+            return URL(fileURLWithPath: (v as NSString).expandingTildeInPath)
+                .standardizedFileURL.resolvingSymlinksInPath().path
+        }
+        return nil
     }
 
     /// 原文件目录只认这一份文件（唯一来源，改别处都不算数）：
@@ -764,6 +841,169 @@ final class Model: ObservableObject {
         return nil
     }
 
+    // ---------- S-616：先选知识存储根目录 ----------
+    func chooseStorageRoot() {
+        if storageSaved { return }
+        let panel = NSOpenPanel()
+        panel.canChooseDirectories = true
+        panel.canChooseFiles = false
+        panel.allowsMultipleSelection = false
+        panel.canCreateDirectories = true
+        panel.prompt = "选择这个文件夹"
+        panel.message = "选一个以后长期使用、方便备份的可写文件夹，作为知识中枢全部资料的根目录。"
+        let start = storageRoot.isEmpty ? (NSHomeDirectory() + "/Documents") : storageRoot
+        panel.directoryURL = URL(fileURLWithPath: start)
+        guard panel.runModal() == .OK, let u = panel.urls.first else { return }
+        storageRoot = u.path
+        storageSaved = false
+        storageOK = false
+        storageMsg = "已选择：\(u.path)。点「保存这个目录」确定；确定后才会进入模型配置。"
+    }
+
+    func saveStorageRoot() {
+        guard !storageRoot.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty, !cfgBusy else { return }
+        let chosen = storageRoot.trimmingCharacters(in: .whitespacesAndNewlines)
+        cfgBusy = true
+        storageOK = false
+        storageMsg = "正在校验并建立固定的知识子目录…"
+        let py = venvPy
+        DispatchQueue.global().async {
+            let r = CommandRunner()
+            var out = ""
+            _ = r.run(py, [KB.support + "/storage_root.py", "--init", chosen, "--json"],
+                      cwd: KB.support,
+                      env: ["KB_VERSION": KBBuild.version,
+                            "PATH": "/usr/bin:/bin:/usr/sbin:/sbin"]) { s in out += s }
+            let obj = Self.jsonAfter(out, marker: "KBJSON")
+            self.onMain {
+                self.cfgBusy = false
+                guard let o = obj, (o["ok"] as? Bool) == true else {
+                    let err = (obj?["error"] as? String) ?? "目录不可用，或写入配置失败。"
+                    self.storageOK = false
+                    self.storageSaved = false
+                    self.storageMsg = "保存失败：\(err)"
+                    return
+                }
+                self.storageRoot = (o["root"] as? String) ?? chosen
+                self.storageSaved = true
+                self.storageOK = true
+                let paths = (o["paths"] as? [String: Any]) ?? [:]
+                let docs = (paths["workdocs"] as? String) ?? (self.storageRoot + "/原件库/我的文档")
+                self.dataRoot = docs
+                self.pendingRoots = [docs]
+                self.savedRoots = [docs]
+                self.folderSaved = true
+                self.storageMsg = "知识存储目录已保存。此后原件、整理结果、外部采集、对话、索引、配置、导出和日志都存放这里。"
+                self.finishIfReady()
+            }
+        }
+    }
+
+    func migrateStorageRoot() {
+        let chosen = storageRoot.trimmingCharacters(in: .whitespacesAndNewlines)
+        guard !chosen.isEmpty, !cfgBusy else { return }
+        cfgBusy = true
+        storageOK = false
+        storageMsg = "正在复制旧数据并逐文件校验（不移动、不删除旧数据）；旧资料较多时要等一会儿…"
+        let py = venvPy
+        let oldBase = KB.support
+        let pointer = Self.storageFile
+        DispatchQueue.global().async {
+            let r = CommandRunner()
+            var out = ""
+            _ = r.run(py, [KB.support + "/storage_migrate.py", "--to", chosen,
+                           "--apply", "--json", "--old-base", oldBase, "--pointer", pointer],
+                      cwd: KB.support,
+                      env: ["KB_VERSION": KBBuild.version,
+                            "PATH": "/usr/bin:/bin:/usr/sbin:/sbin"]) { s in out += s }
+            let obj = Self.jsonAfter(out, marker: "KBJSON")
+            self.onMain {
+                self.cfgBusy = false
+                guard let o = obj, (o["ok"] as? Bool) == true else {
+                    self.storageOK = false
+                    self.storageMsg = "迁移未完成：" + ((obj?["error"] as? String)
+                        ?? "可能有旧版知识中枢正在运行，请先完全退出后再试。旧数据没有改动。")
+                    return
+                }
+                self.storageRoot = (o["root"] as? String) ?? chosen
+                self.storageSaved = true
+                self.storageOK = true
+                self.legacyInstall = false
+                let paths = (o["paths"] as? [String: Any]) ?? [:]
+                let docs = (paths["workdocs"] as? String) ?? (self.storageRoot + "/原件库/我的文档")
+                self.dataRoot = docs
+                self.pendingRoots = [docs]
+                self.savedRoots = [docs]
+                self.folderSaved = true
+                self.storageMsg = "迁移完成：已复制并校验 \(o["source_files"] as? Int ?? 0) 个知识文件，旧数据原样保留；以后全部知识资料都在这个根目录。现在可以启动知识中枢。"
+            }
+        }
+    }
+
+    // ---------- WorkBuddy 本机版本/目录选择（可选但推荐）----------
+    func loadWorkbuddySources() {
+        let py = venvPy
+        DispatchQueue.global().async {
+            let r = CommandRunner()
+            var out = ""
+            _ = r.run(py, [KB.support + "/wb_conv_export.py", "--list-sources"],
+                      cwd: KB.support,
+                      env: ["PATH": "/usr/bin:/bin:/usr/sbin:/sbin"]) { s in out += s }
+            let obj = Self.jsonAfter(out, marker: "KBJSON")
+            let raw = (obj?["candidates"] as? [[String: Any]]) ?? []
+            let selected = Set((obj?["selected"] as? [String]) ?? [])
+            let saved = (obj?["selection_saved"] as? Bool) ?? false
+            let cands = raw.map { c in
+                WbCandidate(id: (c["path"] as? String) ?? UUID().uuidString,
+                            name: (c["name"] as? String) ?? "WorkBuddy",
+                            path: (c["path"] as? String) ?? "",
+                            files: (c["jsonl_files"] as? Int) ?? 0,
+                            ready: (c["has_projects"] as? Bool) ?? false)
+            }
+            self.onMain {
+                self.wbCandidates = cands
+                self.wbSelected = selected
+                self.wbSaved = saved
+                self.wbLoaded = true
+                if cands.isEmpty {
+                    self.wbMsg = "这台电脑没有检测到 WorkBuddy 本机会话目录。先继续安装；以后打开过 WorkBuddy，再到「系统设置 → 对话记录」里选择本机版本即可。"
+                } else if saved {
+                    self.wbMsg = "已保存，只读选中的本机 WorkBuddy 目录；不接云端 API。"
+                } else {
+                    self.wbMsg = "检测到本机 WorkBuddy。请勾选要同步的版本/目录（老版和新版可都选），再点保存；不勾选 = 暂不同步。"
+                }
+                self.finishIfReady()
+            }
+        }
+    }
+
+    func saveWorkbuddySelection() {
+        let py = venvPy
+        let picked = Array(wbSelected).sorted()
+        cfgBusy = true
+        wbMsg = "正在保存 WorkBuddy 本机选择…"
+        DispatchQueue.global().async {
+            let r = CommandRunner()
+            var out = ""
+            var args = [KB.support + "/wb_conv_export.py", "--select"]
+            args.append(contentsOf: picked)
+            _ = r.run(py, args, cwd: KB.support,
+                      env: ["PATH": "/usr/bin:/bin:/usr/sbin:/sbin"]) { s in out += s }
+            let obj = Self.jsonAfter(out, marker: "KBJSON")
+            self.onMain {
+                self.cfgBusy = false
+                guard let o = obj, (o["ok"] as? Bool) == true else {
+                    self.wbMsg = "保存失败：" + ((obj?["error"] as? String) ?? "看安装过程输出")
+                    return
+                }
+                self.wbSaved = true
+                self.wbMsg = picked.isEmpty ? "已保存：暂不同步 WorkBuddy 本机目录（以后可在设置里再选）。"
+                    : "已保存：以后只同步选中的 \(picked.count) 个本机 WorkBuddy 目录；不接云端 API。"
+                self.finishIfReady()
+            }
+        }
+    }
+
     // ---------- 资料目录：选一个 ----------
     func chooseDataRoot() {
         let panel = NSOpenPanel()
@@ -849,14 +1089,33 @@ final class Model: ObservableObject {
 
     func finishIfReady() {
         guard freshSetup else { return }
+        guard !needsStorageRoot else {
+            storageMsg = "先选择知识存储目录并点「保存这个目录」。保存后才会进入模型配置。"
+            return
+        }
         guard configured || savedOK else {
-            folderMsg = "目录已保存。还差上面的 ① 模型服务——把它也保存了，就会开始提取并打开主页。"
+            let msg = legacyInstall
+                ? "目录已保存。还差上面的 ① 模型服务——把它也保存了，就会开始提取并打开主页。"
+                : "知识存储目录已保存。还差模型服务——测试通过并保存后，就会开始提取并打开主页。"
+            if legacyInstall { folderMsg = msg } else { storageMsg = msg }
             return
         }
         // 模型存了但目录还没保存过：不能替用户按默认目录开工，等他选
-        guard folderSaved else {
+        guard legacyInstall || storageSaved else {
+            storageMsg = "模型服务已保存。还差知识存储目录——选好后点保存，就会开始提取并打开主页。"
+            return
+        }
+        guard !legacyInstall || folderSaved else {
             folderMsg = "模型服务已保存。还差 ② 原文件目录——选好后点「保存」，就会开始提取并打开主页。"
             return
+        }
+        // 全新安装：检测到本机 WorkBuddy 时，先让用户明确选择版本/目录（也可“都不选”）。
+        if !legacyInstall {
+            guard wbLoaded else { return }
+            guard wbSaved || wbCandidates.isEmpty else {
+                wbMsg = "还差 WorkBuddy 选择：勾选要同步的本机版本/目录后点保存；不勾选也可以（暂不同步）。"
+                return
+            }
         }
         do {
             try (dataRoot + "\n").write(toFile: Self.pendingIngestFile, atomically: true, encoding: .utf8)
@@ -864,7 +1123,8 @@ final class Model: ObservableObject {
             folderMsg = "目录已保存，但写「待提取」标记失败：\(error.localizedDescription)"
             return
         }
-        folderMsg = "已保存。正在把这里的文档提取入库（后台进行，不挡你用软件），马上打开主页。"
+        let done = "已保存。正在把这里的文档提取入库（后台进行，不挡你用软件），马上打开主页。"
+        if legacyInstall { folderMsg = done } else { storageMsg = done }
         DispatchQueue.main.asyncAfter(deadline: .now() + 1.2) {
             NSWorkspace.shared.open(URL(fileURLWithPath: KB.launcher))
             DispatchQueue.main.asyncAfter(deadline: .now() + 1.8) { NSApp.terminate(nil) }
@@ -1302,9 +1562,11 @@ struct ContentView: View {
         VStack(alignment: .leading, spacing: 0) {
             VStack(alignment: .leading, spacing: 5) {
                 Text("知识中枢 · 第一次配置").font(.system(size: 19, weight: .semibold))
-                Text(m.configured
-                     ? "这台机器已经配置过模型服务。要换 Key 就改完再保存一次，否则直接启动。"
-                     : "程序装好了。还差两样：① 模型服务 ② 原文件目录（可以加多个）。模型先「测试连接」，通过了「保存」才亮；目录保存后会自动开始提取，然后结束安装、打开主页。")
+                Text(m.legacyInstall
+                     ? "检测到旧版知识中枢的目录配置。现有数据和目录保持原样；本机可继续使用，不会在升级时偷偷搬走或改写。"
+                     : (m.storageSaved
+                        ? "知识存储目录已经保存。它是知识中枢全部资料的根目录：原件、整理结果、外部采集、对话、索引、配置、导出和日志都在里面。"
+                        : "程序装好了。第一步先选知识存储目录——它比配置模型更重要：以后你上传、采集、同步、整理出来的所有资料都保存到这个根目录里，方便查找和整盘备份。保存目录后才显示模型配置。"))
                     .font(.system(size: 12)).foregroundStyle(.secondary)
                     .fixedSize(horizontal: false, vertical: true)
             }
@@ -1314,8 +1576,12 @@ struct ContentView: View {
             Divider()
             ScrollView {
                 VStack(spacing: 12) {
-                    modelCard
-                    folderCard
+                    if m.legacyInstall { legacyStorageCard } else { storageCard }
+                    if m.legacyInstall || m.storageSaved { modelCard }
+                    if (m.legacyInstall || m.storageSaved) && (m.configured || m.savedOK) {
+                        workbuddyCard
+                    }
+                    if m.legacyInstall { folderCard }
                 }
                 .padding(.horizontal, 18).padding(.vertical, 14)
             }
@@ -1337,10 +1603,100 @@ struct ContentView: View {
         }
     }
 
+    private var legacyStorageCard: some View {
+        VStack(alignment: .leading, spacing: 9) {
+            HStack(spacing: 8) {
+                Text("知识存储目录（旧版数据尚未迁移）").font(.system(size: 13, weight: .semibold))
+                Spacer()
+                Text("旧版安装").font(.system(size: 10.5, weight: .semibold)).foregroundStyle(.orange)
+            }
+            Text("检测到这台机器已有旧版知识中枢的目录配置。可以继续使用旧位置，也可以现在选择新的知识存储根目录：会把旧数据只复制、不删除，逐文件校验通过后才切换。压缩包、程序文件、INI 等知识中枢不认识的格式不会复制。")
+                .font(.system(size: 10.5)).foregroundStyle(.secondary)
+                .fixedSize(horizontal: false, vertical: true)
+            HStack(spacing: 8) {
+                TextField("选择新的知识存储根目录（完整路径）", text: $m.storageRoot)
+                    .textFieldStyle(.roundedBorder)
+                    .disabled(m.cfgBusy)
+                Button("选择文件夹…") { m.chooseStorageRoot() }
+                    .disabled(m.cfgBusy)
+            }
+            HStack(spacing: 10) {
+                Button {
+                    m.migrateStorageRoot()
+                } label: {
+                    Text("复制迁移旧数据").frame(minWidth: 120)
+                }
+                .buttonStyle(.borderedProminent)
+                .disabled(m.cfgBusy || m.storageRoot.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty)
+                Text("迁移前请先退出正在运行的知识中枢；旧目录保留不删。")
+                    .font(.system(size: 10)).foregroundStyle(.tertiary)
+            }
+            if !m.storageMsg.isEmpty {
+                Text(m.storageMsg).font(.system(size: 11))
+                    .foregroundStyle(m.storageOK ? Color.green : Color.secondary)
+                    .fixedSize(horizontal: false, vertical: true)
+            }
+        }
+        .padding(12)
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .background(RoundedRectangle(cornerRadius: 9).fill(Color.orange.opacity(0.10)))
+    }
+
+    private var storageCard: some View {
+        VStack(alignment: .leading, spacing: 9) {
+            HStack(spacing: 8) {
+                Text("① 知识存储目录（最重要）").font(.system(size: 13, weight: .semibold))
+                Spacer()
+                if m.storageSaved && m.storageOK {
+                    Text("已保存").font(.system(size: 10.5, weight: .semibold)).foregroundStyle(.green)
+                } else if !m.storageRoot.isEmpty {
+                    Text("待保存").font(.system(size: 10.5, weight: .semibold)).foregroundStyle(.orange)
+                }
+            }
+            Text("请为知识中枢选一个长期使用、方便备份的可写文件夹。这个目录就是全部资料的「知识存储根目录」：原件、整理结果、外部采集、对话、索引、配置、导出和日志都会保存进去，不再散落在程序目录或临时位置。未保存这个目录，不能继续配模型或启动。")
+                .font(.system(size: 10.5)).foregroundStyle(.secondary)
+                .fixedSize(horizontal: false, vertical: true)
+
+            HStack(spacing: 8) {
+                TextField("选择或填写知识存储目录的完整路径", text: $m.storageRoot)
+                    .textFieldStyle(.roundedBorder)
+                    .disabled(m.storageSaved || m.cfgBusy)
+                Button("选择文件夹…") { m.chooseStorageRoot() }
+                    .disabled(m.storageSaved || m.cfgBusy)
+            }
+            if !m.storageMsg.isEmpty {
+                Text(m.storageMsg)
+                    .font(.system(size: 11))
+                    .foregroundStyle(m.storageOK ? Color.green : Color.secondary)
+                    .fixedSize(horizontal: false, vertical: true)
+            }
+            if !m.storageSaved {
+                HStack(spacing: 10) {
+                    Button {
+                        m.saveStorageRoot()
+                    } label: {
+                        Text("保存这个目录").frame(minWidth: 110)
+                    }
+                    .buttonStyle(.borderedProminent)
+                    .disabled(m.cfgBusy || m.storageRoot.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty)
+                    Text("保存后才会显示模型配置。目录不存在时会新建；已有其他内容不会被删除。")
+                        .font(.system(size: 10)).foregroundStyle(.tertiary)
+                }
+            } else {
+                Text("旧位置的数据不会被自动移动或删除。需要迁移旧资料时请使用迁移功能（只复制、保留旧件）。")
+                    .font(.system(size: 10)).foregroundStyle(.tertiary)
+                    .fixedSize(horizontal: false, vertical: true)
+            }
+        }
+        .padding(12)
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .background(RoundedRectangle(cornerRadius: 9).fill(Color.orange.opacity(0.10)))
+    }
+
     private var modelCard: some View {
         VStack(alignment: .leading, spacing: 9) {
             HStack(spacing: 8) {
-                Text("① 模型服务").font(.system(size: 13, weight: .semibold))
+                Text(m.legacyInstall ? "① 模型服务" : "② 模型服务").font(.system(size: 13, weight: .semibold))
                 Spacer()
                 if m.configured {
                     Text("已配置，可直接用").font(.system(size: 10.5, weight: .semibold))
@@ -1415,6 +1771,64 @@ struct ContentView: View {
             }
             Text("Key 加密存在本机（文件权限 0600），界面上不再回显，也不写进日志。")
                 .font(.system(size: 10)).foregroundStyle(.tertiary)
+        }
+        .padding(12)
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .background(RoundedRectangle(cornerRadius: 9).fill(Color.gray.opacity(0.07)))
+    }
+
+    private var workbuddyCard: some View {
+        VStack(alignment: .leading, spacing: 9) {
+            HStack(spacing: 8) {
+                Text("③ WorkBuddy（本机，可选但建议选）").font(.system(size: 13, weight: .semibold))
+                Spacer()
+                if m.wbSaved {
+                    Text("已确认").font(.system(size: 10.5, weight: .semibold)).foregroundStyle(.green)
+                } else if !m.wbCandidates.isEmpty {
+                    Text("待选择").font(.system(size: 10.5, weight: .semibold)).foregroundStyle(.orange)
+                }
+            }
+            Text("WorkBuddy 的普通本地任务和生成文件只在这台电脑，云端只保存“云电脑（BETA）”任务与记忆，不是整份聊天云备份。这里只读选中的本机版本/目录，不接云端 API。勾选后同步；也可一个都不选（暂不同步）。")
+                .font(.system(size: 10.5)).foregroundStyle(.secondary)
+                .fixedSize(horizontal: false, vertical: true)
+            if m.wbCandidates.isEmpty {
+                Text("这台电脑目前没有检测到 WorkBuddy 本机会话目录（老版通常是 ~/.workbuddy，新版 WorkBuddy AI 是 ~/.workbuddy-ai）。安装后打开过 WorkBuddy，可再到「系统设置 → 对话记录」里选择。")
+                    .font(.system(size: 10.5)).foregroundStyle(.tertiary)
+                    .fixedSize(horizontal: false, vertical: true)
+            } else {
+                VStack(alignment: .leading, spacing: 7) {
+                    ForEach(m.wbCandidates) { c in
+                        Toggle(isOn: Binding(
+                            get: { m.wbSelected.contains(c.path) },
+                            set: { v in
+                                if v { m.wbSelected.insert(c.path) } else { m.wbSelected.remove(c.path) }
+                            }
+                        )) {
+                            VStack(alignment: .leading, spacing: 2) {
+                                Text(c.name).font(.system(size: 11.5, weight: .medium))
+                                Text(c.path).font(.system(size: 10.5, design: .monospaced))
+                                    .foregroundStyle(.secondary).lineLimit(1).truncationMode(.middle)
+                                Text(c.ready ? "本机会话文件 \(c.files) 个" : "还没有发现 projects 会话目录")
+                                    .font(.system(size: 10)).foregroundStyle(.tertiary)
+                            }
+                        }
+                        .toggleStyle(.checkbox)
+                    }
+                }
+                HStack(spacing: 10) {
+                    Button("重新检测") { m.loadWorkbuddySources() }
+                        .controlSize(.small)
+                    Button("保存 WorkBuddy 选择") { m.saveWorkbuddySelection() }
+                        .buttonStyle(.borderedProminent)
+                        .disabled(m.cfgBusy)
+                    Text("不勾选 = 暂不同步")
+                        .font(.system(size: 10)).foregroundStyle(.tertiary)
+                }
+            }
+            if !m.wbMsg.isEmpty {
+                Text(m.wbMsg).font(.system(size: 11)).foregroundStyle(.secondary)
+                    .fixedSize(horizontal: false, vertical: true)
+            }
         }
         .padding(12)
         .frame(maxWidth: .infinity, alignment: .leading)
@@ -1513,13 +1927,13 @@ struct ContentView: View {
         VStack(spacing: 9) {
             HStack(spacing: 9) {
                 Button("返回清单") { m.stage = .install }.disabled(m.cfgBusy)
-                Button("重新检测") { m.loadConfig() }.disabled(m.cfgBusy)
+                Button("重新检测") { m.openConfig() }.disabled(m.cfgBusy)
                 Spacer()
                 Button {
                     m.launchApp()
                 } label: { Text("启动知识中枢").frame(width: 96) }
                     .buttonStyle(.borderedProminent)
-                    .disabled(m.cfgBusy)
+                    .disabled(m.cfgBusy || m.needsStorageRoot)
             }
             copyrightLine
         }

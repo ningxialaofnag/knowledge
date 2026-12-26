@@ -2387,6 +2387,11 @@ body.docs-page:not(.graph-page):not(.agent-page) .content{padding-bottom:0}
               <button class="btn sm" onclick="dsScanAll()">▶ 立即同步全部</button>
             </div>
           </div>
+          <div class="card" id="kbStorageCard">
+            <div class="card-hd"><h3><span class="bar"></span>知识存储根目录</h3><span class="sub">全部知识资料的统一根目录（安装时先选定）</span></div>
+            <div class="ds-path" id="kbStorageRoot">读取中…</div>
+            <div class="ds-note" id="kbStoragePaths" style="margin:6px 0 0"></div>
+          </div>
           <div class="card" id="wdCard">
             <div class="card-hd"><h3><span class="bar"></span>工作目录</h3><span class="sub">上传/扫描的原件副本、整理后的文档放这里</span></div>
             <div class="ds-workdir">
@@ -3023,7 +3028,7 @@ function setSec(k,expand){
   /* 采集设置第一次点开才去读接口，没点过就不占带宽 */
   if(k==='collect'){ if(!EXT_EDIT)extLoad(true); else if(!EXT_BOUND)extBindOnce(); }
   /* 目录同步同理：点开才读，没挂过也不占带宽 */
-  if(k==='dirsync'){dsLoad();wdLoad();}
+  if(k==='dirsync'){dsLoad();wdLoad();kbStorageLoad();}
   /* 智能写作设置：旧站只做入口，内容由新智能体设置页按分节内嵌加载 */
   loadAgentSettingsFrame(k);
 }
@@ -7196,12 +7201,33 @@ function csRender(){
   }
   if(babi){
     const ok=babi.state==='ready';
+    const wbSel=((CS_DATA.workbuddy_sources||{}).selected||[]);
     h+='<div class="cs-row"><div class="cs-row-main"><b>WorkBuddy（这台电脑）</b>'
-      +'<div class="cs-line">'+(ok?('已找到这台电脑上 '+nfmt(babi.files||0)+' 个会话文件，不用设置。'+(babi.archived?' 已归档 '+nfmt(babi.archived)+' 条。':'')):'还没找到这台电脑上的 WorkBuddy 会话；其他电脑和手机云端的记录不会自动同步。')+(liveLabel?' <b>'+esc(liveLabel)+'</b>。':'')+'</div>'
+      +'<div class="cs-line">'+(ok?('已找到这台电脑上 '+nfmt(babi.files||0)+' 个会话文件。'+(babi.archived?' 已归档 '+nfmt(babi.archived)+' 条。':'')):'还没找到这台电脑上的 WorkBuddy 会话；其他电脑和手机云端的记录不会自动同步。')+(liveLabel?' <b>'+esc(liveLabel)+'</b>。':'')+'</div>'
+      +'<div class="cs-line">只读本机 · 当前选中 '+nfmt(wbSel.length)+' 个版本/目录'+(wbSel.length?('：'+esc(wbSel.join('、'))):'')+'</div>'
       +(live.last_ok===false&&live.last_error?'<div class="cs-help" style="color:var(--red)">实时同步上次失败：'+esc(live.last_error)+'</div>':'')
-      +'<div class="cs-help">其他电脑的本地记录不会自动过来。请在那台电脑仍能打开 WorkBuddy 时，用它官方的「设置 → 数据与安全 → 电脑数据迁移」导入这台电脑，再回来点「立即同步全部」。手机上的云电脑任务不在这份本机记录里。</div></div>'
+      +'<div class="cs-help">其他电脑的本地记录不会自动过来。请在那台电脑仍能打开 WorkBuddy 时，用它官方的「设置 → 数据与安全 → 电脑数据迁移」导入这台电脑，再回来点「立即同步全部」。手机上的云电脑任务不在这份本机记录里。</div>'
+      +'<div class="cs-help"><button class="btn sm" type="button" onclick="csWbPick()">选择本机版本…</button> 只读选中的 WorkBuddy 老版/新版或指定数据目录，不接云端 API。</div></div>'
       +'<span class="mb-st '+(liveReady&&(live.syncing||live.pending)?'warn':(ok?'on':'warn'))+'">'+esc(live.syncing?'正在同步…':(babi.running?'正在同步…':(ok?'已找到':'没找到')))+'</span></div>';
   }
+  const rs=CS_DATA.remote_sources||{}, rsList=rs.sources||[];
+  let rsHtml='<div class="cs-card" style="margin-top:10px">'
+    +'<div class="mb-hd"><b>跨设备来源（NAS / 另一台电脑）</b><span class="mb-st '+(rsList.length?(rs.all_ok===false?'warn':'ok'):'warn')+'">'+(rsList.length?nfmt(rsList.length)+' 个已配置':'未配置')+'</span></div>'
+    +'<div class="mb-desc">WorkBuddy、DSH 在另一台电脑或 NAS 上时：把共享目录挂载到本机选“挂载目录”，或者填 SSH 主机信息“只读拉取”。远端不用再装服务、不存密码；拉回的副本放在知识根内，断网时保留上次副本并显示未同步。豆包不用在这里配——登录后走豆包服务端同步，跨设备与客户端位置无关。</div>';
+  rsList.forEach(s=>{
+    const last=s.last||{}, tr=(s.transport==='ssh'?'SSH 只读':'挂载目录');
+    const state=last.at?(last.ok?'上次成功 '+esc(String(last.at).slice(5,16)):'上次失败 '+esc(String(last.at).slice(5,16))):'还没拉取';
+    rsHtml+='<div class="cs-row"><div class="cs-row-main"><b>'+esc(s.name)+'</b> <span class="dim">· '+(s.kind==='workbuddy'?'WorkBuddy':'DSH')+' · '+esc(tr)+'</span>'
+      +'<div class="cs-line">'+(s.transport==='ssh'?esc((s.user?s.user+'@':'')+s.host+' · '+s.remote_path):esc(s.path))+'</div>'
+      +'<div class="cs-line">'+state+(last.files?(' · '+nfmt(last.files)+' 个文件'):'')+(s.staged_exists?' · 本机已有上次副本':'')+'</div>'
+      +(last.error?'<div class="cs-help" style="color:var(--red)">'+esc(last.error)+'</div>':'')
+      +'</div><div class="cs-acts"><button class="btn sm" type="button" onclick="csRemoteEdit(\''+esc(s.id)+'\')">编辑</button>'
+      +'<button class="btn sm" type="button" onclick="csRemoteDelete(\''+esc(s.id)+'\')">删除</button></div></div>';
+  });
+  rsHtml+='<div class="cs-simple-act" style="margin-top:8px"><button class="btn sm primary" type="button" onclick="csRemoteEdit()">添加远程来源</button>'
+    +'<button class="btn sm" type="button" onclick="csRemoteSync()">拉取远程</button>'
+    +'<span class="dim">'+(rs.last_sync?('最近拉取 '+esc(String(rs.last_sync).slice(5,16))):'')+'</span></div></div>';
+  h+=rsHtml;
   h+='<div class="cs-row"><div class="cs-row-main"><b>微信聊天记录</b><div class="cs-line">暂不支持同步个人微信的消息记录。「系统设置 → 机器人渠道 → 微信机器人」只是连接聊天机器人，它收到的消息不等于你的微信聊天记录。</div></div>'
     +'<span class="mb-st warn">未支持</span></div>';
   let adv='';
@@ -7395,6 +7421,94 @@ async function csRun(k){
     const d=await api('/api/conv/sync/run',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({key:k})});
     toast(d.msg||'已开始','ok');setTimeout(()=>csLoad(true),1800);
   }catch(e){toast('同步失败：'+e.message,'err');}
+}
+function csWbPick(){
+  const src=(CS_DATA&&CS_DATA.workbuddy_sources)||{};
+  const cs=src.candidates||[];
+  if(!cs.length){
+    openModal('选择本机 WorkBuddy', '<div class="mb-desc">这台电脑上没有检测到 WorkBuddy 的本机会话目录（常见：老版 <code>~/.workbuddy</code>，新版 WorkBuddy AI <code>~/.workbuddy-ai</code>）。先打开并登录一次 WorkBuddy，让本机会话落盘后再回来检测。</div>', [{t:'知道了',cls:'primary',fn:()=>closeModal()}]);
+    return;
+  }
+  let body='<div class="mb-desc">只读这台电脑上的 WorkBuddy 本机会话与生成文件；不接云端 API。请勾选要同步的版本/目录（老版、AI 新版可以都选）：</div><div id="wbPickList">';
+  cs.forEach((c,i)=>{
+    const checked=c.selected?' checked':'';
+    body+='<label style="display:flex;gap:9px;align-items:flex-start;padding:9px 0;border-bottom:1px solid var(--line);cursor:pointer">'
+      +'<input type="checkbox" data-wbpath="'+esc(c.path)+'"'+checked+'>'
+      +'<span><b>'+esc(c.name)+'</b><br><code style="font-size:11px">'+esc(c.path)+'</code>'
+      +'<br><span class="dim">'+(c.has_projects?('本机会话文件 '+nfmt(c.jsonl_files||0)+' 个'):'还没有 projects 会话目录')+'</span></span></label>';
+  });
+  body+='</div><div class="ds-note" style="margin-top:10px">云端/其他电脑的本地记录不会因此出现；当前没有勾选时，知识中枢不读任何 WorkBuddy 本机目录。</div>';
+  openModal('选择本机 WorkBuddy', body, [
+    {t:'取消',fn:()=>closeModal()},
+    {t:'保存',cls:'primary',fn:()=>csWbSave()}
+  ]);
+}
+async function csWbSave(){
+  const paths=Array.from(document.querySelectorAll('#wbPickList input[type=checkbox]:checked')).map(x=>x.dataset.wbpath);
+  try{
+    await api('/api/conv/sync/workbuddy_sources',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({paths:paths})});
+    closeModal();
+    toast(paths.length?'已保存：以后只同步选中的 '+paths.length+' 个本机 WorkBuddy 目录':'已保存：暂不同步 WorkBuddy 本机目录','ok');
+    await csLoad(true);
+  }catch(e){toast('保存失败：'+e.message,'err');}
+}
+let REMOTE_EDIT=null;
+function csRemoteTransportToggle(){
+  const t=$('rsTransport')?$('rsTransport').value:'folder';
+  const f=$('rsFolderFields'), s=$('rsSshFields');
+  if(f)f.style.display=(t==='folder')?'block':'none';
+  if(s)s.style.display=(t==='ssh')?'block':'none';
+}
+function csRemoteEdit(id){
+  const all=((CS_DATA&&CS_DATA.remote_sources)||{}).sources||[];
+  const src=all.find(x=>x.id===id)||{};
+  REMOTE_EDIT=src.id?src:null;
+  const v=(k,d)=>esc(src[k]!=null?src[k]:(d==null?'':d));
+  let body='<div class="mb-desc">从 NAS / 另一台电脑只读拉取 WorkBuddy 或 DSH 的本机会话。名字可写“NAS WorkBuddy”“张工电脑 DSH”；不改远端原文件，不存密码。</div>'
+    +'<label class="set-label" style="margin-top:8px">来源名称<input id="rsName" value="'+v('name')+'" placeholder="例如：NAS WorkBuddy"></label>'
+    +'<label class="set-label" style="margin-top:8px">类型<select id="rsKind"><option value="workbuddy"'+(src.kind==='dsh'?'':' selected')+'>WorkBuddy</option><option value="dsh"'+(src.kind==='dsh'?' selected':'')+'>DSH</option></select></label>'
+    +'<label class="set-label" style="margin-top:8px">连接方式<select id="rsTransport" onchange="csRemoteTransportToggle()"><option value="folder"'+(src.transport==='ssh'?'':' selected')+'>共享目录已挂载到本机</option><option value="ssh"'+(src.transport==='ssh'?' selected':'')+'>SSH 只读拉取</option></select></label>'
+    +'<div id="rsFolderFields" style="margin-top:8px"><label class="set-label">挂载后的本机路径<input id="rsPath" value="'+v('path')+'" placeholder="/Volumes/NAS/.../.workbuddy 或 .dsh"></label></div>'
+    +'<div id="rsSshFields" style="margin-top:8px">'
+    +'<label class="set-label">SSH 主机<input id="rsHost" value="'+v('host')+'" placeholder="nas.local 或 ~/.ssh/config 里的 Host 别名"></label>'
+    +'<label class="set-label">用户名（可留空）<input id="rsUser" value="'+v('user')+'" placeholder="kevin"></label>'
+    +'<label class="set-label">端口<input id="rsPort" value="'+v('port',22)+'" placeholder="22"></label>'
+    +'<label class="set-label">远端数据目录（绝对路径）<input id="rsRemotePath" value="'+v('remote_path')+'" placeholder="/vol1/@appdata/workbuddy/.workbuddy 或 /home/kevin/.dsh"></label>'
+    +'<label class="set-label">私钥文件（可选）<input id="rsKey" value="'+v('key')+'" placeholder="留空使用 ssh-agent / ~/.ssh/config；不存密码"></label>'
+    +'</div>'
+    +'<div class="ds-note" style="margin-top:9px">WorkBuddy 选包含 projects/ 的 .workbuddy 目录；DSH 选包含 sessions/ 的 .dsh 目录。只拉会话文件；失败时保留上次成功副本并显示原因。</div>';
+  openModal('跨设备来源', body, [{t:'取消',fn:()=>closeModal()},{t:'保存',cls:'primary',fn:()=>csRemoteSave()}]);
+  csRemoteTransportToggle();
+}
+async function csRemoteSave(){
+  const source={id:REMOTE_EDIT?REMOTE_EDIT.id:'', name:($('rsName')?.value||'').trim(),
+    kind:$('rsKind')?.value||'workbuddy', transport:$('rsTransport')?.value||'folder', enabled:true};
+  if(source.transport==='folder'){source.path=($('rsPath')?.value||'').trim();}
+  else{source.host=($('rsHost')?.value||'').trim();source.user=($('rsUser')?.value||'').trim();
+    source.port=($('rsPort')?.value||'22').trim();source.remote_path=($('rsRemotePath')?.value||'').trim();
+    source.key=($('rsKey')?.value||'').trim();}
+  try{
+    const d=await api('/api/conv/remote_sources',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({source:source})});
+    if(!d.ok)throw new Error(d.error||'保存失败');
+    closeModal();toast('已保存远程来源；点「拉取远程」才开始拉取','ok');await csLoad(true);
+  }catch(e){toast('保存失败：'+e.message,'err');}
+}
+async function csRemoteDelete(id){
+  if(!await kbConfirm('删除这个跨设备来源？已经拉回知识根的副本不会删除。'))return;
+  try{
+    const d=await api('/api/conv/remote_sources',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({action:'delete',id:id})});
+    if(!d.ok)throw new Error(d.error||'删除失败');
+    toast('已删除来源（旧副本保留）','ok');await csLoad(true);
+  }catch(e){toast('删除失败：'+e.message,'err');}
+}
+async function csRemoteSync(){
+  try{
+    const d=await api('/api/conv/remote_sources/sync',{method:'POST',headers:{'Content-Type':'application/json'},body:'{}'});
+    const bad=(d.sync&&d.sync.results||[]).filter(x=>!x.ok).map(x=>(x.name||x.id)+'：'+(x.error||'失败')).join('；');
+    if(d.error)throw new Error(d.error);
+    if(bad)throw new Error(bad);
+    toast('远程来源拉取完成','ok');await csLoad(true);
+  }catch(e){toast('拉取结果：'+e.message,'err');await csLoad(true);}
 }
 function applyConfig(c){
   APP_CFG=c;
@@ -7936,6 +8050,28 @@ function dsScanAll(){dsScan('');}
 /* =====================================================================
    工作目录：用户选的原件副本/整理后文档位置；更换时先复制、旧目录不删
    ===================================================================== */
+async function kbStorageLoad(){
+  const rootEl=$('kbStorageRoot'), noteEl=$('kbStoragePaths');
+  if(!rootEl||!noteEl)return;
+  let d;
+  try{d=await api('/api/storage/status');}catch(e){
+    setText('kbStorageRoot','读取知识存储根目录失败');
+    setText('kbStoragePaths',e.message||'');return;
+  }
+  if(!d||!d.configured){
+    setText('kbStorageRoot','尚未配置统一知识存储根目录');
+    setText('kbStoragePaths',(d&&d.legacy_present)?'当前仍是旧版分散存放。请先完成“复制迁移旧数据”步骤；旧数据不会删除。':'请重新运行安装器，先选择知识存储目录，再配置模型。');
+    return;
+  }
+  setText('kbStorageRoot',d.root||'—');
+  const p=d.paths||{};
+  const get=k=>(p[k]&&p[k].path)||'';
+  const parts=[['系统数据',get('data')],['原件库',get('sources')],['整理库',get('organized')],
+               ['外部采集',get('ext')],['对话记录',get('conv')],['日志',get('logs')],['导出',get('output')]];
+  const lines=parts.filter(x=>x[1]).map(x=>x[0]+'：'+x[1]);
+  if(d.issues&&d.issues.length){lines.unshift('⚠ '+d.issues.join('；'));}
+  noteEl.textContent=lines.join(' ｜ ')+'。原件、整理副本、索引、配置和日志都在这个根目录内；旧位置保留不删。';
+}
 let WD=null, WD_SAVING=false;
 async function wdLoad(){
   try{
@@ -7949,9 +8085,14 @@ function wdRender(){
   if(!WD)return;
   setText('wdPath',WD.current||'—');
   setText('wdNote',WD.note||'');
-  setText('wdExtra','知识索引和配置仍在应用数据目录：'+(WD.data_dir||'—')+' · 生成/交付文件位置：'+(WD.output_dir||'—'));
+  setText('wdExtra',WD.knowledge_root
+    ? ('知识存储根目录：'+WD.knowledge_root+' · 索引和配置：'+(WD.data_dir||'—')+' · 生成/交付文件：'+(WD.output_dir||'—'))
+    : ('知识索引和配置仍在应用数据目录：'+(WD.data_dir||'—')+' · 生成/交付文件位置：'+(WD.output_dir||'—')));
   const b=$('wdBtn');
-  if(b){b.disabled=!!WD.pending;b.textContent=WD.pending?'请重启后生效':'更换工作目录…';}
+  if(b){
+    if(WD.knowledge_root){b.disabled=true;b.textContent='由知识根统一管理';}
+    else{b.disabled=!!WD.pending;b.textContent=WD.pending?'请重启后生效':'更换工作目录…';}
+  }
 }
 function wdPick(){
   if(!WD)return toast('工作目录还没读取完成','err');

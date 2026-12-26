@@ -7,6 +7,16 @@ import time as _time_mod
 
 BASE = os.path.dirname(os.path.abspath(__file__))
 
+import storage_root as _storage_root
+
+
+def _kr_paths():
+    root = _storage_root.configured_root()
+    return root, (_storage_root.paths(root) if root else {})
+
+
+KNOWLEDGE_ROOT, _KR = _kr_paths()
+
 
 def _env(name, default):
     v = os.environ.get(name)
@@ -14,8 +24,9 @@ def _env(name, default):
 
 
 # ---- 目录 ----
-DATA_DIR = _env('RAG_DATA_DIR', os.path.join(BASE, 'data'))
-SOURCES_DIR = _env('RAG_SOURCES_DIR', os.path.join(BASE, 'sources'))
+# 设了知识存储根目录后，知识数据全部跟根走（S-616）；没设时保持原布局不动。
+DATA_DIR = _KR['data'] if KNOWLEDGE_ROOT else _env('RAG_DATA_DIR', os.path.join(BASE, 'data'))
+SOURCES_DIR = _KR['sources'] if KNOWLEDGE_ROOT else _env('RAG_SOURCES_DIR', os.path.join(BASE, 'sources'))
 
 
 def _workdocs_from_list(data_dir, explicit=''):
@@ -35,15 +46,17 @@ def _workdocs_from_list(data_dir, explicit=''):
 
 
 _WORKDOCS_SAVED = _workdocs_from_list(
-    DATA_DIR, os.environ.get('RAG_WORKDOCS_LIST') or os.environ.get('KB_WORKDOCS_LIST') or '')
-WORKDOCS_DIR = _WORKDOCS_SAVED or _env(
-    'KB_WORKDOCS_DIR', _env('RAG_WORKDOCS_DIR', os.path.join(SOURCES_DIR, 'workdocs')))
-WIKI_DIR = _env('RAG_WIKI_DIR', os.path.join(BASE, 'wiki'))
-CONV_DIR = _env('RAG_CONV_DIR', os.path.join(DATA_DIR, 'conversations'))
+    DATA_DIR,
+    (_KR.get('workdocs_list') if KNOWLEDGE_ROOT else '') or
+    os.environ.get('RAG_WORKDOCS_LIST') or os.environ.get('KB_WORKDOCS_LIST') or '')
+WORKDOCS_DIR = (_WORKDOCS_SAVED or _KR['workdocs']) if KNOWLEDGE_ROOT else (_WORKDOCS_SAVED or _env(
+    'KB_WORKDOCS_DIR', _env('RAG_WORKDOCS_DIR', os.path.join(SOURCES_DIR, 'workdocs'))))
+WIKI_DIR = _KR['wiki'] if KNOWLEDGE_ROOT else _env('RAG_WIKI_DIR', os.path.join(BASE, 'wiki'))
+CONV_DIR = _KR['conv'] if KNOWLEDGE_ROOT else _env('RAG_CONV_DIR', os.path.join(DATA_DIR, 'conversations'))
 KPAGE_DIR = _env('RAG_KPAGE_DIR', os.path.join(DATA_DIR, 'knowledge_pages'))
 DB_DIR = _env('RAG_DB_DIR', os.path.join(DATA_DIR, 'lancedb'))
-LOG_DIR = _env('RAG_LOG_DIR', os.path.join(BASE, 'logs'))
-INBOX_DIR = _env('RAG_INBOX_DIR', os.path.join(BASE, 'inbox'))
+LOG_DIR = _KR['logs'] if KNOWLEDGE_ROOT else _env('RAG_LOG_DIR', os.path.join(BASE, 'logs'))
+INBOX_DIR = _KR['inbox'] if KNOWLEDGE_ROOT else _env('RAG_INBOX_DIR', os.path.join(BASE, 'inbox'))
 MODEL_PATH = _env('RAG_MODEL_PATH',
                   os.path.join(BASE, 'models/models/AI-ModelScope--bge-small-zh-v1.5/snapshots/master'))
 # ONNX Runtime FP32 编码器（与 MODEL_PATH 逐位一致的向量，CPU 上快 1.5-2×）
@@ -75,7 +88,7 @@ WB_BUS_LOG = _env('RAG_WB_BUS_LOG',
 XIAOMI_OPS = _env('RAG_XIAOMI_OPS',
                   os.path.join(APPS_ROOT, 'workbuddy', 'workbuddy', '我的助手', 'ops'))
 # 投递目录（原 kb-drop）收进 KB 自己的 tree，随 KB 一起搬
-KB_DROP = _env('RAG_KB_DROP', os.path.join(BASE, 'inbox', 'drop'))
+KB_DROP = _KR['drop'] if KNOWLEDGE_ROOT else _env('RAG_KB_DROP', os.path.join(BASE, 'inbox', 'drop'))
 
 
 def to_rel(p):
@@ -98,7 +111,7 @@ def to_abs(p):
 
 
 # ---- 办公智能体（agent/ 与 tools/）----
-AGENT_HOME = _env('RAG_AGENT_HOME', os.path.join(DATA_DIR, 'agent'))
+AGENT_HOME = _KR['agent'] if KNOWLEDGE_ROOT else _env('RAG_AGENT_HOME', os.path.join(DATA_DIR, 'agent'))
 AGENT_STATE_DB = _env('RAG_AGENT_STATE_DB', os.path.join(AGENT_HOME, 'agent.db'))
 AGENT_ATTACH_DIR = _env('RAG_AGENT_ATTACH_DIR', os.path.join(AGENT_HOME, 'attachments'))
 AGENT_DOC_TEMPLATES = _env('RAG_AGENT_DOC_TEMPLATES', os.path.join(BASE, 'doc_templates'))
@@ -141,8 +154,8 @@ MAX_UPLOAD_MB = max(MAX_UPLOAD_MB, MAX_FILE_MB)
 #   ② 用户选过的路径 data/config/output_dir.txt（tools/output_dir.py set 写入）
 #   ③ 自动探测共享盘 /vol<N>/<uid>/输出文件/知识中枢输出文件（本机 1000 优先）
 #   ④ 随程序走 <BASE>/exports —— 任何机器都写得进去，至少不会写不出来
-OUTPUT_DIR_FILE = _env('RAG_OUTPUT_DIR_FILE',
-                       os.path.join(DATA_DIR, 'config', 'output_dir.txt'))
+OUTPUT_DIR_FILE = (os.path.join(_KR['config'], 'output_dir.txt') if KNOWLEDGE_ROOT
+                   else _env('RAG_OUTPUT_DIR_FILE', os.path.join(DATA_DIR, 'config', 'output_dir.txt')))
 SHARED_OUTPUT_HINT = '知识中枢输出文件'
 
 
@@ -167,6 +180,8 @@ def resolve_output_dir(env=None, choices=None, isdir=None) -> tuple[str, str]:
     """
     env = os.environ if env is None else env
     isdir = os.path.isdir if isdir is None else isdir
+    if KNOWLEDGE_ROOT:
+        return _KR['output'], '知识存储根目录'
     for name in ('RAG_OUTPUT_DIR', 'RAG_EXPORT_DIR'):
         v = (env.get(name) or '').strip()
         if v:
@@ -270,7 +285,7 @@ ORG = _env('KB_ORG', '')
 WECHAT = _env('KB_WECHAT', '')
 MOBILE = _env('KB_MOBILE', '')
 PRODUCT = '知识中枢'
-VERSION = _env('KB_VERSION', '2.0.23')
+VERSION = _env('KB_VERSION', '2.0.24')
 # 许可：仓库 LICENSE 是 MIT；换许可只改这里一处，关于页与 /api/about 都跟着变。
 LICENSE = _env('KB_LICENSE', 'MIT')
 COPYRIGHT = (f'© {_time_mod.strftime("%Y")} {OWNER} · {PRODUCT}' if OWNER

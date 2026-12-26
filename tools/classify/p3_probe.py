@@ -25,8 +25,9 @@ import numpy as np
 BASE = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 sys.path.insert(0, BASE)
 os.chdir(BASE)
+import config
 
-CACHE = os.path.join(BASE, 'data', 'classify')
+CACHE = os.path.join(config.DATA_DIR, 'classify')
 CENT = os.path.join(CACHE, 'centroids.npy')
 SRCS = os.path.join(CACHE, 'sources.pkl')
 ALPHA, K_MIN, K_MAX = 30.0, 4, 30

@@ -18,8 +18,9 @@ import time
 BASE = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 sys.path.insert(0, BASE)
 os.chdir(BASE)
+import config
 
-CACHE = os.path.join(BASE, 'data', 'classify')
+CACHE = os.path.join(config.DATA_DIR, 'classify')
 OUT = os.path.join(CACHE, 'relations_demo.json')
 
 REL_TYPES = ['细化', '引用', '前置', '导致', '冲突', '重复', '同主题', '依赖']

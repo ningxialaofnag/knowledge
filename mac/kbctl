@@ -17,8 +17,20 @@ ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 cd "$ROOT" || exit 1
 . "$ROOT/mac/env.mac.sh" 2>/dev/null || exit 1
 
+# S-616：知识根不可用就拒绝启动；绝不在没接上的移动盘路径上 mkdir，也不回落写程序目录。
+if [ -n "${KB_KNOWLEDGE_ROOT:-}" ]; then
+  if [ ! -d "$KB_KNOWLEDGE_ROOT" ]; then
+    echo "[kbctl] 知识存储目录不存在：$KB_KNOWLEDGE_ROOT（移动盘可能没接上）；未启动，未回落写程序目录" >&2
+    exit 1
+  fi
+  if [ ! -w "$KB_KNOWLEDGE_ROOT" ]; then
+    echo "[kbctl] 知识存储目录不可写：$KB_KNOWLEDGE_ROOT；未启动" >&2
+    exit 1
+  fi
+fi
+
 PY="$KB_PY"
-PIDDIR="$ROOT/logs"
+PIDDIR="${KB_LOG_DIR:-$ROOT/logs}"
 HTTP_PORT="${KB_HTTP_PORT:-8765}"
 OLD_PORT="${KB_LEGACY_PORT:-${RAG_PORT:-8770}}"
 API_PORT="${RAG_API_PORT:-8766}"
@@ -30,7 +42,7 @@ GATEWAY_SOCK="$PIDDIR/kb.sock"
 mkdir -p "$PIDDIR"
 
 # 用 mkdir 做互斥锁：macOS 没有 flock，mkdir 是原子的，也是 POSIX 里最不容易出错的做法
-LOCK="$ROOT/logs/.kbctl.lock"
+LOCK="$PIDDIR/.kbctl.lock"
 acquire_lock() {
   local i=0
   while ! mkdir "$LOCK" 2>/dev/null; do
@@ -273,7 +285,7 @@ case "$cmd" in
     # 后台提取：安装器保存目录后、以及每次启动软件时，壳都会调它一次。
     # 为什么放到后台脚本里：提取可能跑几小时，不能占着界面，也不能让关窗口把它带走。
     # 单实例：bulk_ingest 自己还有文件锁，这里的 pid 判断只是为了不重复拉起、日志不打架。
-    LISTF="$ROOT/知识库位置.txt"
+    LISTF="${RAG_WORKDOCS_LIST:-$ROOT/知识库位置.txt}"
     WD="${RAG_WORKDOCS_DIR:-}"
     if [ -z "$WD" ] && [ -f "$LISTF" ]; then
       WD="$(sed -e 's/[[:space:]]*$//' "$LISTF" | grep -v '^[[:space:]]*#' | grep -v '^[[:space:]]*$' | head -1)"
