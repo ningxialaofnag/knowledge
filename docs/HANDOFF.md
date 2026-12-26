@@ -4,7 +4,18 @@
 >
 > **当前批准范围（2026-12-25 21:05 用户最新指令）**：本项目从现在起由本机 DSH 正式接管全部开发，**唯一开发主线与权威源码是 Mac 仓库 `/Users/kevin/知识中枢` 的 `sync-055`**；NAS 及其 DSH 不再开发、不再改代码或配置，只作为生产部署环境（未经用户另行明确指令不改动）。后续需求只在本机主线开发、验证、提交并按流程发布；若发现 NAS 上有未入库的历史源码，只读取回主线审阅，不交回 NAS 开发。
 
-更新时间：**2026-12-26 09:30**（**待决复核·S-194 选项 (a) 整包发版演练（隔离 worktree，主仓未应用）**：在 `/private/tmp/kb-rel-a`（e1202730 + `s194-ocr-fix.patch` + `s588-selfupdate-agent-deps.patch` v2）跑 `./scripts/kb_ver.sh 2.0.8` → 全部版本源 ✓；README 中/英改当前版本（4+3 处）+ CHANGELOG 草案；`kb_release.py --check-docs` ✓ 2.0.8；`uv lock --check --default-index https://pypi.org/simple` rc=0；版本记录 4 + 版本脚本 3 passed；`check.sh` **1461 + 173 passed，rc=0**；实建两包：FPK **87,566,063 字节 / 3269 文件 / manifest 2.0.8**，DMG **55,788,701 字节 / Info.plist 2.0.8 / 签名自检通过**；包内 requirements-agent.txt 含 pyobjc、run.sh PYTHONPATH 含 `$ROOT`、mac/install.sh 探针含 Vision/Quartz。**选项 (a) 发版链已演练走通**；演练产物不用作发布、已随 worktree 删除；主仓产品代码/依赖/版本/生产/NAS 未动。证据 [s194-a-release-rehearsal-20261226.txt](evidence/audit-fix-S511-S560/PENDING-DECISIONS-20261226/s194-a-release-rehearsal-20261226.txt)。仍需你定 S-194 (a)/(b)/(c)、S-573、S-566 B、S-561、S-510、S-433。
+更新时间：**2026-12-26 09:28**（**待决复核·S-588 真 pip 安装演练（隔离副本，生产未动）**：此前 S-588 只有假 python 单测与 uv sync 演练，未验证它实际调用的 `<agent-venv>/bin/python -m pip install -r deploy/requirements-agent.txt`。用生产 `runtime/agent-venv` 的 APFS 克隆副本（1.5G，单独路径）+ 打完 s194/s588 两补丁的临时 worktree 实跑：清华源 `pip install -r` **rc=0 / 2.62s**；副本内 pyobjc-core / Vision / Quartz / Cocoa / CoreML 均 **13.1**，`import Vision, Quartz` ✓；直接调用打完补丁的 `_install_agent_deps` → **True**（日志“新智能体依赖安装完成”）；按补丁 launcher 的 PYTHONPATH 真调 `_read_image(prod-settings.png)` → **42 行 / 15.40s 冷启动**。生产 agent-venv 未写（演练前 import Vision 仍失败）、未发版、未真自升级；worktree 与副本已删、主仓只改文档。证据 [s588-pip-install-rehearsal-20261226.txt](evidence/audit-fix-S511-S560/PENDING-DECISIONS-20261226/s588-pip-install-rehearsal-20261226.txt)。前一轮 09:30 的 S-194 (a)+S-588 v2 整包发版演练见下文 09:30 一节。仍需你定 S-194 (a)/(b)/(c)、S-573、S-566 B、S-561、S-510、S-433。
+
+## 2026-12-26 09:28 待决复核：S-588 真 pip 安装演练（隔离副本，生产未动）
+
+- 目的：S-588 的补丁实际调用 `<agent-venv>/bin/python -m pip install -q --disable-pip-version-check -i <镜像> -r deploy/requirements-agent.txt`；此前只有假 python 单测与 uv sync 演练，未验证这条 pip 命令真能把 S-194 新增的 PyObjC 13.1 装进「像生产一样的」agent-venv。
+- 隔离 worktree `/private/tmp/kb-s194-pip-rehearsal`（HEAD `4fca9834` 的 detached worktree + `s194-ocr-fix.patch` + `s588-selfupdate-agent-deps.patch` v2，两补丁均 apply 成功）；venv 副本 `/private/tmp/kb-agent-venv-pip-test` = `cp -cR` 生产 `runtime/agent-venv`（1.5G APFS 克隆，写时复制；`bin/python3` 仍指向只读的生产 `runtime/python`）。用后两者已删。
+- 实测：
+  - 副本 python `-m pip install -q --disable-pip-version-check -i https://pypi.tuna.tsinghua.edu.cn/simple -r <worktree>/deploy/requirements-agent.txt`（打完 s194 补丁的清单，新增 5 个 pyobjc 包）→ **rc=0，2.620s**；
+  - 副本内 `pyobjc-core` / `pyobjc-framework-Vision` / `pyobjc-framework-Quartz` / `pyobjc-framework-Cocoa` / `pyobjc-framework-CoreML` 均 **13.1**，`import Vision, Quartz` 成功；
+  - 直接调用打完 s588 v2 补丁的 `deploy/self_update.py::_install_agent_deps`（cwd=worktree、`KB_AGENT_PY` 指向 venv 副本）→ **True**，日志两行：`新智能体依赖安装：https://pypi.tuna.tsinghua.edu.cn/simple`、`新智能体依赖安装完成（…/kb-agent-venv-pip-test/bin/python）`；
+  - 按 s194 补丁 launcher 的 PYTHONPATH 顺序（`kb-next/src:kb-next/sdk/src:安装根`）用 venv 副本真调 `kb_core.tools.doc_read._read_image(prod-settings.png)` → **42 行 / 15.40s（冷启动）**，首行含「知识中枢」「系统设置」等。
+- 边界：生产 `runtime/agent-venv`、生产文件/配置/服务均未改（演练前生产 import Vision 仍失败）；未在真安装器点「安装依赖」、未做完整 2.0.8 自升级（仍属选项 (a) 获批后的真机步骤）；主仓只新增本证据与文档更新。
 
 ## 2026-12-26 09:30 待决复核：S-194 选项 (a) + S-588 v2 整包发版演练（隔离 worktree，主仓未应用）
 

@@ -1,0 +1,50 @@
+S-588 真 pip 安装演练（2026-12-26 09:27，隔离副本；主仓未应用）
+================================================================
+目的：此前 S-588 只做了假 python 单测与 uv sync 演练，没有验证它实际调用的
+    <agent-venv>/bin/python -m pip install -r deploy/requirements-agent.txt
+    能不能从镜像把 S-194 新增的 PyObjC 13.1 装进一个「像生产一样的」agent-venv。
+本轮用生产 agent-venv 的 APFS 克隆副本实跑，生产环境未动。
+
+环境
+----
+主仓 HEAD            4fca9834（工作区干净，sync-055）
+生产安装             2.0.7 / b87b685f（未被本演练触碰）
+生产 agent-venv      ~/Library/Application Support/知识中枢/runtime/agent-venv
+                     Python 3.12.16；演练前 import Vision 失败（ModuleNotFoundError）
+演练 worktree        /private/tmp/kb-s194-pip-rehearsal（HEAD 的 detached worktree）
+                     + s194-ocr-fix.patch + s588-selfupdate-agent-deps.patch v2
+                     （两补丁均 git apply 成功）
+venv 副本            /private/tmp/kb-agent-venv-pip-test
+                     cp -cR 生产 agent-venv（1.5G，APFS 克隆，写时复制）
+                     bin/python3 仍指向生产 runtime/python（只读基座）
+
+步骤与实测
+----------
+1) 在 venv 副本里执行与 _install_agent_deps 同样的 pip 命令（工作目录=演练 worktree，
+   清单为打完 s194 补丁后的 deploy/requirements-agent.txt，新增 5 个 pyobjc 包）：
+     /private/tmp/kb-agent-venv-pip-test/bin/python -m pip install -q \
+       --disable-pip-version-check -i https://pypi.tuna.tsinghua.edu.cn/simple \
+       -r /private/tmp/kb-s194-pip-rehearsal/deploy/requirements-agent.txt
+   → rc=0，2.620s（清华源；仅补装 pyobjc 相关包）。
+2) 副本中 import 验证：
+     pyobjc-core 13.1 / pyobjc-framework-Vision 13.1 / pyobjc-framework-Quartz 13.1 /
+     pyobjc-framework-Cocoa 13.1 / pyobjc-framework-CoreML 13.1
+   → import Vision, Quartz 成功。
+3) 直接调用打完 s588 v2 补丁的 deploy/self_update.py::_install_agent_deps：
+   （cwd=演练 worktree，KB_AGENT_PY 指向 venv 副本，避开写生产日志）
+     has _install_agent_deps: True
+     2026-12-26 09:27:03 新智能体依赖安装：https://pypi.tuna.tsinghua.edu.cn/simple
+     2026-12-26 09:27:03 新智能体依赖安装完成（/private/tmp/kb-agent-venv-pip-test/bin/python）
+     _install_agent_deps -> True
+   → 真实函数走通（包已满足时 pip 幂等返回 0）。
+4) 按 s194 补丁 launcher 的 PYTHONPATH 顺序（kb-next/src:kb-next/sdk/src:安装根）
+   用 venv 副本真调 kb_core.tools.doc_read._read_image(prod-settings.png)：
+     elapsed=15.40s lines=42（冷启动）
+     首行含「知识中枢」「系统设置」等文字
+   → pip 装出来的依赖足以让读图 OCR 恢复。
+
+边界
+----
+- 生产 agent-venv / 生产文件 / 配置 / 服务未改；venv 副本是 APFS 克隆，单独路径。
+- 未在真安装器点「安装依赖」、未做完整 2.0.8 自升级（仍属选项 (a) 获批后的真机步骤）。
+- 演练用 worktree 与 venv 副本用后删除；主仓只新增本证据与文档更新。
