@@ -80,6 +80,7 @@ def main(argv=None) -> int:
                            '__pycache__', '.venv'}:
                 raise SystemExit('Windows 安装包不应包含 runtime/venv/models/data')
         os.replace(tmp, target)
+        target.chmod(0o644)
         digest = sha256(target)
         (out_dir / (name + '.sha256')).write_text(
             '%s  %s\n' % (digest, name), encoding='utf-8')
