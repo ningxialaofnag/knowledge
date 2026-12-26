@@ -119,7 +119,7 @@ class ArchiveUpdateTest(unittest.TestCase):
             self.fail('fake version server did not start')
         return port
 
-    def _zip(self, version, app_src='# minimal app\n', evil_data=False):
+    def _zip(self, version, app_src='# minimal app\n', evil_data=False, agent_req=None):
         root = os.path.join(self.tmp, 'arch-%s' % version, 'knowledge-v%s' % version)
         os.makedirs(os.path.join(root, 'deploy'), exist_ok=True)
         os.makedirs(os.path.join(root, 'tools'), exist_ok=True)
@@ -133,6 +133,9 @@ class ArchiveUpdateTest(unittest.TestCase):
             f.write('VALUE = %r\n' % version)
         with open(os.path.join(root, 'deploy', 'requirements-server.txt'), 'w') as f:
             f.write('pyflakes\n')
+        if agent_req is not None:
+            with open(os.path.join(root, 'deploy', 'requirements-agent.txt'), 'w') as f:
+                f.write(agent_req)
         shutil.copy(os.path.join(BASE, 'tools', 'pycheck.py'),
                     os.path.join(root, 'tools', 'pycheck.py'))
         with open(os.path.join(root, 'mac', 'kbctl'), 'w') as f:
@@ -271,6 +274,64 @@ class ArchiveUpdateTest(unittest.TestCase):
         self.assertEqual(os.readlink(link), '../shots')
         self.assertEqual(open(os.path.join(self.base, 'data', 'keep.txt')).read(), 'user-data')
         self.assertEqual(open(os.path.join(self.base, 'runtime', 'keep.txt')).read(), 'runtime')
+
+    def _fake_agent_python(self, exit_code=0):
+        """假的 agent-venv python：只记录被怎么调用（不真的 pip install）。"""
+        d = os.path.join(self.base, 'runtime', 'agent-venv', 'bin')
+        os.makedirs(d, exist_ok=True)
+        py = os.path.join(d, 'python')
+        with open(py, 'w', encoding='utf-8') as f:
+            f.write('#!/bin/sh\n')
+            f.write('echo "$@" >> "%s"\n' % self._agent_log())
+            f.write('exit %d\n' % exit_code)
+        os.chmod(py, 0o755)
+        return py
+
+    def _agent_log(self):
+        return os.path.join(self.tmp, 'agent-pip.log')
+
+    def test_archive_upgrade_installs_changed_agent_requirements(self):
+        # S-588：requirements-agent.txt 变了必须装进新智能体自己的 venv（S-194 选项 (a)
+        # 发布后，自升级才会把 PyObjC 装进 runtime/agent-venv）。
+        with open(os.path.join(self.base, 'deploy', 'requirements-agent.txt'), 'w') as f:
+            f.write('old-agent-pkg==1.0\n')
+        self._fake_agent_python()
+        port = self._server()
+        url = self._zip('0.0.82', agent_req='new-agent-pkg==2.0\n')
+        jobpath = self._job(port, url, '0.0.82', 'a' * 40)
+        r = self._worker(jobpath)
+        self.assertEqual(r.returncode, 0, r.stdout + r.stderr)
+        log = open(self._agent_log(), encoding='utf-8').read()
+        self.assertIn('pip install', log)
+        self.assertIn('-r deploy/requirements-agent.txt', log)
+        self.assertIn('新智能体依赖安装完成', r.stdout)
+
+    def test_archive_upgrade_skips_unchanged_agent_requirements(self):
+        with open(os.path.join(self.base, 'deploy', 'requirements-agent.txt'), 'w') as f:
+            f.write('same-agent-pkg==1.0\n')
+        self._fake_agent_python()
+        port = self._server()
+        url = self._zip('0.0.82', agent_req='same-agent-pkg==1.0\n')
+        jobpath = self._job(port, url, '0.0.82', 'a' * 40)
+        r = self._worker(jobpath)
+        self.assertEqual(r.returncode, 0, r.stdout + r.stderr)
+        self.assertFalse(os.path.exists(self._agent_log()))
+
+    def test_archive_upgrade_agent_deps_failure_rolls_back(self):
+        with open(os.path.join(self.base, 'deploy', 'requirements-agent.txt'), 'w') as f:
+            f.write('old-agent-pkg==1.0\n')
+        self._fake_agent_python(exit_code=1)
+        port = self._server()
+        url = self._zip('0.0.82', agent_req='new-agent-pkg==2.0\n')
+        jobpath = self._job(port, url, '0.0.82', 'a' * 40)
+        r = self._worker(jobpath)
+        self.assertNotEqual(r.returncode, 0)
+        self.assertIn("KB_VERSION', '0.0.81'",
+                      open(os.path.join(self.base, 'config.py'), encoding='utf-8').read())
+        self.assertFalse(os.path.exists(os.path.join(self.base, 'new_module.py')))
+        op = ue.read_operation(self.data)
+        self.assertEqual(op['state'], 'failed')
+        self.assertTrue(op.get('rollback_ok'), op.get('error'))
 
     def test_archive_upgrade_passes_pycheck_with_runtime_site_packages(self):
         # S-582：安装版的运行时依赖在 <base>/runtime/.../site-packages 下；归档

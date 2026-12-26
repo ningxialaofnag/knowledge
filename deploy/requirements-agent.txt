@@ -417,6 +417,25 @@ pymupdf4llm==2.3
     #   pymupdf-layout
 pynacl==1.6.2
     # via knowledgehub
+pyobjc-core==13.1 ; sys_platform == 'darwin'
+    # via
+    #   pyobjc-framework-cocoa
+    #   pyobjc-framework-coreml
+    #   pyobjc-framework-quartz
+    #   pyobjc-framework-vision
+pyobjc-framework-cocoa==13.1 ; sys_platform == 'darwin'
+    # via
+    #   pyobjc-framework-coreml
+    #   pyobjc-framework-quartz
+    #   pyobjc-framework-vision
+pyobjc-framework-coreml==13.1 ; sys_platform == 'darwin'
+    # via pyobjc-framework-vision
+pyobjc-framework-quartz==13.1 ; sys_platform == 'darwin'
+    # via
+    #   knowledgehub
+    #   pyobjc-framework-vision
+pyobjc-framework-vision==13.1 ; sys_platform == 'darwin'
+    # via knowledgehub
 pyopenssl==26.5.1
     # via webauthn
 pypdf==7.4.1
