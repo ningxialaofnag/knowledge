@@ -113,6 +113,10 @@ swiftc -O -parse-as-library -target x86_64-apple-macosx13.0 \
   -o "$BUILD/KBShell.x86_64" AppShell.swift "$BUILD/BuildInfo.swift"
 lipo -create -output "$BUILD/KBShell" "$BUILD/KBShell.arm64" "$BUILD/KBShell.x86_64"
 echo "  ✓ 壳 $(du -h "$BUILD/KBShell" | cut -f1)"
+# S-627：源码归档靠仓库里预编译的 mac/KBShell 自升级桌面壳；打包时校验它与当前
+# AppShell.swift 的编译产物逐字节一致（本仓库同一 swiftc 编译实测位级可复现）。
+bash "$HERE/build_shell.sh" --check "$BUILD/KBShell" "$REPO/mac/KBShell" \
+  || { echo "✗ 仓库 mac/KBShell 与当前构建产物不一致，停止打包" >&2; exit 1; }
 
 echo "▶ 组 App 包"
 mkdir -p "$APP/Contents/MacOS" "$APP/Contents/Resources"
@@ -148,8 +152,6 @@ RS=()
 for e in "${EXCLUDES[@]}"; do RS+=(--exclude "$e"); done
 mkdir -p "$APP/Contents/Resources/payload"
 rsync -a "${RS[@]}" "$REPO/" "$APP/Contents/Resources/payload/"
-bash "$REPO/deploy/check_release_integrity.sh" "$APP/Contents/Resources/payload" mac \
-  || { echo "✗ 打出的载荷缺旧站/新智能体/网关，停止打包" >&2; exit 1; }
 
 # 清掉误入的缓存/临时文件
 find "$APP/Contents/Resources/payload" -name "__pycache__" -type d -prune -exec rm -rf {} + 2>/dev/null || true
@@ -163,6 +165,9 @@ cp "$HERE/AppIcon.icns" "$APP/Contents/Resources/payload/mac/AppIcon.icns"
 chmod +x "$APP/Contents/Resources/payload/mac/"*.sh \
          "$APP/Contents/Resources/payload/mac/kbctl" \
          "$APP/Contents/Resources/payload/mac/install.sh" 2>/dev/null || true
+# 完整性门禁放在 KBShell/图标脚本都铺好之后，校验的是最终交付的 payload。
+bash "$REPO/deploy/check_release_integrity.sh" "$APP/Contents/Resources/payload" mac \
+  || { echo "✗ 打出的载荷缺旧站/新智能体/网关/启动壳，停止打包" >&2; exit 1; }
 
 # 自检：核心文件在不在
 for f in app.py config.py mac/install.sh mac/kbctl mac/KBShell deploy/requirements-mac.txt mac/env.mac.sh; do

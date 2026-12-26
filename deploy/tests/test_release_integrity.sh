@@ -14,7 +14,10 @@ make_tree() {
     local d="$1"
     mkdir -p "$d/templates" "$d/kb-next/src/langbot/pkg/product/web_user" \
         "$d/kb-next/src/langbot/pkg/product" "$d/kb-next/gateway" \
-        "$d/kb-next/sdk" "$d/deploy/fpk/payload" "$d/mac"
+        "$d/kb-next/sdk" "$d/kb-next/sdk/src/langbot_plugin/runtime" \
+        "$d/kb-next/sdk/src/langbot_plugin/cli/run" \
+        "$d/kb-next/src/langbot/pkg/platform/sources" \
+        "$d/deploy/fpk/payload" "$d/mac" "$d/mac/installer"
     printf 'app\n' > "$d/app.py"
     printf 'agent-settings?embed=1&only=agent\n' > "$d/templates/main.html"
     printf 'VERSION = _env(\x27KB_VERSION\x27, \x271.0.0\x27)\n' > "$d/config.py"
@@ -26,10 +29,21 @@ make_tree() {
     printf 'route("/agent-settings")\n' > "$d/kb-next/src/langbot/pkg/product/web_user/routes_shell.py"
     printf 'KB_LEGACY_PORT = 1\n' > "$d/kb-next/gateway/kb_gateway.py"
     printf 'requirements\n' > "$d/deploy/requirements-agent.txt"
+    printf '# runtime init\n' > "$d/kb-next/sdk/src/langbot_plugin/runtime/__init__.py"
+    printf '# bounded executor\n' > "$d/kb-next/sdk/src/langbot_plugin/runtime/bounded_executor.py"
+    printf '# satori adapter\n' > "$d/kb-next/src/langbot/pkg/platform/sources/satori.yaml"
+    printf '# cli run\n' > "$d/kb-next/sdk/src/langbot_plugin/cli/run/__init__.py"
+    printf 'win.appearance = NSAppearance(named: .aqua)\nwin.titlebarAppearsTransparent = true\n' > "$d/mac/installer/AppShell.swift"
+    printf 'func writeReleaseMarker() {}\n' > "$d/mac/installer/Installer.swift"
+    printf 'echo static let commit\n' > "$d/mac/installer/build.sh"
     printf '#!/bin/bash\nAGENT_ROOT="$ROOT/kb-next"\nGATEWAY="$AGENT_ROOT/gateway/kb_gateway.py"\nmkdir -p "$RAG_SOURCES_DIR/workdocs"\nstart_agent\nstart_gateway\n' > "$d/deploy/fpk/payload/run.sh"
     printf '#!/bin/bash\nAGENT_ROOT="$ROOT/kb-next"\nGATEWAY="$AGENT_ROOT/gateway/kb_gateway.py"\nmkdir -p "$RAG_SOURCES_DIR/workdocs"\nstart_agent\nstart_gateway\n' > "$d/run.sh"
     printf '#!/bin/bash\nAGENT_ROOT="${KB_AGENT_ROOT:-$ROOT/kb-next}"\nGATEWAY="$AGENT_ROOT/gateway/kb_gateway.py"\nstart_agent\nstart_gateway\n' > "$d/mac/kbctl"
     printf 'mkdir -p "$KB_SOURCES_DIR/workdocs"\n' > "$d/mac/env.mac.sh"
+    # S-627：mac/KBShell 是随源码归档分发的可执行 Mach-O 启动壳（这里只验魔数/大小/可执行位）
+    printf '\317\372\355\376' > "$d/mac/KBShell"
+    head -c 4096 /dev/zero >> "$d/mac/KBShell"
+    chmod 755 "$d/mac/KBShell"
 }
 
 run_gate() {
@@ -119,6 +133,19 @@ expect_of "缺config.py拒绝(source)" "$tree" source fail
 tree="$WORK/no-version-file"
 make_tree "$tree"; rm "$tree/kb-next/src/langbot/pkg/product/version.py"
 expect_of "缺PRODUCT_VERSION拒绝(source)" "$tree" source fail
+
+tree="$WORK/no-shell"
+make_tree "$tree"; rm "$tree/mac/KBShell"
+expect_of "缺macOS启动壳拒绝(source)" "$tree" source fail
+expect_of "缺macOS启动壳拒绝(mac)" "$tree" mac fail
+
+tree="$WORK/no-exec-shell"
+make_tree "$tree"; chmod 644 "$tree/mac/KBShell"
+expect_of "启动壳无可执行位拒绝(mac)" "$tree" mac fail
+
+tree="$WORK/bad-shell"
+make_tree "$tree"; head -c 4096 /dev/zero | tr '\0' 'A' > "$tree/mac/KBShell"; chmod 755 "$tree/mac/KBShell"
+expect_of "启动壳不是Mach-O拒绝(mac)" "$tree" mac fail
 
 printf '\n%d passed, %d failed\n' "$passed" "$failed"
 [ "$failed" -eq 0 ]

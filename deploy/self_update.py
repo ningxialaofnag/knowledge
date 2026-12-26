@@ -20,7 +20,6 @@ import hashlib
 import io
 import json
 import os
-import plistlib
 import re
 import shutil
 import subprocess
@@ -37,6 +36,23 @@ if ROOT not in sys.path:
     sys.path.insert(0, ROOT)
 
 import update_engine as ue  # noqa: E402
+import launcher_sync  # noqa: E402
+
+
+# 归档 zip 解压/复制后要补回可执行位的 Mach-O 魔数（KBShell 是二进制、没有 shebang）。
+_MACHO_HEADS = (
+    b'\xcf\xfa\xed\xfe', b'\xce\xfa\xed\xfe', b'\xfe\xed\xfa\xcf', b'\xfe\xed\xfa\xce',
+    b'\xca\xfe\xba\xbe', b'\xbe\xba\xfe\xca', b'\xca\xfe\xba\xbf', b'\xbf\xba\xfe\xca',
+)
+
+
+def _needs_exec_bit(path):
+    try:
+        with open(path, 'rb') as f:
+            head = f.read(4)
+    except OSError:
+        return False
+    return head[:2] == b'#!' or head in _MACHO_HEADS
 
 
 def _log(base, msg):
@@ -535,14 +551,13 @@ def _extract_archive(data, base):
                 root = dirs[0]
         if not os.path.isfile(os.path.join(root, 'config.py')):
             raise ue.UpdateError('版本归档里找不到 config.py')
-        # zipfile 解压不保留可执行位；脚本靠 shebang 识别补回 755（kbctl 必须能直接执行）
+        # zipfile 解压不保留可执行位；脚本靠 shebang、启动壳靠 Mach-O 魔数识别补回 755
+        # （kbctl 必须能直接执行，mac/KBShell 必须过完整性门禁/可运行）
         for dp, _dns, fns in os.walk(root):
             for fn in fns:
                 fp = os.path.join(dp, fn)
                 try:
-                    with open(fp, 'rb') as f:
-                        head = f.read(2)
-                    if head == b'#!':
+                    if _needs_exec_bit(fp):
                         os.chmod(fp, 0o755)
                 except OSError:
                     pass
@@ -553,6 +568,13 @@ def _extract_archive(data, base):
 
 
 def _preflight_archive(base, stage_root, target_version, deps_changed):
+    # S-627：归档若带预编译启动壳，必须在切换任何线上文件之前确认它是有效 Mach-O。
+    shell = os.path.join(stage_root, 'mac', 'KBShell')
+    if os.path.lexists(shell):
+        try:
+            launcher_sync.validate_shell(shell)
+        except launcher_sync.LauncherError as e:
+            raise ue.UpdateError('新版本预检未通过（mac/KBShell 无效）：%s' % e)
     p = _run([sys.executable, 'tools/pycheck.py'], stage_root, timeout=300)
     _log(base, '预检 pycheck rc=%s：%s' %
          (p.returncode, ((p.stdout or p.stderr or '').strip()[-300:])))
@@ -675,7 +697,7 @@ def _copy_program(base, stage_root, prev_manifest):
         os.makedirs(os.path.dirname(dst), exist_ok=True)
         shutil.copy2(os.path.join(stage_root, rel), dst)
         try:
-            if open(os.path.join(stage_root, rel), 'rb').read(2) == b'#!':
+            if _needs_exec_bit(os.path.join(stage_root, rel)):
                 os.chmod(dst, 0o755)
         except OSError:
             pass
@@ -711,49 +733,24 @@ def _restore_program(base, backup_dir, old_files):
             shutil.copy2(src, dst)
 
 
-def _refresh_launcher(base, version):
-    """把 ~/Applications/知识中枢.app 的版本号和图标刷到新版（顺手补老安装缺的图标）。"""
-    app = os.path.expanduser('~/Applications/知识中枢.app')
-    info_path = os.path.join(app, 'Contents', 'Info.plist')
-    if not os.path.isfile(info_path):
-        return
+def _refresh_launcher(base, version, backup_dir=None, restore=False):
+    """刷新 ~/Applications/知识中枢.app：委托 launcher_sync（S-627）。
+
+    兼容旧调用形式 _refresh_launcher(base, version)：归档无 mac/KBShell 时仍只刷
+    Info.plist 版本号与图标；有 mac/KBShell 时先在改动前校验并备份旧 app 壳。
+    """
     try:
-        with open(info_path, 'rb') as f:
-            info = plistlib.load(f)
-    except Exception:  # noqa: BLE001
-        return
-    if info.get('CFBundleIdentifier') != 'trim.knowledgehub.app':
-        return
-    changed = False
-    for key in ('CFBundleShortVersionString', 'CFBundleVersion'):
-        if info.get(key) != version:
-            info[key] = version
-            changed = True
-    if info.get('CFBundleIconFile') != 'AppIcon':
-        info['CFBundleIconFile'] = 'AppIcon'
-        changed = True
-    try:
-        if changed:
-            with open(info_path, 'wb') as f:
-                plistlib.dump(info, f)
-    except OSError:
-        pass
-    # DMG 安装版 payload 里是 mac/AppIcon.icns；从 Gitee 源码归档升级时只有仓库里的
-    # mac/installer/AppIcon.icns —— 两处都找（0.0.96 实机升级时漏了后一处，图标没补上）。
-    icon_src = ''
-    for cand in (os.path.join(base, 'mac', 'AppIcon.icns'),
-                 os.path.join(base, 'mac', 'installer', 'AppIcon.icns')):
-        if os.path.isfile(cand):
-            icon_src = cand
-            break
-    if icon_src:
-        try:
-            res = os.path.join(app, 'Contents', 'Resources')
-            os.makedirs(res, exist_ok=True)
-            shutil.copy2(icon_src, os.path.join(res, 'AppIcon.icns'))
-            os.utime(app, None)
-        except OSError:
-            pass
+        res = launcher_sync.refresh_launcher(
+            base, version, backup_dir=backup_dir, restore=restore)
+    except launcher_sync.LauncherError as e:
+        _log(base, '刷新启动器失败：%s' % e)
+        raise ue.UpdateError('刷新启动器失败：%s' % e)
+    if res.get('replaced'):
+        _log(base, '已更新应用启动壳：%s（备份：%s）' %
+             (res.get('executable'), res.get('backup') or '无'))
+    elif res.get('restored'):
+        _log(base, '已恢复旧版应用启动壳：%s' % res.get('executable'))
+    return res
 
 
 def _archive_rollback(base, data_dir, op_id, job, old_files, backup_dir,
@@ -761,7 +758,11 @@ def _archive_rollback(base, data_dir, op_id, job, old_files, backup_dir,
     _op_update(data_dir, op_id, state='rolling_back', phase='正在回滚',
                message='新版没起来，正在恢复升级前的程序文件…')
     _restore_program(base, backup_dir, old_files)
-    _refresh_launcher(base, job.get('from_version') or '')
+    try:
+        _refresh_launcher(base, job.get('from_version') or '',
+                          backup_dir=backup_dir, restore=True)
+    except Exception as e:  # noqa: BLE001
+        _log(base, '恢复旧版启动器失败（继续重启旧版）：%s' % e)
     cmd = _restart_cmd(base, job)
     env = _restart_env(base, job)
     last = ''
@@ -897,7 +898,7 @@ def _run_archive(job):
             raise ue.UpdateError('静态检查未通过，不重启：%s' %
                                  (p.stdout or p.stderr)[-700:])
 
-        _refresh_launcher(base, target_version)
+        _refresh_launcher(base, target_version, backup_dir=backup_dir)
         cmd = _restart_cmd(base, job)
         _log(base, '重启命令：%s' % ' '.join(cmd))
         _restart_and_verify(base, data_dir, op_id, cmd, verify_url,

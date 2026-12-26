@@ -13,6 +13,26 @@ fail=0
 need() {
     [ -e "$ROOT/$1" ] || { echo "[integrity] 缺少 $1" >&2; fail=1; }
 }
+# S-627：mac/KBShell 随源码归档分发、供归档自升级替换桌面壳，必须是可执行的
+# 合理大小 Mach-O（只看魔数/大小/可执行位，不依赖 file/swift 等构建工具）。
+need_macho_exec() {
+    local rel="$1" p="$ROOT/$1" size magic
+    if [ ! -f "$p" ]; then
+        echo "[integrity] 缺少 $rel" >&2; fail=1; return
+    fi
+    if [ ! -x "$p" ]; then
+        echo "[integrity] $rel 没有可执行位（应 chmod 755）" >&2; fail=1; return
+    fi
+    size="$(wc -c < "$p" 2>/dev/null | tr -d ' ')"
+    if [ -z "$size" ] || [ "$size" -lt 4096 ] || [ "$size" -gt 20971520 ]; then
+        echo "[integrity] $rel 大小异常（${size:-?} 字节，要求 4KB~20MB）" >&2; fail=1; return
+    fi
+    magic="$(od -An -tx1 -N4 "$p" 2>/dev/null | tr -d ' \n')"
+    case "$magic" in
+      cffaedfe|cefaedfe|feedfacf|feedface|cafebabe|bebafeca|cafebabf|bfbafeca) ;;
+      *) echo "[integrity] $rel 不是 Mach-O 启动壳（魔数 ${magic:-空}）" >&2; fail=1;;
+    esac
+}
 need app.py
 need templates/main.html
 need config.py
@@ -83,6 +103,7 @@ case "$MODE" in
   mac)
     need mac/kbctl
     need mac/env.mac.sh
+    need_macho_exec mac/KBShell
     grep -q 'start_agent' "$ROOT/mac/kbctl" 2>/dev/null \
         || { echo "[integrity] macOS 启动器没有拉起新智能体" >&2; fail=1; }
     # kbctl 通过 AGENT_ROOT（默认 $ROOT/kb-next）拼网关路径，源码里是
@@ -98,6 +119,7 @@ case "$MODE" in
   source)
     need deploy/fpk/payload/run.sh
     need mac/kbctl
+    need_macho_exec mac/KBShell
     need mac/installer/AppShell.swift
     grep -q 'win.appearance = NSAppearance(named: .aqua)' "$ROOT/mac/installer/AppShell.swift" 2>/dev/null \
         && grep -q 'win.titlebarAppearsTransparent = true' "$ROOT/mac/installer/AppShell.swift" 2>/dev/null \
