@@ -1026,6 +1026,95 @@ def _daemon_loop():
         time.sleep(30)
 
 
+def _installed_support_base():
+    return os.path.join(os.path.expanduser('~'), 'Library', 'Application Support', '知识中枢')
+
+
+def _new_launcher_sync_backup_dir(data_dir):
+    """启动对账替换启动壳时的备份目录（可识别的 launcher-sync-*，不参与旧备份清理）。"""
+    backups = os.path.join(data_dir, 'update', 'backups')
+    os.makedirs(backups, exist_ok=True)
+    stamp = time.strftime('%Y%m%d-%H%M%S')
+    for _ in range(20):
+        path = os.path.join(backups, 'launcher-sync-%s-%s' %
+                            (stamp, uuid.uuid4().hex[:6]))
+        try:
+            os.makedirs(path)
+            return path
+        except FileExistsError:
+            continue
+    raise UpdateError('无法创建启动壳对账备份目录')
+
+
+def sync_installed_launcher(base, data_dir, current_version, force=False):
+    """S-627：启动时对账已安装的 ~/Applications/知识中枢.app 启动壳。
+
+    只有 base 的真实路径就是安装包版 Support 目录、App 是本产品时才同步；开发仓库
+    运行不会碰生产安装的 App（force=True 仅测试用，跳过路径判断但仍校验 bundle id）。
+    字节相同不动；不同则把旧 app 壳备份到 data_dir/update/backups/launcher-sync-* /
+    launcher/ 下，再原子替换。不杀/不重开 UI，下次用户重开 App 即执行新壳。
+    """
+    import launcher_sync
+
+    result = {'ok': True, 'changed': False, 'skipped': '', 'backup': '', 'executable': ''}
+    if not force:
+        try:
+            same_base = (os.path.realpath(os.path.abspath(base)) ==
+                         os.path.realpath(_installed_support_base()))
+        except Exception:  # noqa: BLE001
+            same_base = False
+        if not same_base:
+            result['skipped'] = 'not-installed-base'
+            return result
+    app = launcher_sync.default_app_path()
+    try:
+        ctx = launcher_sync.inspect_launcher(app)
+    except launcher_sync.LauncherError as e:
+        log.warning('启动核对启动壳跳过（%s）', e)
+        result.update({'ok': False, 'skipped': 'invalid-launcher', 'error': str(e)})
+        return result
+    if ctx is None:
+        result['skipped'] = 'not-our-app'
+        return result
+    if not ctx.get('exe_path'):
+        result['skipped'] = 'no-executable-key'
+        return result
+    shell = os.path.join(base, 'mac', 'KBShell')
+    if not os.path.lexists(shell):
+        result['skipped'] = 'no-archived-shell'
+        return result
+    try:
+        launcher_sync.validate_shell(shell)
+    except launcher_sync.LauncherError as e:
+        log.warning('启动核对启动壳跳过（归档壳无效）：%s', e)
+        result.update({'ok': False, 'skipped': 'invalid-archived-shell',
+                       'error': str(e)})
+        return result
+    exe = ctx['exe_path']
+    result['executable'] = exe
+    if launcher_sync.same_file_bytes(shell, exe):
+        result['skipped'] = 'same'
+        return result
+    try:
+        backup_dir = _new_launcher_sync_backup_dir(data_dir)
+        res = launcher_sync.refresh_launcher(
+            base, current_version, backup_dir=backup_dir, restore=False)
+    except Exception as e:  # noqa: BLE001
+        log.warning('启动核对启动壳失败（不影响本次启动）：%s', e)
+        result.update({'ok': False, 'skipped': 'error', 'error': str(e)})
+        return result
+    result.update({
+        'ok': bool(res.get('ok', True)),
+        'changed': bool(res.get('replaced')),
+        'backup': res.get('backup') or '',
+    })
+    if res.get('replaced'):
+        log.info('启动壳已对账：%s 与 base/mac/KBShell 对齐（旧壳备份 %s）；'
+                 '不重启、不关闭当前界面，下次重新打开 App 生效',
+                 exe, res.get('backup') or backup_dir)
+    return result
+
+
 def start_daemon(base=None, data_dir=None):
     """启动后台检查线程（app 启动时调用；重复调用安全）。"""
     global _daemon_started
@@ -1038,6 +1127,12 @@ def start_daemon(base=None, data_dir=None):
     if base or data_dir:
         # 目前生产只用默认路径；保留参数用于测试时显式关闭/定制
         log.warning('start_daemon 只使用默认路径（传入的 base/data_dir 被忽略）')
+    try:
+        sync_base = default_base()
+        sync_installed_launcher(sync_base, _default_data_dir(sync_base),
+                                local_version(sync_base))
+    except Exception:  # noqa: BLE001
+        log.exception('启动时对账应用启动壳失败')
     try:
         reconcile_operation(_default_data_dir())
     except Exception:  # noqa: BLE001
