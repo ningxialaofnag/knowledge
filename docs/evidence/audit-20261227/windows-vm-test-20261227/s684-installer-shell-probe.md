@@ -36,12 +36,29 @@
     继续占 8765，未杀用户程序）。
 - 证明安装器本身会优先打开桌面窗口，不是只有手动 `Start-Process kbshell.py` 才可。
 
+## 最终 2.0.60 包（S-684 提交后重建）复测
+
+- 先用修复后的 uninstall 卸载上一轮测试程序（`CLEAN_UNINSTALL_EXIT 0`、
+  `APP_GONE_AFTER 27`），删除测试知识根/指针/端口状态；再从
+  `dist/知识中枢-2.0.60-Windows-x64.zip`（HEAD `281427d7c` 构建）干净解压到
+  `C:\kb60\知识中枢-2.0.60`。
+- 第一次跑 setup 时测试 harness 自己把 `ErrorActionPreference=Stop` 用在合并
+  stderr 的重定向 `*>` 上，onnxruntime 的未知 CPU 告警被 PowerShell 当终止错误，
+  脚本在模型下载后结束（不是产品异常；应用目录、依赖/模型已写入）。改为不把
+  stderr 告警当终止错误后，同一条 `setup.py --yes --root C:\kb-root60
+  --no-autostart` 重跑：**`FINAL_SETUP_RERUN_EXIT 0`**。
+- 同一修复版 setup 在运行时 venv Python 里成功探测 WebView2，并自动打开窗口：
+  `pythonw` PID 10168 / hwnd 134140；`kbctl status` 退出 0；四服务在
+  8766/8767/8770/8771（BaiduPinyin 仍占 8765）；截图
+  [`final-package-shell-2.0.60.png`](final-package-shell-2.0.60.png) 显示
+  真实 WebView2 首屏。日志 `s684-final-package-setup-rerun.log`。
+
 ## 验证汇总
 
 - Windows 相关 **109 passed**（8.20s，`windows-regressions-2.0.60-final.txt`）。
 - 完整 `kb-next/scripts/check.sh`（hv `kb-check-2060d`）：**1613 passed + 180
   passed**（117.42s + 2.83s；hv 126s / 0.82GB / 97% 单核；rc=0，
   `full-check-2060d-raw.log`）。
-- 最终 2.0.60 包随后用同一提交重建；S-680…S-684 代码与测试在同一版本。
+- 最终 2.0.60 包已用 `281427d7c` 重建；S-680…S-684 代码与测试在同一版本。
   A-10 仍未关闭：Windows 10、ARM64/32 位、真实 PaddleOCR、完整 GUI 流程未验收；
   NAS/Hnas 未动。
