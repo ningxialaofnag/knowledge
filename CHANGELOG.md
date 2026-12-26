@@ -8,7 +8,7 @@
 
 计划中，没定日期：
 
-- Windows 10/ARM64/32 位、真实 PaddleOCR 与普通交互用户的完整日常流程验收（Windows 11 x64 已实机验证安装、官方升级、登录启动与卸载；2.0.60 已提供 WebView2 桌面窗口壳，待普通桌面用户真机验收）
+- Windows 10/ARM64/32 位、真实 PaddleOCR 与普通交互用户的完整日常流程验收（Windows 11 x64 已实机验证安装、官方升级、登录启动与卸载；2.0.60 的 WebView2 桌面窗口已在当前用户实机验证）
 - `.pptx` 正文过短被误判为解析失败（当前阈值 30 字，PPT 正文常常更短）
 - 从目录清单里移除某个来源后，它已入库的文档怎么处理（现在只是标记“来源不存在”）
 - 安装器配置页的多目录交互，需要真机再点一遍
@@ -19,11 +19,17 @@
 
 - **Windows 原生桌面窗口壳（S-680，代码层；A-10 未关闭）**：新增 `windows/kbshell.py`，用 `pywebview` + Edge WebView2 打开独立窗口，不再只是一次性打开默认浏览器。它复用 `windows/kbctl.py` 的知识根、端口和四服务契约：窗口前先启动服务，关闭窗口默认停四服务（`--keep-running` 可保留）；同一知识根只开一个壳，重复启动唤起已有窗口。缺 WebView2 或窗口创建失败时回退浏览器并提示，日志写 `<知识根>\日志\shell.log`。`启动知识中枢.cmd` 改用 `pythonw.exe` 运行窗口壳；安装器启动服务后优先开窗口壳、失败回退浏览器；`deploy/requirements-windows.txt` 增加 `pywebview==6.2.1`，Windows 源码包及第三方许可说明同步；`--check` 可只检查 WebView2/pywebview。
 
+### 修复
+
+- **Windows 8765 被其它程序占用时安装/启动失败（S-681，Windows 11 当前用户实机发现）**：11 上 `BaiduPinyin.exe` 占着 `0.0.0.0:8765`，`setup.py` 装完依赖与模型后在网关启动处返回 1，`gateway.log` 是 `WinError 10013`。修法：`windows/kbctl.py` 新增 `choose_free_ports()` / `prepare_ports()` / `load_ports()`：`start/restart` 在没有显式 `KB_*/RAG_*` 端口时从默认端口起找空闲端口（如 HTTP 8766、legacy 8770、API 8767、agent 8771），把选择写入 `%APPDATA%\知识中枢\服务端口.json`；仍有本应用服务运行时沿用旧端口，`status/stop/logs`、shell、setup、uninstall 统一读回同一份，显式端口设置仍优先。实机 overlay 后四服务健康 `status=0`、shell 显示 8766 的界面；`--keep-running` 与关闭停服务均已验证。
+- **Windows `.cmd` 用 LF-only 换行导致当前用户双击启动失败（S-682，Windows 11 实机发现）**：同一条启动命令在 `启动知识中枢.cmd` 为 LF 时没有窗口（PowerShell 调用时出现 `'et'`/`'st'` 命令错误）；同一路径改成 CRLF 后 `Start-Process` 可打开真实 WebView2 窗口。修法：6 个 `windows/*.cmd` 全部 CRLF，新增 `.gitattributes` 的 `*.cmd text eol=crlf`（`git archive` 按 CRLF 产出）与 CRLF 回归。
+
 ### 工程验证
 
-- Windows 相关 `test_windows_*.py`：**98 passed**（6.36s）；新增 `test_windows_shell_s680.py` 9 条，覆盖启动→窗口→关闭清理、`--keep-running`、单实例唤起、窗口失败清理、WebView2 缺失回退、窗口参数、启动脚本/打包清单。
-- 完整 `kb-next/scripts/check.sh`：S-680 代码树（hv `kb-check-shell-s680`）**1602 passed + 180 passed**（62.28s + 2.00s；rc=0，`full-check-shell-s680-raw.log`）；2.0.60 版本树（hv `kb-check-2060`）同数通过（114.44s + 2.62s；121s / 0.82GB，`full-check-2060-raw.log`），版本同步后未出现测试回归。
-- `uv pip compile --python-platform windows --python-version 3.12` 解析通过：`pywebview==6.2.1`、`pythonnet==3.2.1`、`clr-loader==0.3.1`、`cffi==2.1.1` 等均能解析；Windows 真机的 WebView2 窗口/普通用户桌面验收仍待补。
+- Windows 相关 `test_windows_*.py`：**105 passed**（8.44s）；覆盖 S-680 窗口壳 9 条、S-681 动态端口 6 条、S-682 CRLF 1 条及既有 Windows 回归。
+- 完整 `kb-next/scripts/check.sh`：S-680 代码树（hv `kb-check-shell-s680`）**1602 passed + 180 passed**；2.0.60 版本树（`kb-check-2060`）1602+180；S-681/S-682 后（hv `kb-check-2060b`）**1609 passed + 180 passed**（103.15s + 3.54s；hv 112s / 0.82GB；rc=0，`full-check-2060b-raw.log`）。
+- **Windows 11 10.0.22000 x64 当前用户会话实测（`kevinfang4787\kevin`，console session 1）**：`kbshell --check` 返回 `KB_SHELL_CHECK_OK`；窗口标题「知识中枢」、WebView2 进程存在、界面显示在自定义端口 8766；第二次启动 PID 10132 退出 0、原窗口保留；关闭窗口后四服务全停（`status` 退出 1，仅剩输入法的 8765）；`--keep-running` 关闭后四服务保持（`status` 退出 0）再手工停止；CRLF 的 `.cmd` 通过 `Start-Process` 实际打开窗口。证据在 `docs/evidence/audit-20261227/windows-vm-test-20261227/`。
+- `uv pip compile --python-platform windows --python-version 3.12` 解析通过：`pywebview==6.2.1`、`pythonnet==3.2.1`、`clr-loader==0.3.1`、`cffi==2.1.1` 等均能解析。
 - 2.0.59 真实生产 `--quick` UI 审计 8 页 × 6 档 **48 项全部 ok，FAIL: 0**（`docs/evidence/ui-audit-20261226/ui-audit-quick-2.0.59.log`）。
 
 ## [2.0.59] - 2026-12-27

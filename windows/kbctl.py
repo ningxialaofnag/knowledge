@@ -24,6 +24,7 @@ from __future__ import annotations
 import argparse
 import json
 import os
+import socket
 import subprocess
 import sys
 import time
@@ -46,6 +47,14 @@ DEFAULT_PORTS = {
     'api': 8766,
     'agent': 8771,
 }
+PORT_ORDER = ('http', 'legacy', 'api', 'agent')
+PORT_ENV_KEYS = {
+    'http': ('KB_HTTP_PORT',),
+    'legacy': ('KB_LEGACY_PORT', 'RAG_PORT'),
+    'api': ('RAG_API_PORT',),
+    'agent': ('KB_AGENT_PORT',),
+}
+PORT_STATE_NAME = '服务端口.json'
 SERVICE_ORDER = ('api', 'app', 'agent', 'gateway')
 
 
@@ -433,6 +442,126 @@ def find_pid(spec) -> int:
     return 0
 
 
+def _explicit_port_override(env) -> bool:
+    for names in PORT_ENV_KEYS.values():
+        if any((env.get(name) or '').strip() for name in names):
+            return True
+    return False
+
+
+def _with_ports(env, ports) -> dict:
+    out = dict(env)
+    out['KB_HTTP_PORT'] = str(ports['http'])
+    out['KB_LEGACY_PORT'] = str(ports['legacy'])
+    out['RAG_PORT'] = str(ports['legacy'])
+    out['RAG_API_PORT'] = str(ports['api'])
+    out['KB_AGENT_PORT'] = str(ports['agent'])
+    return out
+
+
+def port_state_path(env=None) -> str:
+    return os.path.join(app_data_dir(env), PORT_STATE_NAME)
+
+
+def _read_port_state(env) -> dict:
+    try:
+        with open(port_state_path(env), encoding='utf-8') as f:
+            data = json.load(f)
+        ports = data.get('ports') if isinstance(data, dict) else None
+        if not isinstance(ports, dict):
+            return {}
+        out = {role: int(ports[role]) for role in PORT_ORDER}
+        if any(not (1 <= p <= 65535) for p in out.values()):
+            return {}
+        if len(set(out.values())) != len(PORT_ORDER):
+            return {}
+        return out
+    except (OSError, ValueError, TypeError, KeyError):
+        return {}
+
+
+def _write_port_state(env, ports) -> None:
+    path = port_state_path(env)
+    tmp = path + '.%d.tmp' % os.getpid()
+    try:
+        os.makedirs(os.path.dirname(path), exist_ok=True)
+        with open(tmp, 'w', encoding='utf-8') as f:
+            json.dump({'version': 1, 'ports': ports}, f, ensure_ascii=False, indent=2)
+        os.replace(tmp, path)
+    except OSError as exc:
+        try:
+            os.remove(tmp)
+        except OSError:
+            pass
+        raise KbctlError('无法保存端口选择：%s（%s）' % (path, exc)) from exc
+
+
+def _port_bindable(port, host='127.0.0.1') -> bool:
+    sock = socket.socket(socket.AF_INET, socket.SOCK_STREAM)
+    try:
+        sock.bind((host, int(port)))
+        return True
+    except OSError:
+        return False
+    finally:
+        sock.close()
+
+
+def choose_free_ports(is_free=None) -> dict:
+    """按默认端口逐个向后找空闲端口；四角色互不重复。"""
+    check = is_free or _port_bindable
+    used = set()
+    chosen = {}
+    for role in PORT_ORDER:
+        port = DEFAULT_PORTS[role]
+        while port <= 65535:
+            if port not in used and check(port):
+                chosen[role] = port
+                used.add(port)
+                break
+            port += 1
+        if role not in chosen:
+            raise KbctlError('没有可用的本地端口（%s 起扫描到 65535）' % role)
+    return chosen
+
+
+def load_ports(base=None, env=None) -> tuple[dict, dict]:
+    """只读取/解析当前端口，不重新挑选；用于 status/stop/logs。"""
+    env = dict(os.environ if env is None else env)
+    if not _explicit_port_override(env):
+        state = _read_port_state(env)
+        if state:
+            env = _with_ports(env, state)
+    return build_env(base, env)
+
+
+def prepare_ports(base=None, env=None, *, is_free=None, pid_finder=None) -> tuple[dict, dict]:
+    """为 start/restart 选择可用端口。
+
+    有显式 KB_*/RAG_* 端口时完全尊重显式值（升级 worker 会传）；否则：
+    - 若上次保存的端口上仍有我们的服务，沿用，保证 status/stop/UI 能找到；
+    - 若没有任何服务在跑，从默认端口起扫描空闲端口，保证 8765 被输入法/浏览器
+      等其它程序占用时不会直接启动失败（S-681，Windows 11 实测 BaiduPinyin 占 8765）。
+    """
+    env = dict(os.environ if env is None else env)
+    if _explicit_port_override(env):
+        return build_env(base, env)
+    finder = pid_finder or find_pid
+    state = _read_port_state(env)
+    if state:
+        try:
+            env_state = _with_ports(env, state)
+            env_tmp, layout_tmp = build_env(base, env_state)
+            specs = service_specs(layout_tmp, env_tmp)
+            if any(finder(spec) for spec in specs):
+                return env_tmp, layout_tmp
+        except KbctlError:
+            pass
+    chosen = choose_free_ports(is_free)
+    _write_port_state(env, chosen)
+    return build_env(base, _with_ports(env, chosen))
+
+
 def _spawn(spec):
     os.makedirs(os.path.dirname(spec['log']), exist_ok=True)
     with open(spec['log'], 'ab') as logf:
@@ -647,7 +776,10 @@ def main(argv=None) -> int:
                     help='logs 时要看的服务（默认 app）')
     ns = ap.parse_args(argv)
     try:
-        env, layout = build_env(BASE)
+        if ns.cmd in ('start', 'restart'):
+            env, layout = prepare_ports(BASE)
+        else:
+            env, layout = load_ports(BASE)
         specs = service_specs(layout, env)
     except KbctlError as exc:
         print('[kbctl] %s' % exc, file=sys.stderr)

@@ -1,6 +1,6 @@
 # 在 Windows 10 / 11 上安装知识中枢
 
-> **当前状态（2.0.60）**：2.0.60 新增 **Windows 桌面窗口壳**（S-680，pywebview + Edge WebView2）：双击入口用 `pythonw.exe` 打开独立窗口，调用同一 `windows\kbctl.py` 启停四服务；关闭窗口默认停止服务，`--keep-running` 可保留；缺 WebView2 或窗口创建失败回退浏览器。2.0.59 的卸载清理修复与 2.0.54–2.0.58 的安装、登录启动、卸载器修复保留。仍需预装 64 位 Python 3.12 与 VC++ 2015–2022 x64 运行库。**新窗口壳的真机/普通用户桌面验收尚未完成，仍没有图形安装/卸载向导**；Windows 11 x64 实机记录见 `docs/evidence/audit-20261227/windows-vm-test-20261227/` 与 `docs/evidence/release-2.0.60-20261227/`。A-10 仍未关闭，不能把本节当作所有 Windows 10/11 设备的可用承诺。
+> **当前状态（2.0.60）**：2.0.60 新增 **Windows 桌面窗口壳**（S-680，pywebview + Edge WebView2）：双击入口用 `pythonw.exe` 打开独立窗口，调用同一 `windows\kbctl.py` 启停四服务；关闭窗口默认停止服务，`--keep-running` 可保留；缺 WebView2 或窗口创建失败回退浏览器。同版修 8765 被输入法等程序占用时自动选空闲端口（S-681）与 `.cmd` CRLF（S-682）。Windows 11 x64 **当前用户会话**已实测窗口显示、单实例、关闭停服务、`--keep-running`，仍没有图形安装/卸载向导；Windows 10/ARM64/32 位、真实 OCR 等仍未验收。仍需预装 64 位 Python 3.12 与 VC++ 2015–2022 x64 运行库。实机记录见 `docs/evidence/audit-20261227/windows-vm-test-20261227/` 与 `docs/evidence/release-2.0.60-20261227/`。A-10 仍未关闭，不能把本节当作所有 Windows 10/11 设备的可用承诺。
 > macOS 请看 [安装-macOS.md](安装-macOS.md)，飞牛 NAS 请看 [安装-飞牛NAS.md](安装-飞牛NAS.md)。
 
 ## 你需要准备
@@ -40,7 +40,8 @@
 
 - **启动**：`windows\启动知识中枢.cmd` 用 `runtime\venv\Scripts\pythonw.exe` 运行
   `windows\kbshell.py`。它复用 `kbctl.py` 的知识根、端口和四服务契约，服务健康后
-  用 pywebview 原生窗口（Edge WebView2）显示 `http://127.0.0.1:8765/`。
+  用 pywebview 原生窗口（Edge WebView2）显示实际入口（默认 `http://127.0.0.1:8765/`；
+  8765 被输入法、浏览器等其它程序占用时自动选空闲端口，如 8766）。
 - **关闭**：关闭窗口默认停止四个本地服务；命令行加 `--keep-running`（例如
   `windows\启动知识中枢.cmd --keep-running`）则保留服务。重复双击只唤起已有窗口，
   不会启动第二套服务；窗口壳自身日志在 `<知识根>\日志\shell.log`。
@@ -48,6 +49,11 @@
   默认浏览器，也可从 <https://developer.microsoft.com/microsoft-edge/webview2/> 安装。
   只做环境检查：
   `runtime\venv\Scripts\python.exe windows\kbshell.py --check`。
+- **端口与批处理**：未显式设置 `KB_HTTP_PORT` / `KB_LEGACY_PORT` / `RAG_API_PORT` /
+  `KB_AGENT_PORT` 时，启动会从默认端口起选空闲端口，并把实际端口写入
+  `%APPDATA%\知识中枢\服务端口.json`；`status/stop/logs`、窗口壳、安装器、卸载器
+  都读同一份；显式端口设置仍优先。`windows\*.cmd` 必须是 CRLF（仓库用
+  `.gitattributes` 保证打包为 CRLF）。
 
 ## 登录启动与卸载
 
@@ -80,17 +86,19 @@
 
 ## 当前边界
 
-- **桌面窗口已提供但真机验收未完成**：2.0.60 起入口是 `.cmd` 调 WebView2 窗口壳；
-  缺 WebView2 时回退浏览器。已有首次安装器、停止/查看状态、可选登录启动与卸载脚本，
-  **仍没有图形安装/卸载向导弹窗**；窗口壳的普通桌面用户显示/关闭交互尚未实机验收。
+- **桌面窗口已提供并在 Windows 11 当前用户会话实测**：2.0.60 起入口是 `.cmd` 调
+  WebView2 窗口壳；缺 WebView2 时回退浏览器。已有首次安装器、停止/查看状态、可选
+  登录启动与卸载脚本，**仍没有图形安装/卸载向导弹窗**；Windows 10/ARM64/32 位、
+  普通用户完整日常流程仍未验收。
 - **需要 Python 3.12 x64**：安装器不会自动下载 Python；Python 不在时 `.cmd` 会给出
   python.org 下载地址。
 - 自动升级（源码包模式）会使用 `windows\kbctl.py restart` 重启，并优先比对
   `deploy\requirements-windows.txt`；2.0.60 会把 pywebview / pythonnet / clr-loader
   装入旧站 venv；Windows 11 实机记录见 2.0.60 发布证据。
 - Windows 11 实机上已验证：首次安装（需 VC++ 运行库）、四服务启动/状态/重启、
-  `/api/about`、登录启动注册表开关。Windows 10、ARM64 与 32 位系统、杀毒软件拦截、
-  普通交互用户完整日常流程、真实 PaddleOCR 首次模型下载与识别仍未验收；ARM64 请勿按本文安装。
+  `/api/about`、登录启动注册表开关、当前用户 WebView2 窗口显示/单实例/关闭停服务/
+  `--keep-running`/8765 被占时自动换端口。Windows 10、ARM64 与 32 位系统、杀毒软件
+  拦截、完整日常流程、真实 PaddleOCR 首次模型下载与识别仍未验收；ARM64 请勿按本文安装。
 
 ## 故障排查
 
@@ -100,8 +108,9 @@
    清华、阿里云、PyPI 三个源。
 3. **模型下载/校验失败**：重跑安装器会重下缺失或校验不一致的 `.part`；确认网络能打开
    `modelscope.cn`。
-4. **启动失败**：先运行 `windows\查看状态.cmd`，再按上面的日志路径看对应服务日志；
-   端口 8765 / 8766 / 8770 / 8771 不能被其他程序占用。
+4. **启动失败**：先运行 `windows\查看状态.cmd` 看实际端口（默认入口被占会自动换），
+   再按上面的日志路径看对应服务日志；若显式设置了 `KB_*`/`RAG_*` 端口，要保证它们
+   没有被其它程序占用。
 5. **知识存储目录没接上/不可写**：`windows\kbctl.py` 会拒绝启动，不会偷偷写程序目录或
    新建缺失的外接盘目录；把盘接好后重新启动即可。
 6. **提示 ONNX Runtime 无法加载 / DLL load failed**：安装或重装 Microsoft Visual C++

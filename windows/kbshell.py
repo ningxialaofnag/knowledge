@@ -96,7 +96,7 @@ def _log_stdio(path):
 
 def build_context(base=None, env=None) -> tuple[dict, dict, list]:
     """校验知识根与四个服务契约；不启动进程、不建空知识根。"""
-    env, layout = kbctl.build_env(base or BASE, env)
+    env, layout = kbctl.prepare_ports(base or BASE, env)
     err = kbctl.validate_root(layout)
     if err:
         raise ShellError(err)

@@ -1,0 +1,32 @@
+[kbctl] api 已在 :8767 正常
+[kbctl] app 已在 :8770 正常
+[kbctl] agent 已在 :8771 正常
+[kbctl] api 就绪 http://127.0.0.1:8767/
+[kbctl] app 就绪 http://127.0.0.1:8770/
+[kbctl] agent 就绪 http://127.0.0.1:8771/
+[kbctl] gateway 已在 :8766 正常
+[kbctl] gateway 就绪 http://127.0.0.1:8766/
+[kbctl] 停止 gateway pid=8752
+[kbctl] 停止 agent pid=5004
+[kbctl] 停止 app pid=6244
+[kbctl] 停止 api pid=4932
+[kbctl] api 已拉起 pid=8540，等健康检查…
+[kbctl] app 已拉起 pid=6848，等健康检查…
+[kbctl] agent 已拉起 pid=4728，等健康检查…
+[kbctl] api 就绪 http://127.0.0.1:8767/
+[kbctl] app 就绪 http://127.0.0.1:8770/
+[kbctl] agent 就绪 http://127.0.0.1:8771/
+[kbctl] gateway 已拉起 pid=6608，等健康检查…
+[kbctl] gateway 就绪 http://127.0.0.1:8766/
+[kbctl] 停止 gateway pid=6608
+[kbctl] 停止 agent pid=4728
+[kbctl] 停止 app pid=6848
+[kbctl] 停止 api pid=8540
+[kbctl] api 已拉起 pid=2676，等健康检查…
+[kbctl] app 已拉起 pid=6284，等健康检查…
+[kbctl] agent 已拉起 pid=6904，等健康检查…
+[kbctl] api 就绪 http://127.0.0.1:8767/
+[kbctl] app 就绪 http://127.0.0.1:8770/
+[kbctl] agent 就绪 http://127.0.0.1:8771/
+[kbctl] gateway 已拉起 pid=3024，等健康检查…
+[kbctl] gateway 就绪 http://127.0.0.1:8766/

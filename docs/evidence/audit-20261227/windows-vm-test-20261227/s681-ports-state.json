@@ -1,0 +1,9 @@
+{
+  "version": 1,
+  "ports": {
+    "http": 8766,
+    "legacy": 8770,
+    "api": 8767,
+    "agent": 8771
+  }
+}

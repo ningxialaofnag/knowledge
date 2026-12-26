@@ -154,7 +154,7 @@ def _stop_services_code(base) -> str:
         'from windows import kbctl\n'
         'from windows.console import use_utf8_stdio\n'
         'use_utf8_stdio()\n'
-        'env, layout = kbctl.build_env(%r)\n'
+        'env, layout = kbctl.load_ports(%r)\n'
         'raise SystemExit(kbctl.stop(layout, kbctl.service_specs(layout, env)))\n'
     ) % (str(base), str(base))
 

@@ -8,7 +8,7 @@
 **把散落各处的知识汇进一个库：自动整理、检索、编译成知识页，再让任何智能体调用它写东西。**
 文件在硬盘、文章在公众号、对话在豆包 / WorkBuddy / DSH、WPS 云文档里的文字都能收进来；知识数据与检索默认在本机完成，模型只用你自己配的端点。2.0 保留可选的 LangBot 原生 Space / 市场 / 遥测接线，不需要时请自行关闭。
 
-> **当前版本：2.0.60（个人版，2026-12-27）。** 2.0.60 新增基于 Edge WebView2 的 Windows 桌面窗口壳（S-680）：启动/关闭随窗口管理四服务，单实例唤起，缺 WebView2 或窗口失败回退浏览器。2.0.59 的卸载清理修复与 2.0.54–2.0.58 的 Windows 安装/登录启动/卸载器修复保留。Windows 10/ARM64/32 位、真实 PaddleOCR 与普通桌面用户的完整 GUI 流程仍未验收，A-10 未关闭。
+> **当前版本：2.0.60（个人版，2026-12-27）。** 2.0.60 新增基于 Edge WebView2 的 Windows 桌面窗口壳（S-680）：启动/关闭随窗口管理四服务，单实例唤起，缺 WebView2 或窗口失败回退浏览器；Windows 11 当前用户会话实测了窗口显示、关闭停服务与 `--keep-running`。同版修 8765 被输入法等程序占用时自动选空闲端口（S-681）与 `.cmd` 必须 CRLF（S-682）。2.0.59 的卸载清理修复与 2.0.54–2.0.58 的 Windows 安装/登录启动/卸载器修复保留；Windows 10/ARM64/32 位、真实 PaddleOCR 与完整 GUI 流程仍未验收，A-10 未关闭。
 >
 > 2.0.60 工程记录见 CHANGELOG 与 `docs/evidence/`（`release-2.0.60-20261227/`、`audit-20261227/windows-vm-test-20261227/`）。
 
@@ -574,13 +574,13 @@ static/ templates/    前端（无构建步骤，改完刷新即可）
 
 **飞牛 NAS 与 macOS 都出了包，我自己在日用，同事也在用。**（版本号与逐版变更见 [CHANGELOG](CHANGELOG.md)，包在[下载页](docs/下载.md)）
 
-2.0.60（个人版）新增基于 Edge WebView2 的 Windows 桌面窗口壳（S-680）：用 pythonw 打开独立窗口，调用同一 kbctl 启停四服务，单实例唤起；缺 WebView2/窗口失败时回退浏览器。2.0.59 的卸载清理修复与 2.0.54–2.0.58 的 Windows 安装/登录启动/卸载器修复保留。仍需预装 64 位 Python 3.12 与 VC++ 运行库；A-10 未关闭（Windows 10/ARM64/32 位、真实 PaddleOCR、普通桌面用户完整 GUI 流程未验收）。
+2.0.60（个人版）新增基于 Edge WebView2 的 Windows 桌面窗口壳（S-680）：用 pythonw 打开独立窗口，调用同一 kbctl 启停四服务，单实例唤起；缺 WebView2/窗口失败时回退浏览器。默认端口被其它程序占用时自动选空闲端口（S-681）；6 个 Windows `.cmd` 改为 CRLF（S-682）。2.0.59 的卸载清理修复与 2.0.54–2.0.58 的 Windows 安装/登录启动/卸载器修复保留。仍需预装 64 位 Python 3.12 与 VC++ 运行库；A-10 未关闭（Windows 10/ARM64/32 位、真实 PaddleOCR、完整 GUI 流程未验收）。
 
 - ✅ 飞牛 fnOS：应用中心装上就能用（fpk 在 [发行版](https://gitee.com/pcmsc/knowledge/releases)），
   Python/依赖/向量模型由安装包备好，装完开 `http://<NAS地址>:8765/`
 - ✅ macOS：能装、能配、能跑，DMG 在 [发行版](https://gitee.com/pcmsc/knowledge/releases)
 - ✅ Linux / NAS：Docker 和裸机脚本都在用（我自己的 NAS 上一直在用）
-- 🚧 Windows：安装器、登录启动、卸载器与 WebView2 桌面窗口已提供（需 Python 3.12 与 VC++ 运行库）；Windows 11 x64 已实机验证安装/升级/卸载，桌面窗口真机验收仍待补，Windows 10/ARM64/32 位与真实 OCR 未验收
+- 🚧 Windows：安装器、登录启动、卸载器与 WebView2 桌面窗口已提供（需 Python 3.12 与 VC++ 运行库）；Windows 11 x64 已实机验证安装/升级/卸载与当前用户桌面窗口（窗口、单实例、关闭清理、`--keep-running`、端口自动切换），Windows 10/ARM64/32 位与真实 OCR 未验收
 - ⚠️ 接口和数据结构还会变，别把它当稳定协议
 
 ### 已知限制（先说清楚，省得你装完发现）

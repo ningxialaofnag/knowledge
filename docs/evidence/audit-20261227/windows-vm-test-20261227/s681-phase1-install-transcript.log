@@ -1,0 +1,30 @@
+﻿**********************
+Windows PowerShell 脚本开始
+开始时间: 20261227055055
+用户名: KEVINFANG4787\kevin
+RunAs 用户: KEVINFANG4787\kevin
+配置名称: 
+计算机: KEVINFANG4787 (Microsoft Windows NT 10.0.22000.0)
+主机应用程序: powershell -NoProfile -ExecutionPolicy Bypass -File \\Mac\Home\kb2060-phase1.ps1
+进程 ID: 3772
+PSVersion: 5.1.22000.2538
+PSEdition: Desktop
+PSCompatibleVersions: 1.0, 2.0, 3.0, 4.0, 5.0, 5.1.22000.2538
+BuildVersion: 10.0.22000.2538
+CLRVersion: 4.0.30319.42000
+WSManStackVersion: 3.0
+PSRemotingProtocolVersion: 2.3
+SerializationVersion: 1.1.0.1
+**********************
+WHOAMI kevinfang4787\kevin
+TIME 2026-12-27T05:50:55.7026080+08:00
+APP C:\kb60\知识中枢-2.0.60
+
+
+INSTALL_EXIT 1
+PHASE1_ERROR setup failed rc=1
+在 <ScriptBlock>、\\Mac\Home\kb2060-phase1.ps1 中: 第 29 行
+**********************
+Windows PowerShell 脚本结束
+结束时间: 20261227060043
+**********************

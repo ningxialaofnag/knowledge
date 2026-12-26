@@ -1,0 +1,2 @@
+# Windows 批处理必须用 CRLF；git archive 也按此转换。
+*.cmd text eol=crlf

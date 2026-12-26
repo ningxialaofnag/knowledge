@@ -32,7 +32,9 @@
 - 新增 `kb-next/tests/product/test_windows_shell_s680.py` 9 条：启动→窗口→关闭、
   keep-running、单实例唤起、WebView2 缺失回退、启动失败不误停、窗口失败清理、
   pywebview 参数、`--check`、启动脚本/打包/许可契约。
-- 相邻 Windows 测试：**98 passed**（7.56s，`windows-regressions-2.0.60.txt`）。
+- 相邻 Windows 测试：S-680 单独落地时 **98 passed**（7.56s，
+  `windows-regressions-2.0.60.txt`）；合入 S-681/S-682 后 **105 passed**
+  （8.44s，`windows-regressions-2.0.60-final.txt`）。
 - 完整 `kb-next/scripts/check.sh`（hv `kb-check-shell-s680`）：**1602 passed +
   180 passed**（62.28s + 2.00s；hv 68s / 0.81GB / 100% 单核；rc=0，
   `full-check-shell-s680-raw.log`）。版本与文档同步后的版本树另跑 hv
@@ -44,11 +46,14 @@
 - 运行壳测试时曾在 `hv` 内因 PATH 缺 uv 而 3s 退出（`找不到 uv`，不属于产品失败）；
   设置 `UV=…/uv` 与 `UV_NO_SYNC=1` 后重跑通过，日志见
   `full-check-shell-s680-hv.log` 与 hv 原始日志 `~/Library/Logs/heavy/20261227-054115_kb-check-shell-s680.log`。
+- **Windows 11 当前用户会话**（后续 S-681/S-682 验证）实际显示了
+  WebView2 窗口并完成单实例、关闭停服务、`--keep-running`；见
+  `s681-s682-current-user.md` 与同目录截图。
 
 ## 仍未做
 
-- **Windows 11 普通桌面用户交互**的窗口显示、关闭/重开、单实例唤起、升级后
-  requirements 安装与 WebView2 实机渲染未验收；`SYSTEM` 非交互会话不能替代这一步。
+- **Windows 11 当前用户窗口显示、关闭停服务、单实例、`--keep-running` 已实测**；
+  升级后 requirements 安装、Windows 10 与完整 GUI 流程仍未验收。
 - Windows 10、ARM64/32 位、真实 PaddleOCR 首次模型下载/识别、杀毒软件拦截未验收；
   仍没有图形安装/卸载向导。
 - A-10 未关闭；NAS/Hnas 未动；A-01/A-03/A-06/A-07/A-09/A-12/A-13 未碰。

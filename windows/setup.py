@@ -504,7 +504,9 @@ def start_services(base, env, layout) -> None:
         cwd=str(base), env=env)
     if r.returncode != 0:
         raise SetupError('服务启动失败，请看上面的 kbctl 日志')
-    _, info = kbctl.build_env(str(base), env)
+    # kbctl start 可能因 8765 被其它程序占用而自动选了空闲端口（S-681），
+    # 这里从同一份状态读回实际端口，不能假设仍是 8765。
+    _, info = kbctl.load_ports(str(base), env)
     port = info['ports']['http']
     say('%s 已启动：http://127.0.0.1:%s/' % (APP_NAME, port))
     if env.get('KB_WINDOWS_SETUP_NO_BROWSER') not in ('1', 'true', 'yes'):
