@@ -17,9 +17,9 @@
 
 `MIT licensed` · `macOS 13+` · `fnOS NAS` · `Linux` · `Windows: source installer (Python 3.12 required; no hardware acceptance yet)`
 
-> **Current version: 2.0.52 (Personal Edition, 2026-12-27).** 2.0.52 fixes three code-level issues in the Windows install/upgrade path (S-664 / S-665 / S-666): self-update restart no longer kills the updater worker; fresh-venv setup checks third-party packages for the agent dependencies instead of being fooled by local `langbot` source; the Windows environment page now follows the first-installer flow (read-only `managed`, start points at `windows\安装知识中枢.cmd`, probes include PaddleOCR). The Windows source installer and launcher added in 2.0.51 (S-662, Python 3.12 required) remain; there is still no Windows desktop shell, uninstaller or hardware acceptance, so A-10 remains open.
+> **Current version: 2.0.53 (Personal Edition, 2026-12-27).** 2.0.53 fixes two Windows code-level checks (S-667 / S-668): setup now checks both Python 3.12 and 64-bit, consistent with `--check`; `kbctl status` returns non-zero when any service is unhealthy or stopped, so the status window no longer closes before it can be read. The 2.0.52 Windows self-update/agent-dependency/environment-page fixes remain; there is still no Windows desktop shell, uninstaller or hardware acceptance, so A-10 remains open.
 >
-> 2.0.52 engineering evidence: three new regressions (real app→worker→killer process tree, real fresh-venv agent dependency probe, three Windows environment page checks); targeted 26 passed; full `kb-next/scripts/check.sh` **1560+180 passed** (66.03s+2.08s; hv 71s / 0.87GB). Still code-level/simulated plus a macOS run, with no real Windows machine yet.
+> 2.0.53 engineering evidence: three new S-667 tests plus one S-668 lifecycle assertion; targeted 12 passed; full `kb-next/scripts/check.sh` **1563+180 passed** (72.96s+2.74s; hv 80s / 0.79GB). Still code-level plus a macOS run, with no real Windows machine yet.
 
 ---
 
