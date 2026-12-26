@@ -4,7 +4,14 @@
 >
 > **当前批准范围（2026-12-25 21:05 用户最新指令）**：本项目从现在起由本机 DSH 正式接管全部开发，**唯一开发主线与权威源码是 Mac 仓库 `/Users/kevin/知识中枢` 的 `sync-055`**；NAS 及其 DSH 不再开发、不再改代码或配置，只作为生产部署环境（未经用户另行明确指令不改动）。后续需求只在本机主线开发、验证、提交并按流程发布；若发现 NAS 上有未入库的历史源码，只读取回主线审阅，不交回 NAS 开发。
 
-更新时间：**2026-12-26 09:28**（**待决复核·S-588 真 pip 安装演练（隔离副本，生产未动）**：此前 S-588 只有假 python 单测与 uv sync 演练，未验证它实际调用的 `<agent-venv>/bin/python -m pip install -r deploy/requirements-agent.txt`。用生产 `runtime/agent-venv` 的 APFS 克隆副本（1.5G，单独路径）+ 打完 s194/s588 两补丁的临时 worktree 实跑：清华源 `pip install -r` **rc=0 / 2.62s**；副本内 pyobjc-core / Vision / Quartz / Cocoa / CoreML 均 **13.1**，`import Vision, Quartz` ✓；直接调用打完补丁的 `_install_agent_deps` → **True**（日志“新智能体依赖安装完成”）；按补丁 launcher 的 PYTHONPATH 真调 `_read_image(prod-settings.png)` → **42 行 / 15.40s 冷启动**。生产 agent-venv 未写（演练前 import Vision 仍失败）、未发版、未真自升级；worktree 与副本已删、主仓只改文档。证据 [s588-pip-install-rehearsal-20261226.txt](evidence/audit-fix-S511-S560/PENDING-DECISIONS-20261226/s588-pip-install-rehearsal-20261226.txt)。前一轮 09:30 的 S-194 (a)+S-588 v2 整包发版演练见下文 09:30 一节。仍需你定 S-194 (a)/(b)/(c)、S-573、S-566 B、S-561、S-510、S-433。
+更新时间：**2026-12-26 09:40**（**台账同步 + 当前 HEAD 全量复核**：S-194、S-588 两行 ISSUES 台账补齐最新演练证据与待决状态；主仓 `b24410f3` 全量 `check.sh` **1461 + 173 passed，rc=0**，工作区干净、版本 2.0.7，双镜像同步；未改产品/依赖/版本/生产/NAS，仍待用户 6 项决定。本节下方保留 09:28 的 S-588 真 pip 安装演练摘要。）（**待决复核·S-588 真 pip 安装演练（隔离副本，生产未动）**：此前 S-588 只有假 python 单测与 uv sync 演练，未验证它实际调用的 `<agent-venv>/bin/python -m pip install -r deploy/requirements-agent.txt`。用生产 `runtime/agent-venv` 的 APFS 克隆副本（1.5G，单独路径）+ 打完 s194/s588 两补丁的临时 worktree 实跑：清华源 `pip install -r` **rc=0 / 2.62s**；副本内 pyobjc-core / Vision / Quartz / Cocoa / CoreML 均 **13.1**，`import Vision, Quartz` ✓；直接调用打完补丁的 `_install_agent_deps` → **True**（日志“新智能体依赖安装完成”）；按补丁 launcher 的 PYTHONPATH 真调 `_read_image(prod-settings.png)` → **42 行 / 15.40s 冷启动**。生产 agent-venv 未写（演练前 import Vision 仍失败）、未发版、未真自升级；worktree 与副本已删、主仓只改文档。证据 [s588-pip-install-rehearsal-20261226.txt](evidence/audit-fix-S511-S560/PENDING-DECISIONS-20261226/s588-pip-install-rehearsal-20261226.txt)。前一轮 09:30 的 S-194 (a)+S-588 v2 整包发版演练见下文 09:30 一节。仍需你定 S-194 (a)/(b)/(c)、S-573、S-566 B、S-561、S-510、S-433。
+
+## 2026-12-26 09:40 台账同步 + 当前 HEAD 全量复核（只读验证，主仓仅改文档）
+
+- 台账：`docs/ISSUES.md` 的 S-194 行从「未修，待后续步骤」更新为当前事实——已备 (a)/(b) 隔离补丁、演练结果、仍需用户选 (a)/(b)/(c)；S-588 行补入 09:28 的真 pip 安装演练（APFS 克隆副本、rc=0/2.62s、5 个 PyObjC 13.1 可导入、`_install_agent_deps` True、OCR 42 行/15.40s）及证据路径。
+- 当前 HEAD 门禁：`b24410f3`，`UV_NO_SYNC=1 ./scripts/check.sh` → **1461 passed + 173 passed，rc=0**；`kb_ver.sh --check` ✓ 2.0.7；`kb_release.py --check-docs` ✓；`deploy/check_release_integrity.sh . source` OK；`secret_scan.sh --rev HEAD` 阻断 0/提示 2；测试后 `git status --short` 0 行。
+- 镜像/生产只读核对：Gitee `refs/heads/main`、GitHub 远端均为 `b24410f3`；本机生产 `/api/about` = 2.0.7 / `b87b685f`；两台 NAS ping、22 端口仍不通。
+- 边界：本轮只改本文档与 `docs/ISSUES.md`；未改代码、依赖、测试、版本号，未发布、未改生产/NAS、未重写历史、未换密码。无新增获批工程项；待决不变（S-194 (a)/(b)/(c)、S-573、S-566 B、S-561、S-510、S-433）。
 
 ## 2026-12-26 09:28 待决复核：S-588 真 pip 安装演练（隔离副本，生产未动）
 
