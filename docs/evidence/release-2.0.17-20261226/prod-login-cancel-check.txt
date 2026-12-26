@@ -1,0 +1,4 @@
+start: {'expires_at': '2026-12-26 13:13:31', 'message': '请用手机抖音扫码，并在手机上确认登录', 'ok': True, 'qr_data_url': 'len=3562', 'state': 'waiting_scan'}
+cancel: {'ok': True}
+after 2s: {'state': 'idle', 'connected': False, 'message': '已取消登录'}
+qr payload not saved in evidence

@@ -1,0 +1,11 @@
+FPK manifest:
+appname               = kb-agent
+version               = 2.0.17
+FPK payload checks:
+./kb/doubao_sync.py
+./kb/templates/main.html
+5
+1
+  "CFBundleShortVersionString" => "2.0.17"
+  "CFBundleVersion" => "2.0.17"
+5

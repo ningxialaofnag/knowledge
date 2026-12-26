@@ -1,0 +1,7 @@
+GitHub releases [('v2.0.17', [('kb-agent_2.0.17_all.fpk', 88031184, 'uploaded'), ('KnowledgeHub-2.0.17-macOS.dmg', 57984031, 'uploaded')])]
+GitHub ref heads/main 004b17a3d7b80ef6485cc6602693e735656e89dd
+GitHub ref tags/v2.0.17 07718d846dfc049d87bb0527d4566b66087e8bb2
+Gitee release v2.0.17 [('知识中枢-2.0.17-macOS.dmg', None), ('kb-agent_2.0.17_all.fpk', None), ('v2.0.17.zip', None), ('v2.0.17.tar.gz', None)]
+Gitee asset download sizes (HEAD/Range probe, no token stored):
+kb-agent_2.0.17_all.fpk 88031184
+知识中枢-2.0.17-macOS.dmg 57984031
