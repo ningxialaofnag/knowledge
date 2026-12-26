@@ -825,6 +825,7 @@ def _launch_detached(base, job_path):
         return None, 'systemd-run:' + unit
 
     # 非 systemd 安装（Mac 源码 / Docker / 裸机）：setsid 脱离当前会话
+    import rag_utils as ru
     log_path = os.path.join(_knowledge_log_dir(base), 'update.log')
     try:
         os.makedirs(os.path.dirname(log_path), exist_ok=True)
@@ -832,7 +833,7 @@ def _launch_detached(base, job_path):
         proc = subprocess.Popen(
             [python, worker, '--job', job_path],
             stdin=subprocess.DEVNULL, stdout=out, stderr=subprocess.STDOUT,
-            start_new_session=True, close_fds=True,
+            close_fds=True, **ru.detached_process_kwargs(),
         )
         return proc.pid, 'setsid'
     except Exception as e:  # noqa: BLE001

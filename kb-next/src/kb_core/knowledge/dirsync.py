@@ -609,7 +609,8 @@ def start_scan(ids: list[str] | None = None, limit: int = DEFAULT_LIMIT) -> dict
         log = open(log_path, 'a', encoding='utf-8')  # noqa: SIM115 - 交给子进程继承后关闭
         proc = subprocess.Popen(
             argv, cwd=worker_root, env=env, stdin=subprocess.DEVNULL,
-            stdout=log, stderr=subprocess.STDOUT, start_new_session=True, close_fds=True,
+            stdout=log, stderr=subprocess.STDOUT, close_fds=True,
+            **ru.detached_process_kwargs(),
         )
         log.close()
     except OSError as exc:

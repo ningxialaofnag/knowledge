@@ -4,7 +4,7 @@
 本模块不依赖 Flask 以外的第三方库。所有写操作默认使用
 "临时文件 + fsync + os.replace" 的原子方式, 避免进程崩溃时留下半个 JSON。
 """
-import os, sys, json, time, gzip, hashlib, hmac, tempfile, threading, logging
+import os, sys, json, time, gzip, hashlib, hmac, tempfile, threading, logging, subprocess
 
 import config
 
@@ -186,6 +186,20 @@ def pid_alive(pid, reap=False):
     except (OSError, IndexError):
         pass
     return True
+
+
+def detached_process_kwargs():
+    """Popen 关键字：子进程脱离当前终端/进程组，重启父进程不带走它。
+
+    POSIX 用 start_new_session；Windows 没有 setsid，且传 start_new_session
+    会直接 ValueError。Windows 改用 DETACHED_PROCESS + CREATE_NEW_PROCESS_GROUP。
+    调用方仍应自行重定向 stdin/stdout/stderr；本函数只返回平台相关参数。
+    """
+    if _IS_WINDOWS:
+        flags = (getattr(subprocess, 'DETACHED_PROCESS', 0x00000008)
+                 | getattr(subprocess, 'CREATE_NEW_PROCESS_GROUP', 0x00000200))
+        return {'creationflags': flags}
+    return {'start_new_session': True}
 
 
 class FileLock:

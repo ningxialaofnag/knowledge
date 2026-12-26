@@ -1483,7 +1483,7 @@ def api_docs_reindex():
             with open(log_path, 'ab') as logf:
                 p = subprocess.Popen([sys.executable, 'knot.py', str(limit)], cwd=BASE,
                                      stdout=logf, stderr=subprocess.STDOUT,
-                                     start_new_session=True)
+                                     **ru.detached_process_kwargs())
             details.append(f'知识页编译已启动 PID {p.pid}')
         except Exception as e:
             details.append(f'启动编译失败: {e}')
@@ -1983,7 +1983,7 @@ def api_reprocess():
         with open(log_path, 'ab') as logf:
             p = subprocess.Popen([sys.executable, 'reprocess_one.py', rel], cwd=BASE,
                                  stdout=logf, stderr=subprocess.STDOUT,
-                                 start_new_session=True)
+                                 **ru.detached_process_kwargs())
         return jsonify({'ok': True, 'path': rel, 'pid': p.pid})
     except Exception as e:
         ru.log.exception('启动重新处理失败')
@@ -2027,7 +2027,7 @@ def api_run_task():
         os.makedirs(config.LOG_DIR, exist_ok=True)
         with open(log_path, 'ab') as logf:
             p = subprocess.Popen(cmd, cwd=BASE, stdout=logf,
-                                 stderr=subprocess.STDOUT, start_new_session=True)
+                                 stderr=subprocess.STDOUT, **ru.detached_process_kwargs())
         state[task] = {'pid': p.pid, 'started': time.strftime('%Y-%m-%d %H:%M:%S'),
                        'cmd': cmd}
         ru.write_json(state_file, state)
@@ -2285,19 +2285,19 @@ def api_libraries_refresh():
             if mode == 'links':
                 cmd = LIB_LINKS[key]
                 p = subprocess.Popen(cmd, cwd=BASE, stdout=logf,
-                                     stderr=subprocess.STDOUT, start_new_session=True)
+                                     stderr=subprocess.STDOUT, **ru.detached_process_kwargs())
                 pids.append(p.pid)
             elif key == 'private':
                 cmd = [sys.executable, 'knot.py', str(limit)]
                 p = subprocess.Popen(cmd, cwd=BASE, stdout=logf,
-                                     stderr=subprocess.STDOUT, start_new_session=True)
+                                     stderr=subprocess.STDOUT, **ru.detached_process_kwargs())
                 pids.append(p.pid)
             else:
                 for _name, cmd in LIB_REFRESH.get(key) or []:
                     if not cmd:
                         continue
                     p = subprocess.Popen(cmd, cwd=BASE, stdout=logf,
-                                         stderr=subprocess.STDOUT, start_new_session=True)
+                                         stderr=subprocess.STDOUT, **ru.detached_process_kwargs())
                     pids.append(p.pid)
         _save_lib_run(key, {'pid': pids[-1] if pids else None, 'pids': pids,
                             'mode': mode, 'limit': limit,

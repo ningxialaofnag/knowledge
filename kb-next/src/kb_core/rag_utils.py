@@ -11,6 +11,7 @@ import hmac
 import json
 import logging
 import os
+import subprocess
 import sys
 import tempfile
 import threading
@@ -196,6 +197,20 @@ def pid_alive(pid, reap=False):
     except (OSError, IndexError):
         pass
     return True
+
+
+def detached_process_kwargs():
+    """Popen 关键字：子进程脱离当前终端/进程组，重启父进程不带走它。
+
+    POSIX 用 start_new_session；Windows 没有 setsid，且传 start_new_session
+    会直接 ValueError。Windows 改用 DETACHED_PROCESS + CREATE_NEW_PROCESS_GROUP。
+    调用方仍应自行重定向 stdin/stdout/stderr；本函数只返回平台相关参数。
+    """
+    if _IS_WINDOWS:
+        flags = (getattr(subprocess, 'DETACHED_PROCESS', 0x00000008)
+                 | getattr(subprocess, 'CREATE_NEW_PROCESS_GROUP', 0x00000200))
+        return {'creationflags': flags}
+    return {'start_new_session': True}
 
 
 class FileLock:
