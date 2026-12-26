@@ -10,6 +10,17 @@
 
 > **最新（2026-12-26 11:12）：2.0.10 已发布、双站只保留 v2.0.10、本机 2.0.9→2.0.10 官方自升级完成，并在生产验证了截图 OCR 与扫描 PDF 入库 OCR；详见下方「2026-12-26 11:12 发布 2.0.10」。上面 10:57/10:40 均为历史。**
 
+> **最新（2026-12-26 11:50）：2.0.13 已发布并升级本机；修复用户当天现场报告的三件事——确认框不弹（S-598）、切换工作目录后文件仍写旧目录（S-599）、没点「立即同步」就自动复制（S-600）。当前工作目录 `/Users/kevin/知识库文档`，旧目录保留；目录同步只手动触发。**
+
+## 2026-12-26 11:50 用户现场修复：2.0.11→2.0.13（S-598/S-599/S-600）
+
+- **S-598（2.0.11）**：用户选好工作目录 `/Users/kevin/知识库文档` 后点「保存并复制资料」无反应；服务端日志无 POST。根因是 macOS WKWebView 桌面壳未实现 `WKUIDelegate` 的 confirm/alert/prompt 弹窗，页面原生 `confirm()` 无声无息，保存停在确认步骤。修法：旧/新 main.html 用页面内 `kbConfirm` 替换 14 处 confirm；writing.html 7 处 alert 改 `kbNotice`；AppShell.swift 补三种 WKUIDelegate。提交 `e45adce0` + 发布 `1612aca5`；2.0.11 已发布并升级本机，Tag `v2.0.11`。
+- **S-599（2.0.12/2.0.13）**：现场验证切到 `/Users/kevin/知识库文档` 并重启后，`/api/workdir` 显示新目录，但同步新文件仍进旧 `sources/workdocs`（新目录卡在 120、旧目录 120→180）。根因：`system.json` 里旧的 `upload.doc_dir` 优先于新工作目录；`workdir.set_primary` 只改 `知识库位置.txt`。修法：`config_manager.load` 让 upload.doc_dir 跟随工作目录；新增 `follow_workdir(old,new)`；`workdir.set_primary` 写清单后同步，失败回滚。提交 `0f0c7312`。
+- **S-600（2.0.12 初版 + 2.0.13 补漏）**：用户明确“我没有点同步它就开始复制，肯定不行，我要点同步它才复制”。根因：两个 main.html 的 `dsSave` 无条件调用 `dsScan`；`mac/env.mac.sh` 默认开 `KB_DIRSYNC_IN_APP=1`。修法：保存只登记、不自动扫；去掉“多久检查一次”自动频率选项与“每小时”徽标，改“仅手动同步”；`app.py` 不再启动目录自动线程；`env.mac.sh` 强制 `export KB_DIRSYNC_IN_APP=0`（2.0.12 的 `:-0` 会被旧 app 进程继承的 1 覆盖，2.0.13 修补）。提交 `7f1c8dc0` + `bf980213` + 发布 `3ab8a0ac`，Tag `v2.0.13`。
+- **本机现场（已生效）**：工作目录 current/saved=`/Users/kevin/知识库文档`、pending=false；`/api/config` upload.doc_dir 同新目录；旧目录保留。新目录现有 240 个文件（其中 60 个是首次自动重复同步留下的 `.old.*` 旧版本备份，真实文档 180 个；未擅自删）、旧目录 180；用户未点同步时发生的复制来自旧行为，2.0.13 升级后 app 进程 env=0、启动日志无“资料目录自动同步线程已启动”、`last_scan` 保持 11:29:57、文件数不变；`/api/ingest/progress` 现为 119/179 已完成、60 待处理（本机多次升级重启前转入，尚未全部建好索引）。`s599` 现场证据与 `release-2.0.13-20261226` 证据已入库。
+- **2.0.13 门禁**：full `check.sh` **1474 + 180 passed，rc=0**（80s，0.49G，CPU 97%）；模板 node --check 0 错误；integrity OK、secret_scan 阻断 0/提示 2；FPK 87,652,601 B / DMG 57,789,232 B；两站 release 只留 v2.0.13；本机官方自升级操作 `20261226-114746-897c7e` done。
+- **用户权限问题（待后续评估）**：用户问 macOS 文件夹授权能否安装时问一次、之后不再弹。事实：TCC 只能由用户在系统弹窗/系统设置里授权，软件不能静默授予；同一签名应用、同一文件夹类别通常允许一次后会记住，但新类别/新卷/重装/签名变化仍可能再问。后续可在安装器/设置里集中做一次“目录权限体检”并给“打开系统设置”入口；不应假设一次授权覆盖任意未来目录。
+
 ## 2026-12-26 11:12 发布 2.0.10（S-597）与本机官方自升级/真实 OCR 验证
 
 - **新发现并修复 S-597**：本机从 2.0.7 直接官方自升级到 2.0.9 后，`runtime/agent-venv` 仍缺 Vision/Quartz，`doc_read._read_image` 实测报 `Vision OCR 失败：No module named 'Vision'`。根因：S-588 的依赖同步写在“正在运行的那一版”的 `self_update.py` 里，2.0.7 的旧升级器没有这段逻辑，跨过 2.0.8 首次升级时不会安装新增 PyObjC。修复：新增 `mac/ensure_agent_deps.sh`，新版 `mac/kbctl` 启动新智能体前做 `import Vision, Quartz` 探针，缺失才按 `requirements-agent.txt` 依次用清华/阿里/PyPI 补装并复验；失败只告警、不阻断其它功能启动；已装齐不跑 pip。代码 `9ff681d3`、版本与文档 `a428cc86`、证据 `da50849c`（tag `v2.0.10` 指向，注释 tag 对象 `d3b38c00…`）。
