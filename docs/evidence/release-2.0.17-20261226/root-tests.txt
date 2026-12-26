@@ -1,0 +1,329 @@
+===== tests/test_doubao_sync.py =====
+[1] 扫码登录：二维码、轮询、登录态落盘与不泄漏
+  ok   start_login 返回二维码且状态 waiting_scan
+  ok   轮询拿到 sessionid 后保存登录态
+  ok   登录态文件 0600
+  ok   保存了登录 cookie 和昵称，不保存手机号/邮箱
+  ok   状态不泄漏 sessionid 或手机号
+  ok   首次登录自动保存默认同步设置（知识中枢对话记录、仅手动）
+  ok   重新获取二维码不删除已保存登录
+  ok   取消登录后原登录态仍在
+[1b] 取消登录时，已在飞的扫码请求回来也不能覆盖 idle
+  ok   启动登录成功
+  ok   轮询确实进入了服务器请求
+  ok   取消后在飞请求返回也不会把状态改回 waiting_scan
+  ok   取消后仍未登录
+[2] 同步到知识中枢「对话记录」：首次同步、增量、幂等
+  ok   保存为知识中枢对话记录
+  ok   首次同步成功
+  ok   两个会话各写一份 Markdown
+  ok   Markdown 含会话 ID 和双方消息
+  ok   正文里像分段标题的行被降级（原文：## 我是标题（别切段））
+  ok   写入知识中枢对话归档：4 条消息
+  ok   状态记录首次同步新增 4 条
+  ok   增量同步成功且只新增 1 条
+  ok   增量时确实重新请求了新消息
+  ok   新消息已写入 Markdown
+  ok   无变化再同步成功且新增 0
+  ok   无变化时不重复抓消息
+[3] 同步到本机文件夹；目标消失时不写坏数据
+  ok   保存为本机文件夹
+  ok   文件夹模式同步成功
+  ok   导出文件写入用户选定的文件夹
+  ok   文件夹模式不写入知识中枢对话记录
+  ok   能先选中移动盘目录
+  ok   拔盘后返回失败而不是成功
+  ok   拔盘错误提示可读
+  ok   失败状态已记录
+  ok   已导出的文件没有被清空
+  ok   接回原目录后重试成功
+[4] 大会话分块、标题转义与时间覆盖
+  ok   大会话按块拆分
+  ok   分块不丢消息
+  ok   文件名去掉路径分隔符等非法字符
+  ok   块名带会话短号避免重名
+  ok   Markdown 标题包含会话标题与周期
+  ok   缺失时间的消息分块后仍保留
+[5] 定时判断：仅手动 / 每 N 分钟 / 每天
+  ok   仅手动永不自动到期
+  ok   间隔第一次只设锚点（不自动到点）
+  ok   到 30 分钟会到期
+  ok   不到 30 分钟不跑
+  ok   每天 23:30 且今天未同步 → 到期
+  ok   每天 23:30 且今天已同步 → 不跑
+  ok   每天 22:00 之前不跑
+  ok   每天已同步昨天 → 今天到期
+[6] 路由与界面入口
+  ok   状态接口 200 且已连接
+  ok   状态接口不返回 Cookie
+  ok   非法同步时间返回 400 与中文提示
+  ok   保存间隔设置 200
+  ok   立即同步接口 200
+  ok   界面包含 id="csDoubaoSlot"
+  ok   界面包含 function csDoubaoLogin()
+  ok   界面包含 function csDoubaoConfig()
+  ok   界面包含 function csDoubaoNow()
+  ok   界面包含 function csDbBrowse(
+  ok   界面包含 同步到哪儿
+  ok   界面包含 登录豆包
+  ok   界面包含 仅手动
+  ok   界面包含 每隔一段时间
+  ok   界面包含 每天固定时间
+  ok   界面包含 csDbInterval
+  ok   界面包含 csDbDaily
+  ok   旧「选导出文件」主入口已移除：选择豆包导出的文件…
+  ok   旧「选导出文件」主入口已移除：在豆包 App 里导出聊天记录（Markdown）
+
+== 通过 67 项 / 失败 0 项 ==
+rc=0
+===== tests/test_workdir.py =====
+[1] 工作目录：状态与安全切换
+  ok   默认当前=保存位置
+  ok   复制了全部 2 个文件
+  ok   新目录里内容一致
+  ok   旧目录原样保留
+  ok   清单首行换新，只读附加来源保留
+  ok   system.json 的上传文档库目录跟随新工作目录
+  ok   重启前状态标为待生效
+  ok   重启前 docroots 不把新首行误当只读来源
+  ok   模拟重启后主目录/只读来源正确
+  ok   重启后 pending 消失
+  ok   重启后 load 也把旧 upload.doc_dir 跟到清单新目录
+[2] 工作目录：拒绝会弄混资料的选区
+  ok   拒绝 已经有文件
+  ok   拒绝 绝对路径
+  ok   拒绝 已经是当前工作目录
+  ok   拒绝 不能放在当前工作目录里面
+  ok   拒绝 软件自己的
+  ok   拒绝 
+  ok   拒绝后当前目录未变
+[3] 工作目录：复制失败不动旧设置/不删旧资料
+  ok   复制失败要报错
+  ok   失败后清单未改
+  ok   失败后旧目录仍在
+  ok   失败后目标仍是空目录
+  ok   失败后临时目录已清
+[4] 可移动来源：拔掉不删、恢复后续传
+  ok   第一次同步复制 2 个
+  ok   结果带文档数/字节数/耗时
+  ok   进度文件写入复制统计
+  ok   估算接口给出文档数/字节数
+  ok   拔掉后标记离线而非删光
+  ok   离线没有清空清单
+  ok   离线不算成功，last_scan 保留让下一轮自动重试
+  ok   重新接上后自动继续，无需重新添加
+  ok   恢复后 last_scan 有值
+  ok   空挂载点按离线处理，不改清单、不记 removed
+  ok   复制中断被标为离线/中断
+  ok   已复制的保留、未完成的留待下轮
+  ok   未复制完的下一轮还会补
+  ok   中断没有把其余来源记 removed
+  ok   复制到一半断开会被标为离线/中断
+  ok   半截文件没有占用收件箱正式文件名
+  ok   收件箱里没有会被入库扫描拿走的 e.md
+  ok   失败后临时文件已清理
+[5] Mac 应用内按频率自动同步（run_due_once）
+  ok   run_due_once 只扫到点来源并复制
+  ok   复制后交给既有入库流水线
+
+== 通过 43 项 / 失败 0 项 ==
+rc=0
+===== tests/test_upload_dir_safety_1212.py =====
+  ok   合法自定义数据目录可保存
+  ok   apply_patch 拒绝：收件箱指 templates
+  ok   apply_patch 拒绝：文档库指 templates
+  ok   apply_patch 拒绝：收件箱指 data/config
+  ok   apply_patch 拒绝：收件箱指 BASE 根
+  ok   apply_patch 拒绝：两目录相同
+  ok   apply_patch 拒绝：文档库是收件箱子目录
+  ok   apply_patch 拒绝：收件箱是文档库子目录
+  ok   set 拒绝 templates
+  ok   拒绝后合法目录仍可保存
+  ok   非法值没有改坏落盘配置
+[2026-12-26 13:05:21,540] WARNING rag: 配置目录非法, 回退默认: '/var/folders/qf/qzxyhpbj3qz00pl25dhhhmxh0000gn/T/upload-dir-safe-0ti_9jmo/templates'
+[2026-12-26 13:05:21,540] WARNING rag: 配置目录非法, 回退默认: '/var/folders/qf/qzxyhpbj3qz00pl25dhhhmxh0000gn/T/upload-dir-safe-0ti_9jmo/data/config'
+[2026-12-26 13:05:21,540] WARNING rag: 配置目录非法, 回退默认: '/var/folders/qf/qzxyhpbj3qz00pl25dhhhmxh0000gn/T/upload-dir-safe-0ti_9jmo/templates'
+[2026-12-26 13:05:21,540] WARNING rag: 配置目录非法, 回退默认: '/var/folders/qf/qzxyhpbj3qz00pl25dhhhmxh0000gn/T/upload-dir-safe-0ti_9jmo/data/config'
+  ok   _inbox 遇到非法配置回退默认
+[2026-12-26 13:05:21,540] WARNING rag: 配置目录非法, 回退默认: '/var/folders/qf/qzxyhpbj3qz00pl25dhhhmxh0000gn/T/upload-dir-safe-0ti_9jmo/templates'
+[2026-12-26 13:05:21,540] WARNING rag: 配置目录非法, 回退默认: '/var/folders/qf/qzxyhpbj3qz00pl25dhhhmxh0000gn/T/upload-dir-safe-0ti_9jmo/data/config'
+[2026-12-26 13:05:21,541] WARNING rag: 配置目录非法, 回退默认: '/var/folders/qf/qzxyhpbj3qz00pl25dhhhmxh0000gn/T/upload-dir-safe-0ti_9jmo/templates'
+[2026-12-26 13:05:21,541] WARNING rag: 配置目录非法, 回退默认: '/var/folders/qf/qzxyhpbj3qz00pl25dhhhmxh0000gn/T/upload-dir-safe-0ti_9jmo/data/config'
+  ok   _docdir 遇到非法配置回退默认
+[2026-12-26 13:05:21,541] WARNING rag: 收件箱与文档库重叠, 回退默认: '/private/var/folders/qf/qzxyhpbj3qz00pl25dhhhmxh0000gn/T/upload-dir-safe-0ti_9jmo/custom_inbox' / '/private/var/folders/qf/qzxyhpbj3qz00pl25dhhhmxh0000gn/T/upload-dir-safe-0ti_9jmo/custom_inbox'
+[2026-12-26 13:05:21,541] WARNING rag: 收件箱与文档库重叠, 回退默认: '/private/var/folders/qf/qzxyhpbj3qz00pl25dhhhmxh0000gn/T/upload-dir-safe-0ti_9jmo/custom_inbox' / '/private/var/folders/qf/qzxyhpbj3qz00pl25dhhhmxh0000gn/T/upload-dir-safe-0ti_9jmo/custom_inbox'
+[2026-12-26 13:05:21,541] WARNING rag: 收件箱与文档库重叠, 回退默认: '/private/var/folders/qf/qzxyhpbj3qz00pl25dhhhmxh0000gn/T/upload-dir-safe-0ti_9jmo/custom_inbox' / '/private/var/folders/qf/qzxyhpbj3qz00pl25dhhhmxh0000gn/T/upload-dir-safe-0ti_9jmo/custom_inbox'
+[2026-12-26 13:05:21,541] WARNING rag: 收件箱与文档库重叠, 回退默认: '/private/var/folders/qf/qzxyhpbj3qz00pl25dhhhmxh0000gn/T/upload-dir-safe-0ti_9jmo/custom_inbox' / '/private/var/folders/qf/qzxyhpbj3qz00pl25dhhhmxh0000gn/T/upload-dir-safe-0ti_9jmo/custom_inbox'
+  ok   运行时重叠配置回退默认
+  ok   外部工作目录作为文档库通过校验
+  ok   外部工作目录下的子目录通过校验
+  ok   _docdir 不再把外部工作目录判非法回退
+  ok   程序目录和工作目录以外的路径仍拒绝
+ALL PASS
+rc=0
+===== tests/test_conv_sync_simplify.py =====
+[1] 默认目录选择：有导出文件的目录优先于空壳 sources
+  ok   选中有豆包文件的下载目录
+[2] 选文件导入豆包：不填目录也能保存并触发一键同步
+  ok   返回 200 且文件已改名并落到豆包导入目录
+  ok   非 Markdown 被跳过且在返回中说明
+  ok   保存的豆包目录指向导入位置
+  ok   导入后触发一次立即同步全部
+  ok   一键同步把豆包目录传给后台脚本
+  ok   WorkBuddy 父目录会规范化成 .workbuddy
+[3] 上传失败与没有文件有明确提示
+  ok   没选文件返回 400 与中文提示
+  ok   只选非 Markdown 返回 400 且不触发同步
+[4] 模板只保留一个主操作，路径输入收进高级
+  ok   界面包含 id="csRunAllBtn"
+  ok   界面包含 立即同步全部
+  ok   界面包含 id="csDoubaoSlot"
+  ok   界面包含 登录豆包
+  ok   界面包含 同步设置
+  ok   界面包含 csDoubaoLogin()
+  ok   界面包含 csDoubaoConfig()
+  ok   界面包含 csOpenChannels()
+  ok   界面包含 高级：没自动找到
+  ok   旧的“选导出文件”主入口已换成应用内登录
+  ok   界面不再出现 怎么配（点开看）
+  ok   界面不再出现 四个来源各自独立
+  ok   界面不再出现 自动探测</button>
+  ok   一对一来源的写入按钮放在可展开的高级区里
+
+== 通过 23 项 / 失败 0 项 ==
+rc=0
+===== tests/test_dirsync.py =====
+[1] 添加校验
+  ok   拒绝 目录不存在
+  ok   拒绝 只能挂
+  ok   拒绝 只能挂
+  ok   拒绝知识库自己的目录
+  ok   添加成功
+  ok   名字净化
+  ok   重复目录被拒
+  ok   相互包含被拒
+[2] 增量扫描
+  ok   首次扫描：新增 2
+  ok   只搬文档类型
+  ok   收件箱保留层级
+  ok   图片不搬
+  ok   改内容：更新 1、其余不变
+  ok   没变：一个都不搬
+[3] 改名 / 删除
+  ok   改名算新增一条
+  ok   旧名留在清单 removed
+  ok   知识库文件没被删
+[4] 单轮上限
+  ok   limited=True 且剩 3
+  ok   下一轮接着搬完
+[5] 目录浏览
+  ok   空路径返回根目录
+  ok   列子目录
+  ok   子目录带文档数
+  ok   越界浏览被拒
+  ok   根目录可给上一级
+[6] 状态与删除
+  ok   状态带上次结果
+  ok   改了频率立刻 due
+  ok   删除后清单没了
+  ok   删除后状态为空
+  ok   删不存在的源报错
+
+== 通过 29 项 / 失败 0 项 ==
+rc=0
+===== tests/test_conv_auto.py =====
+  ok   没有记录时自动轮该跑
+  ok   刚跑过没过间隔，不跑
+  ok   过 31 分钟，应跑
+  ok   失败后 5 分钟重试
+  ok   关闭自动同步后不跑
+  ok   状态文件写了 _run.now
+  ok   状态文件写了 per-source dsh
+  ok   auto 状态写了 last_run/last_attempt
+  ok   _auto_info 读到开关与间隔
+  ok   _auto_info 读到上次成功
+  ok   _data_updated 能算数据新鲜度
+  ok   探测到 cron 持有同步锁
+  ok   锁占用时一键同步不报成功
+  ok   释放锁后探测为闲
+
+all passed
+rc=0
+===== tests/test_conv_sync_lock.py =====
+  ok   第一个实例拿到锁
+  ok   第二个实例拿不到锁
+  ok   释放后可以再拿
+
+all passed
+rc=0
+===== tests/test_conv_sources.py =====
+
+== classify 来源判定 ==
+  ok   doubao
+  ok   dsh
+  ok   bus
+  ok   xiaomi
+  ok   uuid → 巴比
+  ok   未知 → other
+  ok   空 → other
+
+== 豆包解析 ==
+  ok   解析出 3 条
+  ok   会话 id 正确
+  ok   角色：我=user
+  ok   角色：豆包=assistant
+  ok   ### 不打断分段（第二条含小标题全文）
+  ok   无会话 ID 的文件跳过
+
+== 实时同步目录：文件名不含豆包也能识别 ==
+  ok   按会话 ID 找到标题命名的对话
+  ok   普通 md 不计入对话文件数
+  ok   状态计数同样认导出文件
+
+== 导入（幂等） ==
+  ok   首轮写入 3 条
+  ok   二轮幂等 0 条
+  ok   落到 2026-10-02
+  ok   按时间排序
+
+== summarize / detail ==
+  ok   总数 4
+  ok   豆包 3 / DSH 1
+  ok   按来源过滤：豆包 3 条
+  ok   预览只留该来源
+  ok   详情过滤 DSH 1 条
+  ok   详情带 sender
+  ok   未知日期返回 None
+  ok   路径穿越返回 None
+
+ALL PASS
+rc=0
+===== tests/test_conv_dedupe.py =====
+  ok   naive/aware 同 seq
+  ok   同一毫秒
+  ok   标题前缀不影响内容身份
+  ok   分隔线/图片标记不影响内容身份
+  ok   扫描发现 2 条重复
+  ok   唯一消息数 2
+  ok   merge_days 按内容挡住旧 seq
+  ok   合并后文件不变
+  ok   去重后剩 2 条
+  ok   唯一消息未丢
+  ok   重复正文只留一条
+  ok   保留更完整的标题版本
+  ok   生成备份
+  ok   备份含被删的 2 条
+
+all passed
+rc=0
+===== tests/test_paths_env_1212.py =====
+  ok   wb_files_sync.CONV_DIR 跟随 RAG_WORKDOCS_DIR
+  ok   wb_files_sync.INDEX 跟随 RAG_DATA_DIR
+  ok   rag_utils.LOG_DIR 跟随 RAG_LOG_DIR
+  ok   nebula_tree.CLASSIFY 跟随 RAG_DATA_DIR
+  ok   nebula_tree.DOC_ROOTS 跟随 RAG_WORKDOCS_DIR/RAG_SOURCES_DIR
+  ok   conv_sync 豆包默认目录跟随 RAG_SOURCES_DIR
+  ok   /convfile 从临时 workdocs 读取附件
+  ok   库刷新返回的日志路径跟随 RAG_LOG_DIR
+ALL PASS
+rc=0

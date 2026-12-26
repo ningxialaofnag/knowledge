@@ -1,0 +1,11 @@
+about 2.0.17 004b17a3d7b80ef6485cc6602693e735656e89dd
+doubao_status {'ok': True, 'connected': False, 'configured': False, 'dest_mode': 'kb', 'syncing': False, 'login_expired': False}
+login_state idle
+page markers: csDoubaoSlot True | 登录豆包 True | old export-file block absent True
+200 /api/health
+200 /api/version
+200 /api/workdir
+200 /api/classify/status
+200 /api/conv/sync/status
+200 /api/conv/sync/doubao/status
+200 /agent-settings?embed=1&only=classify
