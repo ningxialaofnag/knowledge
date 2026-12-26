@@ -1,0 +1,2 @@
+deploy/.build (238M: app 155M + stage 84M)
+mac/installer/.build (4.1M: BuildInfo.swift / KBShell / kbinstaller 编译中转)
