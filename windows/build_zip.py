@@ -26,6 +26,8 @@ REQUIRED = (
     'windows/启动知识中枢.cmd',
     'windows/autostart.py',
     'windows/开机启动.cmd',
+    'windows/uninstall.py',
+    'windows/卸载知识中枢.cmd',
     'deploy/requirements-windows.txt',
     'deploy/requirements-agent.txt',
     'config.py',
