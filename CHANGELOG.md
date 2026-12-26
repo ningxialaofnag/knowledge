@@ -25,6 +25,7 @@
 - 新增 `tests/test_organizer_manage.py` **35/0**：列表/统计/筛选、手动归类、重名不覆盖、待确认单条与批量重试、逐级撤销、对话副本只读、越界路径拒绝、HTTP 接口参数校验。
 - 邻近回归 `tests/test_organizer.py` **28/0**、`tests/test_conv_labels.py` **50/0**、`tests/test_storage_root.py` **39/0**、`tests/test_storage_migrate.py` **26/0**；`kb-next/scripts/check.sh` **1479 + 180 passed**。
 - 隔离实例真实 `app.py`（临时知识根、空库）`tools/ui/audit.py --quick --pages settings` 6 档 **FAIL:0**，32s、峰值 0.99 GB；候选页面实际包含整理库卡片与操作脚本，整理接口对生产台账的只读统计与分页过滤在本次升级前未写入任何数据。
+- 发布与生产：提交 `d05fd961`、tag `v2.0.32`；GitHub release 498269319、Gitee 1519204（仅当前版本）；本机官方自升级操作 `20261226-180642-40d4fb` done（2.0.31→2.0.32），`/api/about`=2.0.32 / d05fd961、`up_to_date`；生产设置+文档页巡检 12 项 **FAIL:0**、`settings_check.py` 107 ok / SETTINGS: OK；只读整理库摘要 479 总 / 396 done / 83 pending / 92 对话 / 0 可撤销，巡检前后一致，未在生产执行重试/归类/撤销。证据 `docs/evidence/release-2.0.32-20261226/README.md`。
 
 ## [2.0.31] - 2026-12-26
 

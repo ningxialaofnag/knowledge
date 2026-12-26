@@ -1,0 +1,7 @@
+--- refs after release ---
+d05fd96171e5edc2fb92585805ba9fd8dde3e2f5	refs/heads/main
+00013c7a1cca2cf80f7e285e08a9a346f4f0db22	refs/tags/v2.0.32
+d05fd96171e5edc2fb92585805ba9fd8dde3e2f5	refs/tags/v2.0.32^{}
+d05fd96171e5edc2fb92585805ba9fd8dde3e2f5	refs/heads/main
+00013c7a1cca2cf80f7e285e08a9a346f4f0db22	refs/tags/v2.0.32
+d05fd96171e5edc2fb92585805ba9fd8dde3e2f5	refs/tags/v2.0.32^{}

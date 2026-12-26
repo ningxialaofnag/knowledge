@@ -1,0 +1,48 @@
+[
+ {
+  "id": 1519204,
+  "tag_name": "v2.0.32",
+  "target_commitish": "d05fd96171e5edc2fb92585805ba9fd8dde3e2f5",
+  "prerelease": false,
+  "name": "知识中枢 2.0.32",
+  "body": "### 新增\n\n- **整理库现在可以直接浏览和调整（S-626，审计 A-20）**：在「系统设置 → 资料目录 → 整理库」卡片或「文档管理」页右上角的「整理库：浏览 · 重试 · 改分类」按钮打开。可按状态、固定大类和关键词筛选，分页查看整理副本、原件路径、分类依据和可撤销步数；不必先按路径去文件夹找。整理库只操作台账管理的副本，`原件库/` 里的原件不动，对话整理副本仍只在「对话记录」里改名/备注。\n- **待确认可重试、分错可手动归类并撤销**：待确认项可单条重试或「重试全部待确认」，仍拿不准的继续留在待确认，不硬塞大类；普通文档可从固定 9 大类中重新选择，重名不同内容自动加 `(2)` 不覆盖；每次手动归类或重试成功都会记下上一版分类和位置，可一次撤销一步，最多保留 20 步。台账继续只追加，分类/位置/撤销与文件移动在同一个文件锁内完成；路径越出 `整理库`、文件与台账哈希不符、原位置已有文件等情况都会拒绝操作。\n\n### 工程验证\n\n- 新增 `tests/test_organizer_manage.py` **35/0**：列表/统计/筛选、手动归类、重名不覆盖、待确认单条与批量重试、逐级撤销、对话副本只读、越界路径拒绝、HTTP 接口参数校验。\n- 邻近回归 `tests/test_organizer.py` **28/0**、`tests/test_conv_labels.py` **50/0**、`tests/test_storage_root.py` **39/0**、`tests/test_storage_migrate.py` **26/0**；`kb-next/scripts/check.sh` **1479 + 180 passed**。\n- 隔离实例真实 `app.py`（临时知识根、空库）`tools/ui/audit.py --quick --pages settings` 6 档 **FAIL:0**，32s、峰值 0.99 GB；候选页面实际包含整理库卡片与操作脚本，整理接口对生产台账的只读统计与分页过滤在本次升级前未写入任何数据。",
+  "author": {
+   "id": 17996282,
+   "login": "pcmsc",
+   "name": "pcmsc",
+   "avatar_url": "https://foruda.gitee.com/avatar/1797143100983241483/17996282_pcmsc_1797143100.png",
+   "url": "https://gitee.com/api/v5/users/pcmsc",
+   "html_url": "https://gitee.com/pcmsc",
+   "remark": "",
+   "followers_url": "https://gitee.com/api/v5/users/pcmsc/followers",
+   "following_url": "https://gitee.com/api/v5/users/pcmsc/following_url{/other_user}",
+   "gists_url": "https://gitee.com/api/v5/users/pcmsc/gists{/gist_id}",
+   "starred_url": "https://gitee.com/api/v5/users/pcmsc/starred{/owner}{/repo}",
+   "subscriptions_url": "https://gitee.com/api/v5/users/pcmsc/subscriptions",
+   "organizations_url": "https://gitee.com/api/v5/users/pcmsc/orgs",
+   "repos_url": "https://gitee.com/api/v5/users/pcmsc/repos",
+   "events_url": "https://gitee.com/api/v5/users/pcmsc/events{/privacy}",
+   "received_events_url": "https://gitee.com/api/v5/users/pcmsc/received_events",
+   "type": "User"
+  },
+  "created_at": "2026-12-26T18:05:44+08:00",
+  "assets": [
+   {
+    "browser_download_url": "https://gitee.com/pcmsc/knowledge/releases/download/v2.0.32/%E7%9F%A5%E8%AF%86%E4%B8%AD%E6%9E%A2-2.0.32-macOS.dmg",
+    "name": "知识中枢-2.0.32-macOS.dmg"
+   },
+   {
+    "browser_download_url": "https://gitee.com/pcmsc/knowledge/releases/download/v2.0.32/kb-agent_2.0.32_all.fpk",
+    "name": "kb-agent_2.0.32_all.fpk"
+   },
+   {
+    "browser_download_url": "https://gitee.com/pcmsc/knowledge/archive/refs/tags/v2.0.32.zip",
+    "name": "v2.0.32.zip"
+   },
+   {
+    "browser_download_url": "https://gitee.com/pcmsc/knowledge/archive/refs/tags/v2.0.32.tar.gz",
+    "name": "v2.0.32.tar.gz"
+   }
+  ]
+ }
+]
