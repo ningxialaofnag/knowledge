@@ -1,0 +1,406 @@
+{
+  "source": "/Users/kevin/Library/Application Support/知识中枢",
+  "moved_at": "2026-12-26 20:39:48",
+  "dirs": {
+    "data": {
+      "files": 75,
+      "bytes": 138157,
+      "files_detail": [
+        {
+          "rel": "config/models.json",
+          "size": 362,
+          "sha256": "2968f1bd7df829fc5b8e4f494c2c4232b8ed23d7e98bb17d2d0ad13deb50768e"
+        },
+        {
+          "rel": "product/skills/tenants/ws-76d967d7e438d4810cd96d60/.langbot-skill-store/revisions/37dccd8d62afa32b2ee02adf2443c0ba5c87a8951ceb2b35122fbbe74913bd51/manifest.json",
+          "size": 198,
+          "sha256": "1593189de87692f210774ba35c0e66bea40ffca79fac51a7b7150d177b2afa96"
+        },
+        {
+          "rel": "product/skills/tenants/ws-76d967d7e438d4810cd96d60/.langbot-skill-store/revisions/37dccd8d62afa32b2ee02adf2443c0ba5c87a8951ceb2b35122fbbe74913bd51/package/SKILL.md",
+          "size": 5840,
+          "sha256": "34ea9e54f64582ce4d442b2e450edd9d55ad3a0d990a2f4c1c7d447cee1159ca"
+        },
+        {
+          "rel": "product/skills/tenants/ws-76d967d7e438d4810cd96d60/.langbot-skill-store/revisions/09b45009dfd2caba13a5fad9e6bb7f59a48325456f34cdb3f48352ab2c00d514/manifest.json",
+          "size": 198,
+          "sha256": "dcdfe5c905a114c9866427e15a72994e38b33f470dfab0732e0a9b9130b6e64b"
+        },
+        {
+          "rel": "product/skills/tenants/ws-76d967d7e438d4810cd96d60/.langbot-skill-store/revisions/09b45009dfd2caba13a5fad9e6bb7f59a48325456f34cdb3f48352ab2c00d514/package/SKILL.md",
+          "size": 4728,
+          "sha256": "a5f53ae4b062926579c87430eb75f85328c5efdffa21eeeb2e77e19534242533"
+        },
+        {
+          "rel": "product/skills/tenants/ws-76d967d7e438d4810cd96d60/.langbot-skill-store/revisions/fd2d9d10ea28d0912ad2acb949975dc261f7a3b4159c2fca262429589bd6dd11/manifest.json",
+          "size": 198,
+          "sha256": "2107b724a3d581be5f0e5dff0551ea4315b88ee0c3b48c1253a119054840aaff"
+        },
+        {
+          "rel": "product/skills/tenants/ws-76d967d7e438d4810cd96d60/.langbot-skill-store/revisions/fd2d9d10ea28d0912ad2acb949975dc261f7a3b4159c2fca262429589bd6dd11/package/SKILL.md",
+          "size": 3355,
+          "sha256": "b03587bf0a4bd3539ff3a33641bae46e62c8815e94996ba42c31c89a534bff83"
+        },
+        {
+          "rel": "product/skills/tenants/ws-76d967d7e438d4810cd96d60/.langbot-skill-store/revisions/a21cbf9ad2f5665738a053bbda4f84069101f9b8e0d3865dcce76c4e2ab5ddb0/manifest.json",
+          "size": 342,
+          "sha256": "6e01fcba83ea2402229d05db0a33f068714275027f6593fde4ecf604169c7e57"
+        },
+        {
+          "rel": "product/skills/tenants/ws-76d967d7e438d4810cd96d60/.langbot-skill-store/revisions/a21cbf9ad2f5665738a053bbda4f84069101f9b8e0d3865dcce76c4e2ab5ddb0/package/SKILL.md",
+          "size": 2756,
+          "sha256": "3483dc6f2fa1a315d90b95fca79ba400c675e7dfac1d79089649b385f90edae9"
+        },
+        {
+          "rel": "product/skills/tenants/ws-76d967d7e438d4810cd96d60/.langbot-skill-store/revisions/a21cbf9ad2f5665738a053bbda4f84069101f9b8e0d3865dcce76c4e2ab5ddb0/package/tests/samples.json",
+          "size": 580,
+          "sha256": "dab6b42504d7bc7d01c3184dce06804ec7f4e5c4c85948a39412d9aff6a22332"
+        },
+        {
+          "rel": "product/skills/tenants/ws-76d967d7e438d4810cd96d60/.langbot-skill-store/revisions/1aa1a0b0cb02320c11102109bb199caa9798567c7ff865ceb6d224b668da4919/manifest.json",
+          "size": 198,
+          "sha256": "0b24859db1b0a1d2bf73796db378953ab301c1fb7280b68c1788bc88fbd85a49"
+        },
+        {
+          "rel": "product/skills/tenants/ws-76d967d7e438d4810cd96d60/.langbot-skill-store/revisions/1aa1a0b0cb02320c11102109bb199caa9798567c7ff865ceb6d224b668da4919/package/SKILL.md",
+          "size": 6178,
+          "sha256": "adcfb07733700333b498b456730248f4e5651145fbef8be77c22752efbbc30a3"
+        },
+        {
+          "rel": "product/skills/tenants/ws-76d967d7e438d4810cd96d60/.langbot-skill-store/revisions/8af54319e6fc8bdfadfb1f07a02a1b14059cd49c52d9f4ffb24af8058aff7879/manifest.json",
+          "size": 493,
+          "sha256": "af9a63fc56fa180261f467e0d34fb3e3a67d5a2eab84a7d2454332ea91ba218d"
+        },
+        {
+          "rel": "product/skills/tenants/ws-76d967d7e438d4810cd96d60/.langbot-skill-store/revisions/8af54319e6fc8bdfadfb1f07a02a1b14059cd49c52d9f4ffb24af8058aff7879/package/SKILL.md",
+          "size": 3397,
+          "sha256": "37e01d24ead785174ceb5a8f6541ac2a3e2e76a1b312eacc43d4699f194e652e"
+        },
+        {
+          "rel": "product/skills/tenants/ws-76d967d7e438d4810cd96d60/.langbot-skill-store/revisions/8af54319e6fc8bdfadfb1f07a02a1b14059cd49c52d9f4ffb24af8058aff7879/package/references/checklist.md",
+          "size": 1271,
+          "sha256": "b95dddbb14f9e6076c67b7eb9362dc02e69d27ce2e50136c19c63f24e452436e"
+        },
+        {
+          "rel": "product/skills/tenants/ws-76d967d7e438d4810cd96d60/.langbot-skill-store/revisions/8af54319e6fc8bdfadfb1f07a02a1b14059cd49c52d9f4ffb24af8058aff7879/package/tests/samples.json",
+          "size": 1006,
+          "sha256": "4cb3f14a66247a7ef388e364a35018e0989136d6f7130402aada83e8c19b1add"
+        },
+        {
+          "rel": "product/skills/tenants/ws-76d967d7e438d4810cd96d60/.langbot-skill-store/revisions/7d3583601915bb82c89474dd8be6a4dda7e2ee0d169566c7a9b5af87e25aa177/manifest.json",
+          "size": 198,
+          "sha256": "89cbcc07ce713e29fb553b575d05e4f1876cdeac2be3ce643d08f41dc2c374b6"
+        },
+        {
+          "rel": "product/skills/tenants/ws-76d967d7e438d4810cd96d60/.langbot-skill-store/revisions/7d3583601915bb82c89474dd8be6a4dda7e2ee0d169566c7a9b5af87e25aa177/package/SKILL.md",
+          "size": 3915,
+          "sha256": "bcf0f081f2c162c289e0977992745819440d6991c3b01118d11dce54183a3e4f"
+        },
+        {
+          "rel": "product/skills/tenants/ws-76d967d7e438d4810cd96d60/.langbot-skill-store/revisions/ac932e76f27c40ce4b85c2d5e5193d8f6bce9651ff3295d031e82b665dde9949/manifest.json",
+          "size": 342,
+          "sha256": "43b94f6913edae75db004538da1e22c0bd27d5a776c2b2bf52aa80b67ef5d778"
+        },
+        {
+          "rel": "product/skills/tenants/ws-76d967d7e438d4810cd96d60/.langbot-skill-store/revisions/ac932e76f27c40ce4b85c2d5e5193d8f6bce9651ff3295d031e82b665dde9949/package/SKILL.md",
+          "size": 2234,
+          "sha256": "0a8a97ab3a1fcb198000be4bd04a57d4f880df8a1c5340de5a9ee2d5c90e0435"
+        },
+        {
+          "rel": "product/skills/tenants/ws-76d967d7e438d4810cd96d60/.langbot-skill-store/revisions/ac932e76f27c40ce4b85c2d5e5193d8f6bce9651ff3295d031e82b665dde9949/package/tests/samples.json",
+          "size": 504,
+          "sha256": "3c6de4caa9b5bbc4fb1cae11b5c47072a4c883e33a2e3849b2ec2ab6d2e84d5d"
+        },
+        {
+          "rel": "product/skills/tenants/ws-76d967d7e438d4810cd96d60/.langbot-skill-store/revisions/f83c77f8a10c7d0233e0ca8b126569fde97f2e00c1fccd2a0431e43e82d22e96/manifest.json",
+          "size": 342,
+          "sha256": "b6bcd8421e01f82ad93778bccc6a4e2aa8c9704fdbfdc1340d86ae9f1ece012a"
+        },
+        {
+          "rel": "product/skills/tenants/ws-76d967d7e438d4810cd96d60/.langbot-skill-store/revisions/f83c77f8a10c7d0233e0ca8b126569fde97f2e00c1fccd2a0431e43e82d22e96/package/SKILL.md",
+          "size": 2659,
+          "sha256": "75f23d433e2c457d4b9a1e399f76b9613b5cb14ac0ffe56a2076d3b3069ab67f"
+        },
+        {
+          "rel": "product/skills/tenants/ws-76d967d7e438d4810cd96d60/.langbot-skill-store/revisions/f83c77f8a10c7d0233e0ca8b126569fde97f2e00c1fccd2a0431e43e82d22e96/package/tests/samples.json",
+          "size": 603,
+          "sha256": "5a089c280c182b13b7a153ae5c20150feba4a10f996ca0571417c2b4d4f8c0a2"
+        },
+        {
+          "rel": "product/skills/tenants/ws-76d967d7e438d4810cd96d60/.langbot-skill-store/revisions/3abd9eb3a4fe5b2bdfe0041aede0c31f31b4a413b6562c20bcf3f07a5b70dea8/manifest.json",
+          "size": 493,
+          "sha256": "44c88dd523161c503adf9c722f0b321e1540f8106bc70dc80d60dc7cdce19256"
+        },
+        {
+          "rel": "product/skills/tenants/ws-76d967d7e438d4810cd96d60/.langbot-skill-store/revisions/3abd9eb3a4fe5b2bdfe0041aede0c31f31b4a413b6562c20bcf3f07a5b70dea8/package/SKILL.md",
+          "size": 3703,
+          "sha256": "3f4157d029370121e3e5141fb159f11f1c59f161c6338c75852f676b1a632c56"
+        },
+        {
+          "rel": "product/skills/tenants/ws-76d967d7e438d4810cd96d60/.langbot-skill-store/revisions/3abd9eb3a4fe5b2bdfe0041aede0c31f31b4a413b6562c20bcf3f07a5b70dea8/package/references/checklist.md",
+          "size": 1359,
+          "sha256": "563d7a4c1c1bd92b04c04251de52b985c2a6503e04e2dca5d22ee2dc762403f5"
+        },
+        {
+          "rel": "product/skills/tenants/ws-76d967d7e438d4810cd96d60/.langbot-skill-store/revisions/3abd9eb3a4fe5b2bdfe0041aede0c31f31b4a413b6562c20bcf3f07a5b70dea8/package/tests/samples.json",
+          "size": 1014,
+          "sha256": "6e1a24524211158dd62c2f03240569c6df18af26f813030f04d621ad4770d2ce"
+        },
+        {
+          "rel": "product/skills/tenants/ws-76d967d7e438d4810cd96d60/.langbot-skill-store/revisions/47af0e1f15b9d6f1c7e366f2d08d7b5dc07417e91d0c75b12ee80d7f1bb8ff7c/manifest.json",
+          "size": 198,
+          "sha256": "87f61e6806d5c4073164168329f6ae78e356407122ded7d6a7e463b7a4372651"
+        },
+        {
+          "rel": "product/skills/tenants/ws-76d967d7e438d4810cd96d60/.langbot-skill-store/revisions/47af0e1f15b9d6f1c7e366f2d08d7b5dc07417e91d0c75b12ee80d7f1bb8ff7c/package/SKILL.md",
+          "size": 4462,
+          "sha256": "fc9737b158f9dc8182cf6e8dee6b0295d7dacdf2179028f728751add039bdfba"
+        },
+        {
+          "rel": "product/skills/tenants/ws-76d967d7e438d4810cd96d60/.langbot-skill-store/revisions/594637ce7e489fa22473a52eb37f3e26c1cc1b5733ff37e54dfcb1a77e275025/manifest.json",
+          "size": 198,
+          "sha256": "af9b839f57601d516fbc4902e00d9b6b11fc78b465f9ec2519866bc214e18446"
+        },
+        {
+          "rel": "product/skills/tenants/ws-76d967d7e438d4810cd96d60/.langbot-skill-store/revisions/594637ce7e489fa22473a52eb37f3e26c1cc1b5733ff37e54dfcb1a77e275025/package/SKILL.md",
+          "size": 4854,
+          "sha256": "7bccf6628268335b947a240c0342a67f89a829d093d638739d606b07791eed54"
+        },
+        {
+          "rel": "product/skills/tenants/ws-76d967d7e438d4810cd96d60/.langbot-skill-store/revisions/37893358e47270b4fde787583c8b699769b617f73b578abd0a7869ab37948944/manifest.json",
+          "size": 342,
+          "sha256": "5b835bdf6ecfaa9d42d0b52443b646ae1f95b6f42ec8353771c72f48b137b7c0"
+        },
+        {
+          "rel": "product/skills/tenants/ws-76d967d7e438d4810cd96d60/.langbot-skill-store/revisions/37893358e47270b4fde787583c8b699769b617f73b578abd0a7869ab37948944/package/SKILL.md",
+          "size": 3223,
+          "sha256": "a76dee8f505561f169fe7707cab0d9670c3b1f967133fb0e24bc3786016989d7"
+        },
+        {
+          "rel": "product/skills/tenants/ws-76d967d7e438d4810cd96d60/.langbot-skill-store/revisions/37893358e47270b4fde787583c8b699769b617f73b578abd0a7869ab37948944/package/tests/samples.json",
+          "size": 589,
+          "sha256": "d15fc6ebeea534c212e82da9c14350114320cf0aba635199524be2a583a2e422"
+        },
+        {
+          "rel": "product/skills/tenants/ws-76d967d7e438d4810cd96d60/.langbot-skill-store/revisions/34b9c631c1c95919062d454cdb0bb4c39427c4b90330def76871a9e1ef4861b4/manifest.json",
+          "size": 198,
+          "sha256": "0266e4c6a1fb41c1effe09b8f0f09ad4e5e4e08760dd52070a11ae34472aa2c0"
+        },
+        {
+          "rel": "product/skills/tenants/ws-76d967d7e438d4810cd96d60/.langbot-skill-store/revisions/34b9c631c1c95919062d454cdb0bb4c39427c4b90330def76871a9e1ef4861b4/package/SKILL.md",
+          "size": 5493,
+          "sha256": "9471eb07faa2ca3b8a715eabe485828cf221557e38ea660a7c717e93cffd140f"
+        },
+        {
+          "rel": "product/skills/tenants/ws-76d967d7e438d4810cd96d60/.langbot-skill-store/revisions/0a521a096e9c0c04524334e47e40ec888b0898dc161a4c5eba133ba6d3a5a5ca/manifest.json",
+          "size": 493,
+          "sha256": "07705bb853fc88419f43e127dfa2fb9758c581c29b625d8a59ad8882fce4d496"
+        },
+        {
+          "rel": "product/skills/tenants/ws-76d967d7e438d4810cd96d60/.langbot-skill-store/revisions/0a521a096e9c0c04524334e47e40ec888b0898dc161a4c5eba133ba6d3a5a5ca/package/SKILL.md",
+          "size": 4671,
+          "sha256": "e32876e27db44665b16978c3d8150ed67391cb9833a217f7367d5e1a41d07df5"
+        },
+        {
+          "rel": "product/skills/tenants/ws-76d967d7e438d4810cd96d60/.langbot-skill-store/revisions/0a521a096e9c0c04524334e47e40ec888b0898dc161a4c5eba133ba6d3a5a5ca/package/references/checklist.md",
+          "size": 1820,
+          "sha256": "a7af9d90987e59d2e4022670cc139b968dcaaa1fbfb2d5341fe1cd51ccf908a9"
+        },
+        {
+          "rel": "product/skills/tenants/ws-76d967d7e438d4810cd96d60/.langbot-skill-store/revisions/0a521a096e9c0c04524334e47e40ec888b0898dc161a4c5eba133ba6d3a5a5ca/package/tests/samples.json",
+          "size": 1084,
+          "sha256": "6454bfd3e2783674a7d2ae2b99d1edb7b7e64ce5cb3f5107ca87a05ec6016fd9"
+        },
+        {
+          "rel": "product/skills/tenants/ws-76d967d7e438d4810cd96d60/.langbot-skill-store/revisions/4ba5010b4cf63c184339c5afebba997c52875c66e98f845286b3910b8fe59e78/manifest.json",
+          "size": 342,
+          "sha256": "ae43383383fce599b1bf92d5cb3064667069ce317ce9df14412ddb76275f5347"
+        },
+        {
+          "rel": "product/skills/tenants/ws-76d967d7e438d4810cd96d60/.langbot-skill-store/revisions/4ba5010b4cf63c184339c5afebba997c52875c66e98f845286b3910b8fe59e78/package/SKILL.md",
+          "size": 2865,
+          "sha256": "97f4c9f64afaae050c5d277958e445f0b57b79bb610f50b3958148b6eb2ad0d9"
+        },
+        {
+          "rel": "product/skills/tenants/ws-76d967d7e438d4810cd96d60/.langbot-skill-store/revisions/4ba5010b4cf63c184339c5afebba997c52875c66e98f845286b3910b8fe59e78/package/tests/samples.json",
+          "size": 707,
+          "sha256": "fe9fedaa2270f9f7b0ebfc375b18defb3d00dfceb7387a77dc766f4e9c3ee8fb"
+        },
+        {
+          "rel": "product/skills/tenants/ws-76d967d7e438d4810cd96d60/.langbot-skill-store/revisions/0afbf737ffc67b2f4f0bb4a8f0a3322dace398481321eea37f10cd416d7522cf/manifest.json",
+          "size": 198,
+          "sha256": "09193cb54832b042b40544daabbef276bad3f8cae57d44d38cc262e470f087bf"
+        },
+        {
+          "rel": "product/skills/tenants/ws-76d967d7e438d4810cd96d60/.langbot-skill-store/revisions/0afbf737ffc67b2f4f0bb4a8f0a3322dace398481321eea37f10cd416d7522cf/package/SKILL.md",
+          "size": 3532,
+          "sha256": "8f71fd0859debbfc2154c1769e59a3e2ab0e7faeb93ae7d90c3712fe2bb1282e"
+        },
+        {
+          "rel": "product/skills/tenants/ws-76d967d7e438d4810cd96d60/.langbot-skill-store/revisions/91908c1831940091e32979b0cec3a131c86e1d956794740da60f9b502d018581/manifest.json",
+          "size": 198,
+          "sha256": "40fbcc6842305016cd7dda2c6cbb81f7d996f7512d4eb6a8bc83333d6eedff63"
+        },
+        {
+          "rel": "product/skills/tenants/ws-76d967d7e438d4810cd96d60/.langbot-skill-store/revisions/91908c1831940091e32979b0cec3a131c86e1d956794740da60f9b502d018581/package/SKILL.md",
+          "size": 2710,
+          "sha256": "dbda8f8d8abc23149e3fb279a05f0e9d3389831d6f774a587d2277b0b24e0016"
+        },
+        {
+          "rel": "product/skills/tenants/ws-76d967d7e438d4810cd96d60/.langbot-skill-store/revisions/7a32c2989a1dc0afdf6135d7ac8b5e352b1406310f451a96b5fb02cf9294e2af/manifest.json",
+          "size": 198,
+          "sha256": "3747cabce22bc66f5e9304fbee5e7e9a833b48b475602e5d3ab3ccd9bcde80b4"
+        },
+        {
+          "rel": "product/skills/tenants/ws-76d967d7e438d4810cd96d60/.langbot-skill-store/revisions/7a32c2989a1dc0afdf6135d7ac8b5e352b1406310f451a96b5fb02cf9294e2af/package/SKILL.md",
+          "size": 4580,
+          "sha256": "c0bb640a32979857631a58e7deb889dce01ff4ab39666d66b899826be823854a"
+        },
+        {
+          "rel": "product/skills/tenants/ws-76d967d7e438d4810cd96d60/.langbot-skill-store/revisions/c71578dc0bcb817269ffa4739902913e52e2d9662ad64db4434559543dee25b0/manifest.json",
+          "size": 342,
+          "sha256": "b1dfa650e2948efc7f2da9215a6db6cf81fee4ec3fbf1bf692e982d1a57c695c"
+        },
+        {
+          "rel": "product/skills/tenants/ws-76d967d7e438d4810cd96d60/.langbot-skill-store/revisions/c71578dc0bcb817269ffa4739902913e52e2d9662ad64db4434559543dee25b0/package/SKILL.md",
+          "size": 4260,
+          "sha256": "7aa5038a64f4e881add28e2df76f75c83ac30070fc4af293b60bc33e6b4d8861"
+        },
+        {
+          "rel": "product/skills/tenants/ws-76d967d7e438d4810cd96d60/.langbot-skill-store/revisions/c71578dc0bcb817269ffa4739902913e52e2d9662ad64db4434559543dee25b0/package/tests/samples.json",
+          "size": 628,
+          "sha256": "1d71115de4479a5cb096a2674bdf6ff82a3d75a98d07f20464bef5d0682db8f3"
+        },
+        {
+          "rel": "product/skills/tenants/ws-76d967d7e438d4810cd96d60/.langbot-skill-store/revisions/3dd84d4d8b2e00524f26827729da123cff3825d480c2a46a117d4d36b3555692/manifest.json",
+          "size": 493,
+          "sha256": "21b050af19ee88c6105ff1a58c00b3ec487ffd5eb520d90240208420864f73d8"
+        },
+        {
+          "rel": "product/skills/tenants/ws-76d967d7e438d4810cd96d60/.langbot-skill-store/revisions/3dd84d4d8b2e00524f26827729da123cff3825d480c2a46a117d4d36b3555692/package/SKILL.md",
+          "size": 3513,
+          "sha256": "00fd1decab84a958815e6cc0f2177246554b0d759d756a7ca07723477012b98b"
+        },
+        {
+          "rel": "product/skills/tenants/ws-76d967d7e438d4810cd96d60/.langbot-skill-store/revisions/3dd84d4d8b2e00524f26827729da123cff3825d480c2a46a117d4d36b3555692/package/references/checklist.md",
+          "size": 1254,
+          "sha256": "bb1c229cc454ef8314546caf9de6d2976ba9d090d155a4630b1dc0e27c6fc7ac"
+        },
+        {
+          "rel": "product/skills/tenants/ws-76d967d7e438d4810cd96d60/.langbot-skill-store/revisions/3dd84d4d8b2e00524f26827729da123cff3825d480c2a46a117d4d36b3555692/package/tests/samples.json",
+          "size": 1007,
+          "sha256": "7aee036f56110c0f37dda18e90f61d2b7e908fa359f5165ae200370dc739a796"
+        },
+        {
+          "rel": "product/skills/tenants/ws-76d967d7e438d4810cd96d60/.langbot-skill-store/revisions/0d0c0e69074b60e535907c399ff34e7369634d626301d7a5a9d83c8b2ac6dbf8/manifest.json",
+          "size": 1628,
+          "sha256": "a5912d17a39b85551b95d5c9bb6a39fa2e8c6d449dfbe55fd5f09bbf227d7428"
+        },
+        {
+          "rel": "product/skills/tenants/ws-76d967d7e438d4810cd96d60/.langbot-skill-store/revisions/0d0c0e69074b60e535907c399ff34e7369634d626301d7a5a9d83c8b2ac6dbf8/package/SKILL.md",
+          "size": 6524,
+          "sha256": "6d527202fc55f377adaa2236a9b34888beab13159a0e8b0a9e6e79dce1a92054"
+        },
+        {
+          "rel": "product/skills/tenants/ws-76d967d7e438d4810cd96d60/.langbot-skill-store/revisions/0d0c0e69074b60e535907c399ff34e7369634d626301d7a5a9d83c8b2ac6dbf8/package/chapters/ch05.md",
+          "size": 1291,
+          "sha256": "98a5921d18c3b843f74fd21f24439d148ec256b515f3bb6231acb7a9efc1e7d3"
+        },
+        {
+          "rel": "product/skills/tenants/ws-76d967d7e438d4810cd96d60/.langbot-skill-store/revisions/0d0c0e69074b60e535907c399ff34e7369634d626301d7a5a9d83c8b2ac6dbf8/package/chapters/ch01.md",
+          "size": 2659,
+          "sha256": "f619388622da6b37d45b14c958ce58b1ec9468c1de3ad534d46c767f8a9f93de"
+        },
+        {
+          "rel": "product/skills/tenants/ws-76d967d7e438d4810cd96d60/.langbot-skill-store/revisions/0d0c0e69074b60e535907c399ff34e7369634d626301d7a5a9d83c8b2ac6dbf8/package/chapters/ch06-21.md",
+          "size": 634,
+          "sha256": "107db25ed215ffcdf2997ef8afb574c01b9dbb607e13529c48feaebc3022de42"
+        },
+        {
+          "rel": "product/skills/tenants/ws-76d967d7e438d4810cd96d60/.langbot-skill-store/revisions/0d0c0e69074b60e535907c399ff34e7369634d626301d7a5a9d83c8b2ac6dbf8/package/chapters/ch10.md",
+          "size": 872,
+          "sha256": "58b6356cdc609d595fd514838e6cf1198678a93dedb7c79e9fd35c3390e6e4cf"
+        },
+        {
+          "rel": "product/skills/tenants/ws-76d967d7e438d4810cd96d60/.langbot-skill-store/revisions/0d0c0e69074b60e535907c399ff34e7369634d626301d7a5a9d83c8b2ac6dbf8/package/chapters/ch04.md",
+          "size": 3051,
+          "sha256": "9da8ea9beae5b733a32adda37b5e7e029ef4ef1e8ce2547a648ac0d063ee9fa0"
+        },
+        {
+          "rel": "product/skills/tenants/ws-76d967d7e438d4810cd96d60/.langbot-skill-store/revisions/0d0c0e69074b60e535907c399ff34e7369634d626301d7a5a9d83c8b2ac6dbf8/package/chapters/ch03.md",
+          "size": 2585,
+          "sha256": "084d4f8c7b93be02bbc6056a431e299414a64f51038e6bb47e05561b5dbd4e9c"
+        },
+        {
+          "rel": "product/skills/tenants/ws-76d967d7e438d4810cd96d60/.langbot-skill-store/revisions/0d0c0e69074b60e535907c399ff34e7369634d626301d7a5a9d83c8b2ac6dbf8/package/chapters/ch07.md",
+          "size": 2671,
+          "sha256": "c6f1a12ecbdb15c7b40fce09b10601b354bb4746ef9a8ff48a416fa2d2698279"
+        },
+        {
+          "rel": "product/skills/tenants/ws-76d967d7e438d4810cd96d60/.langbot-skill-store/revisions/0d0c0e69074b60e535907c399ff34e7369634d626301d7a5a9d83c8b2ac6dbf8/package/chapters/ch02.md",
+          "size": 223,
+          "sha256": "8748112a4abe1105ed9908c224bb0f65b93be33ecb82abbc35376714b65f9644"
+        },
+        {
+          "rel": "product/skills/tenants/ws-76d967d7e438d4810cd96d60/.langbot-skill-store/revisions/0d0c0e69074b60e535907c399ff34e7369634d626301d7a5a9d83c8b2ac6dbf8/package/chapters/ch09.md",
+          "size": 729,
+          "sha256": "60d33f2a2b90e54d31050be76ef3cfcc0941e10d2dc75ef3ced710a845dc2976"
+        },
+        {
+          "rel": "product/skills/tenants/ws-76d967d7e438d4810cd96d60/.langbot-skill-store/revisions/0d0c0e69074b60e535907c399ff34e7369634d626301d7a5a9d83c8b2ac6dbf8/package/chapters/ch08.md",
+          "size": 1115,
+          "sha256": "79f65303be7677079e83f9981cc697566a8dc923e3065695ff87dfaa208eb3d1"
+        },
+        {
+          "rel": "product/skills/tenants/ws-76d967d7e438d4810cd96d60/.langbot-skill-store/revisions/04bf752abe382b4bc816323906fd1cf62259c763017b802d7811b7b487f27fd6/manifest.json",
+          "size": 198,
+          "sha256": "93a8fc8dfb115d9419b626dd9dd45fddf2cdb583cc5a31d42da52332979c071b"
+        },
+        {
+          "rel": "product/skills/tenants/ws-76d967d7e438d4810cd96d60/.langbot-skill-store/revisions/04bf752abe382b4bc816323906fd1cf62259c763017b802d7811b7b487f27fd6/package/SKILL.md",
+          "size": 3135,
+          "sha256": "6428e0042a85988364e6f304876b8c694204a3a7b2b3b7123b1a744ce8222ecf"
+        },
+        {
+          "rel": "product/skills/tenants/ws-76d967d7e438d4810cd96d60/.langbot-skill-store/revisions/dac72525b3043e9f252f991686824d4c09066eafd24f34a8cbad38f6edd777d2/manifest.json",
+          "size": 493,
+          "sha256": "d9b58f538e7859d72a74792299dda6d3109a7941e2abb5f2adb8b19fd312b9a8"
+        },
+        {
+          "rel": "product/skills/tenants/ws-76d967d7e438d4810cd96d60/.langbot-skill-store/revisions/dac72525b3043e9f252f991686824d4c09066eafd24f34a8cbad38f6edd777d2/package/SKILL.md",
+          "size": 4436,
+          "sha256": "b5bf46e867925a8280cad173e3f7dfef4c53bd807f3c2c7f3300a4c79b77c972"
+        },
+        {
+          "rel": "product/skills/tenants/ws-76d967d7e438d4810cd96d60/.langbot-skill-store/revisions/dac72525b3043e9f252f991686824d4c09066eafd24f34a8cbad38f6edd777d2/package/references/checklist.md",
+          "size": 1945,
+          "sha256": "37adef7846e16d2a7b402fe57a7681b56f21a9339416bf4e8192a9fce4021f76"
+        },
+        {
+          "rel": "product/skills/tenants/ws-76d967d7e438d4810cd96d60/.langbot-skill-store/revisions/dac72525b3043e9f252f991686824d4c09066eafd24f34a8cbad38f6edd777d2/package/tests/samples.json",
+          "size": 1050,
+          "sha256": "187997cfda288b7ed60c1885eba09a0d8145eb7badfb3f92958822d133b7ffa9"
+        }
+      ],
+      "dest": "/Users/kevin/知识中枢资料/系统数据/update/backups/legacy-app-dirs-20261226-2040/data"
+    },
+    "logs": {
+      "files": 2,
+      "bytes": 9334,
+      "files_detail": [
+        {
+          "rel": "api.pid",
+          "size": 4,
+          "sha256": "9b7c4f02b47b2fb4fbbf5880a3294af4ee2ed20919ed2c2f32b56e4c94c5d97c"
+        },
+        {
+          "rel": "update.log",
+          "size": 9330,
+          "sha256": "0c2a013a98563853fc14a63145581c95721c92607e38c1512f6298cafc3c6668"
+        }
+      ],
+      "dest": "/Users/kevin/知识中枢资料/系统数据/update/backups/legacy-app-dirs-20261226-2040/logs"
+    }
+  },
+  "note": "moved out of program directory after 2.0.34 upgrade; data/product/skills duplicates verified identical to root copy before move"
+}

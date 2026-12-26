@@ -1,0 +1,46 @@
+=== 2026-12-26 20:41:05 ===
+--- app entry ---
+drwxr-xr-x  3 kevin  staff  96 Dec 26 20:39 /Applications/知识中枢.app
+lrwxr-xr-x  1 kevin  staff  30 Dec 26 20:18 /Users/kevin/Applications/知识中枢.app -> /Applications/知识中枢.app
+2.0.34
+--- sha256 app exe / support shell / repo shell ---
+b5706db01e34dd70b5440ae6059d39ad865d188c35f0c345f231f3d3ee031e00  /Applications/知识中枢.app/Contents/MacOS/知识中枢
+b5706db01e34dd70b5440ae6059d39ad865d188c35f0c345f231f3d3ee031e00  /Users/kevin/Library/Application Support/知识中枢/mac/KBShell
+b5706db01e34dd70b5440ae6059d39ad865d188c35f0c345f231f3d3ee031e00  mac/KBShell
+--- old shell backup (2.0.32) ---
+9e797917de6760a4a58a3793e91cc995c6003a14f5fd2c987ab1928bd8d3ae05  /Users/kevin/知识中枢资料/系统数据/update/backups/launcher-sync-20261226-203257-7bd1dc/launcher/知识中枢
+--- storage status ---
+{"configured": true, "root": "/Users/kevin/知识中枢资料", "usable": true, "writable": true, "legacy_present": false, "issues": []}
+--- old dirs absent ---
+absent data
+absent logs
+absent sources
+absent inbox
+absent 知识库位置.txt
+--- about/update ---
+2.0.34 adedd72728583cc56defd53f2a8b6a56f437fef4
+{"current": "2.0.34", "state": "up_to_date", "latest": "2.0.34", "operation": "20261226-203831-2b92fb", "op_state": "done"}
+--- running app/service processes ---
+23710 /Applications/知识中枢.app/Contents/MacOS/知识中枢
+23935 /Users/kevin/Library/Application Support/知识中枢/runtime/venv/bin/python api_server.py
+23962 /Users/kevin/Library/Application Support/知识中枢/runtime/agent-venv/bin/python main.py --host 127.0.0.1 --port 8768 --profile prod
+24128 /Users/kevin/Library/Application Support/知识中枢/runtime/agent-venv/bin/python /Users/kevin/Library/Application Support/知识中枢/kb-next/gateway/kb_gateway.py /Users/kevin/知识中枢资料/日志/kb.sock --prefix=/app/kb-agent
+--- DMG payload ---
+2.0.34
+288:VERSION = _env('KB_VERSION', '2.0.34')
+b5706db01e34dd70b5440ae6059d39ad865d188c35f0c345f231f3d3ee031e00  /tmp/kb-evidence-dmg.pzE4AC/知识中枢 安装器.app/Contents/Resources/payload/mac/KBShell
+--- FPK artifact ---
+-rw-r--r--  1 kevin  staff    84M Dec 26 20:35 dist/kb-agent_2.0.34_all.fpk
+--- operation log tail from pre-2.0.34 logs backup ---
+[agent] [kbctl] 新智能体已拉起 pid=22059，等健康检查…
+[agent] [kbctl] 新智能体就绪 http://127.0.0.1:8768/
+[kbctl] gateway 没在跑
+[kbctl] 混合网关已拉起 pid=22497，等健康检查…
+[kbctl] 混合网关就绪 http://127.0.0.1:8765/
+
+2026-12-26 20:39:39 健康检查 ok=True version=2.0.34 commit=adedd7272858
+2026-12-26 20:39:39 健康检查 ok=True version=2.0.34 commit=adedd7272858
+2026-12-26 20:39:40 已清理旧程序备份 1 个：20261226-180642-40d4fb
+2026-12-26 20:39:40 已清理旧程序备份 1 个：20261226-180642-40d4fb
+2026-12-26 20:39:40 升级完成：2.0.34
+2026-12-26 20:39:40 升级完成：2.0.34

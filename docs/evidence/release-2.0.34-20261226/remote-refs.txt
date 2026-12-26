@@ -1,0 +1,12 @@
+=== local refs ===
+adedd72728583cc56defd53f2a8b6a56f437fef4
+adedd72728583cc56defd53f2a8b6a56f437fef4
+=== gitee refs ===
+adedd72728583cc56defd53f2a8b6a56f437fef4	refs/heads/main
+8d024583db452913b857bdffc656eaf94520171e	refs/tags/v2.0.34
+adedd72728583cc56defd53f2a8b6a56f437fef4	refs/tags/v2.0.34^{}
+=== github refs ===
+=== github refs (ls-remote over ssh 443) ===
+adedd72728583cc56defd53f2a8b6a56f437fef4	refs/heads/main
+8d024583db452913b857bdffc656eaf94520171e	refs/tags/v2.0.34
+adedd72728583cc56defd53f2a8b6a56f437fef4	refs/tags/v2.0.34^{}
