@@ -1,0 +1,50 @@
+[
+ {
+  "session": "demo:demo:safety",
+  "seq": 1,
+  "role": "user",
+  "time": "14:00:00",
+  "ts": 1797919200000,
+  "text": "安全生产专题会要求本周三前各部门提交隐患排查清单，谁负责？"
+ },
+ {
+  "session": "demo:demo:safety",
+  "seq": 2,
+  "role": "assistant",
+  "time": "14:00:20",
+  "ts": 1797919220000,
+  "text": "按会议纪要，隐患排查由各部门负责人提交到安全监督部，截止日期是 3 月 4 日。"
+ },
+ {
+  "session": "demo:demo:safety",
+  "seq": 3,
+  "role": "user",
+  "time": "14:01:00",
+  "ts": 1797919260000,
+  "text": "夜间值班从两人调整为三人，这个由谁落实？"
+ },
+ {
+  "session": "demo:demo:safety",
+  "seq": 4,
+  "role": "assistant",
+  "time": "14:01:20",
+  "ts": 1797919280000,
+  "text": "值班表由综合办公室在本周五前发布，夜间值班增加一人。"
+ },
+ {
+  "session": "demo:demo:safety",
+  "seq": 5,
+  "role": "user",
+  "time": "14:02:00",
+  "ts": 1797919320000,
+  "text": "我们决定下个月开展消防演练，每个班组至少参加一次。"
+ },
+ {
+  "session": "demo:demo:safety",
+  "seq": 6,
+  "role": "assistant",
+  "time": "14:02:30",
+  "ts": 1797919350000,
+  "text": "好的，演练记录要归档到知识库，方案由安全监督部在 3 月 20 日前提交。"
+ }
+]

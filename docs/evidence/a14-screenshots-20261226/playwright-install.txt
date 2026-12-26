@@ -1,0 +1,52 @@
+== hv ==
+名字  : kb-pw-chromium
+命令  : ./venv/bin/playwright install chromium
+开始  : 2026-12-26 22:33:09
+预检  : 内存空闲 95%  swap 已用 0.00M  超时 3600s
+
+Downloading Chrome for Testing 160.0.8195.19 (playwright chromium v1259) from https://npmmirror.com/mirrors/playwright//builds/cft/160.0.8195.19/mac-arm64/chrome-mac-arm64.zip
+|                                                                                |   0% of 192.4 MiB
+|■■■■■■■■                                                                        |  10% of 192.4 MiB
+|■■■■■■■■■■■■■■■■                                                                |  20% of 192.4 MiB
+|■■■■■■■■■■■■■■■■■■■■■■■■                                                        |  30% of 192.4 MiB
+|■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■                                                |  40% of 192.4 MiB
+|■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■                                        |  50% of 192.4 MiB
+|■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■                                |  60% of 192.4 MiB
+|■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■                        |  70% of 192.4 MiB
+|■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■                |  80% of 192.4 MiB
+|■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■        |  90% of 192.4 MiB
+|■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■| 100% of 192.4 MiB
+Chrome for Testing 160.0.8195.19 (playwright chromium v1259) downloaded to /Users/kevin/Library/Caches/ms-playwright/chromium-1259
+Downloading FFmpeg (playwright ffmpeg v1013) from https://npmmirror.com/mirrors/playwright//builds/ffmpeg/1013/ffmpeg-mac-arm64.zip
+|                                                                                |   0% of 1.4 MiB
+|■■■■■■■■                                                                        |  10% of 1.4 MiB
+|■■■■■■■■■■■■■■■■                                                                |  20% of 1.4 MiB
+|■■■■■■■■■■■■■■■■■■■■■■■■                                                        |  30% of 1.4 MiB
+|■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■                                                |  40% of 1.4 MiB
+|■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■                                        |  50% of 1.4 MiB
+|■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■                                |  60% of 1.4 MiB
+|■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■                        |  71% of 1.4 MiB
+|■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■                |  80% of 1.4 MiB
+|■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■        |  90% of 1.4 MiB
+|■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■| 100% of 1.4 MiB
+FFmpeg (playwright ffmpeg v1013) downloaded to /Users/kevin/Library/Caches/ms-playwright/ffmpeg-1013
+Downloading Chrome Headless Shell 160.0.8195.19 (playwright chromium-headless-shell v1259) from https://npmmirror.com/mirrors/playwright//builds/cft/160.0.8195.19/mac-arm64/chrome-headless-shell-mac-arm64.zip
+|                                                                                |   0% of 102.6 MiB
+|■■■■■■■■                                                                        |  10% of 102.6 MiB
+|■■■■■■■■■■■■■■■■                                                                |  20% of 102.6 MiB
+|■■■■■■■■■■■■■■■■■■■■■■■■                                                        |  30% of 102.6 MiB
+|■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■                                                |  40% of 102.6 MiB
+|■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■                                        |  50% of 102.6 MiB
+|■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■                                |  60% of 102.6 MiB
+|■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■                        |  70% of 102.6 MiB
+|■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■                |  80% of 102.6 MiB
+|■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■        |  90% of 102.6 MiB
+|■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■| 100% of 102.6 MiB
+Chrome Headless Shell 160.0.8195.19 (playwright chromium-headless-shell v1259) downloaded to /Users/kevin/Library/Caches/ms-playwright/chromium_headless_shell-1259
+
+== hv 账单 ==
+耗时      : 79s
+退出码    : 0
+峰值内存  : 0.32 GB
+峰值 CPU  : 179%  （macOS 单核算 100%，M4 Pro 共 1200%）
+日志      : /Users/kevin/Library/Logs/heavy/20261226-223309_kb-pw-chromium.log

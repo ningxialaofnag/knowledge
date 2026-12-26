@@ -1,0 +1,50 @@
+[
+ {
+  "session": "demo:demo:power",
+  "seq": 1,
+  "role": "user",
+  "time": "15:30:00",
+  "ts": 1798011000000,
+  "text": "二号主变压器检修的停电窗口是什么时候？"
+ },
+ {
+  "session": "demo:demo:power",
+  "seq": 2,
+  "role": "assistant",
+  "time": "15:30:20",
+  "ts": 1798011020000,
+  "text": "按检修规程，停电窗口是周六 8:00 至 18:00，检修完毕必须做耐压试验。"
+ },
+ {
+  "session": "demo:demo:power",
+  "seq": 3,
+  "role": "user",
+  "time": "15:31:00",
+  "ts": 1798011060000,
+  "text": "有载分接开关检查要注意什么？"
+ },
+ {
+  "session": "demo:demo:power",
+  "seq": 4,
+  "role": "assistant",
+  "time": "15:31:20",
+  "ts": 1798011080000,
+  "text": "先核对动作次数，再检查切换过程中有没有异响；作业人员还要系好安全带。"
+ },
+ {
+  "session": "demo:demo:power",
+  "seq": 5,
+  "role": "user",
+  "time": "15:32:00",
+  "ts": 1798011120000,
+  "text": "冷却风机更换前必须做什么？"
+ },
+ {
+  "session": "demo:demo:power",
+  "seq": 6,
+  "role": "assistant",
+  "time": "15:32:20",
+  "ts": 1798011140000,
+  "text": "更换前切断电源，并悬挂“禁止合闸”标示牌。"
+ }
+]

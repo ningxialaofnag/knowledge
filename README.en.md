@@ -104,7 +104,7 @@ Your own uploaded material wins over library evidence, and disagreements are sur
 
 ## Screenshots
 
-Real screenshots of **2.0.0** captured on 2026-12-25 against the local demo library (5 test documents and demo data) — not mockups. The full set is listed in the [2.0.0 gallery](docs/界面一览-2.0.0.md) (Chinese).
+Real screenshots of **2.0.42** captured on 2026-12-26 against the local demo library (5 self-made sample documents and 4 days / 24 demo conversation messages) — not mockups. The full set is listed in the [2.0.42 gallery](docs/界面一览-2.0.42.md) (Chinese).
 
 | View | |
 |---|---|
@@ -217,9 +217,9 @@ REST, if you prefer:
 
 ## Measured scale
 
-Sizes are live per installation — see **Overview** or `/api/stats`. The 2.0.0 screenshots were
-captured on 2026-12-25 against the local demo library: **5 documents / 5 knowledge pages /
-23 chunks / 11 graph nodes / 10 relations**. No production data is copied
+Sizes are live per installation — see **Overview** or `/api/stats`. The 2.0.42 screenshots were
+captured on 2026-12-26 against the local demo library: **5 documents / 3 knowledge pages /
+5 chunks / 96 graph nodes / 185 relations / 4 conversation days (24 messages)**. No production data is copied
 into the public repo or screenshots.
 
 ## Privacy
