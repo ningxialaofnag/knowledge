@@ -96,8 +96,11 @@ if __name__ == '__main__':
     # 还是「真挂了」。没有它，慢机器上守护每 2 分钟就会杀掉一个正在加载的
     # API 再起一个，永远到不了就绪（2026-12-05 预演时见过）。
     try:
-        os.makedirs('logs', exist_ok=True)
-        with open(os.path.join('logs', 'api.pid'), 'w') as _f:
+        # S-616/S-627：pid 也必须跟随知识根日志目录；写死相对 logs/ 会让已配置
+        # 知识根的安装每启动一次又在程序目录里重建 logs/api.pid。
+        log_dir = config.LOG_DIR or os.path.join(os.path.dirname(os.path.abspath(__file__)), 'logs')
+        os.makedirs(log_dir, exist_ok=True)
+        with open(os.path.join(log_dir, 'api.pid'), 'w') as _f:
             _f.write(str(os.getpid()))
     except Exception:
         pass
