@@ -28,7 +28,7 @@
 
 ## 发布与本机升级
 
-- **提交/标签**：实现提交 `d05fd96171e5edc2fb92585805ba9fd8dde3e2f5`，注释 tag `v2.0.32`。Gitee `main`、GitHub `main` 与该 tag 均指向 `d05fd961`；远程 refs 核对见 `remote-refs.txt`。
+- **提交/标签**：实现提交 `d05fd96171e5edc2fb92585805ba9fd8dde3e2f5`，注释 tag `v2.0.32`。发布时 Gitee `main`、GitHub `main` 与该 tag 均指向 `d05fd961`（`remote-refs.txt` 为发布时快照）；收口文档随后另提交，`main` 继续前进，`v2.0.32` 标签始终固定在 `d05fd961`。
 - **安装包**（`artifacts-sha256.txt`）：
   - FPK `kb-agent_2.0.32_all.fpk`：**88,205,513 B**，SHA-256 `994e0ba7fa463772bca6a0abef2ea2b546235423029251514dd202020942080a`；`app.tgz` 内 `kb/organizer_web.py`、`kb/templates/main.html`、`kb/kb-next/src/langbot/templates_user/main.html` 均在，`kb/config.py` 版本为 2.0.32。
   - DMG `知识中枢-2.0.32-macOS.dmg`：**58,534,714 B**，SHA-256 `3cea69d2df2b94c77740f75f9da35eed1077c5c2cdce121b79a6ed434a3eceba`；挂载后安装器 Info.plist 版本 2.0.32，构建日志签名自检通过；构建时 `v2.0.32` 已指向 `d05fd961`。
