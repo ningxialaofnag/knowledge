@@ -64,3 +64,33 @@
 清理结果。Windows 11 最终 2.0.59 包未再次从零安装；S-679 用与 release 相同的
 `uninstall.py` 在 2.0.58 实机目录上重测通过，2.0.58 官方升级链路已实机验证。
 A-10 仍未关闭（无 Windows 原生桌面壳；Windows 10/ARM64/32 位、OCR 等未验收）。
+
+## 2.0.59 实际上传、本机自升级与清理
+
+- **双站上传**：Gitee `--site gitee`（05:16:50 起 49s，hv `kb-release-2059-gitee`）：
+  发行版 **1521872**，三附件齐全，清理 v2.0.58（1521858）；因 GitHub 未发完，下载页
+  暂不一致。GitHub `--site github`（05:17:41 起 61s，hv `kb-release-2059-github`）：
+  发行版 **498868972**，三附件齐全，清理 v2.0.58（498859739）；下载页与 `--check-docs`
+  ✓。两站当前只留 v2.0.59；日志 `release-upload-gitee.log`、`release-upload-github.log`。
+- **本机官方自升级**：从 **2.0.53 / `78b08de41`**（`pre-about.json`）检查更新得到
+  latest 2.0.59 / `can_apply=true`（`update-check-response.json`）；`POST
+  /api/update/apply {"confirm":true}` 的操作状态 queued→fetching→checking→updating→
+  restarting→**done**，`05:20:03`「已升级到 2.0.59」（`apply-response.json`、
+  `update-wait.txt`）。升级后 `/api/about` = **2.0.59 / `7d1a5751f041b94c2a9ea178a05af5ae549587db`**，
+  `/api/health` status=ok/version=2.0.59，`/api/update/status` current=latest=2.0.59/
+  can_apply=false（`post-about.json`、`post-health.json`、`post-update-status.json`）。
+- **本机安装副本核对**：`config.py`、`windows/setup.py`、`windows/kbctl.py`、
+  `windows/autostart.py`、`windows/console.py`、`windows/uninstall.py`、
+  `update_engine.py`、`deploy/self_update.py` 与主线逐字节 SHA-256 一致
+  （`installed-hashes-check.txt`）；KBShell 三处（仓库、安装副本、`/Applications`）均
+  `06ed8a46…`（`kbshell-hashes.txt`）。升级后 `/api/stats` nodes=1443 / edges=6354 /
+  docs=239 / kpages=299 / compiled=237（`post-stats.json`），与升级前一致。
+- **清理**：`dist/` 只留 2.0.59 三包（及 Windows `.sha256`）与 `用户手册.pdf`；
+  `deploy/.build`（3373 文件）、`mac/installer/.build`（8 文件）与知识根
+  `系统数据/update/backups/20261227-051853-1bfa74`（7790 文件、167M）已删。
+- **Windows 11 实机**：2.0.58 官方升级 2.0.54→2.0.58 已成功（见 2.0.58 证据），
+  `--remove-program` 用与 2.0.59 相同的 uninstall.py 重测通过（15 秒内程序目录删除，
+  知识根日志与指针保留）。2.0.59 没有重新从零安装；Windows 11 实机仍为 SYSTEM、
+  非交互桌面。**A-10 未关闭**：无 Windows 原生桌面壳，Windows 10/ARM64/32 位、OCR 等
+  未验收；测试后已删除 VM 的 `C:\kbinst`、`C:\kb-old53-check`、`C:\kb-root` 和临时
+  测试用户/文件，并恢复自动共享摄像头/蓝牙设置（config.pvs 中均已为 on）；关闭 VM 已发出，但测试结束时 Parallels 状态仍为 stopping（prl_vm_app 未回收），已在 Windows 实机说明记录。

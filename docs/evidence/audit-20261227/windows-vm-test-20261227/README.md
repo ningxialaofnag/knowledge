@@ -70,3 +70,26 @@
 - 测试结束后恢复 VM 摄像头/蓝牙自动共享设置，删除临时 `kbqa` 用户，停止 VM。
 - Windows 10/ARM64/32 位、真实 PaddleOCR 首次模型下载/识别、杀毒拦截、普通桌面用户
   的完整 GUI 流程未验收；A-10 未关闭。
+
+## 最终结果（2.0.58 官方升级成功、卸载修复、清理）
+
+- **正式包官方升级 2.0.54→2.0.58 成功**（`update-wait-2.0.58.txt`）：
+  fetching→checking→updating→restarting→**done**，`05:09:27` 日志
+  `已升级到 2.0.58`；升级后 `/api/about`=2.0.58 / `582de2c401be`、`/api/health` ok、
+  `/` HTTP 200；`kbctl status` 四服务正常（`api-about-2.0.58.json`、`kbctl-status-2.0.58.txt`）。
+  这次走的是旧 2.0.54 worker：S-677 的 kbctl GBK 兼容、S-678 的旧端口 env 回退、
+  S-676 的新 worker UTF-8 全部在实机路径上得到验证。
+- **2.0.58 的卸载清理卡住（S-679）**：默认删 runtime 与 `--remove-program` 在 8s/90s
+  后均未删；清理 cmd 在父进程退出后不结束。把修复后的 `uninstall.py` 覆盖到 2.0.58
+  剩余程序目录重测：`卸载知识中枢.cmd --yes --remove-program` 15 秒内 `APP_DIR_REMOVED`，
+  `C:\kb-root\日志\update.log` 与指针仍在（`uninstall-remove-program-fixed.txt`）；
+  2.0.59 发布包含同一修复。
+- **清理**：删除了 `C:\kbinst`、`C:\kb-old53-check`、`C:\kb-root`、系统 profile 的
+  知识中枢指针、临时 `kb-*` 文件/目录和临时用户 `kbqa`；验证 `ROOT_GONE/KBINST_GONE/KBQA_GONE`。
+  摄像头/蓝牙自动共享写回 on（`config.pvs` 中两个 `<Enabled>1</Enabled>` 已核对）。
+  VM 已发出关闭，Windows 内已写 termination 日志；但测试结束时 Parallels 仍显示
+  `Windows 11: stopping`，`prl_vm_app` 根进程 13000 未回收（需重启 Parallels Desktop
+  或宿主后清理）。没有改 macOS 隐私授权，也没有保留任何 Windows 测试源码/知识根。
+- 未再在 Windows 11 从零安装 2.0.59（2.0.58 的官方升级与同版 uninstall.py 重测已覆盖
+  本轮修复）；A-10 仍未关闭：无原生桌面壳，Windows 10/ARM64/32 位、真实 PaddleOCR、
+  普通交互用户完整流程未验收。NAS/Hnas 未动。

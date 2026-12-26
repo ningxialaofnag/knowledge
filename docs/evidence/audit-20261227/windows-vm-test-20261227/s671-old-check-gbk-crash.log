@@ -1,0 +1,11 @@
+Traceback (most recent call last):
+  File "C:\kb-old53-check\kbapp\windows\setup.py", line 580, in <module>
+    sys.exit(main())
+             ^^^^^^
+  File "C:\kb-old53-check\kbapp\windows\setup.py", line 565, in main
+    print_inspect(st)
+  File "C:\kb-old53-check\kbapp\windows\setup.py", line 515, in print_inspect
+    say('Python£º%s %s' % (st['python'], mark(not st.get('python_problem'))))
+  File "C:\kb-old53-check\kbapp\windows\setup.py", line 77, in say
+    print(text, flush=True)
+UnicodeEncodeError: 'gbk' codec can't encode character '\u2713' in position 15: illegal multibyte sequence

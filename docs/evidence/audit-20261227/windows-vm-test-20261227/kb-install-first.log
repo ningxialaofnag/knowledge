@@ -1,0 +1,20 @@
+知识存储目录：C:\kb-root
+创建旧站虚拟环境：C:\kbinst\kbapp\runtime\venv
+创建新智能体虚拟环境：C:\kbinst\kbapp\runtime\agent-venv
+安装旧站依赖：https://pypi.tuna.tsinghua.edu.cn/simple
+安装新智能体依赖：https://pypi.tuna.tsinghua.edu.cn/simple
+下载向量模型 ONNX（约 91 MB）…
+  bge-small-zh-v1.5.onnx：8.0 MB / 90.5 MB
+  bge-small-zh-v1.5.onnx：16.0 MB / 90.5 MB
+  bge-small-zh-v1.5.onnx：24.0 MB / 90.5 MB
+  bge-small-zh-v1.5.onnx：32.0 MB / 90.5 MB
+  bge-small-zh-v1.5.onnx：40.0 MB / 90.5 MB
+  bge-small-zh-v1.5.onnx：48.0 MB / 90.5 MB
+  bge-small-zh-v1.5.onnx：56.0 MB / 90.5 MB
+  bge-small-zh-v1.5.onnx：64.0 MB / 90.5 MB
+  bge-small-zh-v1.5.onnx：72.0 MB / 90.5 MB
+  bge-small-zh-v1.5.onnx：80.0 MB / 90.5 MB
+  bge-small-zh-v1.5.onnx：88.0 MB / 90.5 MB
+下载分词器 tokenizer.json…
+make_encoder 返回 None
+安装失败：向量模型自检失败：无法完成一次编码（见上面的报错）
