@@ -22,3 +22,23 @@ def use_utf8_stdio() -> None:
             reconfigure(encoding='utf-8', errors='replace')
         except (AttributeError, OSError, ValueError):
             pass
+
+
+def use_compatible_stdio() -> None:
+    """保留当前编码，只把不可编码字符降级为 ?。
+
+    Windows 服务控制器 kbctl 会被**旧版** self_update 用 `text=True` 管道读取：
+    旧 worker 在中文 Windows 上按 GBK 解码，而新 worker（2.0.56+）显式按 UTF-8
+    解码并允许替换。为了同时兼容两边：新 worker 启动 kbctl 时已设 PYTHONUTF8=1，
+    当前编码就是 UTF-8；旧 worker 没有设，当前编码是 GBK，保持 GBK 只做替换，
+    这样双方都不会 UnicodeDecodeError/UnicodeEncodeError（S-677）。
+    """
+    for name in ('stdout', 'stderr'):
+        stream = getattr(sys, name, None)
+        reconfigure = getattr(stream, 'reconfigure', None)
+        if not callable(reconfigure):
+            continue
+        try:
+            reconfigure(errors='replace')
+        except (AttributeError, OSError, ValueError):
+            pass

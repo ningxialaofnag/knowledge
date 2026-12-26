@@ -33,12 +33,28 @@ def test_none_stdio_is_ignored(monkeypatch):
 
 def test_all_windows_entrypoints_switch_to_utf8_and_cmd_set_mode():
     win = ROOT / 'windows'
-    for name in ('setup.py', 'kbctl.py', 'autostart.py', 'uninstall.py'):
+    for name in ('setup.py', 'autostart.py', 'uninstall.py'):
         text = (win / name).read_text(encoding='utf-8')
         assert 'use_utf8_stdio()' in text, name
+    kbctl = (win / 'kbctl.py').read_text(encoding='utf-8')
+    assert 'use_compatible_stdio()' in kbctl
+    assert 'use_utf8_stdio()' not in kbctl
     for name in ('安装知识中枢.cmd', '启动知识中枢.cmd', '停止知识中枢.cmd',
                  '查看状态.cmd', '开机启动.cmd', '卸载知识中枢.cmd'):
         text = (win / name).read_text(encoding='utf-8')
         assert 'set "PYTHONUTF8=1"' in text, name
     build = (win / 'build_zip.py').read_text(encoding='utf-8')
     assert 'windows/console.py' in build
+
+
+def test_compatible_stdio_keeps_gbk_for_old_updater(monkeypatch):
+    buf = io.BytesIO()
+    stream = io.TextIOWrapper(buf, encoding='gbk', errors='strict')
+    monkeypatch.setattr(sys, 'stdout', stream)
+
+    console.use_compatible_stdio()
+    print('知识中枢')
+    stream.flush()
+
+    assert buf.getvalue() == '知识中枢\n'.encode('gbk')
+    assert not buf.getvalue().startswith(b'\xef\xbb\xbf')

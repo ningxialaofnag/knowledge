@@ -35,7 +35,7 @@ if BASE not in sys.path:
 
 import rag_utils as ru  # noqa: E402
 import storage_root  # noqa: E402
-from windows.console import use_utf8_stdio  # noqa: E402
+from windows.console import use_compatible_stdio  # noqa: E402
 
 APP_NAME = '知识中枢'
 POINTER_NAME = '知识存储位置.txt'
@@ -630,7 +630,7 @@ def logs(layout, specs, name) -> int:
 
 
 def main(argv=None) -> int:
-    use_utf8_stdio()
+    use_compatible_stdio()
     ap = argparse.ArgumentParser(
         description='知识中枢 Windows 本地服务控制器（启动/停止/重启/状态/日志）')
     ap.add_argument('cmd', nargs='?', default='status',
