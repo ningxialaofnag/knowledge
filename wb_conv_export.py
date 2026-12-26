@@ -354,6 +354,62 @@ def _write_state(payload: dict) -> None:
         pass
 
 
+def _legacy_origin_map(use_homes):
+    """session 前缀 → 唯一来源。两台客户端恰好同前缀时视为无法判断。"""
+    by = {}
+    for home in use_homes:
+        origin = conv_origins.workbuddy_origin(home)
+        for path in glob.glob(os.path.join(home, 'projects', '*', '*.jsonl')):
+            sid8 = os.path.basename(path)[:-6][:8].lower()
+            by.setdefault('xiaomi:' + sid8, set()).add((origin['id'], origin['label']))
+    return {k: next(iter(v)) for k, v in by.items() if len(v) == 1}
+
+
+def _backfill_legacy(use_homes):
+    """旧导出（md/xiaomi 路径）没有来源字段时，按能唯一对应的 session 补一次。
+
+    不按正文猜测：只有当前选中的 WorkBuddy 数据根里确实有同一 session 的唯一
+    来源才补；两台电脑恰好同前缀则保留“历史归档”。映射签名不变时不重复扫。
+    """
+    try:
+        with open(STATE, encoding='utf-8') as fh:
+            prev = json.load(fh)
+    except (OSError, ValueError):
+        prev = {}
+    mapping = _legacy_origin_map(use_homes)
+    sig = json.dumps(sorted((k, v[0], v[1]) for k, v in mapping.items()),
+                     ensure_ascii=False)
+    old_sig = str(prev.get('origins_backfill_sig') or '')
+    if old_sig == sig:
+        return 0, sig
+    n = 0
+    if mapping:
+        for path in sorted(glob.glob(os.path.join(config.CONV_DIR, '*.json'))):
+            try:
+                with open(path, encoding='utf-8') as fh:
+                    rows = json.load(fh)
+            except (OSError, ValueError):
+                continue
+            if not isinstance(rows, list):
+                continue
+            dirty = False
+            for m in rows:
+                if not isinstance(m, dict) or m.get('origin_id'):
+                    continue
+                hit = mapping.get(str(m.get('session') or ''))
+                if not hit:
+                    continue
+                m['origin_id'], m['origin_label'] = hit
+                dirty = True
+                n += 1
+            if dirty:
+                tmp = path + '.tmp'
+                with open(tmp, 'w', encoding='utf-8') as fh:
+                    json.dump(rows, fh, ensure_ascii=False)
+                os.replace(tmp, path)
+    return n, sig
+
+
 def run(dry_run=False, verbose=True, homes=None):
     """导出本机所有 WorkBuddy 客户端（老版 + 新版 WorkBuddy AI）。
 
@@ -401,8 +457,10 @@ def run(dry_run=False, verbose=True, homes=None):
         print('[wb] 会话文件 %d 个，有消息 %d 个，消息 %d 条，涉及 %d 天（%s）'
               % (len(files), sessions, messages, len(buckets), ', '.join(use_homes)))
     added = 0
+    legacy_updated = 0
     if not dry_run:
         added = doubao.merge_days(buckets)
+        legacy_updated, sig = _backfill_legacy(use_homes)
         _write_state({
             'at': time.strftime('%Y-%m-%d %H:%M:%S'),
             'home': use_homes[0] if len(use_homes) == 1 else use_homes,
@@ -411,11 +469,13 @@ def run(dry_run=False, verbose=True, homes=None):
             'sessions': sessions,
             'messages': messages,
             'added': added,
+            'legacy_origins': legacy_updated,
+            'origins_backfill_sig': sig,
         })
     if verbose:
         print('[wb] 新增入库 %d 条' % added)
     return {'files': len(files), 'sessions': sessions, 'messages': messages,
-            'added': added, 'homes': use_homes}
+            'added': added, 'homes': use_homes, 'legacy_origins': legacy_updated}
 
 
 def main():
