@@ -32,6 +32,7 @@ def test_windows_upload_kick_writes_marker_without_bash(tmp_path, monkeypatch):
 
 def test_windows_compile_mode_respects_schedule(monkeypatch):
     import config_manager as cm
+
     from tools import kb_window
 
     monkeypatch.setattr(kb_window, "now", lambda: (False, "18:00", "08:30", 10))
