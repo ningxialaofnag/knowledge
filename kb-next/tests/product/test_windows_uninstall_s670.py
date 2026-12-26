@@ -146,3 +146,10 @@ def test_uninstall_cmd_falls_back_and_never_mentions_data_delete():
     src = (ROOT / 'windows' / 'uninstall.py').read_text(encoding='utf-8')
     assert 'CONFIRM_KEEP' in src
     assert '知识存储根' in src
+
+
+def test_stop_services_child_uses_utf8_console():
+    code = uninstall._stop_services_code('C:/知识 中枢')
+    compile(code, '<stop_services>', 'exec')
+    assert 'from windows.console import use_utf8_stdio' in code
+    assert 'use_utf8_stdio()' in code

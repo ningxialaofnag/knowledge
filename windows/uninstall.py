@@ -147,6 +147,18 @@ def describe_plan(plan) -> list[str]:
     return lines
 
 
+def _stop_services_code(base) -> str:
+    return (
+        'import sys\n'
+        'sys.path.insert(0, %r)\n'
+        'from windows import kbctl\n'
+        'from windows.console import use_utf8_stdio\n'
+        'use_utf8_stdio()\n'
+        'env, layout = kbctl.build_env(%r)\n'
+        'raise SystemExit(kbctl.stop(layout, kbctl.service_specs(layout, env)))\n'
+    ) % (str(base), str(base))
+
+
 def stop_services(base, env):
     """用 runtime venv 的 Python 停四服务（带 psutil）；返回 (ok, 输出)。"""
     from windows import setup  # noqa: PLC0415
@@ -155,13 +167,7 @@ def stop_services(base, env):
     script = Path(base) / 'windows' / 'kbctl.py'
     if not py.is_file() or not script.is_file():
         return True, '没有可用的 runtime venv，跳过停止服务（服务通常也未运行）。'
-    code = (
-        'import sys\n'
-        'sys.path.insert(0, %r)\n'
-        'from windows import kbctl\n'
-        'env, layout = kbctl.build_env(%r)\n'
-        'raise SystemExit(kbctl.stop(layout, kbctl.service_specs(layout, env)))\n'
-    ) % (str(base), str(base))
+    code = _stop_services_code(base)
     try:
         r = subprocess.run(
             [str(py), '-c', code], cwd=str(base), env=dict(env),
