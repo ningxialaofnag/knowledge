@@ -13,6 +13,17 @@
 - 从目录清单里移除某个来源后，它已入库的文档怎么处理（现在只是标记“来源不存在”）
 - 安装器配置页的多目录交互，需要真机再点一遍
 
+## [2.0.35] - 2026-12-26
+
+### 修复
+
+- **macOS DMG 不再带悬空符号链接，并用严格签名验收（S-628）**：2.0.34 安装器普通 `codesign --verify` 通过，但 `codesign --verify --strict` 报 `No such file or directory`；载荷里 `docs/shots -> ../shots` 指向未打入包的开发截图目录。打包排除 `docs/shots`，打包前扫描并拒绝任何悬空链接；安装器签名后与挂载 DMG 后都执行 `codesign --verify --strict`，不再用普通验签兜底。
+
+### 工程验证
+
+- 新增 `kb-next/tests/product/test_dmg_build_contract.py` 3 条：先红 3 failed，修后 3 passed；`bash -n mac/installer/build.sh` 通过。
+- 2.0.34 原包已复现 `strict_rc=1 / 普通 verify rc=0 / payload 仅 docs/shots 悬空`；2.0.35 新包挂载后 strict 实测见 `docs/evidence/release-2.0.35-20261226/`。
+
 ## [2.0.34] - 2026-12-26
 
 ### 修复
