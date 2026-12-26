@@ -67,16 +67,14 @@ MAX_TEXT = 4000
 STATE_NAME = 'wb_conv_state.json'
 
 
-def wb_home() -> str:
-    """WorkBuddy 的 .workbuddy 根目录。
+def _wb_candidates():
+    """WorkBuddy 客户端可能使用的数据根。
 
-    1.4 的布局是 /vol1/@appdata/workbuddy/.workbuddy（数据卷在 /vol1，
-       rag-stack 自己在 /vol2），所以不能只看 APPS_ROOT。
+    2026-12-25 起 Mac 上同时存在两个客户端：老版 WorkBuddy 用 ~/.workbuddy，
+    新版 WorkBuddy AI 用 ~/.workbuddy-ai；两者的 projects/*.jsonl 和
+    workbuddy.db 结构相同。自动导出必须把两边都读到，不能只认老目录。
     """
-    for key in ('WB_HOME', 'RAG_WB_HOME'):
-        v = (os.environ.get(key) or '').strip()
-        if v:
-            return v
+    home = os.path.expanduser('~')
     cands = []
     try:
         cands.append(os.path.join(config.APPS_ROOT, 'workbuddy', '.workbuddy'))
@@ -88,15 +86,44 @@ def wb_home() -> str:
     cands += [
         '/vol1/@appdata/workbuddy/.workbuddy',
         '/vol2/@appdata/workbuddy/.workbuddy',
-        os.path.expanduser('~/.workbuddy'),
+        os.path.join(home, '.workbuddy'),
+        os.path.join(home, '.workbuddy-ai'),
     ]
-    for c in cands:
-        if c and os.path.isdir(os.path.join(c, 'projects')):
-            return c
-    return cands[-1]
+    return [c for c in cands if c]
 
 
-WB_HOME = wb_home()
+def wb_homes() -> list[str]:
+    """本次要读的 WorkBuddy 数据根列表。
+
+    WB_HOME / RAG_WB_HOME 是手动指定的单目录，优先且只读它（设置页「高级」）；
+    否则自动发现本机所有带 projects/ 的 WorkBuddy 根目录。
+    """
+    for key in ('WB_HOME', 'RAG_WB_HOME'):
+        v = (os.environ.get(key) or '').strip()
+        if v:
+            return [os.path.abspath(os.path.expanduser(v))]
+    found = []
+    for c in _wb_candidates():
+        try:
+            if os.path.isdir(os.path.join(c, 'projects')):
+                rp = os.path.realpath(c)
+                if rp not in found:
+                    found.append(rp)
+        except OSError:
+            continue
+    if found:
+        return found
+    return [os.path.expanduser('~/.workbuddy')]
+
+
+def wb_home() -> str:
+    """兼容旧调用：返回自动发现列表里的第一个数据根。"""
+    homes = wb_homes()
+    return homes[0] if homes else os.path.expanduser('~/.workbuddy')
+
+
+WB_HOMES = wb_homes()
+WB_HOME = WB_HOMES[0]
 PROJECTS = os.path.join(WB_HOME, 'projects')
 DB = os.path.join(WB_HOME, 'workbuddy.db')
 STATE = os.path.join(config.DATA_DIR, STATE_NAME)
@@ -138,10 +165,11 @@ def clean_assistant(text: str) -> str:
     return t
 
 
-def session_meta(sid: str) -> dict:
+def session_meta(sid: str, db: str | None = None) -> dict:
     """从 WorkBuddy 自己的库里拿标题/工作区，拿不到不影响导出。"""
+    db = db or DB
     try:
-        con = sqlite3.connect('file:%s?mode=ro' % DB, uri=True)
+        con = sqlite3.connect('file:%s?mode=ro' % db, uri=True)
         con.row_factory = sqlite3.Row
         row = con.execute('select title, cwd, model, created_at from sessions where id=?',
                           (sid,)).fetchone()
@@ -204,8 +232,23 @@ def _write_state(payload: dict) -> None:
         pass
 
 
-def run(dry_run=False, verbose=True):
-    files = sorted(glob.glob(os.path.join(PROJECTS, '*', '*.jsonl')))
+def run(dry_run=False, verbose=True, homes=None):
+    """导出本机所有 WorkBuddy 客户端（老版 + 新版 WorkBuddy AI）。
+
+    homes 显式给出时只读这些目录；否则自动发现 ~/.workbuddy 与
+    ~/.workbuddy-ai 等带 projects/ 的数据根。每份会话自带所属目录的 DB 取标题，
+    不会拿老库的标题去套新库里同名的 8 位会话前缀。
+    """
+    use_homes = []
+    for h in (homes or wb_homes()):
+        if not h:
+            continue
+        rp = os.path.realpath(os.path.expanduser(h))
+        if os.path.isdir(os.path.join(rp, 'projects')) and rp not in use_homes:
+            use_homes.append(rp)
+    files = []
+    for home in use_homes:
+        files.extend(sorted(glob.glob(os.path.join(home, 'projects', '*', '*.jsonl'))))
     buckets = {}
     sessions = 0
     messages = 0
@@ -215,7 +258,8 @@ def run(dry_run=False, verbose=True):
         if not rows:
             continue
         sessions += 1
-        meta = session_meta(sid)
+        meta = session_meta(sid, os.path.join(os.path.dirname(os.path.dirname(
+            os.path.dirname(path))), 'workbuddy.db'))
         title = (meta.get('title') or '').strip()
         sname = 'xiaomi:' + sid[:8].lower()
         for i, (role, dt, text) in enumerate(rows):
@@ -228,13 +272,14 @@ def run(dry_run=False, verbose=True):
             messages += 1
     if verbose:
         print('[wb] 会话文件 %d 个，有消息 %d 个，消息 %d 条，涉及 %d 天（%s）'
-              % (len(files), sessions, messages, len(buckets), WB_HOME))
+              % (len(files), sessions, messages, len(buckets), ', '.join(use_homes)))
     added = 0
     if not dry_run:
         added = doubao.merge_days(buckets)
         _write_state({
             'at': time.strftime('%Y-%m-%d %H:%M:%S'),
-            'home': WB_HOME,
+            'home': use_homes[0] if len(use_homes) == 1 else use_homes,
+            'homes': use_homes,
             'files': len(files),
             'sessions': sessions,
             'messages': messages,
@@ -242,7 +287,8 @@ def run(dry_run=False, verbose=True):
         })
     if verbose:
         print('[wb] 新增入库 %d 条' % added)
-    return {'files': len(files), 'sessions': sessions, 'messages': messages, 'added': added}
+    return {'files': len(files), 'sessions': sessions, 'messages': messages,
+            'added': added, 'homes': use_homes}
 
 
 def main():

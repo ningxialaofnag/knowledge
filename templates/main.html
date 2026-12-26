@@ -7176,8 +7176,11 @@ function csRender(){
   const box=$('convSyncBox');if(!box||!CS_DATA)return;
   const by={};(CS_DATA.sources||[]).forEach(s=>{by[s.key]=s;});
   const auto=CS_DATA.auto||{}, now=CS_DATA.now_run||{};
+  const live=CS_DATA.workbuddy_live||{};
+  const liveReady=!!live.enabled && live.auto!==false;
+  const liveLabel=!live.enabled?'':(live.auto===false?'实时同步已暂停（自动同步关闭）':((live.syncing||live.pending)?'实时同步：正在同步…':'实时同步已开 · 应用运行时新消息自动进来'));
   const last=now.at?('上次同步 '+esc(String(now.at).slice(5,16))+(now.ok===false?'（失败）':(now.new!=null?' · 新增 '+now.new+' 条':''))):'还没同步过，点一下就行';
-  const autoText=auto.enabled?('自动同步开着 · 每 '+(auto.interval_min||30)+' 分钟'):'自动同步已关闭';
+  const autoText=auto.enabled?('自动同步开着 · '+(live.enabled?'WorkBuddy 实时':('每 '+(auto.interval_min||30)+' 分钟'))):'自动同步已关闭';
   let h='<div class="cs-card cs-simple">'
     +'<div class="mb-hd"><b>点一下就行</b><span class="mb-st '+(auto.enabled?'on':'warn')+'">'+esc(autoText)+'</span></div>'
     +'<div class="mb-desc">DeepSeek Harness 和 WorkBuddy 会自动找到这台电脑上的记录，不用填路径；WorkBuddy 其他电脑的本地记录不会自动出现在这里，操作见下方说明。豆包在下面登录一次，之后由知识中枢自己同步；首次完整同步之后只补新对话，重复点不会多算。</div>'
@@ -7194,11 +7197,12 @@ function csRender(){
   if(babi){
     const ok=babi.state==='ready';
     h+='<div class="cs-row"><div class="cs-row-main"><b>WorkBuddy（这台电脑）</b>'
-      +'<div class="cs-line">'+(ok?('已找到这台电脑上 '+nfmt(babi.files||0)+' 个会话文件，不用设置。'+(babi.archived?' 已归档 '+nfmt(babi.archived)+' 条。':'')):'还没找到这台电脑上的 WorkBuddy 会话；其他电脑和手机云端的记录不会自动同步。')+'</div>'
+      +'<div class="cs-line">'+(ok?('已找到这台电脑上 '+nfmt(babi.files||0)+' 个会话文件，不用设置。'+(babi.archived?' 已归档 '+nfmt(babi.archived)+' 条。':'')):'还没找到这台电脑上的 WorkBuddy 会话；其他电脑和手机云端的记录不会自动同步。')+(liveLabel?' <b>'+esc(liveLabel)+'</b>。':'')+'</div>'
+      +(live.last_ok===false&&live.last_error?'<div class="cs-help" style="color:var(--red)">实时同步上次失败：'+esc(live.last_error)+'</div>':'')
       +'<div class="cs-help">其他电脑的本地记录不会自动过来。请在那台电脑仍能打开 WorkBuddy 时，用它官方的「设置 → 数据与安全 → 电脑数据迁移」导入这台电脑，再回来点「立即同步全部」。手机上的云电脑任务不在这份本机记录里。</div></div>'
-      +'<span class="mb-st '+(ok?'on':'warn')+'">'+esc(babi.running?'正在同步…':(ok?'已找到':'没找到'))+'</span></div>';
+      +'<span class="mb-st '+(liveReady&&(live.syncing||live.pending)?'warn':(ok?'on':'warn'))+'">'+esc(live.syncing?'正在同步…':(babi.running?'正在同步…':(ok?'已找到':'没找到')))+'</span></div>';
   }
-  h+='<div class="cs-row"><div class="cs-row-main"><b>微信聊天记录</b><div class="cs-line">暂不支持同步个人微信的消息记录。「系统设置 → 渠道 → 微信」只是连接聊天机器人，它收到的消息不等于你的微信聊天记录。</div></div>'
+  h+='<div class="cs-row"><div class="cs-row-main"><b>微信聊天记录</b><div class="cs-line">暂不支持同步个人微信的消息记录。「系统设置 → 机器人渠道 → 微信机器人」只是连接聊天机器人，它收到的消息不等于你的微信聊天记录。</div></div>'
     +'<span class="mb-st warn">未支持</span></div>';
   let adv='';
   [dsh,babi].forEach(function(s){

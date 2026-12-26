@@ -91,7 +91,8 @@ def _auto_gate(now_ts=None):
     return True, '', interval
 
 
-def _mark_run(ok, msg, secs, new=0, chunks=0, auto=True):
+def _mark_run(ok, msg, secs, new=0, chunks=0, auto=True,
+              track_auto=True, source_keys=None):
     """同步结束后写页面状态（cron 与手动都走这里）。
 
     DATA-04：以前只有页面按钮写 data/conv_sync.json，cron 永远不写，页面
@@ -100,16 +101,17 @@ def _mark_run(ok, msg, secs, new=0, chunks=0, auto=True):
     """
     at = time.strftime('%Y-%m-%d %H:%M:%S')
     interval = _auto_interval()
-    auto_path = os.path.join(config.DATA_DIR, AUTO_STATE)
-    st = ru.read_json(auto_path, {}) or {}
-    st.update({'last_attempt': at, 'last_ok': bool(ok), 'last_msg': str(msg or '')[:300],
-               'interval_min': interval})
-    if ok:
-        st.update({'last_run': at, 'new': int(new), 'chunks': int(chunks)})
-    try:
-        ru.write_json(auto_path, st)
-    except OSError:
-        pass
+    if track_auto:
+        auto_path = os.path.join(config.DATA_DIR, AUTO_STATE)
+        st = ru.read_json(auto_path, {}) or {}
+        st.update({'last_attempt': at, 'last_ok': bool(ok),
+                   'last_msg': str(msg or '')[:300], 'interval_min': interval})
+        if ok:
+            st.update({'last_run': at, 'new': int(new), 'chunks': int(chunks)})
+        try:
+            ru.write_json(auto_path, st)
+        except OSError:
+            pass
     status_path = os.path.join(config.DATA_DIR, STATUS_FILE)
     try:
         cfg = ru.read_json(status_path, {}) or {}
@@ -120,7 +122,7 @@ def _mark_run(ok, msg, secs, new=0, chunks=0, auto=True):
         runs['now'] = dict(rec)
         # 一轮自动同步覆盖 DSH / 巴比 / 豆包；三个来源的「最后同步」一起推进，
         # 设置页按来源显示时不再出现豆包停在几天前、实际却已同步的假象。
-        for _k in ('dsh', 'babi', 'doubao'):
+        for _k in (source_keys or ('dsh', 'babi', 'doubao')):
             runs[_k] = dict(rec)
         ru.write_json(status_path, cfg)
     except OSError:
@@ -501,6 +503,7 @@ def main():
     args = set(sys.argv[1:])
     force = '--force' in args
     stats = '--stats' in args
+    wb_only = '--wb-only' in args
     t0 = time.time()
     lock = _single_instance()
     if lock is None:
@@ -516,6 +519,24 @@ def main():
                 print('[skip] ' + why, flush=True)
             return 0
     state = load_state()
+    if wb_only:
+        # 2026-12-26：WorkBuddy 实时同步专用，只导出并入库 WorkBuddy，
+        # 不重复扫描 DSH/豆包，也不动它们的状态和自动门控时间。
+        wb_new = sync_wb(state, verbose='--quiet' not in args)
+        save_state(state)
+        chunks_added = 0
+        if '--no-ingest' not in args:
+            chunks_added = chunk_and_ingest(state, verbose='--quiet' not in args) or 0
+            save_state(state)
+        known = len(state['chunks'])
+        secs = round(time.time() - t0, 1)
+        msg = f'WorkBuddy 实时新增 {wb_new} 条消息，索引共 {known} 块（{secs}s）'
+        auto = ('--live' in args) or (not force)
+        _mark_run(True, msg, secs, new=wb_new, chunks=known, auto=auto,
+                  track_auto=False, source_keys=('babi',))
+        if stats or '--quiet' not in args:
+            print(f'[done-wb] {secs}s  已入库块 {known}  新消息 {wb_new}')
+        return 0
     prune_noise(verbose='--quiet' not in args)
     touched, new_msgs = sync_sessions(state, verbose='--quiet' not in args)
     _, bus_new = sync_bus(state, verbose='--quiet' not in args)
