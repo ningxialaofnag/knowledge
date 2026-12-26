@@ -116,6 +116,8 @@ def _setup_module():
 
 
 def main(argv=None) -> int:
+    from windows.console import use_utf8_stdio  # noqa: PLC0415
+    use_utf8_stdio()
     ap = argparse.ArgumentParser(description='知识中枢：Windows 登录后自动启动')
     group = ap.add_mutually_exclusive_group()
     group.add_argument('--on', action='store_true', help='开启开机启动')

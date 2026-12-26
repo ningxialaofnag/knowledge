@@ -25,6 +25,8 @@ BASE = Path(__file__).resolve().parent.parent
 if str(BASE) not in sys.path:
     sys.path.insert(0, str(BASE))
 
+from windows.console import use_utf8_stdio  # noqa: E402
+
 PROGRAM_MARKERS = (
     'windows/setup.py',
     'windows/kbctl.py',
@@ -252,6 +254,7 @@ def _remove_now_or_schedule(targets) -> str:
 
 
 def main(argv=None) -> int:
+    use_utf8_stdio()
     ap = argparse.ArgumentParser(description='卸载知识中枢的 Windows 运行环境或程序目录')
     ap.add_argument('--yes', action='store_true', help='不询问，直接执行当前计划')
     ap.add_argument('--dry-run', action='store_true', help='只显示会删什么，不动作')

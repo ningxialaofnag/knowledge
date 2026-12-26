@@ -24,6 +24,7 @@ REQUIRED = (
     'windows/kbctl.py',
     'windows/安装知识中枢.cmd',
     'windows/启动知识中枢.cmd',
+    'windows/console.py',
     'windows/autostart.py',
     'windows/开机启动.cmd',
     'windows/uninstall.py',

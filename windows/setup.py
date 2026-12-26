@@ -35,6 +35,7 @@ if str(BASE) not in sys.path:
 
 import storage_root  # noqa: E402
 from windows import kbctl  # noqa: E402
+from windows.console import use_utf8_stdio  # noqa: E402
 
 APP_NAME = '知识中枢'
 DEFAULT_ROOT_NAME = '知识中枢资料'
@@ -554,6 +555,7 @@ def install(base, env, root=None, yes=False, start=True) -> dict:
 
 
 def main(argv=None) -> int:
+    use_utf8_stdio()
     ap = argparse.ArgumentParser(description='知识中枢 Windows 首次安装器')
     ap.add_argument('--check', action='store_true', help='只检查已装好的状态，不下载/不写盘')
     ap.add_argument('--root', default='', help='知识存储目录（首次安装使用）')
