@@ -436,6 +436,22 @@ def _spawn(spec):
     return proc
 
 
+def _caller_guard(psutil):
+    """当前 kbctl 调用链（自己与所有祖先）的 pid。
+
+    自升级时进程树是 app → self_update worker → kbctl restart。停止 app
+    不能把调用它的 worker 或 kbctl 自己当成“子进程”一起 terminate；否则
+    更新还没重启完，worker 就死了（S-664）。只保护这条祖先链，app 这个
+    根对象仍由 _stop_one 按原流程停止。
+    """
+    guard = {os.getpid()}
+    try:
+        guard.update(p.pid for p in psutil.Process(os.getpid()).parents())
+    except Exception:  # noqa: BLE001 读不到祖先时至少保护自己
+        pass
+    return guard
+
+
 def _tail(path, n=25) -> str:
     try:
         with open(path, 'rb') as f:
@@ -507,7 +523,10 @@ def _stop_one(spec) -> bool:
     try:
         import psutil
         proc = psutil.Process(pid)
-        children = proc.children(recursive=True)
+        guard = _caller_guard(psutil)
+        # 自升级 worker 是 app 的子孙，却必须活得比这次 stop/start 更久；
+        # 否则 kbctl 在停止 app 的瞬间把调用者一起杀掉（S-664）。
+        children = [p for p in proc.children(recursive=True) if p.pid not in guard]
     except Exception as exc:  # noqa: BLE001
         print('[kbctl] 停止 %s 失败：%s' % (spec['name'], exc), file=sys.stderr)
         return False
@@ -520,15 +539,19 @@ def _stop_one(spec) -> bool:
             pass
     deadline = time.monotonic() + 30
     for p in procs:
-        remaining = max(0.0, deadline - time.monotonic())
-        if remaining <= 0:
-            break
-        try:
-            # wait() 同时会回收本进程的子进程；POSIX 下被杀的子进程若只轮询
-            # is_running() 会一直显示为 zombie（这里只影响测试，但等它更正确）。
-            p.wait(timeout=remaining)
-        except Exception:  # noqa: BLE001 非子进程/已退出/超时都继续核对
-            pass
+        while time.monotonic() < deadline:
+            try:
+                # 先看是否已经退出：psutil.wait() 在 POSIX 上对“非自己子进程”
+                # 会一直等到 timeout（测试里的 app 就是调用者的祖先），已退出时
+                # 不该白等 30 秒。仍在跑时用短 wait 回收自己的子进程并轮询。
+                if not p.is_running() or p.status() == psutil.STATUS_ZOMBIE:
+                    break
+            except Exception:  # noqa: BLE001 已退出/进程消失
+                break
+            try:
+                p.wait(timeout=max(0.05, min(0.2, deadline - time.monotonic())))
+            except Exception:  # noqa: BLE001 非子进程/超时都继续核对
+                pass
     alive = []
     for p in procs:
         try:
