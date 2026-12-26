@@ -12,6 +12,7 @@ import os
 import shutil
 import sys
 import tempfile
+import threading
 import time
 from datetime import datetime, timedelta
 from pathlib import Path
@@ -50,6 +51,9 @@ class Resp:
 class FakeLoginSession:
     """模拟 passport 登录：csrf → 二维码 → new/scanned/confirmed → 账号资料。"""
     instances = []
+    block_after_enter = False
+    block_started = None
+    block_release = None
 
     def __init__(self):
         self.headers = {}
@@ -72,6 +76,11 @@ class FakeLoginSession:
                 'qrcode': 'data:image/png;base64,FAKEQR', 'expire_time': time.time() + 120,
             }, 'message': 'success'})
         if 'check_qrconnect' in url:
+            if FakeLoginSession.block_after_enter:
+                if FakeLoginSession.block_started is not None:
+                    FakeLoginSession.block_started.set()
+                if FakeLoginSession.block_release is not None:
+                    FakeLoginSession.block_release.wait(3)
             self.poll += 1
             if self.poll == 1:
                 d = {'error_code': 0, 'status': 'new'}
@@ -207,6 +216,38 @@ def test_login_and_status(ds, base):
         ds._new_http_session = old_factory
         ds.cancel_login()
     return dirs
+
+
+def test_cancel_inflight(ds, base):
+    print('[1b] 取消登录时，已在飞的扫码请求回来也不能覆盖 idle')
+    reset_env(ds, base)
+    FakeLoginSession.instances.clear()
+    old_interval, old_timeout = ds.POLL_INTERVAL, ds.LOGIN_TIMEOUT
+    old_factory = ds._new_http_session
+    ds.POLL_INTERVAL = 0.01
+    ds.LOGIN_TIMEOUT = 5
+    FakeLoginSession.block_after_enter = True
+    FakeLoginSession.block_started = threading.Event()
+    FakeLoginSession.block_release = threading.Event()
+    ds._new_http_session = lambda with_api_headers=False: FakeLoginSession()
+    try:
+        r = ds.start_login()
+        check('启动登录成功', r.get('ok'), str(r))
+        check('轮询确实进入了服务器请求', FakeLoginSession.block_started.wait(2))
+        ds.cancel_login()
+        FakeLoginSession.block_release.set()
+        time.sleep(0.15)
+        st = ds.login_public()
+        check('取消后在飞请求返回也不会把状态改回 waiting_scan', st.get('state') == 'idle', str(st))
+        check('取消后仍未登录', ds.connected() is False)
+    finally:
+        FakeLoginSession.block_after_enter = False
+        FakeLoginSession.block_started = None
+        FakeLoginSession.block_release = None
+        ds.POLL_INTERVAL = old_interval
+        ds.LOGIN_TIMEOUT = old_timeout
+        ds._new_http_session = old_factory
+        ds.cancel_login()
 
 
 def seed_synced_session(ds):
@@ -405,6 +446,7 @@ def main():
     try:
         import doubao_sync as ds
         dirs = test_login_and_status(ds, os.path.join(tmp, 'case_login'))
+        test_cancel_inflight(ds, os.path.join(tmp, 'case_cancel'))
         test_sync_kb(ds, os.path.join(tmp, 'case_kb'))
         test_sync_folder_and_offline(ds, os.path.join(tmp, 'case_folder'))
         test_chunking(ds)
