@@ -1,0 +1,83 @@
+== preflight == 2026-12-26 18:17:40
+listeners {}
+shell binary sha 9e797917de6760a4a58a3793e91cc995c6003a14f5fd2c987ab1928bd8d3ae05  /Users/kevin/Applications/知识中枢.app/Contents/MacOS/知识中枢
+shell plist " => "2.0.32"
+app.log /Users/kevin/知识中枢资料/日志/app.log 1539137
+start.log /Users/kevin/知识中枢资料/日志/启动.log None
+
+== RUN 1 launch t0=1798280260.614 2026-12-26 18:17:40 ==
+open rc= 0 
+shell_pid=66448 at +0.076s
+gateway_health at +10.908s {'owner': '方志宁', 'version': '2.0.32'}
+first_root_request at +11.425s
+first_data_request at +11.579s
+  +10.908s 26/Dec/2026 18:17:43 /health
+  +10.908s 26/Dec/2026 18:17:51 /api/health
+  +11.374s 26/Dec/2026 18:17:51 /health
+  +11.374s 26/Dec/2026 18:17:51 /api/health
+  +11.425s 26/Dec/2026 18:17:51 /
+  +11.425s 26/Dec/2026 18:17:52 /manifest.webmanifest
+  +11.579s 26/Dec/2026 18:17:52 /api/stats
+  +11.579s 26/Dec/2026 18:17:52 /api/workdir
+  +11.579s 26/Dec/2026 18:17:52 /api/about
+  +11.579s 26/Dec/2026 18:17:52 /api/version
+about: {'version': '2.0.32', 'commit': 'd05fd96171e5edc2fb92585805ba9fd8dde3e2f5', 'ok': True}
+listeners: {8765: ['66921'], 8766: ['66719'], 8767: ['66718'], 8768: ['66769']}
+shell alive: True
+
+== quit after run 1 ==
+osascript rc= 0 
+shell_gone at +0.200s
+all_listeners_gone at +0.392s
+listeners after quit: {}
+residual: 66769 /Users/kevin/Library/Application Support/知识中枢/runtime/agent-venv/bin/python main.py --host 127.0.0.1 --port 8768 --profile prod
+
+== RUN 2 launch t0=1798280275.318 2026-12-26 18:17:55 ==
+open rc= 0 
+shell_pid=67042 at +0.056s
+gateway_health at +7.617s {'owner': '方志宁', 'version': '2.0.32'}
+first_root_request at +8.084s
+first_data_request at +8.191s
+  +7.617s 26/Dec/2026 18:17:57 /health
+  +7.617s 26/Dec/2026 18:18:02 /api/health
+  +8.034s 26/Dec/2026 18:18:03 /health
+  +8.034s 26/Dec/2026 18:18:03 /api/health
+  +8.084s 26/Dec/2026 18:18:03 /
+  +8.084s 26/Dec/2026 18:18:03 /manifest.webmanifest
+  +8.191s 26/Dec/2026 18:18:03 /api/workdir
+  +8.191s 26/Dec/2026 18:18:03 /api/stats
+about: {'version': '2.0.32', 'commit': 'd05fd96171e5edc2fb92585805ba9fd8dde3e2f5', 'ok': True}
+listeners: {8765: ['67307'], 8766: ['67150'], 8767: ['67149'], 8768: ['67172']}
+shell alive: True
+
+== final state ==
+shell_pid 67042  alive True
+listeners {8765: ['67307'], 8766: ['67150'], 8767: ['67149'], 8768: ['67172']}
+workdir: {'current': '/Users/kevin/知识中枢资料/原件库/我的文档', 'knowledge_root': '/Users/kevin/知识中枢资料', 'exists': True, 'writable': True, 'pending': False, 'restart_required': False}
+storage: {'configured': True, 'root': '/Users/kevin/知识中枢资料', 'writable': True, 'available': None}
+start log exists True size 1132
+--- start log tail ---
+[app] [kbctl] app 没在跑
+[app] [kbctl] app 已拉起 pid=66718，等健康检查…
+[app] [kbctl] app 就绪 http://127.0.0.1:8767/
+[api] [kbctl] api 没在跑
+[api] [kbctl] api 已拉起 pid=66719，等健康检查…
+[api] [kbctl] api 就绪 http://127.0.0.1:8766/
+[agent] [kbctl] agent 没在跑
+[agent] [kbctl] 新智能体已拉起 pid=66769，等健康检查…
+[agent] [kbctl] 新智能体就绪 http://127.0.0.1:8768/
+[kbctl] gateway 没在跑
+[kbctl] 混合网关已拉起 pid=66921，等健康检查…
+[kbctl] 混合网关就绪 http://127.0.0.1:8765/
+[app] [kbctl] app 没在跑
+[app] [kbctl] app 已拉起 pid=67149，等健康检查…
+[app] [kbctl] app 就绪 http://127.0.0.1:8767/
+[api] [kbctl] api 没在跑
+[api] [kbctl] api 已拉起 pid=67150，等健康检查…
+[api] [kbctl] api 就绪 http://127.0.0.1:8766/
+[agent] [kbctl] agent 没在跑
+[agent] [kbctl] 新智能体已拉起 pid=67172，等健康检查…
+[agent] [kbctl] 新智能体就绪 http://127.0.0.1:8768/
+[kbctl] gateway 没在跑
+[kbctl] 混合网关已拉起 pid=67307，等健康检查…
+[kbctl] 混合网关就绪 http://127.0.0.1:8765/

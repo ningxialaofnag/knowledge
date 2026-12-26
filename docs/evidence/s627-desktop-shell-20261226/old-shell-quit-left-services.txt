@@ -1,0 +1,18 @@
+== before ==
+41940 /Users/kevin/Applications/知识中枢.app/Contents/MacOS/知识中枢
+2026-12-26 18:14:37 1798280077
+port 8765 pid=35426 
+port 8766 pid=35004 
+port 8767 pid=35003 
+port 8768 pid=35081 
+port 8770 pid=
+port 8771 pid=
+== quitting ==
+t0=1798280077.824856
+shell_gone_at 1798280078.159 waited 0.1
+== after 2s ==
+no shell
+port 8765 pid=35426 
+port 8766 pid=35004 
+port 8767 pid=35003 
+port 8768 pid=35081 
