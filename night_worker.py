@@ -167,7 +167,10 @@ def prune_failed_set(failed, ingested, exists=None, compiled=None):
         if not exists(p):
             dropped.append(p)                       # 文件没了
             continue
-        rel = os.path.relpath(p, config.WORKDOCS_DIR) if os.path.isabs(p) else p
+        try:
+            rel = os.path.relpath(p, config.WORKDOCS_DIR) if os.path.isabs(p) else p
+        except ValueError:      # Windows 跨盘符：退回绝对路径后按绝对路径比对
+            rel = p
         if compiled is not None:
             hit = p in compiled_set or rel in compiled_set or ('workdocs/' + rel) in compiled_set
         else:

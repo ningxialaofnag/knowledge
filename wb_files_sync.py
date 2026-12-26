@@ -246,7 +246,7 @@ def run(dry=False, verbose=True):
             mark = '对话引用' if r['linked'] else '按日期'
             print(f'  {r["mtime"]}  {r["size"]/1024:>8.0f}K  {mark}  {r["rel"]}')
         if len(rows) > 8:
-            print(f'  …其余 {len(rows)-8} 个见 {os.path.relpath(INDEX, BASE)}')
+            print(f'  …其余 {len(rows)-8} 个见 {config.to_rel(INDEX)}')
     return {'ok': True, 'added': added, 'skipped': skipped,
             'total': len(rows), 'linked': payload['linked']}
 

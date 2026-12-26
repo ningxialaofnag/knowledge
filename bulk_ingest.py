@@ -497,7 +497,10 @@ def rel_of(path):
     rel = docroots.rel_of(path)
     if rel is not None:
         return rel
-    rel = os.path.relpath(os.path.abspath(path), WORKDOCS)
+    try:
+        rel = os.path.relpath(os.path.abspath(path), WORKDOCS)
+    except ValueError:          # Windows 跨盘符：保留绝对路径，不能把入库流程打崩
+        return path
     return rel.replace(os.sep, '/')
 
 

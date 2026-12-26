@@ -420,13 +420,17 @@ def status():
         remote_info = _rs.public_status()
     except Exception as e:  # noqa: BLE001
         remote_info = {'ok': False, 'error': str(e), 'sources': []}
+    try:
+        state_file = os.path.relpath(STATE, BASE)
+    except ValueError:          # Windows 上程序与数据根不在同一盘符
+        state_file = STATE
     return {'ok': True, 'sources': out, 'now': time.strftime('%Y-%m-%d %H:%M:%S'),
             'now_run': runs.get('now'), 'data_updated': _data_updated(),
             'auto': _auto_info(),
             'workbuddy_live': live,
             'workbuddy_sources': wb_source_choice,
             'remote_sources': remote_info,
-            'state_file': os.path.relpath(STATE, BASE)}
+            'state_file': state_file}
 
 
 # ────────────────────────── 执行 ──────────────────────────

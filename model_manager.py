@@ -189,6 +189,14 @@ def _mask_error(err, key):
     return s[:300]
 
 
+def _display_path(path):
+    """展示用相对路径；Windows 跨盘符时退回绝对路径，不能抛异常。"""
+    try:
+        return os.path.relpath(path, BASE)
+    except ValueError:
+        return path
+
+
 # --------------------------------------------------------------------------
 # 默认配置 / 读写
 # --------------------------------------------------------------------------
@@ -198,7 +206,7 @@ def _seed_deepseek():
         d = ru.read_json(config.LLM_CONFIG, None) or {}
         p = d['models']['providers']['deepseek']
         if p.get('apiKey'):
-            rel = os.path.relpath(config.LLM_CONFIG, BASE)
+            rel = _display_path(config.LLM_CONFIG)
             ref = f'file:{rel}#models.providers.deepseek.apiKey'
         ms = p.get('models') or []
         ids = [m.get('id') for m in ms if isinstance(m, dict) and m.get('id')]
@@ -348,7 +356,7 @@ def list_providers():
         'providers': rows,
         'active': apid,
         'presets': PRESETS,
-        'configFile': os.path.relpath(CFG, BASE),
+        'configFile': _display_path(CFG),
         'savedAt': d.get('updatedAt'),
     }
 

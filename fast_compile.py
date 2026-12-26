@@ -88,7 +88,10 @@ def extract(path):
 
 def apply_one(graph, path, name, content, data):
     src_id = nw.source_node_id(graph, path)
-    src_rel = docroots.rel_of(path) or os.path.relpath(path, config.WORKDOCS_DIR)
+    try:
+        src_rel = docroots.rel_of(path) or os.path.relpath(path, config.WORKDOCS_DIR)
+    except ValueError:          # Windows 跨盘符：图节点退回绝对路径
+        src_rel = path
     wc.add_node(graph, src_id, 'source', name, {'path': src_rel})
     ent = con = rel = 0
     for e in (data.get('entities') or [])[:10]:
