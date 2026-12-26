@@ -1,0 +1,6 @@
+verified 2026-12-27 01:14:26 CST
+GitHub releases: [('v2.0.46', 498659090)]
+ GitHub v2.0.46 [('kb-agent_2.0.46_all.fpk', 87579661), ('KnowledgeHub-2.0.46-macOS.dmg', 51472863)]
+Gitee releases: [('v2.0.46', 1521430)]
+ Gitee v2.0.46 [('知识中枢-2.0.46-macOS.dmg', None), ('kb-agent_2.0.46_all.fpk', None), ('v2.0.46.zip', None), ('v2.0.46.tar.gz', None)]
+ASSERT True True
