@@ -1,0 +1,33 @@
+date: 2026-12-26 22:12:39 CST
+Deleted tag 'v2.0.40' (was d78deab01)
+tags:
+v2.0.41
+remote: Powered by [01;33mGITEE.COM [0m[1.1.23]        
+remote: Set trace flag b343b78e        
+To https://gitee.com/pcmsc/knowledge.git
+   f56ef3dcf..961f6a6c0  sync-055 -> main
+gitee_main_rc=0
+remote: Powered by [01;33mGITEE.COM [0m[1.1.23]        
+remote: Set trace flag 33422cb8        
+To https://gitee.com/pcmsc/knowledge.git
+ * [new tag]             v2.0.41 -> v2.0.41
+gitee_tag_rc=0
+remote: Powered by [01;33mGITEE.COM [0m[1.1.23]        
+remote: Set trace flag fe475f88        
+To https://gitee.com/pcmsc/knowledge.git
+ - [deleted]             v2.0.40
+gitee_del_rc=0
+[gh] 通道：SSH over 443 → ssh.github.com
+[gh] 推 sync-055 → main
+To ssh://ssh.github.com:443/ningxialaofnag/knowledge.git
+   f56ef3dcf..961f6a6c0  sync-055 -> main
+[gh] 补推 tag
+To ssh://ssh.github.com:443/ningxialaofnag/knowledge.git
+ * [new tag]             v2.0.41 -> v2.0.41
+[gh] ✓ 已同步 → https://github.com/ningxialaofnag/knowledge
+[gh]   远端 main = 961f6a6c076d97cb3deee3c78d558936368f6beb（与本地 HEAD 一致）
+[gh]   版本 2.0.41
+gh_push_rc=0
+To ssh://ssh.github.com:443/ningxialaofnag/knowledge.git
+ - [deleted]             v2.0.40
+gh_del_rc=0
