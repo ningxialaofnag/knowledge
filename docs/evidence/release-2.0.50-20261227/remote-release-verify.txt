@@ -1,0 +1,9 @@
+local version 2.0.50
+local artifacts [('知识中枢-2.0.50-macOS.dmg', 52376823), ('kb-agent_2.0.50_all.fpk', 87603190)]
+GitHub 200 [('KnowledgeHub-2.0.50-macOS.dmg', 52376823), ('kb-agent_2.0.50_all.fpk', 87603190)]
+GitHub releases [('v2.0.50', 498722112)]
+Gitee [('v2.0.50', 1521610, [('知识中枢-2.0.50-macOS.dmg', None), ('kb-agent_2.0.50_all.fpk', None), ('v2.0.50.zip', None), ('v2.0.50.tar.gz', None)])]
+Gitee HEAD 知识中枢-2.0.50-macOS.dmg Content-Length: 52376823 rc 0
+Gitee HEAD kb-agent_2.0.50_all.fpk Content-Length: 87603190 rc 0
+gitee tag 86a3d467aedb4d630e5f77c2fcfb50368d78428d	refs/tags/v2.0.50 rc 0
+github tag 86a3d467aedb4d630e5f77c2fcfb50368d78428d	refs/tags/v2.0.50 rc 0
