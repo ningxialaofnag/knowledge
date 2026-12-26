@@ -57,4 +57,36 @@
   `docs/evidence/release-2.0.21-20261226/full-check.txt`。
 - **真实同步**：14:08:17–14:09:14，18 会话 / 13,005 条消息 / 40 份 Markdown / 56.1s。
   （该次成功发生在 2.0.20；2.0.21 只改桌面壳生命周期，不改豆包同步逻辑。）
-- **安装后稳定性**：见下方“安装后验收”一节（安装 2.0.21 后补写）。
+- **安装后稳定性（2.0.21）**：从 2.0.21 DMG 取出 `KBShell`，替换本机
+  `~/Applications/知识中枢.app/Contents/MacOS/知识中枢` 和程序目录同名文件后重启桌面壳
+  （PID 41940，14:13:14 启动）。安装时信息：`AppShell.swift` 编译进壳的版本 2.0.21，
+  Info.plist 已由自升级刷新为 2.0.21，壳二进制 SHA-256 前缀 `7dee88608ef6`。
+  - 修复候选壳的 `settings_check.py`：**31s、rc=0、SETTINGS: OK**；
+  - 随后 `audit.py --quick --pages dash,agent,search,docs,wiki,eval,settings`：
+    **130s、rc=0、末行 `== FAIL: 0 ==`**，审计期间及结束后桌面壳仍在运行；
+  - 2.0.21 官方自升级（操作 `20261226-143047-235ab3`，14:31:46 done）后再跑一次
+    `settings_check.py`：**rc=0**；进程 41940 从 14:13:14 起持续存活 19 分 32 秒，
+    最近一份桌面壳崩溃报告仍是修复前的 `知识中枢-2026-12-26-140729.ips`，没有新的崩溃；
+  - 全量 `audit.py` 在 nebula 页面多次 `live=False` 等待，超过 10 分钟被按 AGENTS §9
+    停止，日志 `docs/evidence/release-2.0.21-20261226/ui-audit-full-killed-at-10min.txt`；
+    本次壳修复期间没有新增桌面壳崩溃，但未把这项写成“全量巡检通过”。定向巡检已覆盖本次
+    改动的设置/对话入口页面并 `FAIL:0`。
+  - **真实官方网页窗口关闭/自动隐藏的最终点击**：本次无法通过计算机使用权限（用户未在
+    CUA 授权提示中响应，按规则不重试）现场点一次。用户已不需要重新登录（登录态已保存），
+    但如果之后再次点击「用豆包官方网页登录」，预期行为是窗口只隐藏、不退出程序；该交互
+    仍建议留作现场二次确认。代码层面已不再调用 `.close()`/释放窗口，窗口关闭事件改为
+    `orderOut`，且登录成功回调不再调用主 WebView 的 `evaluateJavaScript`。
+
+## 2.0.21 发布与升级
+
+- 发布提交 `93c5c2b9`，tag `v2.0.21`；GitHub release `v2.0.21` id=498116473、
+  Gitee release id=1517951，各两个附件上传成功，旧 v2.0.20 发行版已自动清理；
+  `docs/下载.md` 已更新为 2.0.21。
+- 本机官方自升级：`2.0.20 → 2.0.21`，操作 `20261226-143047-235ab3`，state=done；
+  生产 `/api/about` = **2.0.21 / 93c5c2b9**；`/api/update/status` = `up_to_date`。
+- 升级前备份：`~/Library/Application Support/知识中枢-backup-pre-2.0.21-20261226`
+  （518M，0700）。
+- 登录态保持不变：升级后 `/api/conv/sync/doubao/status` 仍为
+  `connected=true, name=老方, configured=true, syncing=false, target_dir=…/sources/对话/豆包导入`；
+  最近一次成功同步仍为 18 会话 / 13,005 条 / 40 文件 / 56.1s / 2026-12-26 14:09:14。
+  现场状态快照：[live-sync-status.json](live-sync-status.json)。

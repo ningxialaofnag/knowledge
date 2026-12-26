@@ -1,0 +1,41 @@
+{
+  "config": {
+    "daily_at": "23:00",
+    "dest_mode": "kb",
+    "folder": "",
+    "interval_min": 30,
+    "schedule": "interval"
+  },
+  "configured": true,
+  "connected": true,
+  "dest_mode": "kb",
+  "last_run": {
+    "archived_added": 12886,
+    "at": "2026-12-26 14:09:14",
+    "changed_files": 40,
+    "conv_total": 18,
+    "convs_touched": 18,
+    "dest": "/Users/kevin/Library/Application Support/知识中枢/sources/对话/豆包导入",
+    "dest_mode": "kb",
+    "error": "",
+    "new_messages": 13005,
+    "ok": true,
+    "secs": 56.1,
+    "trigger": "manual"
+  },
+  "login": {
+    "expires_at": null,
+    "message": "还没有登录豆包",
+    "name": "",
+    "started_at": null,
+    "state": "idle"
+  },
+  "login_expired": false,
+  "name": "老方",
+  "now": "2026-12-26 14:31:49",
+  "ok": true,
+  "progress": null,
+  "saved_at": "2026-12-26 14:07:23",
+  "syncing": false,
+  "target_dir": "/Users/kevin/Library/Application Support/知识中枢/sources/对话/豆包导入"
+}

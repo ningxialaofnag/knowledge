@@ -1,0 +1,57 @@
+== hv ==
+名字  : kb-ui-audit-2.0.21-quick
+命令  : ./venv/bin/python tools/ui/audit.py --quick --pages dash,agent,search,docs,wiki,eval,settings
+开始  : 2026-12-26 14:25:36
+预检  : 内存空闲 38%  swap 已用 50284.56M  超时 3600s
+
+  320x568 dash      ok
+  320x568 agent     ok 外壳菜单3组/9项 素材面板320x421 可滚=True
+  320x568 search    ok
+  320x568 docs      ok
+  320x568 wiki      ok
+  320x568 eval      ok
+  320x568 settings  ok
+  375x667 dash      ok
+  375x667 agent     ok 外壳菜单3组/9项 素材面板375x422 可滚=True
+  375x667 search    ok
+  375x667 docs      ok
+  375x667 wiki      ok
+  375x667 eval      ok
+  375x667 settings  ok
+  390x844 dash      ok
+  390x844 agent     ok 外壳菜单3组/9项 素材面板390x402 可滚=True
+  390x844 search    ok
+  390x844 docs      ok
+  390x844 wiki      ok
+  390x844 eval      ok
+  390x844 settings  ok
+ 768x1024 dash      ok
+ 768x1024 agent     ok 外壳菜单3组/9项 素材面板768x402 可滚=True
+ 768x1024 search    ok
+ 768x1024 docs      ok
+ 768x1024 wiki      ok
+ 768x1024 eval      ok
+ 768x1024 settings  ok
+ 1024x768 dash      ok
+ 1024x768 agent     ok 外壳菜单0组/9项 素材面板460x343 可滚=True
+ 1024x768 search    ok
+ 1024x768 docs      ok
+ 1024x768 wiki      ok
+ 1024x768 eval      ok
+ 1024x768 settings  ok
+ 1440x900 dash      ok
+ 1440x900 agent     ok 外壳菜单3组/9项 素材面板460x343 可滚=True
+ 1440x900 search    ok
+ 1440x900 docs      ok
+ 1440x900 wiki      ok
+ 1440x900 eval      ok
+ 1440x900 settings  ok
+
+== FAIL: 0 ==
+
+== hv 账单 ==
+耗时      : 130s
+退出码    : 0
+峰值内存  : 0.49 GB
+峰值 CPU  : 88%  （macOS 单核算 100%，M4 Pro 共 1200%）
+日志      : /Users/kevin/Library/Logs/heavy/20261226-142536_kb-ui-audit-2.0.21-quick.log
