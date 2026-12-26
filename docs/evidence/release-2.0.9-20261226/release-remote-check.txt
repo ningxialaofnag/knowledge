@@ -1,0 +1,10 @@
+GitHub releases: v2.0.9
+  v2.0.9 kb-agent_2.0.9_all.fpk size=87974166 state=uploaded
+  v2.0.9 KnowledgeHub-2.0.9-macOS.dmg size=57891887 state=uploaded
+Gitee releases: v2.0.9
+  v2.0.9 知识中枢-2.0.9-macOS.dmg size=None
+  v2.0.9 kb-agent_2.0.9_all.fpk size=None
+  v2.0.9 v2.0.9.zip size=None
+  v2.0.9 v2.0.9.tar.gz size=None
+Gitee main: 26cd981c4436943b2035d4321a214ecb9194593c
+Gitee v2.0.9 peeled: 26cd981c4436943b2035d4321a214ecb9194593c

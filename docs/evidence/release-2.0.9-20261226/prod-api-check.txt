@@ -1,0 +1,12 @@
+/api/health 200 322
+/api/version 200 177
+/api/about 200 636
+  version=2.0.9 commit=26cd981c4436943b2035d4321a214ecb9194593c
+/api/update/status 200 7756
+/api/workdir 200 951
+/api/classify/status 200 606
+/?page=settings 200 604744
+  workdirBanner=2 classify=3
+/?page=settings#classify 200 604744
+/agent-settings?embed=1&only=classify 200 212426
+  classifyPanel=2
