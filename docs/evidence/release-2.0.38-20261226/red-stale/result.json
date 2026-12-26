@@ -1,0 +1,231 @@
+{
+  "url": "http://127.0.0.1:8765",
+  "passed": 2,
+  "failed": 1,
+  "cases": [
+    {
+      "name": "embed-1440",
+      "staleCss": false,
+      "ok": true,
+      "failures": [],
+      "errors": [],
+      "initial": {
+        "bar": {
+          "left": 462,
+          "top": 800,
+          "right": 1230,
+          "bottom": 836,
+          "width": 768,
+          "height": 36
+        },
+        "model": {
+          "left": 794,
+          "top": 801,
+          "right": 1125,
+          "bottom": 835,
+          "width": 331,
+          "height": 34
+        },
+        "send": {
+          "left": 1194,
+          "top": 800,
+          "right": 1230,
+          "bottom": 836,
+          "width": 36,
+          "height": 36
+        },
+        "mat": {
+          "left": 501,
+          "top": 801,
+          "right": 572,
+          "bottom": 835,
+          "width": 71,
+          "height": 34
+        },
+        "skill": {
+          "left": 579,
+          "top": 801,
+          "right": 650,
+          "bottom": 835,
+          "width": 71,
+          "height": 34
+        },
+        "modelInBar": true,
+        "skillInBar": true,
+        "modelBeforeSend": true,
+        "skillAfterMat": true,
+        "modelVisible": true,
+        "skillVisible": true,
+        "selectDisabled": false,
+        "overflow": 0
+      },
+      "focus": {
+        "ok": true,
+        "focused": true,
+        "inputOutlineStyle": "none",
+        "inputOutlineWidth": "0px",
+        "inputOutlineOffset": "0px",
+        "boxShadowBefore": "rgb(200, 176, 138) 0px 0px 0px 1.5px, rgba(200, 176, 138, 0.12) 0px 0px 0px 4px, rgba(27, 36, 48, 0.5) 0px 22px 50px -30px",
+        "boxShadowAfter": "rgb(49, 90, 125) 0px 0px 0px 1.5px, rgba(49, 90, 125, 0.12) 0px 0px 0px 4px, rgba(27, 36, 48, 0.5) 0px 22px 50px -30px",
+        "boxFocusRing": true
+      },
+      "skillOptions": 22,
+      "chip": "技能：21世纪资本论\n✕",
+      "sentSkill": "capital-21c",
+      "sentSkills": [
+        "capital-21c"
+      ]
+    },
+    {
+      "name": "standalone-1440",
+      "staleCss": false,
+      "ok": true,
+      "failures": [],
+      "errors": [],
+      "initial": {
+        "bar": {
+          "left": 475,
+          "top": 800,
+          "right": 1243,
+          "bottom": 836,
+          "width": 768,
+          "height": 36
+        },
+        "model": {
+          "left": 807,
+          "top": 801,
+          "right": 1138,
+          "bottom": 835,
+          "width": 331,
+          "height": 34
+        },
+        "send": {
+          "left": 1207,
+          "top": 800,
+          "right": 1243,
+          "bottom": 836,
+          "width": 36,
+          "height": 36
+        },
+        "mat": {
+          "left": 514,
+          "top": 801,
+          "right": 585,
+          "bottom": 835,
+          "width": 71,
+          "height": 34
+        },
+        "skill": {
+          "left": 592,
+          "top": 801,
+          "right": 663,
+          "bottom": 835,
+          "width": 71,
+          "height": 34
+        },
+        "modelInBar": true,
+        "skillInBar": true,
+        "modelBeforeSend": true,
+        "skillAfterMat": true,
+        "modelVisible": true,
+        "skillVisible": true,
+        "selectDisabled": false,
+        "overflow": 0
+      },
+      "focus": {
+        "ok": true,
+        "focused": true,
+        "inputOutlineStyle": "none",
+        "inputOutlineWidth": "0px",
+        "inputOutlineOffset": "0px",
+        "boxShadowBefore": "rgb(200, 176, 138) 0px 0px 0px 1.5px, rgba(200, 176, 138, 0.12) 0px 0px 0px 4px, rgba(27, 36, 48, 0.5) 0px 22px 50px -30px",
+        "boxShadowAfter": "rgb(49, 90, 125) 0px 0px 0px 1.5px, rgba(49, 90, 125, 0.12) 0px 0px 0px 4px, rgba(27, 36, 48, 0.5) 0px 22px 50px -30px",
+        "boxFocusRing": true
+      },
+      "skillOptions": 22,
+      "chip": "技能：21世纪资本论\n✕",
+      "sentSkill": "capital-21c",
+      "sentSkills": [
+        "capital-21c"
+      ]
+    },
+    {
+      "name": "embed-1440-stale-a11y",
+      "staleCss": true,
+      "ok": false,
+      "failures": [
+        "输入框聚焦仍画了内层方框：outline=solid/2px offset=2px"
+      ],
+      "errors": [],
+      "initial": {
+        "bar": {
+          "left": 462,
+          "top": 800,
+          "right": 1230,
+          "bottom": 836,
+          "width": 768,
+          "height": 36
+        },
+        "model": {
+          "left": 794,
+          "top": 801,
+          "right": 1125,
+          "bottom": 835,
+          "width": 331,
+          "height": 34
+        },
+        "send": {
+          "left": 1194,
+          "top": 800,
+          "right": 1230,
+          "bottom": 836,
+          "width": 36,
+          "height": 36
+        },
+        "mat": {
+          "left": 501,
+          "top": 801,
+          "right": 572,
+          "bottom": 835,
+          "width": 71,
+          "height": 34
+        },
+        "skill": {
+          "left": 579,
+          "top": 801,
+          "right": 650,
+          "bottom": 835,
+          "width": 71,
+          "height": 34
+        },
+        "modelInBar": true,
+        "skillInBar": true,
+        "modelBeforeSend": true,
+        "skillAfterMat": true,
+        "modelVisible": true,
+        "skillVisible": true,
+        "selectDisabled": false,
+        "overflow": 0
+      },
+      "focus": {
+        "ok": true,
+        "focused": true,
+        "inputOutlineStyle": "solid",
+        "inputOutlineWidth": "2px",
+        "inputOutlineOffset": "2px",
+        "boxShadowBefore": "rgb(200, 176, 138) 0px 0px 0px 1.5px, rgba(200, 176, 138, 0.12) 0px 0px 0px 4px, rgba(27, 36, 48, 0.5) 0px 22px 50px -30px",
+        "boxShadowAfter": "rgb(49, 90, 125) 0px 0px 0px 1.5px, rgba(49, 90, 125, 0.12) 0px 0px 0px 4px, rgba(27, 36, 48, 0.5) 0px 22px 50px -30px",
+        "boxFocusRing": true
+      },
+      "skillOptions": 22,
+      "chip": "技能：21世纪资本论\n✕",
+      "sentSkill": "capital-21c",
+      "sentSkills": [
+        "capital-21c"
+      ]
+    }
+  ],
+  "failures": [
+    "输入框聚焦仍画了内层方框：outline=solid/2px offset=2px"
+  ]
+}

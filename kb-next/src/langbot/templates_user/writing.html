@@ -695,12 +695,22 @@
     *{animation-duration:.01ms!important;transition-duration:.01ms!important;scroll-behavior:auto!important}
   }
 </style>
-<link rel="stylesheet" href="static/cosmos-agent.css?v=20261215b">
-<link rel="stylesheet" href="static/ui-v2/agent-light.css?v=20261219e">
-<link rel="stylesheet" href="static/ui-v2/agent-embed.css?v=20261219a">
-<link rel="stylesheet" href="static/ui-v2/agent-premium.css?v=20261219e">
-<link rel="stylesheet" href="static/ui-v2/a11y.css?v=20261226a">
-<link rel="stylesheet" href="static/ui-v2/agent-round2.css?v=20261221a">
+<link rel="stylesheet" href="static/cosmos-agent.css?v=20261226b">
+<link rel="stylesheet" href="static/ui-v2/agent-light.css?v=20261226b">
+<link rel="stylesheet" href="static/ui-v2/agent-embed.css?v=20261226b">
+<link rel="stylesheet" href="static/ui-v2/agent-premium.css?v=20261226b">
+<link rel="stylesheet" href="static/ui-v2/a11y.css?v=20261226b">
+<link rel="stylesheet" href="static/ui-v2/agent-round2.css?v=20261226b">
+<style>
+/* 焦点环只画在圆角 #box 上；内部 textarea 不画方框。放在页面内联并带 !important，
+   即使 WebKit 仍缓存了旧的外部 a11y.css，输入框也不会再出现“方框套圆框”。 */
+#box > #input:focus,
+#box > #input:focus-visible {
+  outline: none !important;
+  outline-offset: 0 !important;
+  box-shadow: none !important;
+}
+</style>
 </head>
 <body>
 
