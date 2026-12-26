@@ -189,6 +189,13 @@ print(json.dumps({"kr": config.KNOWLEDGE_ROOT, "data": config.KB_DATA_ROOT,
                   lines[4] == os.path.join(root, '日志'), lines)
         # mac/env.mac.sh 不得在程序目录创建与新根无关的目录
         check('新根模式不在程序目录建 inbox', not os.path.exists(os.path.join(ROOT, 'inbox', '.write_probe')))
+        # API 进程的 pid 也必须写进根内日志目录，不能每启动一次又在程序目录建 logs/api.pid
+        api_src = open(os.path.join(ROOT, 'api_server.py'), encoding='utf-8').read()
+        check('API pid 跟随 LOG_DIR',
+              'os.path.join(log_dir, \'api.pid\')' in api_src and
+              'log_dir = config.LOG_DIR' in api_src and
+              "os.path.join('logs', 'api.pid')" not in api_src,
+              'api_server.py 仍往相对 logs/ 写 pid')
     finally:
         if old_pointer is None:
             os.environ.pop('KB_STORAGE_ROOT_FILE', None)
