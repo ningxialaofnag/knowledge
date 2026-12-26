@@ -1,0 +1,2 @@
+9cd3643d75f192eeb87b1ae26b97e7ba91c3b4fbb87b7535a02d81abf4dd9b9f  dist/知识中枢-2.0.29-macOS.dmg
+10a002905a8f0d87f3a09ede685c627daccff9d32d52e16c57ae1e67522913be  dist/kb-agent_2.0.29_all.fpk
