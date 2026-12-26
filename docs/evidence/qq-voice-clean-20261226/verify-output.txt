@@ -1,0 +1,17 @@
+## 2026-12-26 23:18:46 CST verify.mjs
+voice-only OK: {"content":"现在接通了是吧。没问题了，是这样吗？","images":[],"files":[]}
+duplicate transcript OK
+voice plus text OK: {"content":"现在接通了是吧。没问题了，是这样吗？\n再补一句文字","images":[],"files":[]}
+audio/silk voice OK
+voice plus image OK: {"content":"现在接通了是吧。没问题了，是这样吗？","images":1,"files":0}
+plain text OK
+normal file still staged OK
+ALL VOICE-CLEAN CHECKS PASSED
+
+## guard --check
+{
+  "state": "ok",
+  "version": "5.16.0",
+  "at": "2026-12-26 23:18:31",
+  "note": "源码与 lib/index.js 均无 [voice] 标记"
+}
