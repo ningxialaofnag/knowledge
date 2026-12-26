@@ -13,6 +13,17 @@
 - 从目录清单里移除某个来源后，它已入库的文档怎么处理（现在只是标记“来源不存在”）
 - 安装器配置页的多目录交互，需要真机再点一遍
 
+## [2.0.34] - 2026-12-26
+
+### 修复
+
+- **升级日志与旧 API PID 不再回写程序目录 `logs/`（S-616 残留）**：2.0.33 升级后仍会在程序目录看到旧 API 写的 `logs/api.pid`、旧更新器写的 `logs/update.log`，导致 `storage/status` 继续显示 `legacy_present=true`。现在 `update_engine` 拉起升级子进程的 stdout/stderr 与 `self_update` 的日志读写统一走知识根日志目录：有知识根时读指针写到 `<根>/日志/update.log`，未配置知识根的旧安装才回落到程序目录 `logs/`。从 2.0.33 升到本版的这最后一次由旧更新器执行，可能仍会短暂写一份旧位置的 `update.log`；本机已在升级后将该旧目录整体移到知识根的迁移备份中并验证不再重建。
+
+### 工程验证
+
+- `tests/test_archive_update.py` **24/0**（新增：带知识根指针的归档升级只写 `<根>/日志/update.log`，程序目录不产生 `logs/update.log`）；`tests/test_update_engine.py` **11/0**（新增：有指针时日志目录为 `<根>/日志`，无指针回落 `base/logs`）；其余 S-627 回归不变。
+- `UV_NO_SYNC=1 hv kb-full-check-2034 bash kb-next/scripts/check.sh`：**1479 passed + 180 passed**，rc=0，耗时 58s，峰值内存 0.83GB；`tools/pycheck.py` OK（588 个文件）；`bash deploy/check_release_integrity.sh . source/mac`、`git diff --check` 均通过。
+
 ## [2.0.33] - 2026-12-26
 
 ### 修复
