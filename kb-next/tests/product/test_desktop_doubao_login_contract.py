@@ -19,8 +19,11 @@ def test_desktop_shell_opens_official_doubao_login_only_in_same_app():
     assert 'sessionid' in text
     assert '/api/conv/sync/doubao/login/import-browser' in text
     assert 'X-KB-Shell' in text
-    block = text.split('func openDoubaoWebLogin()', 1)[1].split('func windowWillClose', 1)[0]
+    block = text.split('func openDoubaoWebLogin()', 1)[1]
+    block = block.split('func webView(_ webView: WKWebView, didFailProvisionalNavigation', 1)[0]
     assert 'NSWorkspace.shared.open' not in block
+    assert '.close()' not in block
+    assert 'orderOut(nil)' in block
 
 
 def test_old_shell_only_offers_web_login_in_desktop_shell():

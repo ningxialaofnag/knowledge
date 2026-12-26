@@ -217,14 +217,6 @@ final class Shell: NSObject, NSApplicationDelegate, WKNavigationDelegate, WKUIDe
 
         let cfg = WKWebViewConfiguration()
         cfg.preferences.setValue(true, forKey: "developerExtrasEnabled")
-        // 只在桌面壳里暴露：页面据此显示「用豆包官方网页登录」入口；普通浏览器
-        // 没有该标记，页面会提示用扫码登录并在手机端完成验证，不会给出无效按钮。
-        let ucc = WKUserContentController()
-        ucc.addUserScript(WKUserScript(
-            source: "window.__KB_NATIVE_SHELL__=true;",
-            injectionTime: .atDocumentStart,
-            forMainFrameOnly: true))
-        cfg.userContentController = ucc
         web = WKWebView(frame: win.contentView!.bounds, configuration: cfg)
         web.autoresizingMask = [.width, .height]
         web.navigationDelegate = self
@@ -468,6 +460,11 @@ final class Shell: NSObject, NSApplicationDelegate, WKNavigationDelegate, WKUIDe
         if let existing = doubaoWindow {
             existing.makeKeyAndOrderFront(nil)
             NSApp.activate(ignoringOtherApps: true)
+            if doubaoPoll == nil {
+                doubaoPoll = Timer.scheduledTimer(withTimeInterval: 1.0, repeats: true) { [weak self] _ in
+                    self?.checkDoubaoLogin()
+                }
+            }
             return
         }
         let rect = NSRect(x: 0, y: 0, width: 980, height: 760)
@@ -498,14 +495,13 @@ final class Shell: NSObject, NSApplicationDelegate, WKNavigationDelegate, WKUIDe
         }
     }
 
-    func cleanupDoubaoWebLogin() {
+    /// 隐藏而不销毁第二个 WKWebView。2.0.20 现场证明在登录成功回调里
+    /// close()/释放该窗口会触发主进程 autorelease 崩溃；保留到本应用退出。
+    func hideDoubaoWebLogin() {
         doubaoPoll?.invalidate()
         doubaoPoll = nil
-        doubaoWeb?.navigationDelegate = nil
-        doubaoWeb?.uiDelegate = nil
-        doubaoWeb = nil
-        doubaoWindow = nil
         doubaoImporting = false
+        doubaoWindow?.orderOut(nil)
     }
 
     func checkDoubaoLogin() {
@@ -553,23 +549,36 @@ final class Shell: NSObject, NSApplicationDelegate, WKNavigationDelegate, WKUIDe
                     }
                     return
                 }
-                self.web.evaluateJavaScript("try{csDbRefresh&&csDbRefresh()}catch(e){}", completionHandler: nil)
-                self.doubaoWindow?.close()
+                // 页面自己的 1.5 秒轮询会读到 done 后关闭登录弹窗并刷新；
+                // 这里只把官方网页窗口藏起来，不能 close/释放（会触发崩溃）。
+                self.doubaoImporting = false
+                self.doubaoPoll?.invalidate()
+                self.doubaoPoll = nil
+                self.doubaoWindow?.orderOut(nil)
             }
         }.resume()
     }
 
-    func windowWillClose(_ notification: Notification) {
-        guard let w = notification.object as? NSWindow, w === doubaoWindow else { return }
-        cleanupDoubaoWebLogin()
+    func windowShouldClose(_ sender: NSWindow) -> Bool {
+        guard sender === doubaoWindow else { return true }
+        hideDoubaoWebLogin()
+        return false
     }
 
     func webView(_ webView: WKWebView, didFailProvisionalNavigation navigation: WKNavigation!, withError error: Error) {
+        guard webView === self.web else { return }
         if splashShown { return }
         showError("页面加载失败：\(error.localizedDescription)")
     }
 
     func webView(_ webView: WKWebView, didFinish navigation: WKNavigation!) {
+        guard webView === self.web else { return }
+        // 2.0.20 的 WKUserContentController 注入在 WebContent 重启后导致主进程
+        // autorelease 崩溃（2.0.20 现场两次 EXC_BAD_ACCESS）；改为页面加载完再设
+        // 本机页面的能力标记，不替换 WebView 的 contentController。
+        if let h = webView.url?.host, h == "127.0.0.1" || h == "localhost" {
+            webView.evaluateJavaScript("window.__KB_NATIVE_SHELL__=true;", completionHandler: nil)
+        }
         if let t = webView.title, !t.isEmpty { win.title = "知识中枢 · \(t)" }
     }
 
