@@ -1,0 +1,59 @@
+知识中枢存储盘点（只读）
+时间: 2026-12-26 15:20:39
+仓库: /Users/kevin/知识中枢
+
+程序目录（App Support）: /Users/kevin/Library/Application Support/知识中枢
+  -> 107977 个文件 / 3427.8 MB
+运行环境（程序资产，不是知识数据）: /Users/kevin/Library/Application Support/知识中枢/runtime
+  -> 82851 个文件 / 2537.3 MB
+更新缓存（不是知识数据）: /Users/kevin/Library/Application Support/知识中枢/data/update
+  -> 13226 个文件 / 362.4 MB
+当前选定的工作目录: /Users/kevin/知识库文档
+  -> 367 个文件 / 165.3 MB
+程序数据目录 data: /Users/kevin/Library/Application Support/知识中枢/data
+  -> 16885 个文件 / 501.2 MB
+  ├ 索引 LanceDB: /Users/kevin/Library/Application Support/知识中枢/data/lancedb
+  -> 2857 个文件 / 78.7 MB
+  ├ 索引 BM25: /Users/kevin/Library/Application Support/知识中枢/data/bm25_fast
+  -> 8 个文件 / 2.5 MB
+  ├ 知识页 knowledge_pages: /Users/kevin/Library/Application Support/知识中枢/data/knowledge_pages
+  -> 不存在
+  ├ 对话归档 conversations: /Users/kevin/Library/Application Support/知识中枢/data/conversations
+  -> 413 个文件 / 26.4 MB
+  ├ 外部采集 extlib: /Users/kevin/Library/Application Support/知识中枢/data/extlib
+  -> 186 个文件 / 3.9 MB
+  │    └ 原样归档 files: /Users/kevin/Library/Application Support/知识中枢/data/extlib/files
+  -> 181 个文件 / 3.9 MB
+  ├ 产品数据 product: /Users/kevin/Library/Application Support/知识中枢/data/product
+  -> 146 个文件 / 7.4 MB
+  ├ Agent 数据 agent: /Users/kevin/Library/Application Support/知识中枢/data/agent
+  -> 4 个文件 / 0.1 MB
+  └ 配置文件 config: /Users/kevin/Library/Application Support/知识中枢/data/config
+  -> 3 个文件 / 0.0 MB
+原件目录 sources: /Users/kevin/Library/Application Support/知识中枢/sources
+  -> 440 个文件 / 204.6 MB
+  ├ 旧版 workdocs 副本: /Users/kevin/Library/Application Support/知识中枢/sources/workdocs
+  -> 180 个文件 / 30.8 MB
+  ├ 上传月度归档 2026-12: /Users/kevin/Library/Application Support/知识中枢/sources/2026-12
+  -> 219 个文件 / 157.7 MB
+  └ 对话来源 对话: /Users/kevin/Library/Application Support/知识中枢/sources/对话
+  -> 41 个文件 / 16.1 MB
+收件箱 inbox: /Users/kevin/Library/Application Support/知识中枢/inbox
+  -> 0 个文件 / 0.0 MB
+导出 exports: /Users/kevin/Library/Application Support/知识中枢/exports
+  -> 0 个文件 / 0.0 MB
+日志 logs: /Users/kevin/Library/Application Support/知识中枢/logs
+  -> 23 个文件 / 3.7 MB
+
+外部采集顶部分类: law, lit, spec, std
+外部采集归档文件总数: 181
+是否存在名为 up 的目录: False
+
+当前工作目录一级子目录:
+  SynologyDrive -> 300 个文件 / 149.3 MB
+  对话 -> 67 个文件 / 16.1 MB
+
+指针文件:
+  /Users/kevin/Library/Application Support/知识中枢/知识库位置.txt -> 存在
+    '/Users/kevin/知识库文档\n'
+  /Users/kevin/Library/Application Support/知识中枢/知识存储位置.txt -> 不存在
