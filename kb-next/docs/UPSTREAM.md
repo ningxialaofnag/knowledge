@@ -9,7 +9,7 @@
 | 上游许可 | Apache-2.0（`LICENSES/LangBot-Apache-2.0.txt`） |
 | LocalAgent | 0.2.22（同仓库 `plugins/Runner/LocalAgent`；本仓库只保留 `src/langbot/pkg/agent/native/localagent/` 下的 `manifest.yaml` 与 `components/runner/default.yaml`） |
 | LangBot Plugin SDK | `langbot-plugin` 0.7.36（`sdk/`，Apache-2.0） |
-| 产品版本 | 2.0.12（2026-12-25 与发布树统一；此前 1.6.6、1.6.5、0.0.111、1.0.0-rc.1 为历史号） |
+| 产品版本 | 2.0.13（2026-12-25 与发布树统一；此前 1.6.6、1.6.5、0.0.111、1.0.0-rc.1 为历史号） |
 
 ## 1. 导入内容
 
@@ -33,7 +33,7 @@
 
 | 文件 | 改动 | 原因 |
 |---|---|---|
-| `src/langbot/__init__.py` | 版本读取从 `langbot` distribution 改为 `knowledgehub`（找不到时回退 `2.0.12`） | 产品包名与旧 LangBot 区分，避免安装元数据缺失时报错 |
+| `src/langbot/__init__.py` | 版本读取从 `langbot` distribution 改为 `knowledgehub`（找不到时回退 `2.0.13`） | 产品包名与旧 LangBot 区分，避免安装元数据缺失时报错 |
 | `src/langbot/templates/config.yaml` | `space.url` / `models_gateway_api_url` / `oauth_authorize_url` 置空；关闭 models service、release check、telemetry、execution trace、plugin marketplace 与 GitHub mirror | 手册要求第 2 步先断云/遥测/市场默认值，第 12 步再删代码 |
 | `src/langbot/pkg/product/**` | 新增产品胶水与最小核心 | 本步交付 |
 | `src/native_probe/**`、`tools/smoke_native_core.py` | 第 0 步原型迁入，路径/元数据适配 | 0-7 要求 |
