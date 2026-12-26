@@ -192,7 +192,7 @@ HuggingFace 国内镜像；离线机加 `--skip-model-download` 或先放好模�
 | **飞牛 fnOS（NAS，x86_64）** | `kb-agent_<版本>_all.fpk`（约 83 MB） | 应用中心先装 `nodejs_v22` · [安装说明](docs/安装-飞牛NAS.md) |
 | **macOS 13+**（Apple Silicon / Intel） | `知识中枢-<版本>-macOS.dmg`（约 56 MB） | 双击安装器；被拦一次去「隐私与安全性」放行 · [安装说明](docs/安装-macOS.md) |
 | **Linux**（Debian / Ubuntu / openSUSE） | Docker 镜像 / 源码 | [部署手册](deploy/README.md) |
-| **Windows 10 / 11** | `知识中枢-<版本>-Windows-x64.zip` | 先装 64 位 Python 3.12；源码安装器，无桌面壳、未实机验收 · [安装说明](docs/安装-Windows.md) |
+| **Windows 10 / 11** | `知识中枢-<版本>-Windows-x64.zip` | 先装 64 位 Python 3.12 与 VC++ 运行库；Windows 11 x64 已实机验证安装/升级/卸载，仍无桌面壳 · [安装说明](docs/安装-Windows.md) |
 
 > 表格里**故意不写版本号**：版本号会过期，链接不会。附件名里的版本号是包自己的名字，
 > 发行版页面（或下载页）最上面那条就是最新版。**升级只换程序，`data/` 里的知识库不动**；
@@ -408,7 +408,7 @@ HuggingFace 国内镜像；离线机加 `--skip-model-download` 或先放好模�
 | **macOS 13+**（Apple Silicon / Intel） | DMG 安装包，自带 Python 与运行环境；也可以从源码跑 | ✅ 双击能装，安装包见上面的「下载」 |
 | **Linux**（Debian / Ubuntu 系） | Docker；或 `deploy/install.sh` + systemd | ✅ 可用，脚本按幂等写的，重复执行不会覆盖已有配置 |
 | **openSUSE MicroOS** | Docker（同 Linux 一路，容器方式最省事） | ✅ 实测可跑；源码安装也可 |
-| **Windows 10 / 11** | 源码安装器 `windows\安装知识中枢.cmd`（需 Python 3.12） | 🚧 首次安装器已提供；无桌面壳/卸载器，未实机验收 |
+| **Windows 10 / 11** | 源码安装器 `windows\安装知识中枢.cmd`（需 Python 3.12） | 🚧 安装器、登录启动、卸载器已提供；Windows 11 x64 实机已验证安装/升级/卸载，仍无桌面壳 |
 
 上面三路（NAS / macOS / Linux）都**同时提供安装包和源码**：NAS 用 fpk 或 Docker，Mac 用 DMG，Linux 用 Docker；不想用包的直接 `git clone` 从源码跑。
 
@@ -580,7 +580,7 @@ static/ templates/    前端（无构建步骤，改完刷新即可）
   Python/依赖/向量模型由安装包备好，装完开 `http://<NAS地址>:8765/`
 - ✅ macOS：能装、能配、能跑，DMG 在 [发行版](https://gitee.com/pcmsc/knowledge/releases)
 - ✅ Linux / NAS：Docker 和裸机脚本都在用（我自己的 NAS 上一直在用）
-- 🚧 Windows：首次安装器已提供（需 Python 3.12），尚未 Windows 实机验收；无桌面壳/卸载器
+- 🚧 Windows：安装器、登录启动、卸载器已提供（需 Python 3.12 与 VC++ 运行库）；Windows 11 x64 已实机验证安装/升级/卸载，仍无桌面壳，Windows 10/ARM64/32 位与真实 OCR 未验收
 - ⚠️ 接口和数据结构还会变，别把它当稳定协议
 
 ### 已知限制（先说清楚，省得你装完发现）

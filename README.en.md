@@ -15,11 +15,11 @@
 > only to the endpoint *you* configured. 2.0 keeps optional native LangBot Space / marketplace /
 > telemetry integrations — disable them if you do not want those external connections.
 
-`MIT licensed` · `macOS 13+` · `fnOS NAS` · `Linux` · `Windows: source installer (Python 3.12 required; no hardware acceptance yet)`
+`MIT licensed` · `macOS 13+` · `fnOS NAS` · `Linux` · `Windows: x64 source installer (Python 3.12 required; tested on Windows 11 x64, no native shell)`
 
-> **Current version: 2.0.53 (Personal Edition, 2026-12-27).** 2.0.53 fixes two Windows code-level checks (S-667 / S-668): setup now checks both Python 3.12 and 64-bit, consistent with `--check`; `kbctl status` returns non-zero when any service is unhealthy or stopped, so the status window no longer closes before it can be read. The 2.0.52 Windows self-update/agent-dependency/environment-page fixes remain; there is still no Windows desktop shell, uninstaller or hardware acceptance, so A-10 remains open.
+> **Current version: 2.0.59 (Personal Edition, 2026-12-27).** 2.0.59 fixes the Windows uninstaller cleanup hang (S-679): `--remove-program` now removes the program directory while preserving the knowledge root. It keeps the 2.0.54–2.0.58 Windows additions and fixes: optional per-user login startup, uninstaller, Windows 11 x64 first-install and official-upgrade path, GBK-safe console output, UTF-8 update output, and legacy-updater port handling. There is still no native Windows desktop shell; Windows 10, ARM64/32-bit systems and real PaddleOCR remain unaccepted, so A-10 remains open.
 >
-> 2.0.53 engineering evidence: three new S-667 tests plus one S-668 lifecycle assertion; targeted 12 passed; full `kb-next/scripts/check.sh` **1563+180 passed** (72.96s+2.74s; hv 80s / 0.79GB). Still code-level plus a macOS run, with no real Windows machine yet.
+> 2.0.59 engineering evidence: Windows-related tests **89 passed**; full `kb-next/scripts/check.sh` **1593+180 passed** (65.88s + 1.98s). On a real Windows 11 x64 VM (Parallels), the installer, official upgrade 2.0.54→2.0.58, login-start registry on/off, and the fixed uninstaller that removes the program directory while keeping the knowledge root were exercised. The VM ran in a non-interactive SYSTEM session, not a complete ordinary-user desktop walkthrough.
 
 ---
 
@@ -144,7 +144,7 @@ Mirrors (same builds): [GitHub releases](https://github.com/ningxialaofnag/knowl
 | **fnOS NAS (x86_64)** | `kb-agent_<version>_all.fpk` (~83 MB) | **[Latest release](https://github.com/ningxialaofnag/knowledge/releases/latest)** · Install `nodejs_v22` from the App Center first · [guide (zh)](docs/安装-飞牛NAS.md) |
 | **macOS 13+** (Apple Silicon / Intel) | `KnowledgeHub-<version>-macOS.dmg` (~56 MB) | **[Latest release](https://github.com/ningxialaofnag/knowledge/releases/latest)** · Double-click installer, native WKWebView app · [guide (zh)](docs/安装-macOS.md) |
 | **Linux** (Debian / Ubuntu / openSUSE) | Docker or source | [deploy/README.md](deploy/README.md) |
-| **Windows 10 / 11** | `知识中枢-<version>-Windows-x64.zip` | Requires 64-bit Python 3.12; source installer, no desktop shell, not yet verified on Windows · [install guide](docs/安装-Windows.md) |
+| **Windows 10 / 11** | `知识中枢-<version>-Windows-x64.zip` | Requires 64-bit Python 3.12 and the VC++ runtime; Windows 11 x64 tested for install/upgrade/uninstall, still no desktop shell · [install guide](docs/安装-Windows.md) |
 
 The table carries no version numbers on purpose: **version numbers expire, links do not.** The version in an
 asset name is just that package's own name — the top entry on the releases page is the newest build.

@@ -72,7 +72,7 @@
 - **需要 Python 3.12 x64**：安装器不会自动下载 Python；Python 不在时 `.cmd` 会给出
   python.org 下载地址。
 - 自动升级（源码包模式）会使用 `windows\kbctl.py restart` 重启，并优先比对
-  `deploy\requirements-windows.txt`；Windows 11 实机记录见 2.0.54 发布证据。
+   `deploy\requirements-windows.txt`；Windows 11 实机记录见 2.0.59 发布证据。
 - Windows 11 实机上已验证：首次安装（需 VC++ 运行库）、四服务启动/状态/重启、
   `/api/about`、登录启动注册表开关。Windows 10、ARM64 与 32 位系统、杀毒软件拦截、
   普通交互用户完整日常流程、真实 PaddleOCR 首次模型下载与识别仍未验收；ARM64 请勿按本文安装。
