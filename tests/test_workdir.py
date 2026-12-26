@@ -232,6 +232,43 @@ def main():
         check('未复制完的下一轮还会补', not (man_mid.get('files') or {}).get('d.txt'), str(man_mid))
         check('中断没有把其余来源记 removed', not (man_mid.get('removed') or {}), str(man_mid))
 
+        # S-601：模拟“第二份复制到一半就断开”。旧实现直接写最终文件名，半截文件会
+        # 留在收件箱，随后被同一轮的 _process_inbox 当成完整文档搬进工作目录。
+        with open(os.path.join(ext, 'e.md'), 'w', encoding='utf-8') as f:
+            f.write('U 盘里的戊')
+        real_copy2 = dirsync.shutil.copy2
+        calls_e = {'n': 0}
+
+        def partial_then_fail(src_path, dst_path):
+            calls_e['n'] += 1
+            if os.path.basename(src_path) == 'e.md':
+                with open(dst_path, 'wb') as f:
+                    f.write(b'only-half')
+                    f.flush()
+                raise OSError(errno.EIO, '模拟复制到一半断开')
+            return real_copy2(src_path, dst_path)
+
+        dirsync.shutil.copy2 = partial_then_fail
+        try:
+            r5 = dirsync.scan_source(src, limit=10)
+        finally:
+            dirsync.shutil.copy2 = real_copy2
+        check('复制到一半断开会被标为离线/中断', r5['offline'] is True and r5['interrupted'] is True, str(r5))
+        partial = os.path.join(inbox, src['label'], 'e.md')
+        visible = []
+        leftovers = []
+        for dp, dns, fns in os.walk(inbox):
+            for fn in fns:
+                rel = os.path.relpath(os.path.join(dp, fn), inbox)
+                if fn.startswith('.kbpart-'):
+                    leftovers.append(rel)
+                if not fn.startswith('.') and not fn.endswith('.tmp'):
+                    visible.append(rel)
+        check('半截文件没有占用收件箱正式文件名', not os.path.exists(partial), str(visible))
+        check('收件箱里没有会被入库扫描拿走的 e.md',
+              all(not rel.endswith('e.md') for rel in visible), str(visible))
+        check('失败后临时文件已清理', leftovers == [], str(leftovers))
+
         print('[5] Mac 应用内按频率自动同步（run_due_once）')
         auto_dir = os.path.join(tmp, '自动同步目录')
         os.makedirs(auto_dir)

@@ -633,7 +633,7 @@
             <button type="button" data-set="gen" onclick="setSettingsTab('gen')">生成设置</button>
             <button type="button" data-set="graph" onclick="setSettingsTab('graph')">知识图谱</button>
             <button type="button" data-set="task" onclick="setSettingsTab('task')">自动任务</button>
-            <button type="button" data-set="dirsync" onclick="setSettingsTab('dirsync')">目录与存储</button>
+            <button type="button" data-set="dirsync" onclick="setSettingsTab('dirsync')">资料目录</button>
             <button type="button" data-set="wps" onclick="setSettingsTab('wps')">WPS同步</button>
             <button type="button" data-set="classify" onclick="setSettingsTab('classify')">分类设置</button>
             <span class="set-tab-sep" aria-hidden="true">智能写作</span>
@@ -688,24 +688,13 @@
 
           <div class="set-panel" data-set="dirsync">
             <div class="card set-card" id="wdCard">
-              <h3 style="margin:0 0 10px;font-size:14px">工作目录</h3>
-              <p style="margin:0 0 10px;font-size:12.5px;line-height:1.9;color:var(--dim)">上传和扫描进来的原件副本、整理后的可读文档都保存在这里；知识索引、配置等运行数据仍在应用数据目录。点「更换工作目录」会先把现有文档完整复制到新目录，旧目录保留不删；重启后生效。</p>
-              <div class="ds-workdir" style="display:flex;gap:10px;align-items:flex-start;flex-wrap:wrap">
-                <div style="min-width:0;flex:1">
-                  <div class="ds-path" id="wdPath" style="font-size:12px;word-break:break-all">读取中…</div>
-                  <div class="ds-note" id="wdNote" style="margin:6px 0 0"></div>
-                  <div class="ds-note" id="wdExtra" style="margin:4px 0 0"></div>
-                </div>
-                <div class="ds-acts">
-                  <button type="button" class="btn sm" onclick="wdLoad()">刷新</button>
-                  <button type="button" class="btn sm primary" id="wdBtn" onclick="wdPick()">更换工作目录…</button>
-                </div>
+              <h3 style="margin:0 0 10px;font-size:14px">资料目录与工作目录</h3>
+              <p style="margin:0 0 12px;font-size:12.5px;line-height:1.9;color:var(--dim)">资料目录（从哪里收文档）和当前工作目录（上传、扫描得到的原件副本放在哪里）统一在知识中枢主界面的「系统设置 → 资料目录」管理：可查看或更换工作目录，也可添加本机、移动硬盘、U盘、网络盘里的资料目录。这里不再单独提供第二套修改入口，避免两处显示或保存不一致。</p>
+              <p style="margin:0 0 12px;font-size:12.5px;line-height:1.9;color:var(--dim)">在<b>文档管理</b>页仍可添加资料目录：可选「复制入库」（先复制到工作目录，再解析、切块、建索引）或「只读引用」（不复制，只给对话助手直接读取）。源文件只读不改。</p>
+              <div class="set-actions">
+                <button type="button" class="btn primary" id="wdOpenMain" onclick="openMainDirsyncSettings()">去主界面「资料目录」设置 →</button>
+                <button type="button" class="btn" onclick="go('docs')">去文档管理 →</button>
               </div>
-            </div>
-            <div class="card set-card">
-              <h3 style="margin:0 0 10px;font-size:14px">资料目录</h3>
-              <p style="margin:0 0 12px;font-size:12.5px;line-height:1.9;color:var(--dim)">在<b>文档管理</b>页统一添加资料目录：可选「复制入库」（先复制到工作目录，再解析、切块、建索引）或「只读引用」（不复制，只给对话助手直接读取）。本机、移动硬盘、U盘、网络盘都可以；源文件只读不改。外部采集与旧对话同步仍按计划暂缓。</p>
-              <button type="button" class="btn primary" onclick="go('docs')">去文档管理 →</button>
             </div>
           </div>
 
@@ -1108,7 +1097,7 @@
     settings: {title:'系统设置', sub:'知识生成、采集同步与图谱参数', group:'管理'},
     unavailable: {title:'入口暂缓', sub:'该页面尚未接入或已按计划暂缓', group:'提示'}
   };
-  const SET_TITLES = {general:'概览', gen:'生成设置', graph:'知识图谱', task:'自动任务', dirsync:'目录与存储', wps:'WPS同步', classify:'分类设置', agent_model:'模型', agent_chat:'对话助手', agent_channels:'渠道', agent_flow:'流程与角色', agent_ext:'插件与技能', agent_policy:'权限与出站', about:'关于与版权'};
+  const SET_TITLES = {general:'概览', gen:'生成设置', graph:'知识图谱', task:'自动任务', dirsync:'资料目录', wps:'WPS同步', classify:'分类设置', agent_model:'模型', agent_chat:'对话助手', agent_channels:'渠道', agent_flow:'流程与角色', agent_ext:'插件与技能', agent_policy:'权限与出站', about:'关于与版权'};
   let current = 'agent';
   let cfg = null;
   let inflight = false;
@@ -1373,7 +1362,7 @@
     if (window.KB_AGENT_LOAD && key.indexOf('agent_') === 0) window.KB_AGENT_LOAD(key);
     if (key === 'wps' && window.loadWps) window.loadWps();
     if (key === 'classify' && window.loadClassify) window.loadClassify();
-    if (key === 'dirsync') { if (typeof dsLoad === 'function') dsLoad(); if (typeof wdLoad === 'function') wdLoad(); }
+    if (key === 'dirsync' && typeof dsLoad === 'function') dsLoad();
     if (!EMBED) try { history.replaceState(null, '', location.pathname + '?page=settings#' + key); } catch(e){}
   }
   window.addEventListener('hashchange', () => {
@@ -1834,6 +1823,18 @@ async function arRemove(i){
 /* =====================================================================
    设置 —— 工作目录（先复制后保存；旧目录保留；重启后生效）
    ===================================================================== */
+function openMainDirsyncSettings(){
+  /* S-603：目录与工作目录只保留主界面「系统设置 → 资料目录」一个修改入口。
+     新产品壳嵌在主壳里时直接让顶层窗口跳到该设置；独立打开时同样的地址也能用。 */
+  let root = window.KB_ROOT || '/';
+  try {
+    if (window.parent && window.parent !== window && window.parent.KB_ROOT) root = window.parent.KB_ROOT;
+  } catch(e) {}
+  const base = String(root || '/').replace(/\/?$/, '/');
+  const target = base + '?page=settings#dirsync';
+  try { (window.top || window).location.href = target; }
+  catch(e) { location.href = target; }
+}
 let WD=null, WD_SAVING=false;
 async function wdLoad(){
   try{WD=await api('/api/workdir');}
