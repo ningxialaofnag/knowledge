@@ -1,0 +1,10 @@
+[gh] 通道：SSH over 443 → ssh.github.com
+[gh] 推 sync-055 → main
+To ssh://ssh.github.com:443/ningxialaofnag/knowledge.git
+   a7be4da87..3954689c4  sync-055 -> main
+[gh] 补推 tag
+To ssh://ssh.github.com:443/ningxialaofnag/knowledge.git
+ * [new tag]             v2.0.49 -> v2.0.49
+[gh] ✓ 已同步 → https://github.com/ningxialaofnag/knowledge
+[gh]   远端 main = 3954689c4d2f574feb3b396b40563e780f4e3d43（与本地 HEAD 一致）
+[gh]   版本 2.0.49

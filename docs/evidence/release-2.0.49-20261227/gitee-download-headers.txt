@@ -1,0 +1,11 @@
+Gitee HEAD Content-Length
+== kb-agent_2.0.49_all.fpk expected=87596163
+HTTP/1.1 302 Found
+HTTP/1.1 200 Connection Established
+HTTP/1.1 200 OK
+Content-Length: 87596163
+== 知识中枢-2.0.49-macOS.dmg expected=53335555
+HTTP/1.1 302 Found
+HTTP/1.1 200 Connection Established
+HTTP/1.1 200 OK
+Content-Length: 53335555

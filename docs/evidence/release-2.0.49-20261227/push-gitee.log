@@ -1,0 +1,12 @@
+--- gitee main
+remote: Powered by [01;33mGITEE.COM [0m[1.1.23]        
+remote: Set trace flag 094689bc        
+To https://gitee.com/pcmsc/knowledge.git
+   a7be4da87..3954689c4  sync-055 -> main
+gitee_main_rc=0
+--- gitee tag
+remote: Powered by [01;33mGITEE.COM [0m[1.1.23]        
+remote: Set trace flag ef4e8c84        
+To https://gitee.com/pcmsc/knowledge.git
+ * [new tag]             v2.0.49 -> v2.0.49
+gitee_tag_rc=0

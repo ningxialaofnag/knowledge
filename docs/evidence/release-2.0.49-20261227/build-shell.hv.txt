@@ -1,0 +1,7 @@
+
+== hv 账单 ==
+耗时      : 7s
+退出码    : 0
+峰值内存  : 0.20 GB
+峰值 CPU  : 45%  （macOS 单核算 100%，M4 Pro 共 1200%）
+日志      : /Users/kevin/Library/Logs/heavy/20261227-020115_kb-build-shell-2049.log
