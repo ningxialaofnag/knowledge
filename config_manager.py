@@ -109,15 +109,30 @@ PROTECTED_UPLOAD_TOP = {
 def validate_upload_dir(v):
     if not isinstance(v, str) or not v.strip():
         raise ValueError('目录不能为空')
-    p = ru.ensure_under(v.strip(), BASE)
+    p = os.path.realpath(os.path.abspath(os.path.expanduser(v.strip())))
     if os.path.exists(p) and not os.path.isdir(p):
         raise ValueError('上传目录必须是文件夹')
-    rel = os.path.relpath(p, BASE)
-    if rel == '.':
-        raise ValueError('上传目录不能是项目根目录')
-    top = rel.replace(os.sep, '/').split('/')[0]
-    if top in PROTECTED_UPLOAD_TOP or top.startswith('.'):
-        raise ValueError(f'上传目录不能指向代码/模板/配置/运行目录: {p}')
+    base = os.path.realpath(os.path.abspath(BASE))
+    work = os.path.realpath(os.path.abspath(os.path.expanduser(str(config.WORKDOCS_DIR or ''))))
+
+    def under(path, root):
+        try:
+            return os.path.commonpath([path, root]) == root
+        except ValueError:
+            return False
+
+    # S-605：S-589 起工作目录可以是用户选的任意本机目录/移动盘。上传文档库
+    # 既允许在程序目录内，也允许在工作目录内；不能因为工作目录在 BASE 外就
+    # 每次读取都判非法、静默回退（日志里会反复出现“配置目录非法”）。
+    if under(p, base):
+        rel = os.path.relpath(p, base)
+        if rel == '.':
+            raise ValueError('上传目录不能是项目根目录')
+        top = rel.replace(os.sep, '/').split('/')[0]
+        if top in PROTECTED_UPLOAD_TOP or top.startswith('.'):
+            raise ValueError(f'上传目录不能指向代码/模板/配置/运行目录: {p}')
+    elif not (work and under(p, work)):
+        raise ValueError(f'路径越界: {p} 不在 {BASE} 或当前工作目录内')
     return p
 
 

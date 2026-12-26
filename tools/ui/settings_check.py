@@ -47,6 +47,37 @@ REQUIRED_ACTIONS = ['saveAllSettings', 'loadSettings', 'runTask', 'dsAdd', 'dsSc
                     'setUploadFiles', 'setUploadFolder', 'showOpenHint', 'csLoad',
                     'extRun', 'openExtlib']
 
+# S-606：沿用根 audit.py 的三层降载（AGENTS §9）。系统设置页也有持续计时/轮询，
+# 默认关 GPU 合成、冻结 CSS 动画并把 rAF 降到约 2 帧/秒；需要真渲染才设
+# KB_AUDIT_GPU=1。只检查布局，不需要动画全速跑。
+AUDIT_QUIET_JS = r"""
+(() => {
+  const CSS = `
+    *, *::before, *::after {
+      animation-duration: 0s !important;
+      animation-delay: 0s !important;
+      animation-iteration-count: 1 !important;
+      transition-duration: 0s !important;
+      transition-delay: 0s !important;
+      scroll-behavior: auto !important;
+    }
+  `;
+  function freezeCss() {
+    const st = document.createElement('style');
+    st.textContent = CSS;
+    (document.head || document.documentElement).appendChild(st);
+  }
+  if (document.readyState === 'loading') {
+    document.addEventListener('DOMContentLoaded', freezeCss, {once: true});
+  } else {
+    freezeCss();
+  }
+  const SLOW_MS = 500;
+  window.requestAnimationFrame = (cb) => window.setTimeout(() => cb(performance.now()), SLOW_MS);
+  window.cancelAnimationFrame = (id) => window.clearTimeout(id);
+})();
+"""
+
 
 def check(name: str, ok: bool, detail: str = '') -> None:
     print(('  ok   ' if ok else '  FAIL ') + name + ('' if ok else f'  {detail}'))
@@ -55,11 +86,20 @@ def check(name: str, ok: bool, detail: str = '') -> None:
 
 
 def _chromium() -> str:
+    import glob
+    # S-606：Mac 上没装系统 Chromium / Google Chrome 时，沿用界面审计
+    # 已在本机使用成功的 Playwright headless shell；此前只认前两个路径，
+    # 导致 settings_check 一启动就报“executable doesn't exist”。
     cands = [
         os.environ.get('KB_CHROMIUM'),
         '/usr/bin/chromium',
         '/Applications/Google Chrome.app/Contents/MacOS/Google Chrome',
+        '/Applications/Chromium.app/Contents/MacOS/Chromium',
     ]
+    cands += sorted(
+        glob.glob(os.path.expanduser(
+            '~/Library/Caches/ms-playwright/chromium_headless_shell-*/*/chrome-headless-shell')),
+        reverse=True)
     return next((c for c in cands if c and os.path.exists(c)), '/usr/bin/chromium')
 
 
@@ -242,11 +282,20 @@ def main() -> int:
     print('API 当前设置值：', json.dumps(exp, ensure_ascii=False))
 
     with sync_playwright() as p:
-        browser = p.chromium.launch(headless=True, executable_path=_chromium())
+        gpu = os.environ.get('KB_AUDIT_GPU') == '1'
+        launch_args = ['--no-sandbox', '--disable-dev-shm-usage']
+        if not gpu:
+            launch_args += ['--disable-gpu', '--disable-gpu-compositing',
+                            '--disable-accelerated-2d-canvas',
+                            '--disable-features=CanvasOopRasterization']
+        browser = p.chromium.launch(headless=True, executable_path=_chromium(), args=launch_args)
         for w, h in [(1440, 900), (1024, 768), (768, 1024), (390, 844), (320, 568)]:
             print(f'--- {w}x{h} ---')
-            ctx = browser.new_context(viewport={'width': w, 'height': h})
+            ctx = (browser.new_context(viewport={'width': w, 'height': h}, reduced_motion='reduce')
+                   if not gpu else browser.new_context(viewport={'width': w, 'height': h}))
             pg = ctx.new_page()
+            if not gpu:
+                pg.add_init_script(AUDIT_QUIET_JS)
             errs: list[str] = []
             pg.on('console', lambda m: errs.append(m.text[:180]) if m.type == 'error' else None)
             pg.on('pageerror', lambda e: errs.append('PAGEERROR ' + str(e)[:180]))

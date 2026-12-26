@@ -67,8 +67,9 @@ def main():
         cm.CFG = os.path.join(tmp, 'data', 'config', 'system.json')
         cfg = cm.apply_patch(good)
         check('合法自定义数据目录可保存',
-              cfg['upload']['inbox_dir'] == good['upload']['inbox_dir']
-              and cfg['upload']['doc_dir'] == good['upload']['doc_dir'])
+              cfg['upload']['inbox_dir'] == os.path.realpath(good['upload']['inbox_dir'])
+              and cfg['upload']['doc_dir'] == os.path.realpath(good['upload']['doc_dir']),
+              str(cfg.get('upload')))
 
         cases = [
             ('收件箱指 templates', os.path.join(tmp, 'templates'),
@@ -96,10 +97,10 @@ def main():
 
         cfg = cm.apply_patch(good)
         check('拒绝后合法目录仍可保存',
-              cfg['upload']['inbox_dir'] == good['upload']['inbox_dir'],
+              cfg['upload']['inbox_dir'] == os.path.realpath(good['upload']['inbox_dir']),
               str(cfg.get('upload')))
         check('非法值没有改坏落盘配置',
-              cm.load()['upload']['inbox_dir'] == good['upload']['inbox_dir'],
+              cm.load()['upload']['inbox_dir'] == os.path.realpath(good['upload']['inbox_dir']),
               str(cm.load().get('upload')))
 
         config.INBOX_DIR = os.path.join(tmp, 'inbox')
@@ -121,6 +122,33 @@ def main():
               uh._inbox() == os.path.abspath(config.INBOX_DIR)
               and uh._docdir() == os.path.abspath(config.WORKDOCS_DIR),
               f'{uh._inbox()} {uh._docdir()}')
+
+        # S-605：S-589 允许把工作目录选在程序目录外；上传文档库跟随工作目录时
+        # 不能再被旧的 BASE 边界判非法并每次都回退。只放行当前工作目录，
+        # 其它任意外部目录仍拒绝。
+        external = tempfile.mkdtemp(prefix='upload-external-workdir-')
+        try:
+            ext_inbox = os.path.join(tmp, 'inbox')
+            cm.get = lambda key, default=None: {
+                'upload.inbox_dir': ext_inbox,
+                'upload.doc_dir': external,
+            }.get(key, default)
+            config.WORKDOCS_DIR = external
+            check('外部工作目录作为文档库通过校验',
+                  cm.validate_upload_dir(external) == os.path.realpath(external))
+            check('外部工作目录下的子目录通过校验',
+                  cm.validate_upload_dir(os.path.join(external, '合同'))
+                  == os.path.realpath(os.path.join(external, '合同')))
+            check('_docdir 不再把外部工作目录判非法回退',
+                  uh._docdir() == os.path.realpath(external), uh._docdir())
+            other = tempfile.mkdtemp(prefix='upload-outside-')
+            try:
+                raised, msg = raises(cm.validate_upload_dir, other)
+                check('程序目录和工作目录以外的路径仍拒绝', raised, msg)
+            finally:
+                shutil.rmtree(other, ignore_errors=True)
+        finally:
+            shutil.rmtree(external, ignore_errors=True)
     finally:
         cm.BASE = old['base']
         uh.BASE = old['uh_base']
