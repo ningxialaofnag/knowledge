@@ -36,6 +36,9 @@ export KB_AGENT_IM_INBOX="${KB_AGENT_IM_INBOX:-$KB_DATA_DIR/product/im_inbox}"
 # 2026-12-26 用户纠偏（S-600）：资料目录只在用户点「立即同步」时才复制。
 # 强制覆盖从旧进程继承的 1；NAS 的系统 cron 不受影响。
 export KB_DIRSYNC_IN_APP=0
+# 2026-12-26：WorkBuddy 对话在应用运行期间实时增量同步（app 进程内线程，
+# 不新开端口/常驻服务；每 2 秒看 projects/*.jsonl 变化，稳定 1.5 秒后导出）。
+export KB_WORKBUDDY_LIVE="${KB_WORKBUDDY_LIVE:-1}"
 mkdir -p "$KB_LOG_DIR" "$KB_DATA_DIR" "$KB_SOURCES_DIR" 2>/dev/null
 mkdir -p "${RAG_WORKDOCS_DIR:-$KB_SOURCES_DIR/workdocs}" 2>/dev/null
 

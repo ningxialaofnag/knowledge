@@ -118,18 +118,37 @@ def _wb_candidates():
         pass
     out += ['/vol1/@appdata/workbuddy/.workbuddy',
             '/vol2/@appdata/workbuddy/.workbuddy',
-            os.path.join(HOME, '.workbuddy')]
+            os.path.join(HOME, '.workbuddy'),
+            os.path.join(HOME, '.workbuddy-ai')]
     return [p for p in out if p]
 
 
 def _pick_wb(saved=''):
-    """选一个真正含 projects/ 的 WorkBuddy 目录；都不在就返回用户填的那个。"""
+    """选一个 WorkBuddy 目录。
+
+    同时装了老版 WorkBuddy 与新版 WorkBuddy AI 时，两边都有自己的 projects/。
+    设置页的「自动找到」应落在最近有会话写入的那一边（都为空时才取第一个）；
+    真正的实时监听和批量导出会同时读两边，见 wb_conv_export.wb_homes()。
+    """
     if saved and _wb_projects(saved):
         return _wb_root(saved)
+    best, best_mtime = '', -1.0
+    first = ''
     for c in _wb_candidates():
-        if _wb_projects(c):
-            return _wb_root(c)
-    return saved or ''
+        proj = _wb_projects(c)
+        if not proj:
+            continue
+        root = _wb_root(c)
+        if not first:
+            first = root
+        for p in glob.glob(os.path.join(proj, '*', '*.jsonl')):
+            try:
+                mt = os.path.getmtime(p)
+            except OSError:
+                continue
+            if mt > best_mtime:
+                best, best_mtime = root, mt
+    return best or first or saved or ''
 
 
 def _count_babi(d):
@@ -359,14 +378,33 @@ def status():
             item.update(state='channel', files=None, note=src['desc'])
         else:
             ok, n, note = src['check'](used)
+            if k == 'babi' and not saved:
+                try:
+                    import wb_conv_export as _wbx
+                    homes = _wbx.wb_homes()
+                    n = sum(len(glob.glob(os.path.join(h, 'projects', '*', '*.jsonl')))
+                            for h in homes)
+                    if homes:
+                        ok = True
+                        note = ('找到这台电脑 %d 个 WorkBuddy 会话文件（%s）'
+                                % (n, '、'.join(homes)))
+                except Exception:
+                    pass
             item.update(files=n, note=note,
                         state='missing' if not ok else ('ready' if n else 'empty'))
         r = runs.get(k) or {}
         item.update(last_run=r.get('at'), last_ok=r.get('ok'), last_msg=r.get('msg'))
         out.append(item)
+    try:
+        import wb_live_sync as _wbl
+        live = _wbl.status()
+    except Exception:
+        live = {'enabled': False, 'running': False, 'pending': False,
+                'error': 'WorkBuddy 实时同步模块不可用'}
     return {'ok': True, 'sources': out, 'now': time.strftime('%Y-%m-%d %H:%M:%S'),
             'now_run': runs.get('now'), 'data_updated': _data_updated(),
             'auto': _auto_info(),
+            'workbuddy_live': live,
             'state_file': os.path.relpath(STATE, BASE)}
 
 

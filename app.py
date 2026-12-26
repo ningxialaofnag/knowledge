@@ -2713,6 +2713,14 @@ if __name__ == '__main__':
         _dbs.start_scheduler()
     except Exception:
         ru.log.warning('豆包定时同步调度未启动（不影响手动同步）', exc_info=True)
+    # 2026-12-26：WorkBuddy 对话实时增量同步（应用内线程，随 app 退出）。
+    # 只有 mac/env.mac.sh 设 KB_WORKBUDDY_LIVE=1；NAS 仍走自己的 cron/手动同步。
+    try:
+        import wb_live_sync as _wbs
+        if _wbs.start_watcher():
+            ru.log.info('WorkBuddy 实时同步线程已启动（projects/*.jsonl 变化触发）')
+    except Exception:
+        ru.log.warning('WorkBuddy 实时同步线程未启动（不影响手动同步）', exc_info=True)
     if not ru.auth_enabled() and config.HOST not in ('127.0.0.1', 'localhost'):
         ru.log.warning('服务监听 %s 且未启用认证; 可设置 RAG_AUTH_USER/RAG_AUTH_PASS 开启 Basic Auth',
                        config.HOST)
