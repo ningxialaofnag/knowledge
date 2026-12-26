@@ -1,0 +1,27 @@
+captured_at=2026-12-26 11:32:27
+--- /api/workdir ---
+{
+    "current": "/Users/kevin/\u77e5\u8bc6\u5e93\u6587\u6863",
+    "data_dir": "/Users/kevin/Library/Application Support/\u77e5\u8bc6\u4e2d\u67a2/data",
+    "exists": true,
+    "hint": "\u4e0a\u4f20\u548c\u626b\u63cf\u8fdb\u6765\u7684\u539f\u4ef6\u526f\u672c\u3001\u6574\u7406\u540e\u7684\u53ef\u8bfb\u6587\u6863\u90fd\u4fdd\u5b58\u5728\u8fd9\u91cc\uff1b\u77e5\u8bc6\u7d22\u5f15\u3001\u914d\u7f6e\u7b49\u8fd0\u884c\u6570\u636e\u4ecd\u5728\u5e94\u7528\u6570\u636e\u76ee\u5f55\u3002",
+    "list_file": "/Users/kevin/Library/Application Support/\u77e5\u8bc6\u4e2d\u67a2/\u77e5\u8bc6\u5e93\u4f4d\u7f6e.txt",
+    "note": "\u5f53\u524d\u6b63\u5728\u4f7f\u7528\u8fd9\u4e2a\u5de5\u4f5c\u76ee\u5f55\u3002",
+    "ok": true,
+    "output_dir": "/Users/kevin/Library/Application Support/\u77e5\u8bc6\u4e2d\u67a2/exports",
+    "pending": false,
+    "restart_required": false,
+    "saved": "/Users/kevin/\u77e5\u8bc6\u5e93\u6587\u6863",
+    "writable": true
+}
+--- /api/config upload ---
+{
+  "inbox_dir": "/Users/kevin/Library/Application Support/知识中枢/inbox",
+  "doc_dir": "/Users/kevin/知识库文档"
+}
+--- files ---
+new=240 old=180 inbox=0
+114M	/Users/kevin/知识库文档
+--- dirsync ---
+source SynologyDrive last_scan 2026-12-26 11:29:57 last_result {'at': '2026-12-26 11:29:57', 'copied': 60, 'new': 60, 'updated': 0, 'remaining': 7576, 'limited': True, 'errors': []}
+ingest {'completed': 109, 'failed': 0, 'failed_files': [], 'pending': 61, 'processing': 0, 'total': 170}
