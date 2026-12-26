@@ -129,6 +129,6 @@
 ## 待决 8：S-194 —— 新版智能体读图片 OCR 仍不可用（旧登记、计划外、未修）
 
 - 现状（2026-12-26 08:43 只读核验，未改代码）：`kb-next/src/kb_core/tools/doc_read.py:346` `_read_image()` 里 `import ocr_engine`；`ocr_engine.py` / `ocr_mac.py` 只在仓库（安装）根，而 kb-next 进程的 `PYTHONPATH` 只有 `kb-next/src:kb-next/sdk/src`（生产进程 81364 实测），`sys.path` 不含安装根 → 读图片时 `ModuleNotFoundError: No module named 'ocr_engine'`，被包成「图片识别失败（OCR 不可用）：…」提示（不崩溃，但读图不可用）。
-- 复核：在 `kb-next/.venv` 里把仓库根补进 `PYTHONPATH` 后 `import ocr_engine` 成功（macOS 走 `plat.IS_MAC → ocr_mac` 的系统 Vision，不依赖 paddle）→ 是**路径可达性**问题，不是缺依赖/缺模型。
+- 复核（08:44 加测）：把仓库根补进 `PYTHONPATH` 后 `import ocr_engine` 成功；但真调 `ocr_image()` 在 `kb-next/.venv` 报 `Vision OCR 失败：No module named 'Vision'`（0 字）→ **不止路径问题**：`kb-next/.venv` 与生产 `runtime/agent-venv` 都没装 `pyobjc-framework-Vision/Quartz`（旧站 `venv` 有，13.1）；`deploy/requirements-mac.txt:46` 列了 `pyobjc-framework-Vision==13.1`，但 `deploy/requirements-agent.txt`（自 `kb-next/uv.lock` 导出）与 kb-next 依赖里没有它。
 - 为何未修：S-194 是早期改版登记，写明「非第 5 步范围、待后续资料/知识入口步骤迁移或明确降级文案」；不在本轮审计修复（S-511～S-560）已批准范围，按铁律只登记、不顺手修。
-- 要你定（任选其一，未批准前不动）：(a) 让 kb-next 的 `doc_read` 能定位安装根的 `ocr_engine`（最小改动 + 1–2 条回归，需发版）；(b) 只把报错改成明确的降级文案，不改导入路径；(c) 暂不修（保持现状）。
+- 要你定（任选其一，未批准前不动）：(a) 完整修：给 kb-next 运行时补 macOS Vision 依赖 + 让 `ocr_engine`/`ocr_mac` 可达（或改走旧站 OCR 接口），涉及代码 + 依赖 + 重新发版；(b) 只把报错改成明确的降级文案，不改导入路径；(c) 暂不修（保持现状）。

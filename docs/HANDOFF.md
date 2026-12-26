@@ -13,6 +13,7 @@
 - 为何未修：S-194 为早期改版登记、「非第 5 步范围」，不在本轮已批准范围，按铁律只登记；已在待决页新增「待决 8」并给出选项（修导入路径 / 只改降级文案 / 暂不修），待用户定。
 - 边界：只读 + 改本页/待决页文档；未改代码、未改产品/版本/发布、未动 NAS。
 - 现状：HEAD `f7b04286`（含 08:41 文档提交）；本机生产 2.0.7；待用户仍为 S-566 B / S-573 / S-561 / S-510 / S-433，另增 S-194 是否修。
+- **08:44 加测（只读）**：补根后 `import ocr_engine` 成功，但真调 `ocr_image()` 在 `kb-next/.venv` 报 `Vision OCR 失败：No module named 'Vision'`；`kb-next/.venv` 与生产 `runtime/agent-venv` 均无 `pyobjc-framework-Vision/Quartz`（旧站 `venv` 有 13.1）；`deploy/requirements-mac.txt:46` 有 Vision，`deploy/requirements-agent.txt`/kb-next 依赖没有 → S-194 是「路径 + 依赖」两层缺口，选项 (a) 需补依赖+可达性（或改走旧站 OCR 接口）+发版。
 
 ## 2026-12-26 08:41 复核：两台 NAS 不在线的原因（只读）
 
