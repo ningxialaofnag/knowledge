@@ -118,10 +118,34 @@ def test_cleanup_command_waits_for_pid_and_quotes_paths(tmp_path):
     target = tmp_path / '知识 中枢' / 'runtime'
     text = uninstall.cleanup_batch_text([target], 4242)
 
+    assert text.startswith('@echo off\r\nsetlocal enableextensions\r\n')
+    assert '知识' not in text
     assert 'tasklist' not in text and 'find "' not in text
     assert 'ping -n 4 127.0.0.1' in text
-    assert 'rmdir /s /q "%s"' % str(target) in text
-    assert text.count('rmdir /s /q "%s"' % str(target)) == 4
+    value = '"%' + uninstall.cleanup_env_name(0) + '%"'
+    assert 'rmdir /s /q %s' % value in text
+    assert text.count('rmdir /s /q %s' % value) == 4
+
+
+def test_cleanup_script_is_ascii_and_passes_unicode_target_via_env(tmp_path, monkeypatch):
+    target = tmp_path / '知识中枢-2.0.60'
+    target.mkdir()
+    temp_root = tmp_path / 'tmp'
+    temp_root.mkdir()
+    captured = {}
+
+    def fake_popen(argv, **kwargs):
+        captured['argv'] = argv
+        captured['env'] = kwargs['env']
+
+    monkeypatch.setattr(uninstall.subprocess, 'Popen', fake_popen)
+    script = uninstall.schedule_cleanup([target], temp_root=str(temp_root))
+
+    assert script and Path(script).is_file()
+    text = Path(script).read_text(encoding='utf-8')
+    text.encode('ascii')  # 脚本不得含中文/非 ASCII 路径
+    assert '知识' not in text
+    assert captured['env'][uninstall.cleanup_env_name(0)] == str(target)
 
 
 def test_direct_runtime_removal_when_not_running_from_it(tmp_path):

@@ -179,6 +179,11 @@ def stop_services(base, env):
     return r.returncode == 0, out
 
 
+def cleanup_env_name(index) -> str:
+    """退出后清理脚本的 ASCII 环境变量名；路径本身不写进 .cmd。"""
+    return 'KBK_UNINSTALL_TARGET_%d' % index
+
+
 def cleanup_batch_text(targets, wait_pid) -> str:
     """退出后清理用的 .cmd 内容；固定等几秒 + 多次 rmdir，不再用 tasklist 循环。
 
@@ -193,10 +198,14 @@ def cleanup_batch_text(targets, wait_pid) -> str:
         'cd /d "%TEMP%"',
         'ping -n 4 127.0.0.1 >nul',
     ]
-    for target in sorted((_abs_path(t) for t in targets), key=len, reverse=True):
-        q = '"' + str(target).replace('%', '%%') + '"'
+    # S-683：清理脚本由 DETACHED_PROCESS 的 cmd 执行，没有控制台，chcp 65001
+    # 不可靠；含中文的程序目录写进 UTF-8 批处理会被按 ANSI 误读。路径改由
+    # CreateProcessW 传递的 Unicode 环境变量传入，脚本本身只含 ASCII 模板。
+    ordered = sorted((_abs_path(t) for t in targets), key=len, reverse=True)
+    for index in range(len(ordered)):
+        value = '"%' + cleanup_env_name(index) + '%"'
         for _ in range(4):
-            lines.append('if exist %s rmdir /s /q %s >nul 2>nul' % (q, q))
+            lines.append('if exist %s rmdir /s /q %s >nul 2>nul' % (value, value))
             lines.append('ping -n 2 127.0.0.1 >nul')
     lines += [
         'del "%~f0" >nul 2>nul',
@@ -206,7 +215,9 @@ def cleanup_batch_text(targets, wait_pid) -> str:
 
 def schedule_cleanup(targets, wait_pid=None, temp_root=None):
     """写入临时 .cmd 并脱离启动；返回批处理路径（没有目标则返回空串）。"""
-    targets = [_abs_path(t) for t in targets if t and os.path.exists(str(t))]
+    targets = sorted(
+        (_abs_path(t) for t in targets if t and os.path.exists(str(t))),
+        key=len, reverse=True)
     if not targets:
         return ''
     if wait_pid is None:
@@ -214,10 +225,14 @@ def schedule_cleanup(targets, wait_pid=None, temp_root=None):
     tmpdir = tempfile.mkdtemp(prefix='kb-uninstall-', dir=temp_root)
     script = Path(tmpdir) / 'cleanup.cmd'
     script.write_text(cleanup_batch_text(targets, wait_pid), encoding='utf-8')
+    env = dict(os.environ)
+    for index, target in enumerate(targets):
+        env[cleanup_env_name(index)] = target
     flags = (getattr(subprocess, 'DETACHED_PROCESS', 0x00000008)
              | getattr(subprocess, 'CREATE_NEW_PROCESS_GROUP', 0x00000200))
     subprocess.Popen(
         ['cmd.exe', '/d', '/c', str(script)], cwd=tmpdir,
+        env=env,
         stdin=subprocess.DEVNULL, stdout=subprocess.DEVNULL,
         stderr=subprocess.DEVNULL, close_fds=True,
         creationflags=getattr(subprocess, 'DETACHED_PROCESS', 0) | flags)
