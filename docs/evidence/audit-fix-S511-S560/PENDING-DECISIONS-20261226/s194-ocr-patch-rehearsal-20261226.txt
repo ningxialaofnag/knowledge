@@ -1,0 +1,40 @@
+S-194 选项 (a) 补丁隔离演练：依赖锁 + requirements + 两处 launcher + 安装探针（主仓未应用）
+时间：2026-12-26 08:52–09:00 (+0800)
+基线：HEAD 3b228605；隔离 worktree /private/tmp/kb-s194-patch（detached，主仓工作区未动）
+补丁：s194-ocr-fix.patch（228 行，git apply --check 对主仓 3b228605 通过）
+
+一、改了什么（只在 worktree）
+  1) kb-next/pyproject.toml dependencies 增：
+       "pyobjc-framework-Vision>=13.0; sys_platform == 'darwin'",
+       "pyobjc-framework-Quartz>=13.0; sys_platform == 'darwin'"
+  2) kb-next/uv.lock：uv lock --default-index https://pypi.org/simple
+       Resolved 195 packages in 21.66s；Added pyobjc-core / pyobjc-framework-cocoa / pyobjc-framework-coreml /
+       pyobjc-framework-quartz / pyobjc-framework-vision 全部 v13.1（darwin 标记）
+       diff 100 行（+98/-2）：5 个新包 + 项目依赖两条；另有 uv 0.12.0 写回把 lock revision 5→3、
+       protobuf-py 一条 marker 括号重排（同语义）；uv lock --check 通过（rc=0）
+  3) deploy/requirements-agent.txt：uv export --frozen --no-dev --no-hashes --no-emit-project --no-emit-local -o /tmp/kb-agent-reqs.txt
+       保留原 3 行自定义注释与自动头；diff +19 行，新增 5 个 pyobjc 包（均带 ; sys_platform == 'darwin'）
+       （Linux/NAS 上 pip 会跳过）→ 与锁一致
+  4) mac/kbctl:152 与 deploy/fpk/payload/run.sh:167：
+       PYTHONPATH="$AGENT_ROOT/src:$AGENT_ROOT/sdk/src:$ROOT${PYTHONPATH:+:$PYTHONPATH}"
+       （$ROOT = 安装根，含 ocr_engine.py / ocr_mac.py / rag_utils.py / plat.py；追加在 kb-next 路径之后）
+  5) mac/install.sh 的 have_agent_deps 与 missing_agent_deps 模块清单各加 "Vision","Quartz"（原清单已有 telegram 等）；
+       缺依赖时安装器会按 requirements-agent.txt 一键安装
+  统计：6 files changed，123 insertions(+)，6 deletions(-)（含 lock 的 revision/marker 重排）
+
+二、门禁结果（worktree）
+  - bash -n mac/kbctl、deploy/fpk/payload/run.sh、mac/install.sh → OK
+  - cd kb-next && uv lock --check --default-index https://pypi.org/simple → Resolved 195 packages；rc=0
+  - /Users/kevin/知识中枢/venv/bin/python tests/test_requirements_closure.py → ALL PASS：95 通过 / 0 失败
+  - 主仓 git apply --check 补丁 → OK（未应用）
+
+三、与上一轮只读演练的衔接
+  - 上一轮（s194-ocr-rehearsal-20261226.txt）：kb-next/.venv + 安装根 + PyObjC 13.1，真调 doc_read._read_image
+    对现有截图 0.9s / 42 行；本轮把「缺的东西」落成可审的补丁（依赖 + 可达性 + 安装探针）。
+  - 08:49 又以生产 runtime/agent-venv + 安装根 + 注入 PyObjC 13.1 只读真调同一函数：42 行（首次调用 15.8s，冷启动含导入）。
+  - 本补丁仍依赖安装器把 pyobjc 装进 runtime/agent-venv（requirements-agent.txt 已含）；未在本机生产安装环境里真装/重启验证。
+
+四、未做 / 边界
+  - 主仓代码/依赖/锁/venv/版本/发布/生产/NAS 全部未动；未安装任何包（worktree 里只跑 uv lock/export/语法与一键测试）。
+  - 未跑 kb-next 全量 check.sh（worktree 无独立 .venv，且不改主仓 venv）；未实建 FPK/DMG；未在真安装器点「安装依赖」。
+  - 仍待用户选：S-194 (a) 完整修（应用本补丁 + 发版） / (b) 只改降级文案 / (c) 暂不修。
