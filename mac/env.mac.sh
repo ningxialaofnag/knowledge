@@ -33,6 +33,8 @@ export KB_LOG_DIR="$RAG_LOG_DIR"
 export KB_AGENT_HOME="${KB_AGENT_HOME:-$KB_DATA_DIR/agent}"
 export LANGBOT_DATA_ROOT="${LANGBOT_DATA_ROOT:-$KB_DATA_DIR/product}"
 export KB_AGENT_IM_INBOX="${KB_AGENT_IM_INBOX:-$KB_DATA_DIR/product/im_inbox}"
+# macOS 没有 NAS 的 dirsync cron；由旧站 app 进程内的后台线程按来源频率调度。
+export KB_DIRSYNC_IN_APP="${KB_DIRSYNC_IN_APP:-1}"
 mkdir -p "$KB_LOG_DIR" "$KB_DATA_DIR" "$KB_SOURCES_DIR" 2>/dev/null
 mkdir -p "${RAG_WORKDOCS_DIR:-$KB_SOURCES_DIR/workdocs}" 2>/dev/null
 

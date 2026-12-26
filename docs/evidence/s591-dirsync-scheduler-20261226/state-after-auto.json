@@ -1,0 +1,45 @@
+{
+ "sources": [
+  {
+   "id": "ds7dd7c936",
+   "path": "/private/tmp/kb-autosync-test-20261226/home/docs",
+   "label": "自动测试目录",
+   "recursive": true,
+   "recheck_min": 60,
+   "auto_ingest": true,
+   "keep_original": true,
+   "enabled": true,
+   "created_at": "2026-12-26 10:35:06",
+   "last_scan": "2026-12-26 10:35:06",
+   "last_attempt": "2026-12-26 10:35:06",
+   "last_result": {
+    "id": "ds7dd7c936",
+    "label": "自动测试目录",
+    "path": "/private/tmp/kb-autosync-test-20261226/home/docs",
+    "scanned": 1,
+    "new": 1,
+    "updated": 0,
+    "unchanged": 0,
+    "skipped": 0,
+    "removed": 0,
+    "copied": 1,
+    "limited": false,
+    "remaining": 0,
+    "copy_total": 1,
+    "round_total": 1,
+    "copied_bytes": 25,
+    "offline": false,
+    "interrupted": false,
+    "elapsed_sec": 0.005,
+    "eta_sec": 0,
+    "errors": [],
+    "at": "2026-12-26 10:35:06",
+    "total_docs": 1,
+    "total_bytes": 25,
+    "copy_total_bytes": 25,
+    "ok": true
+   }
+  }
+ ],
+ "updated": "2026-12-26 10:35:06"
+}

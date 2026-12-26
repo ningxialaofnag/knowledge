@@ -706,6 +706,36 @@ def _process_inbox(rounds=6):
     return moved
 
 
+def run_due_once(limit=DEFAULT_LIMIT):
+    """在应用进程内跑一轮「到点才扫」的目录同步（与 CLI 共用同一把 flock）。
+
+    macOS 没有系统 cron（NAS 才有），由 app.py 的后台线程按间隔调用本函数，
+    让界面里的“多久检查一次”在 Mac 也真正生效。锁被 CLI cron 占用时本轮跳过，
+    不重复扫描、不复制。
+    """
+    import fcntl
+
+    _ensure_dir(os.path.dirname(LOCKF))
+    lockf = open(LOCKF, 'a+')
+    try:
+        try:
+            fcntl.flock(lockf, fcntl.LOCK_EX | fcntl.LOCK_NB)
+        except OSError:
+            return {'skipped': True, 'reason': '上一轮还在跑'}
+        try:
+            res = scan_many(limit=limit, only_due=True)
+            copied = sum(int(r.get('copied') or 0) for r in res)
+            moved = _process_inbox() if copied else 0
+            return {'sources': res, 'copied': copied, 'ingested': moved}
+        finally:
+            try:
+                fcntl.flock(lockf, fcntl.LOCK_UN)
+            except OSError:
+                pass
+    finally:
+        lockf.close()
+
+
 # ── 对外：状态 / 异步扫 ────────────────────────────────────────────────
 def _ingest_for(label, smap):
     if not label:

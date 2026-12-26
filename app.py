@@ -2674,9 +2674,40 @@ def _warm_all():
         ru.log.exception('BM25 刷新线程启动失败')
 
 
+def _dirsync_auto_loop():
+    """macOS 应用进程内的资料目录定时检查（退出随应用关闭）。
+
+    NAS 有系统 cron 调 dirsync.py --if-due；Mac 没有，所以由这里在已有 app
+    进程内按间隔调用同一把文件锁下的 run_due_once。环境变量
+    KB_DIRSYNC_IN_APP=1 只由 mac/env.mac.sh 设置，不影响 NAS cron。
+    """
+    def _seconds(name, default):
+        try:
+            return max(0.0, float(os.environ.get(name, str(default))))
+        except (TypeError, ValueError):
+            return float(default)
+
+    time.sleep(_seconds('KB_DIRSYNC_START_DELAY', 45))
+    tick = max(1.0, _seconds('KB_DIRSYNC_TICK_SECONDS', 300))
+    while True:
+        try:
+            import dirsync as _ds
+            got = _ds.run_due_once()
+            if got and not got.get('skipped') and got.get('sources'):
+                ru.log.info('目录自动同步：%d 个来源，复制 %d，入库 %d',
+                            len(got['sources']), got.get('copied', 0), got.get('ingested', 0))
+        except Exception:
+            ru.log.exception('目录自动同步失败（下一轮继续）')
+        time.sleep(tick)
+
+
 if __name__ == '__main__':
     print('[app] bind first, warm up in background...', flush=True)
     threading.Thread(target=_warm_all, daemon=True).start()
+    if os.environ.get('KB_DIRSYNC_IN_APP', '').lower() in ('1', 'true', 'yes', 'on'):
+        threading.Thread(target=_dirsync_auto_loop, daemon=True,
+                         name='dirsync-auto').start()
+        print('[app] 资料目录自动同步线程已启动（应用内调度）', flush=True)
     if not ru.auth_enabled() and config.HOST not in ('127.0.0.1', 'localhost'):
         ru.log.warning('服务监听 %s 且未启用认证; 可设置 RAG_AUTH_USER/RAG_AUTH_PASS 开启 Basic Auth',
                        config.HOST)
