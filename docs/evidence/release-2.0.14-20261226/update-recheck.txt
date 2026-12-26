@@ -1,0 +1,1 @@
+{'state': 'up_to_date', 'latest_version': '2.0.14', 'current_version': '2.0.14', 'update_available': False, 'can_apply': False, 'local_commit': '8975274a3e5b9b2bd59b1ab1962d104a0465f892', 'remote_commit': '8975274a3e5b9b2bd59b1ab1962d104a0465f892'}
