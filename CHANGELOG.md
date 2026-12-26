@@ -13,6 +13,18 @@
 - 从目录清单里移除某个来源后，它已入库的文档怎么处理（现在只是标记“来源不存在”）
 - 安装器配置页的多目录交互，需要真机再点一遍
 
+## [2.0.45] - 2026-12-27
+
+### 修复
+
+- **知识编译进度进行中的 total 不再越算越大（S-655，中）**：2.0.44 升级后 night_worker 自动编译时，`state['backlog']` 只在批开始时算一次，`compiled` 每完成一篇就增加，`ingest_progress._compile_state` 的 `total = compiled + backlog + dead` 随之从 238 涨到 252、255…，UI 显示成 `8/238 → 25/255`（实际总量不变）。现在 `night_worker` 每成功编译一篇（含重复并入同一节点）即时把 backlog 减 1；失败到 MAX_ATTEMPTS 也即时扣减；批开始时仍按候选重算，批结束后的数值一致。只改 `night_worker.py`，不改用户设置/自动编译行为。
+
+### 工程验证
+
+- 修改点：`night_worker.py` 成功分支 `state['backlog'] = max(0, int(...) - 1)`；失败到 `MAX_ATTEMPTS` 同样扣减；`py_compile night_worker.py` OK。
+- 生产读回（2.0.45 升级后）：自动编译运行时 `compiled + backlog` 保持稳定（见 `docs/evidence/release-2.0.45-20261227/`），不再随每篇成功而增大 total。
+- 当前版本后续文档同步到 2.0.45。
+
 ## [2.0.44] - 2026-12-27
 
 ### 修复

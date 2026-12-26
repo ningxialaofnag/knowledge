@@ -695,6 +695,10 @@ def main():
                 try:
                     e, c, r = compile_one(path, graph)
                     state['compiled'].append(path)
+                    # S-655：编译成功一篇就实时把 backlog 减 1；否则首页显示
+                    # compiled / (compiled+backlog) 会随着 compiled 增长而越算越大
+                    # （实测 2.0.44 升级后 8/238→25/255，等下一批重算才恢复）。
+                    state['backlog'] = max(0, int(state.get('backlog') or 0) - 1)
                     attempts.pop(path, None)
                     failed_sha.pop(path, None)
                     fail_reason.pop(path, None)
@@ -734,6 +738,8 @@ def main():
                         fail += 1
                         state['failed'].append(path)
                         attempts[path] = int(attempts.get(path, 0) or 0) + 1
+                        if attempts[path] >= MAX_ATTEMPTS:
+                            state['backlog'] = max(0, int(state.get('backlog') or 0) - 1)
                         failed_sha[path] = _sha(path)
                         fail_reason[path] = reason
                         log(f'[{i}/{len(todo)}] ✗ {name} [{reason}] {str(ex)[:60]}')
