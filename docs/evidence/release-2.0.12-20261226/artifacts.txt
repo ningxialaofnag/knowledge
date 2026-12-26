@@ -1,0 +1,6 @@
+FPK:
+-rw-r--r--  1 kevin  staff  87653460 Dec 26 11:37 dist/kb-agent_2.0.12_all.fpk
+b2bd5040a67359b9d0b5481e5fd7dac5b2a3a6f27ea0e7e8d61623c069445b66  dist/kb-agent_2.0.12_all.fpk
+DMG:
+-rw-r--r--@ 1 kevin  staff  58863877 Dec 26 11:37 dist/知识中枢-2.0.12-macOS.dmg
+8974c848abab2325607e68fb78751f8cf41bc4d05518877498ce26070d5dd02b  dist/知识中枢-2.0.12-macOS.dmg
