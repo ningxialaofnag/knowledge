@@ -1,0 +1,12 @@
+date: 2026-12-26 22:28:47
+--- gitee
+5c0af241beae88bab7ab59e99242beee6fae1c27	refs/tags/v2.0.42
+038d934dcbd745349f6b6868374ba96e9e7c27e5	refs/tags/v2.0.42^{}
+038d934dcbd745349f6b6868374ba96e9e7c27e5	refs/heads/main
+--- github
+5c0af241beae88bab7ab59e99242beee6fae1c27	refs/tags/v2.0.42
+038d934dcbd745349f6b6868374ba96e9e7c27e5	refs/tags/v2.0.42^{}
+038d934dcbd745349f6b6868374ba96e9e7c27e5	refs/heads/main
+--- local
+038d934dcbd745349f6b6868374ba96e9e7c27e5
+v2.0.42

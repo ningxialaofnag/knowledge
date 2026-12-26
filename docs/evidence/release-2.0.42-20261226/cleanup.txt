@@ -1,0 +1,23 @@
+date: 2026-12-26 22:28:41
+--- remove old dist (2.0.39/2.0.40/2.0.41)
+dist/kb-agent_2.0.39_all.fpk
+dist/知识中枢-2.0.39-macOS.dmg
+dist/kb-agent_2.0.40_all.fpk
+dist/知识中枢-2.0.40-macOS.dmg
+dist/kb-agent_2.0.41_all.fpk
+dist/知识中枢-2.0.41-macOS.dmg
+--- remove update backups
+--- remove build caches
+--- remove tmp
+--- after
+total 304736
+drwxr-xr-x    5 kevin  staff       160 Dec 26 22:28 .
+drwxr-xr-x  163 kevin  staff      5216 Dec 26 22:20 ..
+-rw-r--r--    1 kevin  staff  87347886 Dec 26 22:21 kb-agent_2.0.42_all.fpk
+-rw-------    1 kevin  staff   2720269 Dec 25 11:21 用户手册.pdf
+-rw-r--r--@   1 kevin  staff  52150467 Dec 26 22:21 知识中枢-2.0.42-macOS.dmg
+total 0
+drwxr-xr-x  2 kevin  staff   64 Dec 26 22:28 .
+drwxr-xr-x  6 kevin  staff  192 Dec 26 22:25 ..
+ls: deploy/.build: No such file or directory
+ls: mac/installer/.build: No such file or directory
