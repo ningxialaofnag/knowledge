@@ -1,0 +1,10 @@
+GitHub release 498742145 tag v2.0.51 assets [('kb-agent_2.0.51_all.fpk', 87598949), ('KnowledgeHub-2.0.51-macOS.dmg', 51521872), ('KnowledgeHub-2.0.51-Windows-x64.zip', 93208371)]
+Gitee release 1521660 tag v2.0.51 assets [('知识中枢-2.0.51-macOS.dmg', None), ('kb-agent_2.0.51_all.fpk', None), ('知识中枢-2.0.51-Windows-x64.zip', None), ('v2.0.51.zip', None), ('v2.0.51.tar.gz', None)]
+local artifacts [('知识中枢-2.0.51-Windows-x64.zip', 93208371), ('知识中枢-2.0.51-Windows-x64.zip.sha256', 102), ('知识中枢-2.0.51-macOS.dmg', 51521872), ('kb-agent_2.0.51_all.fpk', 87598949)]
+Gitee HEAD 知识中枢-2.0.51-macOS.dmg 200 51521872
+Gitee HEAD kb-agent_2.0.51_all.fpk 200 87598949
+Gitee HEAD 知识中枢-2.0.51-Windows-x64.zip 200 93208371
+b6358a12cf2bb9523c0951a760f479f97a2c3d7a	refs/heads/main
+a9c13a600eb226d79890acc5649e6bc1bdc65b08	refs/tags/v2.0.51
+b6358a12cf2bb9523c0951a760f479f97a2c3d7a	refs/heads/main
+a9c13a600eb226d79890acc5649e6bc1bdc65b08	refs/tags/v2.0.51

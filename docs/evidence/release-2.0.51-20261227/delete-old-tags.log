@@ -1,0 +1,12 @@
+--- delete local v2.0.50
+Deleted tag 'v2.0.50' (was 86a3d467a)
+--- delete gitee v2.0.50
+remote: Powered by [01;33mGITEE.COM [0m[1.1.23]        
+remote: Set trace flag 5d42859c        
+To https://gitee.com/pcmsc/knowledge.git
+ - [deleted]             v2.0.50
+gitee_del_rc=0
+--- delete github v2.0.50
+To ssh://ssh.github.com:443/ningxialaofnag/knowledge.git
+ - [deleted]             v2.0.50
+gh_del_rc=0
