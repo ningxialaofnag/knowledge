@@ -324,27 +324,45 @@ def backfill_origins(state, verbose=True):
         sname = 'dsh:' + sid.replace('session-', '')[:13]
         by_session.setdefault(sname, set()).add((origin['id'], origin['label']))
     unique = {k: next(iter(v)) for k, v in by_session.items() if len(v) == 1}
-    n = 0
+    n = removed = 0
     if unique:
         for path in sorted(glob.glob(os.path.join(CONV_DIR, '*.json'))):
             msgs = ru.read_json(path, []) or []
             if not isinstance(msgs, list):
                 continue
+            seen = {(m.get('session'), m.get('seq'), str(m.get('origin_id') or ''))
+                    for m in msgs if isinstance(m, dict) and m.get('origin_id')}
+            kept = []
             dirty = False
             for m in msgs:
-                if not isinstance(m, dict) or m.get('origin_id'):
+                if not isinstance(m, dict):
+                    kept.append(m)
+                    continue
+                if m.get('origin_id'):
+                    kept.append(m)
                     continue
                 hit = unique.get(str(m.get('session') or ''))
                 if not hit:
+                    kept.append(m)
                     continue
+                key = (m.get('session'), m.get('seq'), hit[0])
+                if key in seen:
+                    # 旧归档里与有来源消息内容身份相同的副本，补来源后会重复，
+                    # 去掉旧副本；不删任何唯一消息。
+                    removed += 1
+                    dirty = True
+                    continue
+                seen.add(key)
                 m['origin_id'], m['origin_label'] = hit
                 dirty = True
+                kept.append(m)
                 n += 1
             if dirty:
-                ru.write_json(path, msgs)
+                ru.write_json(path, kept)
     state['origins_backfilled'] = True
-    if verbose and n:
-        print(f'[sessions] 历史归档补来源身份 {n} 条')
+    state['origin_duplicates_removed'] = removed
+    if verbose and (n or removed):
+        print(f'[sessions] 历史归档补来源身份 {n} 条，去掉重复旧副本 {removed} 条')
     return n
 
 

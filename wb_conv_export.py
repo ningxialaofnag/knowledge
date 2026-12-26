@@ -381,8 +381,8 @@ def _backfill_legacy(use_homes):
                      ensure_ascii=False)
     old_sig = str(prev.get('origins_backfill_sig') or '')
     if old_sig == sig:
-        return 0, sig
-    n = 0
+        return 0, 0, sig
+    updated = removed = 0
     if mapping:
         for path in sorted(glob.glob(os.path.join(config.CONV_DIR, '*.json'))):
             try:
@@ -392,22 +392,39 @@ def _backfill_legacy(use_homes):
                 continue
             if not isinstance(rows, list):
                 continue
+            seen = {(m.get('session'), m.get('seq'), str(m.get('origin_id') or ''))
+                    for m in rows if isinstance(m, dict) and m.get('origin_id')}
+            kept = []
             dirty = False
             for m in rows:
-                if not isinstance(m, dict) or m.get('origin_id'):
+                if not isinstance(m, dict):
+                    kept.append(m)
+                    continue
+                if m.get('origin_id'):
+                    kept.append(m)
                     continue
                 hit = mapping.get(str(m.get('session') or ''))
                 if not hit:
+                    kept.append(m)
                     continue
+                key = (m.get('session'), m.get('seq'), hit[0])
+                if key in seen:
+                    # 旧导出正文和新 JSONL 是同一句（只差标题前缀）：补来源后
+                    # 会与已有来源消息重复，去掉旧副本，避免同一条出现两次。
+                    removed += 1
+                    dirty = True
+                    continue
+                seen.add(key)
                 m['origin_id'], m['origin_label'] = hit
+                updated += 1
                 dirty = True
-                n += 1
+                kept.append(m)
             if dirty:
                 tmp = path + '.tmp'
                 with open(tmp, 'w', encoding='utf-8') as fh:
-                    json.dump(rows, fh, ensure_ascii=False)
+                    json.dump(kept, fh, ensure_ascii=False)
                 os.replace(tmp, path)
-    return n, sig
+    return updated, removed, sig
 
 
 def run(dry_run=False, verbose=True, homes=None):
@@ -457,10 +474,10 @@ def run(dry_run=False, verbose=True, homes=None):
         print('[wb] 会话文件 %d 个，有消息 %d 个，消息 %d 条，涉及 %d 天（%s）'
               % (len(files), sessions, messages, len(buckets), ', '.join(use_homes)))
     added = 0
-    legacy_updated = 0
+    legacy_updated = legacy_removed = 0
     if not dry_run:
         added = doubao.merge_days(buckets)
-        legacy_updated, sig = _backfill_legacy(use_homes)
+        legacy_updated, legacy_removed, sig = _backfill_legacy(use_homes)
         _write_state({
             'at': time.strftime('%Y-%m-%d %H:%M:%S'),
             'home': use_homes[0] if len(use_homes) == 1 else use_homes,
@@ -470,12 +487,14 @@ def run(dry_run=False, verbose=True, homes=None):
             'messages': messages,
             'added': added,
             'legacy_origins': legacy_updated,
+            'legacy_duplicates_removed': legacy_removed,
             'origins_backfill_sig': sig,
         })
     if verbose:
         print('[wb] 新增入库 %d 条' % added)
     return {'files': len(files), 'sessions': sessions, 'messages': messages,
-            'added': added, 'homes': use_homes, 'legacy_origins': legacy_updated}
+            'added': added, 'homes': use_homes, 'legacy_origins': legacy_updated,
+            'legacy_duplicates_removed': legacy_removed}
 
 
 def main():

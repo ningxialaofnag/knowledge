@@ -206,6 +206,54 @@ def main():
         check('清空自定义名恢复默认整理文件名', org4.get('sessions') == 1 and
               not any('老版预算（新名）' in x for x in names4) and len(names4) == 3, (org4, names4))
 
+        # 补来源后与已有本机消息完全相同的旧副本：去重，不留下两条。
+        os.remove(wbx.STATE)
+        rows_dup = json.load(open(os.path.join(config.CONV_DIR, day + '.json'), encoding='utf-8'))
+        orig_u = [m for m in rows_dup if m.get('session') == 'xiaomi:' + sid_u[:8]
+                  and m.get('origin_id') == oa['id'] and m.get('role') == 'user'][0]
+        dup = dict(orig_u)
+        dup.pop('origin_id', None)
+        dup.pop('origin_label', None)
+        rows_dup.append(dup)
+        with open(os.path.join(config.CONV_DIR, day + '.json'), 'w', encoding='utf-8') as f:
+            json.dump(rows_dup, f, ensure_ascii=False)
+        up2, rem2, _sig2 = wbx._backfill_legacy([home_a, home_b])
+        rows_after = json.load(open(os.path.join(config.CONV_DIR, day + '.json'), encoding='utf-8'))
+        keys_after = [(m.get('session'), m.get('seq'), str(m.get('origin_id') or '')) for m in rows_after]
+        check('补来源合并同一句旧副本而不留重复',
+              up2 == 0 and rem2 == 1 and len(keys_after) == len(set(keys_after)), (up2, rem2, len(keys_after)))
+        check('去重只去掉旧副本，唯一消息仍在',
+              len(rows_after) == len(rows3) and any(m.get('seq') == 777 for m in rows_after), len(rows_after))
+
+        # 旧“历史归档”整理副本在来源合并后清理掉，不能留两份 Markdown。
+        root_stale = os.path.join(tmp, 'stale-root')
+        conv_stale = os.path.join(root_stale, '对话记录')
+        os.makedirs(conv_stale)
+        config.KNOWLEDGE_ROOT = root_stale
+        config.CONV_DIR = conv_stale
+        sp = os.path.join(conv_stale, day + '.json')
+        row_old = {'session': 'xiaomi:deadbeef', 'seq': 1, 'role': 'user', 'time': '10:00:00',
+                   'ts': ts, 'text': '旧的同一会话'}
+        row_new = {'session': 'xiaomi:deadbeef', 'seq': 2, 'role': 'assistant', 'time': '10:01:00',
+                   'ts': ts + 60000, 'text': '本机新记录', 'origin_id': 'wb-local:test',
+                   'origin_label': '测试本机'}
+        with open(sp, 'w', encoding='utf-8') as f:
+            json.dump([row_old, row_new], f, ensure_ascii=False)
+        so1 = organizer.organize_conversations(root=root_stale)
+        s_folder = os.path.join(root_stale, '整理库', '对话记录', str(datetime.fromtimestamp(ts / 1000).year))
+        s_names1 = [x for x in os.listdir(s_folder) if x.endswith('.md')]
+        row_old['origin_id'] = 'wb-local:test'
+        row_old['origin_label'] = '测试本机'
+        with open(sp, 'w', encoding='utf-8') as f:
+            json.dump([row_old, row_new], f, ensure_ascii=False)
+        so2 = organizer.organize_conversations(root=root_stale)
+        s_names2 = [x for x in os.listdir(s_folder) if x.endswith('.md')]
+        check('同一会话合并后只留一份整理副本',
+              so1.get('groups') == 2 and len(s_names1) == 2 and so2.get('groups') == 1
+              and len(s_names2) == 1 and so2.get('stale_removed') == 1, (so1, so2, s_names1, s_names2))
+        config.KNOWLEDGE_ROOT = root
+        config.CONV_DIR = os.path.join(root, '对话记录')
+
         print('\n== DSH：本机 + 跨设备同名会话分开 ==')
         conv2 = os.path.join(tmp, 'dsh-conv')
         os.makedirs(conv2)
