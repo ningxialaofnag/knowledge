@@ -13,6 +13,19 @@
 - 从目录清单里移除某个来源后，它已入库的文档怎么处理（现在只是标记“来源不存在”）
 - 安装器配置页的多目录交互，需要真机再点一遍
 
+## [2.0.47] - 2026-12-27
+
+### 修复
+
+- **Windows 上传后的自动编译不依赖 /bin/bash（S-653，中，代码层）**：`upload_handler.kick_compile()` 在 Windows 只写 `.compile_kick` 信号并返回，不再尝试执行 `night_run.sh`；`app.py` 的编译信号线程在 Windows 自动启用，看到信号后用 `sys.executable` 直接运行 `night_worker.py`（不使用 shell）。夜间窗口、`enable_night` 开关与批次大小沿用设置：开关打开时只在窗口内编译，关闭时只补上传触发的轻量批；每批完成后状态未前进（例如另一个 worker 持有锁）则保留信号、下一轮再试。**仍是代码层与模拟验证：Windows 安装包/桌面壳、无上传时的夜间调度、self_update 的 Windows 重启入口未验收，A-10 未关闭。**
+
+### 工程验证
+
+- 新增 `test_windows_compile_kick_s653.py` 5 条：Windows 上传只写信号、不调用 `/bin/bash`；模拟 Windows 时命令为 `sys.executable + night_worker.py + 批大小 + 分钟`；夜间/关闭开关/窗口外分别进入 night/kick/wait 分支；窗口外保留信号，完成且 backlog=0 才清信号；app 在 Windows 自动启动该线程并保留 POSIX 的 bash 路径。旧代码临时 worktree 5 failed → 修后 5 passed。
+- 全量门禁 **1521+180 passed**（64s / 0.81GB，`docs/evidence/audit-20261227/full-check-s653.log`）；`py_compile`、`git diff --check` 通过。
+- 未做 Windows 实机；真实 Windows 线程、路径、安装包与更新重启仍需 Windows 机器验收。
+
+
 ## [2.0.46] - 2026-12-27
 
 ### 修复

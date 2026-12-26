@@ -340,6 +340,11 @@ def kick_compile(reason='upload'):
     except OSError:
         ru.log.warning('写编译信号失败: %s', KICK)
         return False
+    if os.name == 'nt':
+        # S-653：Windows 没有 /bin/bash，也不应要求用户装 Git Bash。
+        # 信号已落盘，由 app 进程内的编译信号线程用 sys.executable 跑 night_worker.py。
+        ru.log.info('Windows 编译信号已写，等待应用内线程启动 Python 编译批次')
+        return True
     try:
         import subprocess
         script = os.path.join(BASE, 'night_run.sh')
@@ -352,6 +357,93 @@ def kick_compile(reason='upload'):
     except Exception:
         ru.log.exception('拉起知识编译失败')
         return False
+
+
+def _windows_compile_mode():
+    """Windows 编译信号线程的调度口径：night / kick / wait。
+
+    与 night_run.sh 对齐：夜间编译开关打开时只在设置窗口内跑；关掉时
+    仅因上传信号补一小批（S-653）。
+    """
+    import config_manager as cm
+    if not bool(cm.get('schedule.enable_night', True)):
+        return 'kick'
+    from tools import kb_window
+    return 'night' if kb_window.now()[0] else 'wait'
+
+
+def _windows_compile_backlog():
+    state = ru.read_json(os.path.join(config.DATA_DIR, 'night_state.json'), {}) or {}
+    try:
+        return max(0, int(state.get('backlog') or 0))
+    except (TypeError, ValueError):
+        return 0
+
+
+def windows_compile_kick_once():
+    """S-653：Windows 用 sys.executable 跑 night_worker.py，消费 .compile_kick。
+
+    只在 app 进程内的编译信号线程里调用。返回 True 表示本轮尝试过编译或已清信号，
+    False 表示当前不在可编译的窗口内（信号保留到下一轮）。仍使用 night_worker
+    自己的跨进程文件锁；若另一批正在跑，状态文件不前进时立刻让出，避免空转。
+    """
+    if os.name != 'nt' or not os.path.isfile(KICK):
+        return False
+    import subprocess
+    import config_manager as cm
+
+    while os.path.isfile(KICK):
+        mode = _windows_compile_mode()
+        if mode == 'wait':
+            return False
+        if mode == 'kick':
+            batch = int(os.environ.get('KB_DAY_BATCH', '12') or 12)
+            minutes = int(os.environ.get('KB_DAY_MINUTES', '6') or 6)
+        else:
+            try:
+                batch = max(1, int(cm.get('schedule.doc_batch', 50) or 50))
+            except (TypeError, ValueError):
+                batch = 50
+            minutes = 60
+        env = os.environ.copy()
+        if mode == 'kick':
+            env['RAG_COMPILE_MODE'] = 'day'
+            env['RAG_DISABLE_OCR'] = '1'
+        state_path = os.path.join(config.DATA_DIR, 'night_state.json')
+        try:
+            marker_sig = (os.stat(KICK).st_mtime_ns, os.stat(KICK).st_size)
+        except OSError:
+            marker_sig = None
+        try:
+            state_sig = (os.stat(state_path).st_mtime_ns, os.stat(state_path).st_size)
+        except OSError:
+            state_sig = None
+        p = subprocess.run(
+            [sys.executable, os.path.join(BASE, 'night_worker.py'), str(batch), str(minutes)],
+            cwd=BASE, env=env, stdin=subprocess.DEVNULL,
+            stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+        if p.returncode != 0:
+            ru.log.warning('Windows 编译批次退出 rc=%s，保留信号下一轮再试', p.returncode)
+            return True
+        try:
+            now_sig = (os.stat(state_path).st_mtime_ns, os.stat(state_path).st_size)
+        except OSError:
+            now_sig = None
+        if now_sig is None or (state_sig is not None and now_sig == state_sig):
+            ru.log.warning('Windows 编译未前进（可能另一批正在跑），保留信号下一轮再试')
+            return True
+        if _windows_compile_backlog() <= 0:
+            try:
+                now_sig = (os.stat(KICK).st_mtime_ns, os.stat(KICK).st_size)
+            except OSError:
+                now_sig = None
+            if now_sig is not None and now_sig == marker_sig:
+                try:
+                    os.remove(KICK)
+                except OSError:
+                    pass
+            return True
+    return True
 
 
 # ---------- 异步入库(上传接口只入队, 不在请求线程里跑重活) ----------

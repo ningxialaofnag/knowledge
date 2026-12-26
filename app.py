@@ -2726,31 +2726,35 @@ def _night_run_lock_pid():
 
 
 def _compile_kick_loop():
-    """消费 .compile_kick：上传（含新壳只写标记）→ 启动 night_run.sh 一次。
+    """消费 .compile_kick：上传（含新壳只写标记）→ 启动一次知识编译。
 
     Mac 上没有 cron/launchd 负责 night_run.sh；旧 /api/inbox 的
     upload_handler.kick_compile 会写标记并拉起脚本，但新壳上传只写标记
     （docupload.trigger_compile），且 macOS 没有 flock 命令、安装版也没有
     ./venv 与 data/。本线程在 app 进程内补上这个消费者，随 app 关闭，
-    不新开端口/常驻服务；只在 mac/env.mac.sh 设置 KB_COMPILE_KICK_WATCH=1 启用，
-    NAS 仍由系统 cron 调用 night_run.sh，不会重复。night_run.sh 自带 mkdir 锁，
-    多个调用者只有一个真正运行。
+    不新开端口/常驻服务；mac 由 mac/env.mac.sh 设置 KB_COMPILE_KICK_WATCH=1 启用，
+    Windows 自动启用并在应用进程内用 sys.executable 跑 night_worker.py（S-653，
+    不依赖 /bin/bash）；NAS 仍由系统 cron 调用 night_run.sh，不会重复。
+    night_run.sh 自带 mkdir 锁，多个调用者只有一个真正运行。
     """
     time.sleep(15)
     script = os.path.join(BASE, 'night_run.sh')
     while True:
         try:
             marker = os.path.join(config.DATA_DIR, '.compile_kick')
-            if (os.path.isfile(marker) and os.name != 'nt'
-                    and not ru.pid_alive(_night_run_lock_pid())
-                    and os.path.isfile(script)):
-                ru.log.info('检测到 .compile_kick，启动 night_run.sh')
-                p = subprocess.run(['/bin/bash', script], cwd=BASE,
-                                   stdin=subprocess.DEVNULL,
-                                   stdout=subprocess.DEVNULL,
-                                   stderr=subprocess.DEVNULL,
-                                   start_new_session=True)
-                ru.log.info('night_run.sh 退出 rc=%s', p.returncode)
+            if os.path.isfile(marker):
+                if os.name == 'nt':
+                    import upload_handler as _uh
+                    _uh.windows_compile_kick_once()
+                elif (not ru.pid_alive(_night_run_lock_pid())
+                      and os.path.isfile(script)):
+                    ru.log.info('检测到 .compile_kick，启动 night_run.sh')
+                    p = subprocess.run(['/bin/bash', script], cwd=BASE,
+                                       stdin=subprocess.DEVNULL,
+                                       stdout=subprocess.DEVNULL,
+                                       stderr=subprocess.DEVNULL,
+                                       start_new_session=True)
+                    ru.log.info('night_run.sh 退出 rc=%s', p.returncode)
         except Exception:
             ru.log.exception('编译信号监视线程异常（下一轮继续）')
         time.sleep(60)
@@ -2779,10 +2783,11 @@ if __name__ == '__main__':
     # macOS 自动编译：旧 night_run.sh 需要 Linux flock/仓库 layout，且新壳上传只写
     # .compile_kick、没人消费；这里在已有 app 进程内补一个轻量消费者（仅 mac 启用）。
     try:
-        if os.environ.get('KB_COMPILE_KICK_WATCH') == '1' and os.name != 'nt':
+        if (os.environ.get('KB_COMPILE_KICK_WATCH') == '1' or os.name == 'nt'):
             threading.Thread(target=_compile_kick_loop, name='compile-kick-watch',
                              daemon=True).start()
-            ru.log.info('编译信号监视线程已启动（KB_COMPILE_KICK_WATCH=1）')
+            ru.log.info('编译信号监视线程已启动（%s）',
+                        'Windows Python worker' if os.name == 'nt' else 'KB_COMPILE_KICK_WATCH=1')
     except Exception:
         ru.log.warning('编译信号监视线程未启动（不影响手动编译）', exc_info=True)
     if not ru.auth_enabled() and config.HOST not in ('127.0.0.1', 'localhost'):
