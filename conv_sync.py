@@ -640,6 +640,35 @@ if bp is not None:
         except Exception as e:  # noqa: BLE001
             return jsonify({'ok': False, 'error': str(e)[:300]}), 400
 
+    @bp.route('/api/conv/session_meta', methods=['GET', 'POST'])
+    def api_conv_session_meta():
+        """S-622：给同步后的会话改显示名/加备注，只改知识中枢显示。"""
+        try:
+            import conv_labels
+            if request.method == 'POST':
+                d = request.get_json(silent=True) or {}
+                rec = conv_labels.save_entry(
+                    d.get('origin_id'), d.get('session'),
+                    display_name=d.get('display_name') or '',
+                    note=d.get('note') or '')
+                org = {}
+                root = getattr(config, 'KNOWLEDGE_ROOT', '') or ''
+                if root:
+                    try:
+                        import organizer
+                        org = organizer.organize_conversations(root=root)
+                    except Exception as e:  # noqa: BLE001
+                        org = {'ok': False, 'error': str(e)[:200]}
+                return jsonify({'ok': True, 'item': rec, 'organize': org})
+            rec = conv_labels.get(request.args.get('origin_id') or '',
+                                  request.args.get('session') or '')
+            return jsonify({'ok': True, 'item': rec})
+        except ValueError as e:
+            return jsonify({'ok': False, 'error': str(e)[:300]}), 400
+        except Exception as e:  # noqa: BLE001
+            ru.log.exception('会话改名/备注失败')
+            return jsonify({'ok': False, 'error': str(e)[:300]}), 500
+
     @bp.route('/api/conv/sync/status')
     def api_conv_sync_status():
         try:

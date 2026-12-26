@@ -368,10 +368,25 @@ def _msg_time(msg, day):
     return None
 
 
+def _conv_unique_path(path):
+    """整理副本改名的目标已存在时，保持同目录不覆盖，再取一个 (2)。"""
+    if not os.path.exists(path):
+        return path
+    stem, ext = os.path.splitext(path)
+    i = 2
+    while True:
+        candidate = '%s (%d)%s' % (stem, i, ext)
+        if not os.path.exists(candidate):
+            return candidate
+        i += 1
+
+
 def organize_conversations(root=None):
     """把 <根>/对话记录/*.json 的会话归档写成整理库/对话记录/YYYY/*.md。
 
-    同一个 session 用稳定文件名；内容增长时原子替换该会话的整理副本（原件 JSON 不动）。
+    S-622：会话按 (来源, session) 分组；来源设备/客户端写入整理副本元信息。
+    用户自定义显示名时，只改知识中枢里的整理副本标题与文件名；远端原件不动。
+    同一会话用稳定文件名；内容增长时原子替换该会话的整理副本（原件 JSON 不动）。
     """
     root = _root(root)
     if not root:
@@ -379,6 +394,13 @@ def organize_conversations(root=None):
     conv_dir = os.path.join(root, '对话记录')
     if not os.path.isdir(conv_dir):
         return {'ok': True, 'sessions': 0, 'skipped': 0, 'conversations_dir_missing': True}
+    try:
+        import conv_labels
+        import conv_origins
+        labels = conv_labels.load(root)['items']
+        remote_labels = conv_origins.remote_label_map(root)
+    except Exception:
+        labels, remote_labels = {}, {}
     groups = {}
     files = sorted(f for f in os.listdir(conv_dir) if f.endswith('.json'))
     for fn in files:
@@ -394,47 +416,92 @@ def organize_conversations(root=None):
             if not isinstance(msg, dict) or not msg.get('session'):
                 continue
             sid = str(msg.get('session'))
-            g = groups.setdefault(sid, {'msgs': [], 'files': set(), 'first': None})
+            try:
+                oid, origin_label = conv_origins.message_origin(msg, remote_labels)
+            except Exception:
+                oid, origin_label = 'other-legacy', '其他来源（历史归档）'
+            gkey = (oid, sid)
+            g = groups.setdefault(gkey, {'msgs': [], 'files': set(), 'first': None,
+                                         'origin_label': origin_label})
             g['msgs'].append((day, msg))
             g['files'].add(fn)
+            if origin_label:
+                g['origin_label'] = origin_label
             dt = _msg_time(msg, day)
             if dt and (g['first'] is None or dt < g['first']):
                 g['first'] = dt
 
     done = skipped = 0
     idx = _index(root)
-    session_paths = {}
+    session_paths = {}       # (origin_id, session) -> 最新台账
+    legacy_paths = {}        # 旧台账只有 session，按首次认领给一个分组
     for row in idx.values():
-        if row.get('session') and row.get('organized_path'):
-            session_paths[row['session']] = row['organized_path']
-    for sid, g in groups.items():
+        if not (row.get('session') and row.get('organized_path')):
+            continue
+        prior_oid = str(row.get('origin_id') or '')
+        if prior_oid:
+            session_paths[(prior_oid, str(row['session']))] = row
+        else:
+            legacy_paths.setdefault(str(row['session']), []).append(row)
+    claimed = set()
+    for (oid, sid), g in groups.items():
         msgs = g['msgs']
         msgs.sort(key=lambda x: (x[1].get('ts') or 0, x[0], str(x[1].get('time') or '')))
         first = g['first'] or _msg_time(msgs[0][1], msgs[0][0]) or datetime.now()
+        custom = labels.get(oid + '|' + sid) or {}
+        display_name = str(custom.get('display_name') or '').strip()
+        note = str(custom.get('note') or '').strip()
         title = sid
         for _, m in msgs:
             if m.get('role') == 'user' and str(m.get('text') or '').strip():
                 title = str(m.get('text')).strip().splitlines()[0].strip()
                 break
-        title = re.sub(r'[#*`>\[\]()]', '', title)[:48].strip() or sid
-        short = hashlib.sha1(sid.encode('utf-8')).hexdigest()[:6]
-        fname = _fit_name('%s %s (%s).md' % (first.strftime('%Y-%m-%d'), _safe_component(title, 60), short))
-        # 同一 session 第一次整理的路径复用；不因内容增长而改名
-        old_rel = session_paths.get(sid)
-        if old_rel and os.path.isfile(os.path.join(root, old_rel)):
-            dst = os.path.join(root, old_rel)
+        title = display_name or title
+        title = re.sub(r'[#*`>\[\]()]', '', title)[:80].strip() or sid
+        # 同一会话首次整理的路径复用；不因内容增长而改名。
+        prev = session_paths.get((oid, sid))
+        old_rel = prev.get('organized_path') if prev else ''
+        if not old_rel:
+            candidates = legacy_paths.get(sid) or []
+            for row in candidates:
+                rel = row.get('organized_path') or ''
+                if rel and rel not in claimed:
+                    prev = row
+                    old_rel = rel
+                    break
+        old_abs = os.path.join(root, old_rel) if old_rel else ''
+        old_exists = bool(old_abs and os.path.isfile(old_abs))
+        short = hashlib.sha1((oid + '|' + sid).encode('utf-8')).hexdigest()[:6]
+        fname = _fit_name('%s %s (%s).md' % (
+            first.strftime('%Y-%m-%d'), _safe_component(title, 60), short))
+        # 只有用户自定义名（或从自定义名恢复默认）才改文件名；普通内容增长不改名。
+        want_rename = bool(old_exists and (display_name or (prev and prev.get('custom_title'))))
+        if old_exists and not want_rename:
+            dst = old_abs
         else:
-            folder = os.path.join(root, '整理库', '对话记录', first.strftime('%Y'))
+            folder = os.path.dirname(old_abs) if old_exists else os.path.join(
+                root, '整理库', '对话记录', first.strftime('%Y'))
             os.makedirs(folder, exist_ok=True)
-            dst = os.path.join(folder, fname)
+            target = os.path.join(folder, fname)
+            if old_exists and os.path.realpath(target) == os.path.realpath(old_abs):
+                dst = old_abs
+            else:
+                dst = _conv_unique_path(target)
+        claimed.add(_rel(root, dst))
+        if old_rel:
+            claimed.add(old_rel)
         role_name = {'user': '我', 'assistant': '助手', 'system': '系统'}
         lines = [
             '# ' + title,
             '',
-            '> 来源：对话记录；会话：`%s`；开始：%s；消息数：%d' % (
-                sid, first.strftime('%Y-%m-%d %H:%M:%S'), len(msgs)),
+            '> 来源：%s；会话：`%s`；开始：%s；消息数：%d' % (
+                g.get('origin_label') or '对话记录', sid,
+                first.strftime('%Y-%m-%d %H:%M:%S'), len(msgs)),
             '',
         ]
+        if note:
+            lines.append('> 备注：' + note.replace('\n', '\n> '))
+            lines.append('')
         for day, m in msgs:
             dt = _msg_time(m, day)
             role = role_name.get(str(m.get('role') or ''), str(m.get('role') or '消息'))
@@ -448,8 +515,8 @@ def organize_conversations(root=None):
         doc_id = 'sha256:' + sha
         old = _index(root).get(doc_id)
         if old and old.get('organized_path'):
-            old_abs = os.path.join(root, old['organized_path'])
-            if os.path.isfile(old_abs) and _sha_text(open(old_abs, encoding='utf-8').read()) == sha:
+            old_same = os.path.join(root, old['organized_path'])
+            if os.path.isfile(old_same) and _sha_text(open(old_same, encoding='utf-8').read()) == sha:
                 skipped += 1
                 continue
         os.makedirs(os.path.dirname(dst), exist_ok=True)
@@ -459,6 +526,17 @@ def organize_conversations(root=None):
             f.flush()
             os.fsync(f.fileno())
         os.replace(tmp, dst)
+        new_rel = _rel(root, dst)
+        # 改名后的旧整理副本：只删“整理库/对话记录”里由台账管理的副本，
+        # 绝不碰原件库、源 JSON 或知识根外的文件。先写好新副本，再清旧副本。
+        if old_exists and old_rel and old_rel != new_rel:
+            old_root = os.path.realpath(os.path.join(root, '整理库', '对话记录'))
+            old_real = os.path.realpath(old_abs)
+            if old_real.startswith(old_root + os.sep):
+                try:
+                    os.unlink(old_abs)
+                except OSError:
+                    pass
         rec = {
             'doc_id': doc_id,
             'source_path': '对话记录/' + sorted(g['files'])[0],
@@ -467,12 +545,15 @@ def organize_conversations(root=None):
             'year': first.strftime('%Y'),
             'confidence': 0.99,
             'reason': '对话归档会话',
-            'organized_path': _rel(root, dst),
+            'organized_path': new_rel,
             'state': 'done',
             'rule_version': RULE_VERSION,
             'organized_at': _now(),
-            'previous_paths': [old_rel] if old_rel and old_rel != _rel(root, dst) else [],
+            'previous_paths': [old_rel] if old_rel and old_rel != new_rel else [],
             'session': sid,
+            'origin_id': oid,
+            'origin_label': g.get('origin_label') or '',
+            'custom_title': bool(display_name),
         }
         append_manifest(root, rec)
         done += 1

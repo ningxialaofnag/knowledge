@@ -172,8 +172,17 @@ def _entry(role, dt, body):
             'time': dt.strftime('%H:%M:%S'), 'ts': ts_ms, 'text': body}
 
 
+def _origin_id(m):
+    return str((m or {}).get('origin_id') or '').strip()
+
+
 def merge_days(buckets):
-    """把 {day: [entries]} 并进按天文件，按内容身份去重。返回新增数。"""
+    """把 {day: [entries]} 并进按天文件，按内容身份去重。返回新增数。
+
+    S-622：不同设备/客户端的消息即使 session 恰好同名，也按 origin_id 分开保存。
+    旧归档没有 origin_id：新消息第一次带来来源身份时就地补上，不重复追加；
+    老的、不区分来源的导入路径（豆包 md / xiaomi 导出）仍按原口径去重。
+    """
     conv_dir = config.CONV_DIR
     os.makedirs(conv_dir, exist_ok=True)
     added = 0
@@ -182,15 +191,52 @@ def merge_days(buckets):
         existing = ru.read_json(path, []) or []
         if not isinstance(existing, list):
             existing = []
-        seen = {message_key(m) for m in existing if isinstance(m, dict)}
+        seen_origin = set()
+        seen_any = set()
+        legacy = {}
+        for m in existing:
+            if not isinstance(m, dict):
+                continue
+            k = message_key(m)
+            seen_any.add(k)
+            oid = _origin_id(m)
+            if oid:
+                seen_origin.add((k, oid))
+            else:
+                legacy.setdefault(k, []).append(m)
         fresh = []
+        dirty = False
         for m in entries:
             k = message_key(m)
-            if k in seen:
-                continue
-            seen.add(k)
-            fresh.append(m)
+            oid = _origin_id(m)
+            if oid:
+                if (k, oid) in seen_origin:
+                    continue
+                pending = legacy.get(k)
+                if pending:
+                    # 旧消息缺来源：这一份来源对上后补写身份，不再多存一条。
+                    old = pending.pop(0)
+                    if not pending:
+                        legacy.pop(k, None)
+                    old['origin_id'] = oid
+                    if m.get('origin_label'):
+                        old['origin_label'] = m.get('origin_label')
+                    seen_origin.add((k, oid))
+                    dirty = True
+                    continue
+                seen_origin.add((k, oid))
+                seen_any.add(k)
+                fresh.append(m)
+            else:
+                # 仍走旧导入路径的消息保留原去重（与旧数据、其它导入不重复）。
+                if k in seen_any:
+                    continue
+                seen_any.add(k)
+                fresh.append(m)
         if not fresh:
+            # 即便没有新增消息，也可能刚给旧消息补了来源身份，需要写回。
+            if dirty:
+                ru.write_json(path, existing)
             continue
         existing.extend(fresh)
         existing.sort(key=lambda x: (x.get('ts') or 0, x.get('seq') or 0))

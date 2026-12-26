@@ -1263,6 +1263,16 @@ input[type=range]::-webkit-slider-thumb{-webkit-appearance:none;width:14px;heigh
 .conv-day.active{background:rgba(228,191,116,.11);border-color:rgba(228,191,116,.2);color:var(--txt)}
 .conv-day .n{margin-left:auto;font-size:9.5px;color:var(--dim2)}
 .conv-msgs{overflow-y:auto;padding:18px 22px}
+.conv-sessions{display:flex;align-items:flex-start;gap:7px;flex-wrap:wrap;padding:10px 22px 0}
+.conv-sessions[hidden]{display:none}
+.conv-sessions .cs-sess-label{font-size:9.5px;color:var(--dim2);padding-top:8px;white-space:nowrap}
+.conv-sess{display:flex;align-items:center;gap:6px;max-width:100%;padding:6px 9px;border-radius:9px;border:1px solid rgba(31,37,45,.08);background:rgba(255,255,255,.025);color:var(--dim);font-size:10.5px;cursor:pointer;text-align:left}
+.conv-sess:hover{border-color:rgba(228,191,116,.35);background:rgba(228,191,116,.07)}
+.conv-sess .cs-origin{font-size:9px;padding:1px 6px;border-radius:8px;background:rgba(134,207,174,.12);color:var(--cyan);white-space:nowrap}
+.conv-sess b{font-weight:600;color:var(--txt);max-width:260px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.conv-sess .cs-note{color:var(--dim2);max-width:180px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.conv-sess .cs-n{color:var(--dim2);font-size:9px}
+.conv-sess .cs-edit{color:var(--cyan);font-size:9.5px;white-space:nowrap}
 .conv-msg{margin-bottom:13px;max-width:78%}
 .conv-msg.user{margin-left:auto}
 .conv-msg .cm-hd{font-size:9.5px;color:var(--dim2);margin-bottom:4px;display:flex;gap:7px}
@@ -2758,6 +2768,7 @@ body.docs-page:not(.graph-page):not(.agent-page) .content{padding-bottom:0}
               </div>
               <span class="sub" id="convMeta">-</span>
             </div>
+            <div class="conv-sessions" id="convSessions" hidden></div>
             <div class="conv-msgs" id="convMsgs">
               <div class="conv-thread" id="convThread">
                 <div class="conv-empty"><span class="conv-empty-ico"><svg class="ui-ic" viewBox="0 0 24 24" aria-hidden="true"><use href="#i-clock"></use></svg></span>左侧选择日期查看对话</div>
@@ -8751,6 +8762,7 @@ async function loadConvPage(force, retry){
       openConvDay(CONV_DAYS[0].day);
     }else{
       $('convThread').innerHTML='<div class="conv-empty"><span class="conv-empty-ico"><svg class="ui-ic" viewBox="0 0 24 24" aria-hidden="true"><use href="#i-clock"></use></svg></span>该来源下暂无归档</div>';
+      const sb=$('convSessions');if(sb){sb.hidden=true;sb.innerHTML='';}CONV_SESSIONS=[];
       setText('convTitle','对话详情');setText('convMeta','-');
     }
   }catch(e){
@@ -8808,9 +8820,44 @@ function convMD(text){
   }).join('');
   return out.replace(/\u0000C(\d+)\u0000/g,(m,i)=>'<code>'+codes[+i]+'</code>');
 }
-let CONV_DAY_SEQ=0;
+let CONV_DAY_SEQ=0, CONV_DAY='', CONV_SESSIONS=[], CONV_RENAME_TARGET=null;
+function convSessionName(s){return (s&&(s.display_name||s.default_name||s.session))||'未命名会话';}
+function convSessionsRender(d){
+  const box=$('convSessions');if(!box)return;
+  const ss=(d&&d.sessions)||[];CONV_SESSIONS=ss;
+  if(!ss.length){box.hidden=true;box.innerHTML='';return;}
+  box.hidden=false;
+  box.innerHTML='<span class="cs-sess-label">本日会话</span>'+ss.map((s,i)=>`<button type="button" class="conv-sess" onclick="convSessionEdit(${i})" title="点击改名或加备注"><span class="cs-origin">${esc(s.origin_label||'知识中枢')}</span><b>${esc(convSessionName(s))}</b>${s.display_name?'<span class="cs-edit">已改名</span>':''}<span class="cs-n">${Number(s.count||0)} 条</span>${s.note?('<span class="cs-note" title="'+esc(s.note)+'">备注：'+esc(String(s.note).replace(/\n/g,' '))+'</span>'):''}<span class="cs-edit">改名 / 备注</span></button>`).join('');
+}
+function convSessionEdit(i){
+  const s=CONV_SESSIONS[i];if(!s){toast('这个会话已刷新，请重新点一下','warn');return;}
+  CONV_RENAME_TARGET={origin_id:s.origin_id,session:s.session};
+  const h='<div class="mb-desc">只改知识中枢里的显示名和备注，不改远端原件，也不回写 WorkBuddy / DSH 的会话标题。重复同步后仍会保留。</div>'
+    +'<div class="cs-help">来源：<b>'+esc(s.origin_label||'未知来源')+'</b> · 默认名称：'+esc(s.default_name||s.session)+'</div>'
+    +'<label class="set-label" style="margin-top:9px">显示名（最多 120 字）<input id="convSessName" maxlength="120" value="'+esc(s.display_name||'')+'" placeholder="'+esc(s.default_name||'例如：NAS 上的预算讨论')+'"></label>'
+    +'<label class="set-label" style="margin-top:8px">备注（最多 500 字）<textarea id="convSessNote" maxlength="500" rows="3" placeholder="例如：张工电脑上的 2027 预算初稿" style="width:100%;box-sizing:border-box;resize:vertical">'+esc(s.note||'')+'</textarea></label>'
+    +'<div class="ds-note" style="margin-top:9px">显示名和备注都留空并保存，就恢复默认名称。</div>';
+  openModal('改名 / 备注',h,[{t:'取消',fn:()=>{CONV_RENAME_TARGET=null;closeModal();}},{t:'保存',cls:'primary',fn:()=>convSessionSave()}]);
+}
+async function convSessionSave(){
+  const t=CONV_RENAME_TARGET;if(!t)return;
+  const name=($('convSessName')?.value||'').trim();
+  const note=($('convSessNote')?.value||'').trim();
+  if(name.length>120){toast('显示名最多 120 个字','err');return;}
+  if(note.length>500){toast('备注最多 500 个字','err');return;}
+  try{
+    const d=await api('/api/conv/session_meta',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({origin_id:t.origin_id,session:t.session,display_name:name,note:note})});
+    if(!d.ok)throw new Error(d.error||'保存失败');
+    CONV_RENAME_TARGET=null;closeModal();
+    if(d.organize&&d.organize.ok===false)toast('显示名已保存；整理副本暂未更新：'+(d.organize.error||'稍后同步会再试'),'warn');
+    else toast((name||note)?'已保存显示名和备注':'已恢复默认名称','ok');
+    if(CONV_DAY)await openConvDay(CONV_DAY);
+  }catch(e){toast('保存失败：'+e.message,'err');}
+}
 async function openConvDay(day){
   const seq=++CONV_DAY_SEQ;
+  CONV_DAY=day;
+  const sLoading=$('convSessions');if(sLoading){sLoading.hidden=true;sLoading.innerHTML='';}
   document.querySelectorAll('.conv-day').forEach(x=>{
     const on=x.dataset.day===day;
     x.classList.toggle('active',on);
@@ -8820,7 +8867,9 @@ async function openConvDay(day){
   try{
     const d=await api(convUrl('/api/conversations/'+day));
     if(seq!==CONV_DAY_SEQ)return;
-    setText('convMeta',Number(d.count||0).toLocaleString('zh-CN')+' 条消息 · 最新在上');
+    convSessionsRender(d);
+    const ss=(d.sessions||[]).length;
+    setText('convMeta',Number(d.count||0).toLocaleString('zh-CN')+' 条消息'+(ss?' · '+ss+' 个会话':'')+' · 最新在上');
     const body=(d.messages||[]).slice().reverse().map(m=>`<div class="conv-msg ${m.role==='user'?'user':'assistant'}"><div class="cm-hd"><span class="conv-src">${esc(m.sender||'对话')}</span><span>${m.role==='user'?'用户':'助手'}</span><span>${esc(m.time||'')}</span></div><div class="cm-body conv-md">${convMD(m.text||'')}</div><div class="conv-scroll-hint" hidden>长消息 · 可在框内滚动阅读 ↕</div>${convMsgFiles(m.files)}</div>`).join('');
     // 没在任何一句里出现的文件（GIF、项目档案等）收在末尾，不至于凭空消失
     const rest=convFilesHtml(d.orphan,'本日其他产出的文件');
@@ -8830,6 +8879,7 @@ async function openConvDay(day){
   }catch(e){
     if(seq!==CONV_DAY_SEQ)return;
     setText('convMeta','加载失败');
+    const sb=$('convSessions');if(sb){sb.hidden=true;sb.innerHTML='';}CONV_SESSIONS=[];
     const box=$('convThread');
     if(box){
       box.innerHTML='<div class="conv-empty">'+esc(e.message||'加载失败')+' <button type="button" class="btn sm" id="convDayRetry">重试</button></div>';

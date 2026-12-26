@@ -62,6 +62,7 @@ sys.path.insert(0, BASE)
 
 import config
 import conv_import_doubao as doubao
+import conv_origins
 
 MAX_TEXT = 4000
 STATE_NAME = 'wb_conv_state.json'
@@ -369,11 +370,13 @@ def run(dry_run=False, verbose=True, homes=None):
             use_homes.append(rp)
     files = []
     for home in use_homes:
-        files.extend(sorted(glob.glob(os.path.join(home, 'projects', '*', '*.jsonl'))))
+        origin = conv_origins.workbuddy_origin(home)
+        for path in sorted(glob.glob(os.path.join(home, 'projects', '*', '*.jsonl'))):
+            files.append((path, origin))
     buckets = {}
     sessions = 0
     messages = 0
-    for path in files:
+    for path, origin in files:
         sid = os.path.basename(path)[:-6]
         rows = parse_jsonl(path)
         if not rows:
@@ -386,6 +389,9 @@ def run(dry_run=False, verbose=True, homes=None):
         for i, (role, dt, text) in enumerate(rows):
             e = doubao._entry(role, dt, text)
             e['session'] = sname
+            # S-622：同一条消息记下来自哪台电脑/哪个 WorkBuddy 客户端。
+            e['origin_id'] = origin['id']
+            e['origin_label'] = origin['label']
             # 会话首条挂个标题，页面上能看出「这段在聊什么」
             if i == 0 and title:
                 e['text'] = '【%s】\n%s' % (title, e['text'])
