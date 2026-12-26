@@ -1,0 +1,5 @@
+OK       bdefb4bb7a1e19c24ae80c1b18ae7bb98e78271372c6bbc8ac75614982b547ac  windows/setup.py  installed=bdefb4bb7a1e19c24ae80c1b18ae7bb98e78271372c6bbc8ac75614982b547ac  app=/Users/kevin/Library/Application Support/知识中枢/windows/setup.py
+OK       d0a6b9b524e7e28cbd8953aa6ff28fcfa4bff5c118fd0f8967a6a559e64aba86  windows/kbctl.py  installed=d0a6b9b524e7e28cbd8953aa6ff28fcfa4bff5c118fd0f8967a6a559e64aba86  app=/Users/kevin/Library/Application Support/知识中枢/windows/kbctl.py
+OK       0af328031166aed1aaf5d5ab02f0cae1c0a007212174ea1d7312e8a07c58d2bc  config.py  installed=0af328031166aed1aaf5d5ab02f0cae1c0a007212174ea1d7312e8a07c58d2bc  app=/Users/kevin/Library/Application Support/知识中枢/config.py
+OK       175a674967bbb7b62312f485fdda705365784853d29a5647328eca112949f0cb  CHANGELOG.md  installed=175a674967bbb7b62312f485fdda705365784853d29a5647328eca112949f0cb  app=/Users/kevin/Library/Application Support/知识中枢/CHANGELOG.md
+OK       0d147f9040ba0b0f9e373ed15defe00faac55b2bb632f47e5abd33523cfb74d6  mac/KBShell  installed=0d147f9040ba0b0f9e373ed15defe00faac55b2bb632f47e5abd33523cfb74d6  app=/Users/kevin/Library/Application Support/知识中枢/mac/KBShell

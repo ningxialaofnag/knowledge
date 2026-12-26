@@ -1,0 +1,28 @@
+=== before
+drwxr-xr-x  152 kevin  staff      4864 Dec 27 03:47 /Users/kevin/知识中枢资料/系统数据/update/backups/20261227-034718-c88ce7
+drwxr-xr-x    4 kevin  staff       128 Dec 27 03:27 deploy/.build
+-rw-r--r--    1 kevin  staff  87606364 Dec 27 03:04 dist/kb-agent_2.0.52_all.fpk
+-rw-r--r--    1 kevin  staff  93250218 Dec 27 03:13 dist/知识中枢-2.0.52-Windows-x64.zip
+-rw-r--r--    1 kevin  staff       102 Dec 27 03:13 dist/知识中枢-2.0.52-Windows-x64.zip.sha256
+-rw-r--r--@   1 kevin  staff  52144806 Dec 27 03:05 dist/知识中枢-2.0.52-macOS.dmg
+drwxr-xr-x   10 kevin  staff       320 Dec 27 03:28 mac/installer/.build
+=== targets
+/Users/kevin/知识中枢/deploy/.build
+/Users/kevin/知识中枢/mac/installer/.build
+/Users/kevin/知识中枢资料/系统数据/update/backups/20261227-034718-c88ce7
+=== after
+total 458672
+drwxr-xr-x    7 kevin  staff       224 Dec 27 03:48 .
+drwxr-xr-x  166 kevin  staff      5312 Dec 27 03:26 ..
+-rw-r--r--    1 kevin  staff  87613814 Dec 27 03:27 kb-agent_2.0.53_all.fpk
+-rw-------    1 kevin  staff   2720269 Dec 25 11:21 用户手册.pdf
+-rw-r--r--    1 kevin  staff  93281004 Dec 27 03:28 知识中枢-2.0.53-Windows-x64.zip
+-rw-r--r--    1 kevin  staff       102 Dec 27 03:28 知识中枢-2.0.53-Windows-x64.zip.sha256
+-rw-r--r--@   1 kevin  staff  51210988 Dec 27 03:27 知识中枢-2.0.53-macOS.dmg
+--- build dirs
+ls: deploy/.build: No such file or directory
+ls: mac/installer/.build: No such file or directory
+--- backups
+total 0
+drwxr-xr-x  2 kevin  staff   64 Dec 27 03:48 .
+drwxr-xr-x  6 kevin  staff  192 Dec 27 03:48 ..

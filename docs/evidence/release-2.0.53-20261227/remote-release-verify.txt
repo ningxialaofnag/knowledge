@@ -1,0 +1,18 @@
+GitHub release id= 498778679 assets:
+  KnowledgeHub-2.0.53-Windows-x64.zip 93281004 uploaded
+  KnowledgeHub-2.0.53-macOS.dmg 51210988 uploaded
+  kb-agent_2.0.53_all.fpk 87613814 uploaded
+GitHub releases: ['v2.0.53']
+Gitee release id= 1521761 http 200
+  kb-agent_2.0.53_all.fpk None
+  v2.0.53.tar.gz None
+  v2.0.53.zip None
+  知识中枢-2.0.53-Windows-x64.zip None
+  知识中枢-2.0.53-macOS.dmg None
+Gitee releases: ['v2.0.53']
+GH HEAD KnowledgeHub-2.0.53-Windows-x64.zip local 93281004 len= 93281004 rc= 0
+GH HEAD KnowledgeHub-2.0.53-macOS.dmg local 51210988 len= 51210988 rc= 0
+GH HEAD kb-agent_2.0.53_all.fpk local 87613814 len= 87613814 rc= 0
+GT HEAD kb-agent_2.0.53_all.fpk local 87613814 len= 87613814 http= HTTP/1.1 200 Connection Established
+GT HEAD 知识中枢-2.0.53-Windows-x64.zip local None len= 93281004 http= HTTP/1.1 200 Connection Established
+GT HEAD 知识中枢-2.0.53-macOS.dmg local None len= 51210988 http= HTTP/1.1 200 Connection Established
