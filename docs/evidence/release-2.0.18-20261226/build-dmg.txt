@@ -1,0 +1,35 @@
+▶ 版本 2.0.18  ·  © 2026 方志宁 · 知识中枢
+[integrity] 版本一致：2.0.18
+[integrity] OK：旧站、新智能体、混合网关与启动配置齐全
+▶ 清理
+▶ 编译（arm64 + x86_64 通用二进制）
+  ✓ arm64
+  ✓ x86_64
+/Users/kevin/知识中枢/mac/installer/.build/kbinstaller: Mach-O universal binary with 2 architectures: [x86_64:Mach-O 64-bit executable x86_64] [arm64:Mach-O 64-bit executable arm64]
+/Users/kevin/知识中枢/mac/installer/.build/kbinstaller (for architecture x86_64):	Mach-O 64-bit executable x86_64
+/Users/kevin/知识中枢/mac/installer/.build/kbinstaller (for architecture arm64):	Mach-O 64-bit executable arm64
+▶ 编译桌面壳（WKWebView，在自家窗口里跑，不开浏览器）
+  ✓ 壳 308K
+▶ 组 App 包
+▶ 装 payload（只装自己的代码）
+[integrity] 版本一致：2.0.18
+[integrity] OK：旧站、新智能体、混合网关与启动配置齐全
+  ✓ payload： 69M / 1869 个 .py（仓库里 31409 个）
+▶ 签名（本机没有 Developer ID，只能 ad-hoc）
+知识中枢 安装器.app: replacing existing signature
+  Identifier=trim.knowledgehub.installer
+  Format=app bundle with Mach-O universal (x86_64 arm64)
+  Signature=adhoc
+  TeamIdentifier=not set
+▶ 打 DMG
+▶ 验收
+  DMG 内：
+    安装说明.txt
+    知识中枢 安装器.app
+    /var/folders/qf/qzxyhpbj3qz00pl25dhhhmxh0000gn/T/tmp.4ZiA89Ilo8/mnt/知识中枢 安装器.app/Contents/MacOS/kbinstaller: Mach-O universal binary with 2 architectures: [x86_64:Mach-O 64-bit executable x86_64] [arm64:Mach-O 64-bit executable arm64]
+    /var/folders/qf/qzxyhpbj3qz00pl25dhhhmxh0000gn/T/tmp.4ZiA89Ilo8/mnt/知识中枢 安装器.app/Contents/MacOS/kbinstaller (for architecture x86_64):	Mach-O 64-bit executable x86_64
+    /var/folders/qf/qzxyhpbj3qz00pl25dhhhmxh0000gn/T/tmp.4ZiA89Ilo8/mnt/知识中枢 安装器.app/Contents/MacOS/kbinstaller (for architecture arm64):	Mach-O 64-bit executable arm64
+    签名自检通过
+
+✓ 完成：/Users/kevin/知识中枢/dist/知识中枢-2.0.18-macOS.dmg
+  大小： 56M（payload 70 MB + 安装器 1.8M）
