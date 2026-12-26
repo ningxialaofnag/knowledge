@@ -29,6 +29,7 @@ import hashlib
 import json
 import os
 import re
+import shutil
 import socket
 import sys
 import time
@@ -126,7 +127,12 @@ def _pid_of(pattern):
     必须同时匹配「命令行含 pattern」和「工作目录是本项目」——这台 NAS 上
     还有别的 app.py，只看名字会认错进程。
     """
-    for name in os.listdir('/proc'):
+    try:
+        names = os.listdir('/proc')
+    except OSError:
+        # Windows 和 macOS 没有 /proc；由 _pidfile 的启动记录兜底。
+        return None
+    for name in names:
         if not name.isdigit():
             continue
         try:
@@ -147,7 +153,8 @@ def _pidfile(rel):
     try:
         with open(os.path.join(ROOT, rel), encoding='utf-8') as f:
             pid = int(f.read().strip())
-        return pid if os.path.isdir('/proc/%d' % pid) else None
+        from rag_utils import pid_alive
+        return pid if pid_alive(pid) else None
     except (OSError, ValueError):
         return None
 
@@ -253,9 +260,10 @@ def sample():
             rec['starting'] = {'web': True, 'age_s': round(age, 1)}
 
     try:
-        st = os.statvfs(DATA_DIR)
-        rec['disk_free_mb'] = int(st.f_bavail * st.f_frsize / 1048576)
-    except OSError:
+        # shutil.disk_usage 在 POSIX 走 statvfs，在 Windows 走
+        # GetDiskFreeSpaceEx；Windows 没有 os.statvfs。
+        rec['disk_free_mb'] = int(shutil.disk_usage(DATA_DIR).free / 1048576)
+    except (OSError, AttributeError):
         rec['disk_free_mb'] = None
 
     rec['code'] = _code_fp()
