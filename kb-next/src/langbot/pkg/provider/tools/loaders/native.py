@@ -43,6 +43,17 @@ _GREP_MAX_TOTAL_SCAN_CHARS = 50 * 1024 * 1024
 _GREP_MAX_PATTERN_CHARS = 1024
 _GREP_REGEX_TIMEOUT_SECONDS = 0.25
 
+# Runs inside the Box, so use that environment's os.path instead of assuming
+# POSIX separators.  os.path.abspath also removes `..` and normalizes drive
+# letters on Windows; normcase makes the comparison case-insensitive there.
+_BOX_PATH_HELPER = """
+def _kb_path_allowed(path, root):
+    p = os.path.normcase(os.path.abspath(path))
+    r = os.path.normcase(os.path.abspath(root))
+    seps = os.sep + (os.altsep or '')
+    return p == r or p.startswith(r.rstrip(seps) + os.sep)
+""".strip()
+
 
 def _relative_workspace_parts(path: str) -> tuple[str, ...]:
     normalized = posixpath.normpath(str(path or '/workspace').strip() or '/workspace')
@@ -302,7 +313,8 @@ byte_offset = {byte_offset}
 max_lines = {max_lines}
 max_bytes = {max_bytes}
 encoding = {json.dumps(encoding)}
-if path != allowed_root and not path.startswith(allowed_root + '/'):
+{_BOX_PATH_HELPER}
+if not _kb_path_allowed(path, allowed_root):
     print(json.dumps({{'ok': False, 'error': 'Path is outside the authorized package or Workspace.'}}))
 elif not os.path.exists(path):
     print(json.dumps({{'ok': False, 'error': f'File not found: {{path}}'}}))
@@ -469,7 +481,8 @@ path = {json.dumps(path)}
 pattern = {json.dumps(pattern)}
 skip_dirs = {json.dumps(sorted(_SKIP_DIRS))}
 allowed_root = {json.dumps(allowed_root)}
-if path != allowed_root and not path.startswith(allowed_root + '/'):
+{_BOX_PATH_HELPER}
+if not _kb_path_allowed(path, allowed_root):
     print(json.dumps({{'ok': False, 'error': 'Path is outside the authorized package or Workspace.'}}))
 elif not os.path.isdir(path):
     print(json.dumps({{'ok': False, 'error': f'Path is not a directory: {{path}}'}}))
@@ -539,6 +552,7 @@ pattern = {json.dumps(pattern)}
 include = {include!r}
 skip_dirs = {json.dumps(sorted(_SKIP_DIRS))}
 allowed_root = {json.dumps(allowed_root)}
+{_BOX_PATH_HELPER}
 def regex_timeout(_signum, _frame):
     raise TimeoutError
 has_timer = hasattr(signal, 'setitimer')
@@ -549,7 +563,7 @@ try:
 except re.error as exc:
     print(json.dumps({{'ok': False, 'error': f'Invalid regex: {{exc}}'}}))
 else:
-    if path != allowed_root and not path.startswith(allowed_root + '/'):
+    if not _kb_path_allowed(path, allowed_root):
         print(json.dumps({{'ok': False, 'error': 'Path is outside the authorized package or Workspace.'}}))
     elif not os.path.exists(path):
         print(json.dumps({{'ok': False, 'error': f'Path not found: {{path}}'}}))
