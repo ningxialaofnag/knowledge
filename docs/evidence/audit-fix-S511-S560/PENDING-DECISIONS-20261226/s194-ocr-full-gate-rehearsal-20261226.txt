@@ -1,0 +1,48 @@
+S-194 选项 (a) 补丁全量门禁 + 实建两包 + 真 OCR 复演（隔离 worktree；主仓未应用）
+时间：2026-12-26 08:54–09:00 (+0800)
+基线：主仓 HEAD 5c957684（sync-055，工作区干净）；应用 PENDING-DECISIONS-20261226/s194-ocr-fix.patch 的隔离 worktree /private/tmp/kb-s194-a-full（detached，后已删除）。
+
+一、隔离环境说明（网络受限下的离线构造）
+- 按补丁新增依赖后，`uv sync --frozen` 尝试从 files.pythonhosted.org 下载 pyobjc-core==13.1 的 cp312 universal2 轮子：
+  3 次重试后 "tunnel error: unsuccessful"（网络代理不通），rc=1。uv lock 本身的校验已在上一轮通过（uv lock --check rc=0）。
+- 为离线跑全量门禁，隔离 venv 用主仓 kb-next/.venv（Python 3.12.13，1.3G）APFS 克隆后补入：
+  · 旧站 venv 的 PyObjC 13.1 5 个发行包（pyobjc_core / pyobjc_framework_cocoa / pyobjc_framework_coreml /
+    pyobjc_framework_quartz / pyobjc_framework_vision，共 132 个 RECORD 文件）；版本与补丁锁文件一致；
+  · 旧站 venv 的 setuptools 84.2.1 + wheel 0.48.0（离线重建可编辑安装用）；
+  · 重写克隆 venv 的 49 个 .venv/bin 脚本 shebang，指向隔离 worktree；`uv pip install --offline --no-deps
+    --no-build-isolation -e .` 后 knowledgehub 2.0.7 指向 /private/tmp/kb-s194-a-full/kb-next；
+  · 运行 check.sh 时设 UV_NO_SYNC=1（不再联网同步）；测试中的 langbot_plugin SDK 仍从主仓 kb-next/sdk/src
+    加载（该目录未被本补丁改动，内容与 worktree 相同）。
+- 因此本轮证明的是：补丁后的 kb-next（含新 PyObjC 依赖）在当前依赖版本下可过全量门禁、可在离线补齐后真调 OCR、
+  可实建两包；**未证明** uv 能从 PyPI 成功下载这 5 个轮子（受当前网络限制），也**未在主仓/生产 venv 安装**。
+
+二、全量门禁（隔离 worktree）
+- `cd /private/tmp/kb-s194-a-full/kb-next && UV_NO_SYNC=1 ./scripts/check.sh` → rc=0
+  · tests/product + tests/native_agent：**1461 passed**（15 warnings，72.80s）
+  · tests/kb_core + tests/legacy：**173 passed**（7 warnings，3.16s）
+  · 前序 compileall / ruff / check_no_flask / check_no_cloud 全部通过（日志首行 "All checks passed!"）
+- 注：克隆 venv 最初沿用主仓 shebang 与 knowledgehub 2.0.6 元数据，导致 test_upstream_pins 临时失败；
+  修好 shebang + 重建 editable 后该测试通过，最终全量 rc=0。属隔离环境构造问题，非补丁问题。
+
+三、真 OCR（补丁后的运行路径）
+- 用隔离 venv（含补丁锁定的 PyObjC 13.1），按两处 launcher 的路径顺序设
+  `PYTHONPATH=/private/tmp/kb-s194-a-full/kb-next/src:/private/tmp/kb-s194-a-full/kb-next/sdk/src:/private/tmp/kb-s194-a-full`
+  （安装根在最后），调 `kb_core.tools.doc_read._read_image(docs/evidence/release-2.0.5-20261226/prod-settings.png)`：
+  · 冷启动进程：**15.26s / 42 行**；输出含「知识中枢」「系统设置」「选择模型服务」等；
+  · 再起进程（系统缓存热）：**0.57s / 42 行**；`ocr_engine` 来自隔离 worktree 根，`kb_core` 来自隔离 src。
+- 与上一轮只读演练（0.9s / 42 行）一致。
+
+四、实建两包（隔离 worktree，带全部打包输入）
+- 经 rsync 从主仓补齐被忽略的打包输入（排除 .git / venv / kb-next/.venv / dist / deploy/.build /
+  mac/installer/.build / logs / data / sources / __pycache__；含 docs、models、static 等；另复制 dist/用户手册.pdf）。
+- `./deploy/build_fpk.sh` → rc=0：dist/kb-agent_2.0.7_all.fpk **87,567,062 字节**，载荷 **3269 文件**，
+  manifest `version = 2.0.7`，SHA-256 `7a3ba5f61e53285c94079d4569decdf8ed5221d5545fe02f2d06b5c623dbb11f`。
+- `VERSION=2.0.7 ./mac/installer/build.sh` → rc=0：dist/知识中枢-2.0.7-macOS.dmg **55,264,202 字节**，
+  安装器通用二进制 arm64+x86_64，只读挂载后 Info.plist `CFBundleShortVersionString` / `CFBundleVersion` 均为 2.0.7，
+  SHA-256 `3e12f827ad61275ffadbc91a8c8298da3f425a28bb4fc3d82787aa812b7e7e3e`。
+- 两包仅为演练产物（版本号仍是已发布的 2.0.7，未升版），**不用于发布/上传**；构建后已随 worktree 一并删除。
+
+五、未做 / 边界
+- 主仓代码、依赖、锁、venv、启动脚本、安装器、版本号、生产、NAS 全部未动；主仓未应用补丁、未发版。
+- 未在真安装器点「安装依赖」、未真实升级生产、未访问 NAS。
+- 仍待用户选：S-194 (a) 完整修（应用 s194-ocr-fix.patch + 发版）/ (b) 仅降级提示（s194-ocr-degrade.patch）/ (c) 暂不修。
