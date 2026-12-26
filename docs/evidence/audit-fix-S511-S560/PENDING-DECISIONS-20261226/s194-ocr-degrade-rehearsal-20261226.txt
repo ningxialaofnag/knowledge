@@ -1,0 +1,35 @@
+S-194 选项 (b) 补丁演练：只做明确降级文案（不改导入路径、不加依赖、不改启动脚本/安装器）
+时间：2026-12-26 08:53（本机）
+基线：主仓 HEAD = 388aae2e（sync-055）；演练在隔离 worktree /private/tmp/kb-s194-b-patch，主仓代码未应用。
+
+范围（3 文件，+115/-0；补丁 s194-ocr-degrade.patch）
+- kb-next/src/kb_core/tools/doc_read.py：_read_image() 新增 ImportError 分支，缺 OCR 组件时抛出
+  「图片里的文字现在读不出来：当前运行环境缺少图像文字识别组件（OCR）。图片本身已经存下来了；
+  把图里的文字直接发给我，我照样能帮你处理。」——不再把 ModuleNotFoundError 技术栈糊到界面，
+  也不让上层显示成「没认出文字」。
+- ocr_engine.py：macOS Vision 分支在 ImportError 时放行（原来 except Exception 吞掉并返回 ''）；
+  TimeoutError 与其他普通识别失败（返回 ''）行为不变。
+- kb-next/tests/kb_core/test_doc_read_ocr_degrade.py（新，4 条）：
+  test_missing_ocr_engine_degrades_clearly
+  test_missing_vision_via_ocr_engine_degrades_clearly
+  test_ocr_engine_reraises_import_error_instead_of_empty_text
+  test_ocr_engine_still_swallows_ordinary_recognition_errors
+
+验证（隔离 worktree；解释器用主仓 kb-next/.venv/bin/python，未安装/未改任何依赖）
+- 补丁前（HEAD 版本两文件 + 新测试）：3 failed, 1 passed（红）
+  - test_missing_ocr_engine_degrades_clearly：旧文案为「图片识别失败（OCR 不可用）：ModuleNotFoundError: …」，不含「缺少图像文字识别组件」
+  - test_missing_vision_via_ocr_engine_degrades_clearly：旧文案同样不是降级文案
+  - test_ocr_engine_reraises_import_error_instead_of_empty_text：DID NOT RAISE ImportError（旧代码吞掉并返回 ''）
+  - 第 4 条（普通识别失败仍返回 ''）在旧代码上也通过
+- 补丁后：`python -m pytest tests/kb_core/test_doc_read_ocr_degrade.py -q` -> 4 passed in 0.02s
+- `python -m py_compile src/kb_core/tools/doc_read.py ../ocr_engine.py` -> rc=0
+- `python -m ruff check src/kb_core/tools/doc_read.py tests/kb_core/test_doc_read_ocr_degrade.py` -> All checks passed!
+- `python -m pytest tests/kb_core/test_agentroots.py tests/kb_core/test_doc_read_ocr_degrade.py -q` -> 7 passed in 0.04s
+- 补丁对主仓 `git apply --check` -> OK（未 apply）
+- 说明：根 ocr_engine.py 不在 kb-next/scripts/check.sh 的 ruff 范围内（该文件既有 ruff 提示 13 条，
+  均为旧代码风格问题：导入排序、S110/BLE001 等），本次新增的 3 行未引入新提示。
+
+未做 / 限制
+- 未应用补丁到主仓、未改任何真实运行环境/venv/启动脚本/安装器、未发版、未跑全量 check.sh/未实建包。
+- 该方案只改善提示：读图 OCR 仍不可用（缺 OCR 引擎导入路径与 PyObjC）；完整修复见选项 (a) 补丁 s194-ocr-fix.patch。
+- 选择 (b) 后仍需发版才会进入用户安装包（是否发版属用户决定）。
