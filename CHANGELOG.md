@@ -13,6 +13,19 @@
 - 从目录清单里移除某个来源后，它已入库的文档怎么处理（现在只是标记“来源不存在”）
 - 安装器配置页的多目录交互，需要真机再点一遍
 
+## [2.0.52] - 2026-12-27
+
+### 修复
+
+- **Windows 自升级重启不再误杀更新 worker（S-664，代码层；A-10 未关闭）**：`windows/kbctl.py` 的 `_stop_one` 会 terminate app 的全部子孙，Windows 上 `DETACHED_PROCESS` 不改变父子关系 → 自升级调用链 `app → self_update worker → kbctl` 的 worker 与 kbctl 自己被一起杀掉，升级停在重启中。新增 `_caller_guard()` 保护 kbctl 自身与全部祖先 pid，只停止 guard 之外的子孙；等待退出改为 0.05–0.2s 短轮询 `is_running()/status()`，已退出或僵尸立即跳出。新增真实进程树回归 `test_windows_kbctl_worker_tree_s664.py`（旧代码失败、修后 passed）。
+- **Windows 首装不再跳过新智能体依赖（S-665，代码层；A-10 未关闭）**：首次安装只用 `find_spec('langbot')` 判断智能体依赖，而 `_agent_env()` 把 `kb-next/src` 加入 PYTHONPATH，本地源码总能被找到 → 误判已装、跳过 `deploy/requirements-agent.txt`。`windows/setup.py` 新增 `AGENT_BASE_MODULES`（quart/hypercorn/litellm/aiocqhttp/pydantic/sqlalchemy 等 12 个第三方包）与 `agent_deps_missing()`，安装决策、安装后自检、`--check` 共用；新增 `test_windows_setup_agent_probe_s665.py` 2 条真实全新 venv 回归（旧代码 2 failed）。
+- **Windows 环境页不再声称没有 Windows 版（S-666，代码层；A-10 未关闭）**：2.0.51 已有 Windows 首次安装器，但 `/env` 在 Windows 仍返回 `mode=unsupported`、页面写「知识中枢没有 Windows 版」，Windows venv 探针也没有 PaddleOCR。现 Windows 返回只读 `managed`，`start` 指向 `windows\安装知识中枢.cmd`，页面文案按 Windows 首次安装器说明；venv 用 `Scripts/python.exe` 或 `sys.prefix`，并额外检查 paddle/paddleocr。新增 `test_windows_env_page_s666.py` 3 passed。
+
+### 工程验证
+
+- 本轮定点回归 26 passed（1.88s，含既有 Windows 安装/控制器回归）；完整 `kb-next/scripts/check.sh` **1560 + 180 passed**（66.03s + 2.08s，hv 71s / 0.87GB / 100% 单核，rc=0），证据 `docs/evidence/audit-20261227/full-check-s664-s666.log`、`s664-s666-windows.md`。
+- **仍未实机**：没有 Windows 实机，安装、`kbctl restart` 升级重启、pip 安装、PaddleOCR 首次模型下载与识别、环境页真实渲染均未验收；无 Windows 桌面壳/卸载器/开机启动；ARM64/32 位不支持，A-10 不关闭。NAS/Hnas 未动；A-01/A-03/A-06/A-07/A-09/A-12/A-13 留给用户。
+
 ## [2.0.51] - 2026-12-27
 
 ### 新增
