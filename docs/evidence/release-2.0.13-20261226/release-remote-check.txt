@@ -1,0 +1,6 @@
+GitHub releases: v2.0.13
+  v2.0.13 kb-agent_2.0.13_all.fpk size=87652601 state=uploaded
+  v2.0.13 KnowledgeHub-2.0.13-macOS.dmg size=57789232 state=uploaded
+GitHub main: 3ab8a0acd96e2b9bba075089992a71c53e3e9ab3
+gitee 3ab8a0acd96e2b9bba075089992a71c53e3e9ab3	refs/heads/main
+gitee 940ac7cde6e15b96ae050aafc959973380d24294	refs/tags/v2.0.13
