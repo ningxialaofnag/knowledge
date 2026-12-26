@@ -1,0 +1,23 @@
+date: 2026-12-26 20:54:22 CST
+预计CRC32 $CC0C148B
+/dev/disk12         	GUID_partition_scheme          	
+/dev/disk12s1       	Apple_APFS                     	
+/dev/disk13         	EF57347C-0000-11AA-AA11-0030654	
+/dev/disk13s1       	41504653-0000-11AA-AA11-0030654	/private/tmp/kb-dmg-new2035.F3QqvH
+--- strict verify ---
+strict_rc=0
+--- normal verify ---
+normal_rc=0
+--- dangling symlinks ---
+dangling=[]
+--- docs/shots path ---
+absent
+--- installer version ---
+2.0.35
+--- payload version ---
+KB_VERSION', '2.0.35'
+--- payload shell sha256 ---
+cbb2474bcc5220de335833dbc7345c1702eb23bcd09357fd2d50c944e6b25e3a  /tmp/kb-dmg-new2035.F3QqvH/知识中枢 安装器.app/Contents/Resources/payload/mac/KBShell
+--- old 2.0.34 packages still in dist ---
+kb-agent_2.0.34_all.fpk
+知识中枢-2.0.34-macOS.dmg

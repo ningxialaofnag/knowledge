@@ -1,0 +1,20 @@
+date: 2026-12-26 21:01:04 CST
+old_shell_pid=41139
+shell_gone_after=1s
+--- listeners after quit ---
+8765=502
+8766=502
+8767=502
+8768=502
+--- processes after quit ---
+69297 /Users/kevin/Library/Application Support/知识中枢/runtime/agent-venv/bin/python main.py --host 127.0.0.1 --port 8768 --profile prod
+69551 /Users/kevin/Library/Application Support/知识中枢/runtime/agent-venv/bin/python -m langbot_plugin.cli.__init__ rt -s --ws-debug-port 5401
+--- reopen ---
+gateway_ready_after=6s
+--- new shell pid ---
+70129 /Applications/知识中枢.app/Contents/MacOS/知识中枢
+--- after about ---
+{"commit":"bd2df7d0f933c3ffb077227b1bd2e8f65ed39a7c","contact":"","copyright":"\u00a9 2026 \u65b9\u5fd7\u5b81 \u00b7 \u77e5\u8bc6\u4e2d\u67a2","copyright_line":"\u00a9 2026 \u65b9\u5fd7\u5b81 \u00b7 \u77e5\u8bc6\u4e2d\u67a2 v2.0.35","endpoints":["/api/health","/api/version","/api/about","/api/update/status"],"license":"MIT \u8bb8\u53ef\uff1b\u53ef\u81ea\u7531\u4f7f\u7528\u3001\u4fee\u6539\u3001\u5206\u53d1\uff0c\u4fdd\u7559\u7248\u6743\u58f0\u660e\u5373\u53ef\uff08\u89c1\u4ed3\u5e93 LICENSE\uff09\u3002","mobile":"","ok":true,"org":"","owner":"\u65b9\u5fd7\u5b81","product":"\u77e5\u8bc6\u4e2d\u67a2","version":"2.0.35","wechat":""}
+
+--- shell hash still ---
+cbb2474bcc5220de335833dbc7345c1702eb23bcd09357fd2d50c944e6b25e3a  /Applications/知识中枢.app/Contents/MacOS/知识中枢

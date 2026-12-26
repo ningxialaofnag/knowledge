@@ -1,0 +1,29 @@
+date: 2026-12-26 21:02:08 CST
+--- delete local branches except sync-055 ---
+Deleted branch apply-to-remote (was c5588c6f).
+Deleted branch backup-before-sync (was 244e0456).
+Deleted branch clean-main (was 244e0456).
+Deleted branch colleague-merge (was 20d8055b).
+Deleted branch hnas-latest (was 8588933c).
+Deleted branch hnas-latest2 (was 6c1df928).
+Deleted branch hnas-latest3 (was b37a35c0).
+Deleted branch macos (was 4a1453df).
+Deleted branch master (was 729ec0a5).
+Deleted branch nas-0.0.60 (was 6486e758).
+Deleted branch nas-1.18-s132 (was 33cf75f3).
+Deleted branch nas-import (was 2a65324b).
+Deleted branch nas055 (was 2d658c30).
+--- delete stale tracking refs ---
+deleted refs/remotes/gitee/tag-0.0.112
+deleted refs/remotes/colleague/master
+deleted refs/remotes/nas/master
+deleted refs/remotes/nas-audit/master
+deleted refs/remotes/origin/master
+--- remaining ---
+* sync-055
+  remotes/gh/main
+  remotes/gitee/HEAD -> gitee/main
+  remotes/gitee/main
+  remotes/kbghssh/main
+tags:
+v2.0.35

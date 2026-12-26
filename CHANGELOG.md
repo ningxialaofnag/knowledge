@@ -22,7 +22,8 @@
 ### 工程验证
 
 - 新增 `kb-next/tests/product/test_dmg_build_contract.py` 3 条：先红 3 failed，修后 3 passed；`bash -n mac/installer/build.sh` 通过。
-- 2.0.34 原包已复现 `strict_rc=1 / 普通 verify rc=0 / payload 仅 docs/shots 悬空`；2.0.35 新包挂载后 strict 实测见 `docs/evidence/release-2.0.35-20261226/`。
+- 2.0.34 原包复现 `strict_rc=1 / 普通 verify rc=0 / payload 仅 docs/shots 悬空`；2.0.35 新 DMG 挂载后 **strict_rc=0、normal_rc=0、dangling=[]、docs/shots 不存在**。安装器与 payload 版本均 2.0.35，payload 启动壳 SHA-256 `cbb2474b…`；49.3 MB DMG 在 2.0.34→2.0.35 官方自升级中成功，新壳退出/重开正常。
+- 完整门禁 **1482 passed + 180 passed**（`full-check-hv.log`，74s / 0.88 GB / 96% CPU）；`tools/pycheck.py` 清理后 335 文件 OK。发布物与远端旧标签/旧发行版清理记录见 `docs/evidence/release-2.0.35-20261226/README.md`。
 
 ## [2.0.34] - 2026-12-26
 
