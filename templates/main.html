@@ -7604,7 +7604,7 @@ function dsCard(s){
     +'<div class="ds-name">'+esc(s.label)
     +(s.enabled?'<span class="ds-badge on">开着</span>':'<span class="ds-badge">已暂停</span>')
     +'<span class="ds-badge">'+(s.recursive?'含子目录':'只看这一层')+'</span>'
-    +'<span class="ds-badge">'+esc(dsFreqText(s.recheck_min))+'</span>'
+    +'<span class="ds-badge">仅手动同步</span>'
     +(s.offline?'<span class="ds-badge err">设备未连接/来源不可用</span>':'')
     +'</div>'
     +'<div class="ds-path" title="'+esc(s.path)+'">'+esc(s.path)+'</div>'
@@ -7617,7 +7617,7 @@ function dsCard(s){
     +'<button class="btn sm danger" data-id="'+esc(s.id)+'" onclick="dsRemove(this.dataset.id)">删</button>'
     +'</div></div>';
 }
-function dsAdd(){ DS_EDIT=''; openModal('添加资料目录',dsForm(null),[{t:'保存并开始同步',cls:'primary',fn:()=>dsSave()}]); }
+function dsAdd(){ DS_EDIT=''; openModal('添加资料目录',dsForm(null),[{t:'保存',cls:'primary',fn:()=>dsSave()}]); }
 function dsEdit(id){
   const s=((DS&&DS.sources)||[]).filter(x=>x.id===id)[0];
   if(!s)return;
@@ -7638,13 +7638,9 @@ function dsForm(s){
     +'<input id="dsLabel" value="'+esc(s.label||'')+'" placeholder="制度文件" style="background:rgba(0,0,0,.28);border:1px solid rgba(31,37,45,.1);border-radius:8px;color:var(--txt);padding:8px 10px;font-size:12px">'
     +'<div style="display:flex;gap:16px;flex-wrap:wrap;align-items:center;font-size:11.5px;color:var(--dim)">'
     +'<label style="display:flex;gap:6px;align-items:center;cursor:pointer"><input type="checkbox" id="dsRec" '+(s.recursive!==false?'checked':'')+' style="accent-color:#e4bf74"> 含子目录</label>'
-    +(s.id?'<label style="display:flex;gap:6px;align-items:center;cursor:pointer"><input type="checkbox" id="dsOn" '+(s.enabled!==false?'checked':'')+' style="accent-color:#e4bf74"> 启用（关掉只是不自动扫）</label>':'')
+    +(s.id?'<label style="display:flex;gap:6px;align-items:center;cursor:pointer"><input type="checkbox" id="dsOn" '+(s.enabled!==false?'checked':'')+' style="accent-color:#e4bf74"> 启用（关掉后「立即同步全部」会跳过它）</label>':'')
     +'</div>'
-    +'<label class="set-label" style="margin:0">多久检查一次<select id="dsFreq" style="background:var(--card);border:1px solid var(--line);color:var(--cyan);border-radius:8px;padding:7px 9px;font-size:12px;margin-top:5px">'
-    +[['10','每 10 分钟'],['60','每小时'],['360','每 6 小时'],['1440','每天'],['0','只手动']].map(([v,t])=>
-      '<option value="'+v+'" '+(String(s.recheck_min==null?60:s.recheck_min)===v?'selected':'')+'>'+t+'</option>').join('')
-    +'</select></label>'
-    +'<div class="ds-note" style="margin:0">保存后先扫一遍、把新增或改过的文档复制到工作目录，再交给后台解析入库；复制完成不等于能检索。只收 PDF / Word / Excel / PPT / Markdown 等可解析文档。移动硬盘/U盘请保持连接，拔掉会自动暂停并保留已复制的文件。</div>'
+    +'<div class="ds-note" style="margin:0">保存只登记目录，不会自动复制。需要时点「立即同步」，才会把新增或改过的文档复制到工作目录，再解析入库；复制完成不等于能检索。只收 PDF / Word / Excel / PPT / Markdown 等可解析文档。移动硬盘/U盘请保持连接，拔掉会自动暂停并保留已复制的文件。</div>'
     +'</div>';
 }
 async function dsBrowse(path){
@@ -7694,7 +7690,7 @@ async function dsEstimate(){
   box.textContent='正在估算文档数量与大小…';
   try{
     const d=await api('/api/dirsync/estimate?recursive=1&path='+encodeURIComponent(p));
-    box.innerHTML='找到 <b>'+d.files+'</b> 个可入库文档，约 '+dsBytes(d.bytes)+(d.partial?'（目录很大，先数到这里）':'')+'。保存后先复制这些文档，再解析入库；复制只搬文件，解析/OCR 可能更久，以实际进度为准。';
+    box.innerHTML='找到 <b>'+d.files+'</b> 个可入库文档，约 '+dsBytes(d.bytes)+(d.partial?'（目录很大，先数到这里）':'')+'。保存只登记目录；点「立即同步」后才复制这些文档，再解析入库；复制只搬文件，解析/OCR 可能更久，以实际进度为准。';
   }catch(e){box.textContent=e.message;}
 }
 async function dsSave(){
@@ -7704,7 +7700,7 @@ async function dsSave(){
     path:path,
     label:($('dsLabel')?.value||'').trim(),
     recursive:!!($('dsRec')&&$('dsRec').checked),
-    recheck_min:parseInt(($('dsFreq')?.value||'60'),10)||0
+    recheck_min:0
   };
   if($('dsOn'))body.enabled=!!$('dsOn').checked;
   try{
@@ -7712,8 +7708,8 @@ async function dsSave(){
                    :await api('/api/dirsync/add',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(body)});
     closeModal();
     DS=r;dsRender();
-    toast(DS_EDIT?'已保存':'已添加，正在扫第一遍…','ok');
-    dsLoad();dsScan(DS_EDIT?DS_EDIT:'');
+    toast(DS_EDIT?'已保存；需要时点「立即同步」才开始复制':'已添加；需要时点「立即同步」才开始复制','ok');
+    dsLoad();
     DS_EDIT='';
   }catch(e){toast(e.message,'err');}
 }
