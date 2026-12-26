@@ -1,0 +1,41 @@
+date: 2026-12-26 20:50:28 CST
+FFF                                                                      [100%]
+=================================== FAILURES ===================================
+_________________ test_dmg_payload_excludes_docs_shots_symlink _________________
+
+    def test_dmg_payload_excludes_docs_shots_symlink():
+>       assert '"docs/shots"' in _excludes_block(), "安装包不应复制悬空的 docs/shots 开发符号链接"
+E       AssertionError: 安装包不应复制悬空的 docs/shots 开发符号链接
+E       assert '"docs/shots"' in 'EXCLUDES=(\n  venv .venv node_modules __pycache__\n  /models /data /sources /logs /exports /shots /runtime /dist /wik...md" "VERIFY_REPORT.md" "TASK_*.md" "复制说明-*"\n  "docs/交接-*" "docs/接手说明-*" "docs/交付-*"\n  "kb-next/docs" "kb-next/tests"'
+E        +  where 'EXCLUDES=(\n  venv .venv node_modules __pycache__\n  /models /data /sources /logs /exports /shots /runtime /dist /wik...md" "VERIFY_REPORT.md" "TASK_*.md" "复制说明-*"\n  "docs/交接-*" "docs/接手说明-*" "docs/交付-*"\n  "kb-next/docs" "kb-next/tests"' = _excludes_block()
+
+tests/product/test_dmg_build_contract.py:22: AssertionError
+_______________ test_dmg_build_rejects_dangling_payload_symlinks _______________
+
+    def test_dmg_build_rejects_dangling_payload_symlinks():
+        text = _text()
+>       assert "-type l ! -exec test -e {} \\; -print" in text
+E       assert '-type l ! -exec test -e {} \\; -print' in '#!/bin/bash\n# =============================================================================\n# mac/installer/build.s..."✓ 完成：$DMG"\necho "  大小：$(du -h "$DMG" | cut -f1)（payload ${PAYLOAD_MB} MB + 安装器 $(du -h "$BUILD/$EXEC" | cut -f1)）"\n'
+
+tests/product/test_dmg_build_contract.py:27: AssertionError
+____________ test_dmg_build_and_mounted_dmg_require_strict_codesign ____________
+
+    def test_dmg_build_and_mounted_dmg_require_strict_codesign():
+        text = _text()
+        signed = text.index('codesign --force --sign -')
+        created = text.index('hdiutil create -volname')
+        mounted = text.index('hdiutil attach "$DMG"')
+        strict = "codesign --verify --strict"
+>       assert text.count(strict) >= 2, "签名后与本机挂载 DMG 后都要严格验签"
+E       AssertionError: 签名后与本机挂载 DMG 后都要严格验签
+E       assert 0 >= 2
+E        +  where 0 = <built-in method count of str object at 0xae0e08000>('codesign --verify --strict')
+E        +    where <built-in method count of str object at 0xae0e08000> = '#!/bin/bash\n# =============================================================================\n# mac/installer/build.s..."✓ 完成：$DMG"\necho "  大小：$(du -h "$DMG" | cut -f1)（payload ${PAYLOAD_MB} MB + 安装器 $(du -h "$BUILD/$EXEC" | cut -f1)）"\n'.count
+
+tests/product/test_dmg_build_contract.py:37: AssertionError
+=========================== short test summary info ============================
+FAILED tests/product/test_dmg_build_contract.py::test_dmg_payload_excludes_docs_shots_symlink
+FAILED tests/product/test_dmg_build_contract.py::test_dmg_build_rejects_dangling_payload_symlinks
+FAILED tests/product/test_dmg_build_contract.py::test_dmg_build_and_mounted_dmg_require_strict_codesign
+3 failed in 0.03s
+rc=1

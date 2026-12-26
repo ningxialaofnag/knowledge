@@ -1,0 +1,19 @@
+date: 2026-12-26 20:50:02 CST
+host: macOS 26.6
+--- DMG before fix ---
+-rw-r--r--@ 1 kevin  staff    50M Dec 26 20:36 dist/知识中枢-2.0.34-macOS.dmg
+mount: /tmp/kb-dmg-s628.ToKWXg
+预计CRC32 $047B9FAA
+/dev/disk12         	GUID_partition_scheme          	
+/dev/disk12s1       	Apple_APFS                     	
+/dev/disk13         	EF57347C-0000-11AA-AA11-0030654	
+/dev/disk13s1       	41504653-0000-11AA-AA11-0030654	/private/tmp/kb-dmg-s628.ToKWXg
+--- codesign --verify --strict ---
+/tmp/kb-dmg-s628.ToKWXg/知识中枢 安装器.app: No such file or directory
+strict_rc=1
+--- codesign --verify ---
+normal_rc=0
+--- dangling symlinks in payload ---
+/tmp/kb-dmg-s628.ToKWXg/知识中枢 安装器.app/Contents/Resources/payload/docs/shots
+--- docs/shots target ---
+../shots
