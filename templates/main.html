@@ -1785,6 +1785,7 @@ body.docs-page:not(.graph-page):not(.agent-page) .content{padding-bottom:0}
         <div class="nav-sub-grp">知识生产</div>
         <div class="nav-sub-item" data-sec="gen" onclick="setSec('gen',1)">生成设置</div>
         <div class="nav-sub-item" data-sec="graph" onclick="setSec('graph',1)">知识图谱</div>
+        <div class="nav-sub-item" data-sec="classify" onclick="setSec('classify',1)">分类设置</div>
         <div class="nav-sub-grp">运行与接入</div>
         <div class="nav-sub-item" data-sec="task" onclick="setSec('task',1)">自动任务</div>
         <div class="nav-sub-grp">智能写作</div>
@@ -2512,6 +2513,14 @@ body.docs-page:not(.graph-page):not(.agent-page) .content{padding-bottom:0}
           </div>
         </div>
 
+        <!-- 分类设置：旧壳只做入口，内容由新智能体设置页按分节内嵌 -->
+        <div class="set-panel" data-sec="classify">
+          <div class="sp-head">
+            <div><h2>分类设置</h2><p>按向量相似度把文档分到主题星系 · 先出草稿，命名后再应用</p></div>
+          </div>
+          <iframe class="agent-settings-frame" data-sec="classify" title="分类设置" src="about:blank"></iframe>
+        </div>
+
         <!-- 文件上传：选择电脑里的文件/文件夹传一次。整目录持续同步走「目录同步」。 -->
         <div class="set-panel" data-sec="files">
           <div class="sp-head">
@@ -2877,7 +2886,7 @@ let CURRENT_PAGE='agent';
    2026-12-13 用户：「左边的子菜单顺序不合理，仔细按逻辑关系调整」。 */
 const SET_SECS=[['general','概览'],
   ['dirsync','资料目录'],['files','文件上传'],['collect','网络采集'],['convsync','对话记录'],['wps','WPS同步'],
-  ['gen','生成设置'],['graph','知识图谱'],
+  ['gen','生成设置'],['graph','知识图谱'],['classify','分类设置'],
   ['task','自动任务'],
   ['agent_model','模型'],['agent_chat','对话助手'],['agent_channels','渠道'],
   ['agent_flow','流程与角色'],['agent_ext','插件与 Skill'],['agent_policy','权限与出站'],
@@ -2886,7 +2895,7 @@ const SET_SECS=[['general','概览'],
    分节清单仍以 SET_SECS 为准，未来加节时未归组的分节会落到「其他」，不会丢。 */
 const SET_GROUPS=[['总览',['general']],
   ['内容来源',['dirsync','files','collect','convsync','wps']],
-  ['知识生产',['gen','graph']],
+  ['知识生产',['gen','graph','classify']],
   ['运行与接入',['task']],
   ['智能写作',['agent_model','agent_chat','agent_channels','agent_flow','agent_ext','agent_policy']],
   ['关于',['about']]];
@@ -2958,12 +2967,14 @@ function syncSetToc(){
 }
 /* 切到某一节：k = data-sec。expand=1 时顺手展开分项（点子项时用） */
 function loadAgentSettingsFrame(sec){
-  if(['agent_model','agent_chat','agent_channels','agent_flow','agent_ext','agent_policy','wps'].indexOf(sec)<0)return;
+  if(['agent_model','agent_chat','agent_channels','agent_flow','agent_ext','agent_policy','wps','classify'].indexOf(sec)<0)return;
   const f=document.querySelector('.agent-settings-frame[data-sec="'+sec+'"]');
   if(!f||f.dataset.loaded)return;
   f.dataset.loaded='1';
   if(sec==='wps'){
     f.src=(window.KB_ROOT||'/')+'agent-settings?embed=1&only=wps#wps';
+  }else if(sec==='classify'){
+    f.src=(window.KB_ROOT||'/')+'agent-settings?embed=1&only=classify#classify';
   }else{
     f.src=(window.KB_ROOT||'/')+'agent-settings?embed=1&only=agent#'+sec;
   }
@@ -2978,7 +2989,7 @@ function setSec(k,expand){
   document.querySelectorAll('#setSubNav .nav-sub-item').forEach(function(x){x.classList.toggle('active',x.dataset.sec===k);});
   /* 采集设置 / 目录同步 / 智能写作各有自己的一份保存，顶部全局「保存全部」在这些节只会误导 —— 收起它 */
   const vs=$('v-settings');
-  if(vs)vs.classList.toggle('no-toolbar',k==='collect'||k==='dirsync'||k==='wps'||k.indexOf('agent_')===0);
+  if(vs)vs.classList.toggle('no-toolbar',k==='collect'||k==='dirsync'||k==='wps'||k==='classify'||k.indexOf('agent_')===0);
   const act=document.querySelector('#setSubNav .nav-sub-item.active');
   if(act&&act.scrollIntoView)act.scrollIntoView({block:'nearest'});
   renderSetMobileNav();
