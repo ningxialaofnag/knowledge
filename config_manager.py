@@ -238,8 +238,22 @@ def _deep_merge(dst, src):
 def load():
     d = ru.read_json(CFG, None)
     if isinstance(d, dict):
-        return _deep_merge(d, json.loads(json.dumps(DEFAULT)))
-    return json.loads(json.dumps(DEFAULT))
+        cfg = _deep_merge(d, json.loads(json.dumps(DEFAULT)))
+    else:
+        cfg = json.loads(json.dumps(DEFAULT))
+    # S-599：用户通过「更换工作目录」选定新目录后，config.WORKDOCS_DIR 来自
+    # 知识库位置.txt；旧 data/config/system.json 里的 upload.doc_dir 往往还记着
+    # 出厂默认目录（最初 init 持久化下来的）。不跟随会让目录同步/上传解析继续
+    # 写入旧工作目录。工作目录是唯一用户入口，选定后文档库目录以它为准。
+    if getattr(config, '_WORKDOCS_SAVED', ''):
+        try:
+            target = os.path.realpath(config.WORKDOCS_DIR)
+            inbox = str((cfg.get('upload') or {}).get('inbox_dir') or config.INBOX_DIR)
+            if not upload_dirs_overlap(inbox, target):
+                cfg.setdefault('upload', {})['doc_dir'] = target
+        except Exception:
+            pass
+    return cfg
 
 
 def save(cfg):
@@ -251,6 +265,28 @@ def save(cfg):
         os.chmod(CFG, 0o600)
     except OSError:
         pass
+    return True
+
+
+def follow_workdir(old_dir, new_dir):
+    """切换工作目录时，把仍指向旧目录的 upload.doc_dir 一并改到新目录。
+
+    只改“当前值正好等于旧工作目录”的情况；若用户在底层配置里专门把文档库
+    指向了别的目录，不在这里覆盖。校验绕过 validate_upload_dir 的 BASE 限制，
+    因为新工作目录按 S-589 本来就可以是本机任意位置/移动盘。
+    """
+    old = os.path.realpath(os.path.abspath(os.path.expanduser(str(old_dir or ''))))
+    new = os.path.realpath(os.path.abspath(os.path.expanduser(str(new_dir or ''))))
+    cfg = load()
+    up = cfg.get('upload') if isinstance(cfg.get('upload'), dict) else {}
+    cur = os.path.realpath(os.path.abspath(os.path.expanduser(str(up.get('doc_dir') or ''))))
+    if not new or cur != old:
+        return False
+    inbox = str(up.get('inbox_dir') or config.INBOX_DIR)
+    if upload_dirs_overlap(inbox, new):
+        raise ValueError('新工作目录与收件箱重叠')
+    cfg.setdefault('upload', {})['doc_dir'] = new
+    save(cfg)
     return True
 
 
