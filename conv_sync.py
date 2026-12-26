@@ -442,11 +442,19 @@ def run_source(key, wait=False):
 def run_now():
     """「对话记录」页那个一键同步：DSH 会话 + 总线 + WorkBuddy 导出 + 切块入库，一轮做完。
 
+    豆包已经应用内登录时，顺手在后台起一轮豆包同步（不阻塞这里的长耗时）。
+
     为什么不逐个来源跑：四步共用一次模型加载（一次 3~5 秒），分开点要加载 4 次，
     还各自抢向量库写锁。用户点一下等 6~20 秒，全部跟上。
     """
     if _is_running('now'):
         return {'ok': True, 'running': True, 'msg': '正在同步，别重复点'}
+    try:
+        import doubao_sync as _dbs
+        if _dbs.connected():
+            _dbs.start_sync('all')
+    except Exception:
+        pass
     if _sync_lock_busy():
         return {'ok': False, 'busy': True,
                 'error': '另一轮同步正在跑（多半是自动同步），等它结束后再点'}
@@ -533,6 +541,11 @@ if bp is not None:
         try:
             d = status()
             d['wb_files'] = _wb_files_status()
+            try:
+                import doubao_sync as _dbs
+                d['doubao_app'] = _dbs.public_status()
+            except Exception:
+                d['doubao_app'] = {'ok': False, 'error': '豆包应用内同步模块不可用'}
             return jsonify(d)
         except Exception as e:
             ru.log.exception('conv_sync status 失败')
@@ -664,3 +677,8 @@ def register(app):
     if bp is None:
         return
     app.register_blueprint(bp)
+    try:
+        import doubao_sync as _dbs
+        _dbs.register(app)
+    except Exception:
+        ru.log.warning('豆包应用内同步路由注册失败（其它对话来源不受影响）', exc_info=True)

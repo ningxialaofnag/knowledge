@@ -119,13 +119,15 @@ def parse_file(path):
         body = text[m.end():end].strip()
         if not body:
             continue
-        try:
-            dt = datetime.strptime(ts_txt, '%Y-%m-%d %H:%M')
-        except ValueError:
+        dt = None
+        for _fmt in ('%Y-%m-%d %H:%M:%S', '%Y-%m-%d %H:%M', '%Y-%m-%d'):
             try:
-                dt = datetime.strptime(ts_txt, '%Y-%m-%d')
+                dt = datetime.strptime(ts_txt, _fmt)
+                break
             except ValueError:
                 continue
+        if dt is None:
+            continue
         role = 'user' if who == '我' else 'assistant'
         out.append((f'doubao:{sid}', role, dt, body[:MAX_TEXT]))
     return out
@@ -197,8 +199,9 @@ def merge_days(buckets):
     return added
 
 
-def run(dry_run=False, verbose=True):
-    files = find_files()
+def run(dry_run=False, verbose=True, root=None):
+    # root: 允许应用内同步把刚导出的文件直接交给这里，不必临时改进程环境变量。
+    files = find_files(root)
     buckets = {}
     total = 0
     parsed_files = 0

@@ -1,0 +1,3 @@
+ 1440x900 settings  ok
+
+== FAIL: 0 ==
