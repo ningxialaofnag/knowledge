@@ -67,6 +67,8 @@ import conv_origins
 MAX_TEXT = 4000
 STATE_NAME = 'wb_conv_state.json'
 SELECTION_FILE = os.path.join(config.DATA_DIR, 'config', 'workbuddy_sources.json')
+# 补旧消息来源规则变化时 +1：即使来源映射签名没变，也要对旧状态重跑一次。
+ORIGINS_BACKFILL_VERSION = 2
 
 
 def _wb_candidates():
@@ -380,7 +382,8 @@ def _backfill_legacy(use_homes):
     sig = json.dumps(sorted((k, v[0], v[1]) for k, v in mapping.items()),
                      ensure_ascii=False)
     old_sig = str(prev.get('origins_backfill_sig') or '')
-    if old_sig == sig:
+    old_ver = str(prev.get('origins_backfill_version') or '')
+    if old_sig == sig and old_ver == str(ORIGINS_BACKFILL_VERSION):
         return 0, 0, sig
     updated = removed = 0
     if mapping:
@@ -489,6 +492,7 @@ def run(dry_run=False, verbose=True, homes=None):
             'legacy_origins': legacy_updated,
             'legacy_duplicates_removed': legacy_removed,
             'origins_backfill_sig': sig,
+            'origins_backfill_version': ORIGINS_BACKFILL_VERSION,
         })
     if verbose:
         print('[wb] 新增入库 %d 条' % added)

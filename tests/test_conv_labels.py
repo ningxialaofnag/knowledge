@@ -207,7 +207,12 @@ def main():
               not any('老版预算（新名）' in x for x in names4) and len(names4) == 3, (org4, names4))
 
         # 补来源后与已有本机消息完全相同的旧副本：去重，不留下两条。
-        os.remove(wbx.STATE)
+        # 同时模拟从 2.0.27 升级：来源映射签名相同，但回填规则版本较旧，
+        # 必须按新规则重跑一次，不能因签名相同跳过。
+        wb_prev = json.load(open(wbx.STATE, encoding='utf-8'))
+        wb_prev.pop('origins_backfill_version', None)
+        with open(wbx.STATE, 'w', encoding='utf-8') as f:
+            json.dump(wb_prev, f, ensure_ascii=False)
         rows_dup = json.load(open(os.path.join(config.CONV_DIR, day + '.json'), encoding='utf-8'))
         orig_u = [m for m in rows_dup if m.get('session') == 'xiaomi:' + sid_u[:8]
                   and m.get('origin_id') == oa['id'] and m.get('role') == 'user'][0]
