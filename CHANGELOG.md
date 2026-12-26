@@ -8,10 +8,28 @@
 
 计划中，没定日期：
 
-- Windows 桌面壳、卸载器与 Windows 实机验收（首次安装器已提供，但仍未实机验收）
+- Windows 桌面壳与 Windows 实机验收（安装器、登录启动与卸载器代码已提供，Windows 实机验证结果见 2.0.54）
 - `.pptx` 正文过短被误判为解析失败（当前阈值 30 字，PPT 正文常常更短）
 - 从目录清单里移除某个来源后，它已入库的文档怎么处理（现在只是标记“来源不存在”）
 - 安装器配置页的多目录交互，需要真机再点一遍
+
+## [2.0.54] - 2026-12-27
+
+### 新增
+
+- **Windows 当前用户登录启动（S-669，代码层；A-10 未关闭）**：新增 `windows/autostart.py` 与 `windows/开机启动.cmd`，只读写当前用户 `HKCU\Software\Microsoft\Windows\CurrentVersion\Run` 的「知识中枢」值，用 `pythonw.exe` 直接调 `windows/kbctl.py start`；安装器新增 `--autostart` / `--no-autostart`，默认不改已有启动项。关闭时只删本程序的值。
+- **Windows 卸载器与安全删除边界（S-670，代码层；A-10 未关闭）**：新增 `windows/uninstall.py` 与 `windows/卸载知识中枢.cmd`。默认停四服务、移除登录启动项、删 `runtime\`；`--keep-runtime` 保留运行环境；`--remove-program` 需显式，先核对知识中枢程序标记，并拒绝知识根位于程序目录内或存在旧 `data/ sources/` 数据的目录。异步清理用临时 `.cmd` 等本进程退出后重试 rmdir；知识根、应用级指针和用户其它文件始终保留。
+
+### 修复
+
+- **Windows 重定向输出因 GBK 崩溃（S-671，Windows 11 实机复现）**：中文 Windows 的 stdout 被管道/重定向时，`setup.py --check` 打印 ✓ 等字符会 `UnicodeEncodeError: 'gbk' codec can't encode character '\u2713'`。新增 `windows/console.py::use_utf8_stdio()`，在 setup/kbctl/autostart/uninstall 的 main 输出前把 stdout/stderr 重新配置为 UTF-8（errors=replace）；六个 Windows `.cmd` 设置 `PYTHONUTF8=1`；Windows 源码包必需清单加 `console.py`。
+
+### 工程验证
+
+- 定点回归：S-669 4 条 + S-670 9 条 + S-671 3 条，与既有 Windows 安装/控制相邻测试合计 **27 passed**（S-671 并入后 31 passed）；ruff、`py_compile` 通过。
+- S-669/S-670 后完整 `kb-next/scripts/check.sh`（hv `kb-check-after-s669-s670`，03:55:02 起）：**1576 passed + 180 passed**（63.16s + 1.99s；hv 71s / 0.82GB / 98% 单核，rc=0），原始日志 `docs/evidence/audit-20261227/full-check-s669-s670-raw.log`；S-671 后完整门禁（hv `kb-check-after-s669-s670-s671`，04:10:53 起）：**1579 passed + 180 passed**（75.97s + 2.21s；hv 83s / 0.82GB / 98%，rc=0），原始日志 `docs/evidence/audit-20261227/full-check-s671-raw.log`。
+- Windows 11 实机验证：结果待本轮补入（安装、启动、读取、升级、登录启动、卸载）。
+- **A-10 仍未关闭**：仍无 Windows 桌面壳，也未完成整套 Windows 10/11 用户日常验收；NAS/Hnas 未动；A-01/A-03/A-06/A-07/A-09/A-12/A-13 留给用户。
 
 ## [2.0.53] - 2026-12-27
 

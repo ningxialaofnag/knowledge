@@ -8,14 +8,14 @@
 **把散落各处的知识汇进一个库：自动整理、检索、编译成知识页，再让任何智能体调用它写东西。**
 文件在硬盘、文章在公众号、对话在豆包 / WorkBuddy / DSH、WPS 云文档里的文字都能收进来；知识数据与检索默认在本机完成，模型只用你自己配的端点。2.0 保留可选的 LangBot 原生 Space / 市场 / 遥测接线，不需要时请自行关闭。
 
-> **当前版本：2.0.53（个人版，2026-12-27）。** 2.0.53 修正 Windows 安装自检与状态退出码（S-667 / S-668，代码层）：安装器同时校验 Python 3.12 与 64 位，`setup.py --check` 同口径；`kbctl status` 在任一服务不健康或未运行时返回非零，双击「查看状态.cmd」不再一闪而过。2.0.52 的 Windows 自升级重启/依赖探针/环境页修复保留；仍无 Windows 桌面壳/卸载器/实机验收，A-10 未关闭。
+> **当前版本：2.0.54（个人版，2026-12-27）。** 2.0.54 新增 Windows 可选登录启动（S-669）与卸载器（S-670），并修中文 Windows 管道输出在 GBK 下因 ✓ 崩溃（S-671，已在 Windows 11 实机复现）。2.0.51–2.0.53 的 Windows 源码安装器、升级重启与安装自检修复保留；仍无 Windows 原生桌面壳，A-10 未关闭。
 >
-> 2.0.53 工程证据：S-667 新增 3 条 + S-668 1 条断言，定点 12 passed；完整 `kb-next/scripts/check.sh` **1563+180 passed**（72.96s+2.74s，hv 80s / 0.79GB）。仍是代码层 + macOS 验证，未在 Windows 实机运行。
+> 2.0.54 工程证据：新增三组 Windows 回归；完整门禁与 Windows 11 实机记录见 CHANGELOG 与 `docs/evidence/audit-20261227/`（`windows-vm-test-20261227/`）。
 
 | 项 | 现状 |
 |---|---|
 | 下载 | [当前版本下载](docs/下载.md) —— 自动核对，只保留当前版本 |
-| 平台 | macOS 13+（Apple Silicon / Intel）· 飞牛 fnOS NAS · Linux（Docker / 源码）· Windows（首次安装器，需 Python 3.12；未实机验收） |
+| 平台 | macOS 13+（Apple Silicon / Intel）· 飞牛 fnOS NAS · Linux（Docker / 源码）· Windows（源码安装器/可选登录启动/卸载，需 Python 3.12；无原生桌面壳，A-10 未关闭） |
 | 许可 | MIT（可商用、可修改） |
 | 部署 | 自己的电脑或 NAS；知识库数据在本机，换程序不动 `data/` |
 | 文档 | [用户手册](docs/用户手册.md) · [技术架构](docs/知识中枢技术架构说明文档.md) · [常见问题](docs/faq.md) · [文档中心](docs/README.md) |
@@ -574,7 +574,7 @@ static/ templates/    前端（无构建步骤，改完刷新即可）
 
 **飞牛 NAS 与 macOS 都出了包，我自己在日用，同事也在用。**（版本号与逐版变更见 [CHANGELOG](CHANGELOG.md)，包在[下载页](docs/下载.md)）
 
-2.0.53（个人版）修正 Windows 安装自检（S-667，3.12 与 64 位同查）和状态退出码（S-668，异常不再一闪而过）；2.0.52 的自升级重启/依赖探针/环境页修复保留。Windows 源码安装器自 2.0.51 提供（S-662/S-663），仍需预装 64 位 Python 3.12，没有 Windows 桌面壳/卸载器/实机验收，A-10 未关闭。此前各版本的逐条变更见 [CHANGELOG.md](CHANGELOG.md)。
+2.0.54（个人版）新增 Windows 可选登录启动（S-669）和卸载器（S-670），并修中文 Windows 管道路径的 GBK 输出崩溃（S-671，Windows 11 实机复现）。Windows 源码安装器自 2.0.51 提供（S-662/S-663），仍需预装 64 位 Python 3.12，没有 Windows 原生桌面壳；A-10 未关闭。此前各版本的逐条变更见 [CHANGELOG.md](CHANGELOG.md)。
 
 - ✅ 飞牛 fnOS：应用中心装上就能用（fpk 在 [发行版](https://gitee.com/pcmsc/knowledge/releases)），
   Python/依赖/向量模型由安装包备好，装完开 `http://<NAS地址>:8765/`

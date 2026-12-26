@@ -1,8 +1,6 @@
 # 在 Windows 10 / 11 上安装知识中枢
 
-> **当前状态（2.0.53）**：2.0.53 修安装自检（S-667：同一判断校验 Python 3.12 与 64 位）与状态退出码（S-668：服务异常时 `kbctl status` 返回非零，查看状态窗口会停住）；2.0.51 首次提供 **Windows 源码安装器**（`windows\安装知识中枢.cmd`）
-> 与本地服务入口。它需要先装 64 位 Python 3.12，不包含 Windows 原生桌面壳、卸载器，
-> 也**没有在 Windows 实机上验收**；因此 A-10 仍未关闭，不能把本节当作实机可用承诺。
+> **当前状态（2.0.54）**：2.0.54 新增可选登录启动（S-669）和卸载脚本（S-670），并修复中文 Windows 管道输出在 GBK 下因 ✓ 崩溃（S-671，已在 Windows 11 实机复现）。2.0.51 首次提供 **Windows 源码安装器**（`windows\安装知识中枢.cmd`）与本地服务入口。仍需预装 64 位 Python 3.12，**没有 Windows 原生桌面壳**；Windows 11 实机验证记录见 `docs/evidence/audit-20261227/windows-vm-test-20261227/` 和 2.0.54 发布证据。A-10 仍未关闭，不能把本节当作所有 Windows 10/11 设备的可用承诺。
 > macOS 请看 [安装-macOS.md](安装-macOS.md)，飞牛 NAS 请看 [安装-飞牛NAS.md](安装-飞牛NAS.md)。
 
 ## 你需要准备
@@ -32,6 +30,21 @@
 5. 看到「安装完成」后即可使用；以后双击 `windows\启动知识中枢.cmd` 启动，
    `windows\停止知识中枢.cmd` 停止，`windows\查看状态.cmd` 看四个服务状态。
 
+## 登录启动与卸载
+
+- **可选登录启动**：安装时可在命令行加 `--autostart`（安装器会透传 `%*` 给
+  `windows\setup.py`），或安装后双击 `windows\开机启动.cmd`——不带参数会显示
+  当前状态并询问，也可加 `--on` / `--off` / `--status` 直接设置。只写当前用户
+  `HKCU\Software\Microsoft\Windows\CurrentVersion\Run` 的「知识中枢」值，
+  不需要管理员；用 `runtime\venv\Scripts\pythonw.exe` 直接调用
+  `windows\kbctl.py start`。`--no-autostart` 关闭它，不动其它启动项。
+- **卸载**：双击 `windows\卸载知识中枢.cmd`。默认停止四个服务、移除登录启动项并
+  删除 `runtime\`（两个 venv、模型、缓存）；**知识存储根、其中的知识数据以及应用级
+  指针 `%APPDATA%\知识中枢\知识存储位置.txt` 始终保留**。`--keep-runtime` 只停服务
+  和清启动项；`--remove-program` 才会在退出后删除整个程序目录，且先核对程序标记、
+  拒绝知识根在程序目录里或存在旧 `data/`、`sources/` 数据的目录；不会为卸载删除
+  知识根。删除正在使用的 venv 时由退出后的临时 `.cmd` 等待并重试。
+
 安装中途失败会保留已完成的步骤：重新双击 `安装知识中枢.cmd` 会跳过已完成项；
 旧站和智能体的 pip 日志分别在 `runtime\cache\pip-win-旧站.log` 与
 `runtime\cache\pip-win-新智能体.log`，四个服务的日志在所选知识根的 `日志\`（旧布局为
@@ -48,8 +61,9 @@
 
 ## 当前边界
 
-- **没有 Windows 桌面壳**：入口是命令行脚本 + 浏览器 `http://127.0.0.1:8765/`；
-  没有安装/卸载向导弹窗，也不会自动开机启动。
+- **没有 Windows 原生桌面壳（窗口程序）**：入口是 `.cmd` + 浏览器
+  `http://127.0.0.1:8765/`；已有首次安装器、停止/查看状态、可选登录启动与卸载脚本，
+  但没有图形安装/卸载向导弹窗。
 - **需要 Python 3.12 x64**：安装器不会自动下载 Python；Python 不在时 `.cmd` 会给出
   python.org 下载地址。
 - 自动升级（源码包模式）会使用 `windows\kbctl.py restart` 重启，并优先比对
