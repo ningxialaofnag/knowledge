@@ -1,0 +1,37 @@
+== 2026-12-26 08:31:57 旧发布产物/旧升级前备份 清理前清单 ==
+
+## dist 旧安装包（保留 2.0.7 两包 + 用户手册.pdf）
+87392412 Dec 25 11:22 kb-agent_2.0.0_all.fpk
+87552263 Dec 26 06:12 kb-agent_2.0.1_all.fpk
+87558435 Dec 26 06:42 kb-agent_2.0.2_all.fpk
+87561635 Dec 26 06:51 kb-agent_2.0.3_all.fpk
+87564003 Dec 26 06:58 kb-agent_2.0.4_all.fpk
+87569862 Dec 26 07:28 kb-agent_2.0.5_all.fpk
+87577695 Dec 26 07:44 kb-agent_2.0.6_all.fpk
+87582771 Dec 26 07:57 kb-agent_2.0.7_all.fpk
+2720269 Dec 25 11:21 用户手册.pdf
+58691842 Dec 25 11:22 知识中枢-2.0.0-macOS.dmg
+58092764 Dec 26 06:12 知识中枢-2.0.1-macOS.dmg
+57875254 Dec 26 06:42 知识中枢-2.0.2-macOS.dmg
+57066454 Dec 26 06:51 知识中枢-2.0.3-macOS.dmg
+55205725 Dec 26 06:58 知识中枢-2.0.4-macOS.dmg
+57110351 Dec 26 07:28 知识中枢-2.0.5-macOS.dmg
+57817425 Dec 26 07:45 知识中枢-2.0.6-macOS.dmg
+58578500 Dec 26 07:57 知识中枢-2.0.7-macOS.dmg
+
+## 升级前手动备份目录（保留 pre-2.0.7）
+160M /Users/kevin/Library/Application Support/知识中枢-backup-pre-2.0.1-20261226
+173M /Users/kevin/Library/Application Support/知识中枢-backup-pre-2.0.2-20261226
+185M /Users/kevin/Library/Application Support/知识中枢-backup-pre-2.0.3-20261226
+275M /Users/kevin/Library/Application Support/知识中枢-backup-pre-2.0.4-20261226
+534M /Users/kevin/Library/Application Support/知识中枢-backup-pre-2.0.5-20261226
+702M /Users/kevin/Library/Application Support/知识中枢-backup-pre-2.0.6-20261226
+394M /Users/kevin/Library/Application Support/知识中枢-backup-pre-2.0.7-20261226
+
+## /private/tmp 旧演练产物
+73	/private/tmp/kb-dmg-202
+1	/private/tmp/kb-prod-205
+3	/private/tmp/kb-cg-backup-20261226
+
+## 合计可释放
+3606M
