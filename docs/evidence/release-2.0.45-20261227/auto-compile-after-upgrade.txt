@@ -1,0 +1,10 @@
+captured 2026-12-27 00:58:10 CST
+--- night_worker process
+ 4447    01:07 /Users/kevin/Library/Application Support/知识中枢/runtime/venv/bin/python night_worker.py 50 60
+--- progress
+2026-12-27 00:58:10 {'compiled': 115, 'backlog': 122, 'total': 237, 'percent': 48.52, 'running': True}
+--- last night.log
+[2026-12-27 00:57:35] [5/50] ✓ 国电电力业务软件开发、UI、设计编码集成规范项目合同.docx 实体10 概念8 关系10
+[2026-12-27 00:57:46] [6/50] ✓ 5-国电电力业务软件开发、UI、设计编码集成规范.doc 实体10 概念8 关系12
+[2026-12-27 00:57:54] [7/50] ✓ v2.0国电电力业务软件开发、UI、设计编码集成规范.pptx 实体9 概念8 关系1
+[2026-12-27 00:58:09] [8/50] ✓ v2.0国电电力业务软件开发、UI、设计编码集成规范立项建议书及简表.docx 实体7 概念0 关系0
