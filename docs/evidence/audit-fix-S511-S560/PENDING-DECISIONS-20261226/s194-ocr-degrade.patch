@@ -1,0 +1,143 @@
+diff --git a/kb-next/src/kb_core/tools/doc_read.py b/kb-next/src/kb_core/tools/doc_read.py
+index e25f03f4..ab58f94f 100644
+--- a/kb-next/src/kb_core/tools/doc_read.py
++++ b/kb-next/src/kb_core/tools/doc_read.py
+@@ -345,6 +345,12 @@ def _read_image(path: str) -> str:
+     try:
+         import ocr_engine
+         text = ocr_engine.ocr_image(path) or ''
++    except ImportError as e:
++        # 运行环境缺少 OCR 组件时只做明确降级：不把 Python 异常名糊到界面，
++        # 也不让上层误以为「图里没有文字」。
++        raise ToolError(
++            '图片里的文字现在读不出来：当前运行环境缺少图像文字识别组件（OCR）。\n'
++            '图片本身已经存下来了；把图里的文字直接发给我，我照样能帮你处理。') from e
+     except Exception as e:
+         raise ToolError(f'图片识别失败（OCR 不可用）：{type(e).__name__}: {e}')
+     if not text.strip():
+diff --git a/kb-next/tests/kb_core/test_doc_read_ocr_degrade.py b/kb-next/tests/kb_core/test_doc_read_ocr_degrade.py
+new file mode 100644
+index 00000000..e41c73ea
+--- /dev/null
++++ b/kb-next/tests/kb_core/test_doc_read_ocr_degrade.py
+@@ -0,0 +1,106 @@
++"""S-194 选项 (b)：OCR 组件缺失时只说清「读不了」，不报技术栈、不误报「没文字」。"""
++from __future__ import annotations
++
++import importlib.util
++import logging
++import sys
++import types
++from pathlib import Path
++
++import pytest
++
++from kb_core.tools import doc_read
++from kb_core.tools.registry import ToolError
++
++
++def _image(tmp_path: Path) -> Path:
++    p = tmp_path / 'shot.png'
++    # 大于 1KB 阈值即可；这里只测降级分支，不做真识别。
++    p.write_bytes(b'\x89PNG\r\n\x1a\n' + b'0' * 2048)
++    return p
++
++
++def test_missing_ocr_engine_degrades_clearly(tmp_path, monkeypatch):
++    monkeypatch.setitem(sys.modules, 'ocr_engine', None)
++
++    with pytest.raises(ToolError) as exc:
++        doc_read._read_image(str(_image(tmp_path)))
++
++    msg = str(exc.value)
++    assert '缺少图像文字识别组件' in msg
++    assert '图片本身已经存下来了' in msg
++    # 不把 Python 异常名糊给用户，也不让上层误以为「图里没有文字」
++    assert 'ModuleNotFoundError' not in msg
++    assert '没识别出文字' not in msg
++
++
++def test_missing_vision_via_ocr_engine_degrades_clearly(tmp_path, monkeypatch):
++    fake_engine = types.ModuleType('ocr_engine')
++
++    def missing_vision(_path):
++        raise ModuleNotFoundError("No module named 'Vision'")
++
++    fake_engine.ocr_image = missing_vision
++    monkeypatch.setitem(sys.modules, 'ocr_engine', fake_engine)
++
++    with pytest.raises(ToolError) as exc:
++        doc_read._read_image(str(_image(tmp_path)))
++
++    msg = str(exc.value)
++    assert '缺少图像文字识别组件' in msg
++    assert 'Vision' not in msg
++
++
++def _load_real_ocr_engine():
++    root = Path(__file__).resolve().parents[3]
++    spec = importlib.util.spec_from_file_location(
++        'ocr_engine_under_test_s194', root / 'ocr_engine.py')
++    assert spec is not None and spec.loader is not None
++    return spec
++
++
++def test_ocr_engine_reraises_import_error_instead_of_empty_text(monkeypatch):
++    fake_rag = types.ModuleType('rag_utils')
++    fake_rag.log = logging.getLogger('test-ocr-engine')
++    fake_plat = types.ModuleType('plat')
++    fake_plat.IS_MAC = True
++    fake_mac = types.ModuleType('ocr_mac')
++
++    def missing_vision(_path):
++        raise ModuleNotFoundError("No module named 'Vision'")
++
++    fake_mac.ocr_image = missing_vision
++    monkeypatch.setitem(sys.modules, 'paddle_boot', types.ModuleType('paddle_boot'))
++    monkeypatch.setitem(sys.modules, 'plat', fake_plat)
++    monkeypatch.setitem(sys.modules, 'rag_utils', fake_rag)
++    monkeypatch.setitem(sys.modules, 'ocr_mac', fake_mac)
++
++    spec = _load_real_ocr_engine()
++    module = importlib.util.module_from_spec(spec)
++    spec.loader.exec_module(module)
++
++    with pytest.raises(ImportError, match='Vision'):
++        module.ocr_image('/tmp/does-not-matter.png')
++
++
++def test_ocr_engine_still_swallows_ordinary_recognition_errors(monkeypatch):
++    fake_rag = types.ModuleType('rag_utils')
++    fake_rag.log = logging.getLogger('test-ocr-engine')
++    fake_plat = types.ModuleType('plat')
++    fake_plat.IS_MAC = True
++    fake_mac = types.ModuleType('ocr_mac')
++
++    def broken_image(_path):
++        raise ValueError('图片解码失败')
++
++    fake_mac.ocr_image = broken_image
++    monkeypatch.setitem(sys.modules, 'paddle_boot', types.ModuleType('paddle_boot'))
++    monkeypatch.setitem(sys.modules, 'plat', fake_plat)
++    monkeypatch.setitem(sys.modules, 'rag_utils', fake_rag)
++    monkeypatch.setitem(sys.modules, 'ocr_mac', fake_mac)
++
++    spec = _load_real_ocr_engine()
++    module = importlib.util.module_from_spec(spec)
++    spec.loader.exec_module(module)
++
++    assert module.ocr_image('/tmp/broken.png') == ''
+diff --git a/ocr_engine.py b/ocr_engine.py
+index 069945f1..d364d273 100755
+--- a/ocr_engine.py
++++ b/ocr_engine.py
+@@ -88,6 +88,9 @@ def ocr_image(path):
+             return ocr_mac.ocr_image(path)
+         except TimeoutError:
+             raise
++        except ImportError:
++            # 缺 Vision/Quartz 是「组件不可用」，不是「图里没字」：放行给上层降级提示。
++            raise
+         except Exception as e:                 # noqa: BLE001
+             ru.log.warning('Vision OCR 失败 %s: %s', os.path.basename(path), str(e)[:120])
+             return ''
