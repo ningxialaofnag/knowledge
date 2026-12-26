@@ -14,7 +14,7 @@
     "环境不完整 / Python 未安装 / 缺依赖"，而实际 venv 在、13 个依赖全可导入——全是
     假警报，而"一键安装"按钮点下去只会回一句"这个页面只对 macOS 版有效"。
     结论：**NAS 上的环境由应用安装包（fpk）维护**，页面只做只读体检，不给安装按钮；
-    Windows 没有发行版，直说。macOS 保持原样。
+    Windows 由 windows\\安装知识中枢.cmd 负责安装，本页只读体检；macOS 保持原样。
 
 安全：
     能执行的命令是固定的（只有 install.sh，参数只有步骤白名单），前端传的 step
@@ -75,8 +75,8 @@ def platform_key() -> str:
 
     macos / linux / windows / other 四种，对应三种页面形态：
         installer   macOS：包里没有 Python/依赖/模型，必须能在这补装
-        managed     Linux（飞牛 NAS 等）：三样由安装包一次性备好，只读体检
-        unsupported Windows：没有对应发行版，不给任何操作
+        managed     Linux（飞牛 NAS 等）/ Windows：由安装器备好，只读体检
+        unsupported 其它平台：没有任何操作
     """
     if sys.platform == 'darwin':
         return 'macos'
@@ -119,11 +119,23 @@ def _native_check() -> dict:
     说谎的证据。
     """
     py = _native_python()
-    venv = os.path.join(BASE, 'venv')
+    plat = platform_key()
+    is_windows = plat == 'windows'
+    mods = list(NATIVE_MODS)
+    if is_windows:
+        # Windows 没有系统 Vision，OCR 由 PaddleOCR 承担（S-662 安装清单）。
+        mods += ['paddle', 'paddleocr']
     # "venv 在不在"要看两处：代码目录（源码/开发部署）与**当前进程是否就跑在 venv 里**
-    # （fpk 安装：代码在 kb/，venv 在 var/venv）。只看 BASE/venv 会把正常安装判成"没有环境"。
+    # （fpk 安装：代码在 kb/，venv 在 var/venv；Windows 是 runtime/venv）。只看
+    # BASE/venv 会把正常安装判成"没有环境"。
     in_venv = sys.prefix != getattr(sys, 'base_prefix', sys.prefix)
-    has_venv = os.path.exists(os.path.join(venv, 'bin', 'python')) or in_venv
+    if is_windows:
+        venv = sys.prefix if in_venv else os.path.join(BASE, 'runtime', 'venv')
+        venv_python = os.path.join(venv, 'Scripts', 'python.exe')
+    else:
+        venv = os.path.join(BASE, 'venv')
+        venv_python = os.path.join(venv, 'bin', 'python')
+    has_venv = os.path.exists(venv_python) or in_venv
     onnx = getattr(config, 'ONNX_MODEL_PATH', os.path.join(BASE, 'models/onnx/bge-small-zh-v1.5.onnx'))
     out = {
         'ok': True, 'platform': platform_key(), 'mode': 'managed',
@@ -131,8 +143,8 @@ def _native_check() -> dict:
         'root': BASE, 'runtime': BASE, 'macos': '',
         'python': {'ok': False, 'version': None, 'path': py, 'size': 0},
         'venv': {'ok': has_venv, 'path': venv},
-        'deps': {'ok': False, 'missing': list(NATIVE_MODS), 'size': 235,
-                 'total': len(NATIVE_MODS)},
+        'deps': {'ok': False, 'missing': list(mods), 'size': 235,
+                 'total': len(mods)},
         'model': {'ok': os.path.exists(onnx), 'path': onnx, 'size': 91},
         'links': {'python': '', 'pypi': 'https://pypi.tuna.tsinghua.edu.cn/simple',
                   'model': 'https://modelscope.cn/models/Xenova/bge-small-zh-v1.5/files'},
@@ -154,14 +166,14 @@ def _native_check() -> dict:
             '        importlib.import_module(m)\n'
             '    except Exception as e:\n'
             '        miss.append(m); why.append(m + ": " + type(e).__name__)\n'
-            'print(json.dumps({"missing": miss, "detail": why}))\n' % (NATIVE_MODS,))
+            'print(json.dumps({"missing": miss, "detail": why}))\n' % (mods,))
         try:
             r = subprocess.run([py, '-c', code], capture_output=True, text=True, timeout=90)
             raw = (r.stdout or '').strip().splitlines()
             data = json.loads(raw[-1]) if raw else {}
             miss = data.get('missing') or []
             out['deps'] = {'ok': not miss, 'missing': miss, 'size': 235,
-                           'total': len(NATIVE_MODS), 'detail': data.get('detail') or []}
+                           'total': len(mods), 'detail': data.get('detail') or []}
         except subprocess.TimeoutExpired:
             out['deps'] = {'ok': False, 'missing': [], 'size': 235,
                            'total': len(NATIVE_MODS), 'error': '依赖探针超时（90 秒）'}
@@ -181,8 +193,6 @@ def status(force: bool = False) -> dict:
     if platform_key() != 'macos':
         # NAS / 其他系统：环境由安装包维护，这里只读体检，绝不调安装器
         data = _native_check()
-        if data.get('platform') == 'windows':
-            data['mode'] = 'unsupported'
         _status_cache['ts'] = now
         _status_cache['data'] = data
         return data
@@ -234,8 +244,11 @@ def tail(lines: int = 120) -> list:
 # ---------- 动作 ----------
 def start(step: str = 'all') -> dict:
     """后台跑安装器。返回 {ok, error?}。"""
-    if sys.platform != 'darwin':
-        plat = platform_key()
+    plat = platform_key()
+    if plat != 'macos':
+        if plat == 'windows':
+            return {'ok': False, 'error': 'Windows 的运行环境由 windows\\安装知识中枢.cmd '
+                                          '安装或补装；本页只做只读体检。'}
         if plat in ('linux', 'other'):
             return {'ok': False, 'error': '本机的运行环境由应用安装包统一维护，不需要在这里装'
                                          '（要修复请到飞牛应用中心对「知识中枢」执行修复/重装）'}
