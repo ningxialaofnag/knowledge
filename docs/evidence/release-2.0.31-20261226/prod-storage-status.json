@@ -1,0 +1,85 @@
+{
+  "configured": true,
+  "exists": true,
+  "issues": [],
+  "legacy_present": true,
+  "marker": "/Users/kevin/知识中枢资料/.knowledgehub-root.json",
+  "marker_ok": true,
+  "paths": {
+    "agent": {
+      "exists": true,
+      "path": "/Users/kevin/知识中枢资料/系统数据/agent",
+      "writable": true
+    },
+    "config": {
+      "exists": true,
+      "path": "/Users/kevin/知识中枢资料/系统数据/config",
+      "writable": true
+    },
+    "conv": {
+      "exists": true,
+      "path": "/Users/kevin/知识中枢资料/对话记录",
+      "writable": true
+    },
+    "data": {
+      "exists": true,
+      "path": "/Users/kevin/知识中枢资料/系统数据",
+      "writable": true
+    },
+    "drop": {
+      "exists": true,
+      "path": "/Users/kevin/知识中枢资料/收件箱/drop",
+      "writable": true
+    },
+    "ext": {
+      "exists": true,
+      "path": "/Users/kevin/知识中枢资料/外部采集",
+      "writable": true
+    },
+    "inbox": {
+      "exists": true,
+      "path": "/Users/kevin/知识中枢资料/收件箱",
+      "writable": true
+    },
+    "logs": {
+      "exists": true,
+      "path": "/Users/kevin/知识中枢资料/日志",
+      "writable": true
+    },
+    "organized": {
+      "exists": true,
+      "path": "/Users/kevin/知识中枢资料/整理库",
+      "writable": true
+    },
+    "output": {
+      "exists": true,
+      "path": "/Users/kevin/知识中枢资料/导出",
+      "writable": true
+    },
+    "product": {
+      "exists": true,
+      "path": "/Users/kevin/知识中枢资料/系统数据/product",
+      "writable": true
+    },
+    "sources": {
+      "exists": true,
+      "path": "/Users/kevin/知识中枢资料/原件库",
+      "writable": true
+    },
+    "wiki": {
+      "exists": true,
+      "path": "/Users/kevin/知识中枢资料/系统数据/wiki",
+      "writable": true
+    },
+    "workdocs": {
+      "exists": true,
+      "path": "/Users/kevin/知识中枢资料/原件库/我的文档",
+      "writable": true
+    }
+  },
+  "pointer_file": "/Users/kevin/Library/Application Support/知识中枢/知识存储位置.txt",
+  "root": "/Users/kevin/知识中枢资料",
+  "source": "environment",
+  "usable": true,
+  "writable": true
+}

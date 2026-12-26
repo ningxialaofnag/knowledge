@@ -1,0 +1,20 @@
+{
+  "commit": "aa2fd417c7c9b011b97a55a7456d3a53b46a44bb",
+  "contact": "",
+  "copyright": "© 2026 方志宁 · 知识中枢",
+  "copyright_line": "© 2026 方志宁 · 知识中枢 v2.0.31",
+  "endpoints": [
+    "/api/health",
+    "/api/version",
+    "/api/about",
+    "/api/update/status"
+  ],
+  "license": "MIT 许可；可自由使用、修改、分发，保留版权声明即可（见仓库 LICENSE）。",
+  "mobile": "",
+  "ok": true,
+  "org": "",
+  "owner": "方志宁",
+  "product": "知识中枢",
+  "version": "2.0.31",
+  "wechat": ""
+}
