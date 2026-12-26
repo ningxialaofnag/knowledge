@@ -160,6 +160,88 @@ class SelfUpdateTest(unittest.TestCase):
             with open(os.path.join(repo, 'bad.py'), 'w', encoding='utf-8') as f:
                 f.write('def broken(:\n')
 
+    def _add_version(self, version, agent_req, extra='ok'):
+        """在 seed 仓库追加一个带 requirements-agent.txt 的新版本并推到远端。"""
+        self._write_tree(self.seed, version, extra=extra)
+        with open(os.path.join(self.seed, 'deploy', 'requirements-agent.txt'), 'w',
+                  encoding='utf-8') as f:
+            f.write(agent_req)
+        run(['git', 'add', '-A'], self.seed)
+        run(['git', 'commit', '-qm', 'v%s' % version], self.seed)
+        run(['git', 'tag', 'v%s' % version], self.seed)
+        run(['git', 'push', '-q', 'origin', 'main'], self.seed)
+        run(['git', 'push', '-q', 'origin', 'v%s' % version], self.seed)
+        return run(['git', 'rev-parse', 'HEAD'], self.seed).stdout.strip()
+
+    def _fake_agent_python(self):
+        """假的 agent-venv python：只记录被怎么调用，不真的 pip install。"""
+        d = os.path.join(self.tmp, 'fake-agent-venv', 'bin')
+        os.makedirs(d, exist_ok=True)
+        py = os.path.join(d, 'python')
+        self.agent_log = os.path.join(self.tmp, 'fake-agent-pip.log')
+        with open(py, 'w', encoding='utf-8') as f:
+            f.write('#!/bin/sh\n')
+            f.write('echo "$@" >> "%s"\n' % self.agent_log)
+            f.write('exit 0\n')
+        os.chmod(py, 0o755)
+        return py
+
+    def _agent_pip_calls(self):
+        if not os.path.exists(self.agent_log):
+            return []
+        return [x for x in read_text(self.agent_log).splitlines() if x.strip()]
+
+    def test_git_upgrade_installs_changed_agent_requirements(self):
+        # S-588：git 源码模式同样要在 requirements-agent.txt 变化时装进 agent-venv；
+        # 清单未变则不再重复安装。
+        c85 = self._add_version('0.0.85', 'new-agent-pkg==2.0\n')
+        c86 = self._add_version('0.0.86', 'new-agent-pkg==2.0\n')
+        self._fake_agent_python()
+        os.environ['KB_AGENT_PY'] = os.path.join(self.tmp, 'fake-agent-venv', 'bin', 'python')
+        try:
+            p, job = self._job('0.0.85', 'v0.0.85', c85, '0.0.81', self.old_commit)
+            r = self._worker(p)
+            self.assertEqual(r.returncode, 0, r.stdout + r.stderr)
+            calls = self._agent_pip_calls()
+            self.assertEqual(len(calls), 1, calls)
+            self.assertIn('-r deploy/requirements-agent.txt', calls[0])
+            self.assertEqual(run(['git', 'rev-parse', 'HEAD'], self.work).stdout.strip(), c85)
+
+            p2, job2 = self._job('0.0.86', 'v0.0.86', c86, '0.0.85', c85)
+            r2 = self._worker(p2)
+            self.assertEqual(r2.returncode, 0, r2.stdout + r2.stderr)
+            self.assertEqual(len(self._agent_pip_calls()), 1, '依赖清单没变不该重装')
+        finally:
+            os.environ.pop('KB_AGENT_PY', None)
+
+    def test_git_rollback_restores_agent_requirements(self):
+        # S-588：新智能体依赖已更新、随后新版启动失败 → 代码回滚后也要按旧清单装回
+        c87 = self._add_version('0.0.87', 'new-agent-pkg==2.0\n')
+        fail_new = [
+            'bash', '-c',
+            'cd "$1" || exit 1\n'
+            'if grep -q "\'0.0.87\'" config.py; then exit 1; fi\n'
+            'echo restarted >> "$2"\n',
+            'x', self.work, self.marker,
+        ]
+        self._fake_agent_python()
+        os.environ['KB_AGENT_PY'] = os.path.join(self.tmp, 'fake-agent-venv', 'bin', 'python')
+        try:
+            p, job = self._job('0.0.87', 'v0.0.87', c87, '0.0.81', self.old_commit,
+                               restart_cmd=fail_new)
+            r = self._worker(p)
+            self.assertEqual(r.returncode, 1, r.stdout + r.stderr)
+            self.assertEqual(run(['git', 'rev-parse', 'HEAD'], self.work).stdout.strip(),
+                             self.old_commit)
+            op = self._read_op()
+            self.assertEqual(op['state'], 'failed')
+            self.assertTrue(op.get('rollback_ok'), op.get('error'))
+            calls = self._agent_pip_calls()
+            self.assertGreaterEqual(len(calls), 2, calls)
+            self.assertIn('-r deploy/requirements-agent.txt', calls[-1])
+        finally:
+            os.environ.pop('KB_AGENT_PY', None)
+
     def _job(self, target_version, tag, target_commit, from_version, from_commit,
              restart_cmd=None):
         job = {

@@ -149,7 +149,7 @@ start_agent() {
   stop_one "$name" "$port"
   (
     cd "$AGENT_ROOT" || exit 1
-    export PYTHONPATH="$AGENT_ROOT/src:$AGENT_ROOT/sdk/src${PYTHONPATH:+:$PYTHONPATH}"
+    export PYTHONPATH="$AGENT_ROOT/src:$AGENT_ROOT/sdk/src:$ROOT${PYTHONPATH:+:$PYTHONPATH}"
     export PRODUCT_HOST=127.0.0.1 PRODUCT_PORT="$port" KB_PROFILE=prod
     export PLUGIN__ENABLE="${PLUGIN__ENABLE:-true}"
     export SYSTEM__ENABLE_ACCESS_CONTROL=false BOX__ENABLED=false

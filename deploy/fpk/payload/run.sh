@@ -164,7 +164,7 @@ start_agent() {
     stop_pidfile "$AGENTPID" "新智能体"
     (
         cd "$AGENT_ROOT" || exit 1
-        export PYTHONPATH="$AGENT_ROOT/src:$AGENT_ROOT/sdk/src${PYTHONPATH:+:$PYTHONPATH}"
+        export PYTHONPATH="$AGENT_ROOT/src:$AGENT_ROOT/sdk/src:$ROOT${PYTHONPATH:+:$PYTHONPATH}"
         export PRODUCT_HOST=127.0.0.1 PRODUCT_PORT="$AGENT_PORT"
         export KB_PROFILE=prod
         export PLUGIN__ENABLE="${PLUGIN__ENABLE:-true}"

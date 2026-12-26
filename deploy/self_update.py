@@ -88,6 +88,53 @@ def _sha_text(text):
     return hashlib.sha256((text or '').encode('utf-8')).hexdigest()
 
 
+# S-588：macOS 安装包版的自升级原来只比对/安装 requirements-server.txt（旧站），
+# requirements-agent.txt（新智能体 kb-next 的依赖，例如 S-194 的 PyObjC）变了不安装，
+# 升级后代码已更新、agent-venv 仍缺包。归档升级时把新智能体的依赖也一起同步。
+_AGENT_PIP_MIRRORS = (
+    'https://pypi.tuna.tsinghua.edu.cn/simple',
+    'https://mirrors.aliyun.com/pypi/simple',
+    'https://pypi.org/simple',
+)
+
+
+def _agent_python(base):
+    """找新智能体运行环境的 python（不能直接用 sys.executable，那是旧站的 venv）。"""
+    cands = []
+    for name in ('KB_AGENT_PY',):
+        if os.environ.get(name):
+            cands.append(os.environ[name])
+    if os.environ.get('KB_AGENT_VENV'):
+        cands.append(os.path.join(os.environ['KB_AGENT_VENV'], 'bin', 'python'))
+    runtime = os.environ.get('KB_RUNTIME_DIR') or os.path.join(base, 'runtime')
+    cands.append(os.path.join(runtime, 'agent-venv', 'bin', 'python'))
+    cands.append(os.path.join(base, 'runtime', 'agent-venv', 'bin', 'python'))
+    cands.append(os.path.join(base, 'kb-next', '.venv', 'bin', 'python'))
+    for py in cands:
+        if py and os.path.isfile(py) and os.access(py, os.X_OK):
+            return py
+    return ''
+
+
+def _install_agent_deps(base):
+    """把变化后的 requirements-agent.txt 装进新智能体 venv；失败抛 UpdateError（触发回滚）。"""
+    py = _agent_python(base)
+    if not py:
+        _log(base, '未找到新智能体运行环境（agent-venv），跳过 requirements-agent.txt 安装')
+        return False
+    last = ''
+    for idx in _AGENT_PIP_MIRRORS:
+        _log(base, '新智能体依赖安装：%s' % idx)
+        p = _run([py, '-m', 'pip', 'install', '-q', '--disable-pip-version-check',
+                  '-i', idx, '-r', 'deploy/requirements-agent.txt'], base, timeout=1800)
+        if p.returncode == 0:
+            _log(base, '新智能体依赖安装完成（%s）' % py)
+            return True
+        last = (p.stderr or p.stdout or '').strip()
+        _log(base, '新智能体依赖安装失败（rc=%s），换下一个源' % p.returncode)
+    raise ue.UpdateError('新智能体依赖安装失败：%s' % last[-700:])
+
+
 def _stage_target(base, target_commit):
     """把目标提交解到临时目录，供预检；不动线上工作区。"""
     stage = tempfile.mkdtemp(prefix='kb-update-stage-')
@@ -318,7 +365,8 @@ def _restart_and_verify(base, data_dir, op_id, cmd, verify_url,
 
 
 def _rollback(base, data_dir, op_id, job, old_commit, target_commit,
-              deps_changed, deps_installed, verify_url, verify_timeout=180):
+              deps_changed, deps_installed, verify_url, verify_timeout=180,
+              agent_deps_changed=False, agent_deps_installed=False):
     """回滚代码并重启旧版。返回 (ok, message)。"""
     _op_update(data_dir, op_id, state='rolling_back', phase='正在回滚',
                message='新版启动失败，正在恢复升级前的代码…')
@@ -344,6 +392,13 @@ def _rollback(base, data_dir, op_id, job, old_commit, target_commit,
                 _log(base, '依赖回退失败（代码已回退）：%s' % (p.stderr or p.stdout)[-300:])
         except Exception as e:  # noqa: BLE001
             _log(base, '依赖回退异常（代码已回退）：%s' % e)
+    if agent_deps_changed and agent_deps_installed:
+        # S-588：新智能体依赖也回退到旧版本清单（代码已 reset --keep 回旧版）
+        try:
+            _install_agent_deps(base)
+            _log(base, '新智能体依赖已按旧版本清单回退')
+        except Exception as e:  # noqa: BLE001
+            _log(base, '新智能体依赖回退异常（代码已回退）：%s' % e)
     last = ''
     for n in (1, 2):
         try:
@@ -761,6 +816,20 @@ def _run_archive(job):
             except OSError:
                 pass
         deps_changed = _sha_text(old_req) != _sha_text(new_req)
+        # S-588：新智能体自己的依赖清单也一起比对（旧站清单变了 ≠ 新智能体清单变了）
+        old_agent_req = ''
+        new_agent_req = ''
+        try:
+            with open(os.path.join(base, 'deploy', 'requirements-agent.txt'), encoding='utf-8') as f:
+                old_agent_req = f.read()
+        except OSError:
+            pass
+        try:
+            with open(os.path.join(stage_root, 'deploy', 'requirements-agent.txt'), encoding='utf-8') as f:
+                new_agent_req = f.read()
+        except OSError:
+            pass
+        agent_deps_changed = _sha_text(old_agent_req) != _sha_text(new_agent_req)
 
         _preflight_archive(base, stage_root, target_version, deps_changed)
 
@@ -791,6 +860,11 @@ def _run_archive(job):
             if p.returncode != 0:
                 raise ue.UpdateError('依赖安装失败：%s' % (p.stderr or p.stdout)[-700:])
             _log(base, '依赖安装完成')
+
+        if agent_deps_changed:
+            _op_update(data_dir, op_id, state='installing_deps', phase='正在安装依赖',
+                       message='新智能体（kb-next）依赖清单有变化，正在更新依赖…')
+            _install_agent_deps(base)
 
         _op_update(data_dir, op_id, state='checking', phase='正在做升级前检查',
                    message='运行 pycheck，确认新代码不会一启动就报错…')
@@ -878,6 +952,8 @@ def run(job_path):
     verify_timeout = float(job.get('verify_timeout') or 180)
     deps_changed = False
     deps_installed = False
+    agent_deps_changed = False
+    agent_deps_installed = False
     merged = False
     try:
         _log(base, '更新开始：%s %s → %s (%s)' %
@@ -927,6 +1003,19 @@ def run(job_path):
             pass
         deps_changed = _sha_text(old_req) != _sha_text(new_req)
 
+        # S-588：新智能体的依赖清单（requirements-agent.txt）也一并比对
+        old_agent_req = ''
+        try:
+            old_agent_req = _git(base, ['show', '%s:deploy/requirements-agent.txt' % head], timeout=15)
+        except ue.UpdateError:
+            pass
+        new_agent_req = ''
+        try:
+            new_agent_req = _git(base, ['show', '%s:deploy/requirements-agent.txt' % got], timeout=15)
+        except ue.UpdateError:
+            pass
+        agent_deps_changed = _sha_text(old_agent_req) != _sha_text(new_agent_req)
+
         # 2.5) 在临时目录预检目标版本；不动线上代码。失败时线上旧进程照常服务。
         _op_update(data_dir, op_id, state='checking', phase='正在预检新版本',
                    message='在临时目录检查 %s（pycheck%s），不触碰线上代码…' %
@@ -957,6 +1046,13 @@ def run(job_path):
                                      (p.stderr or p.stdout)[-700:])
             deps_installed = True
             _log(base, '依赖安装完成')
+
+        if agent_deps_changed:
+            _op_update(data_dir, op_id, state='installing_deps', phase='正在安装依赖',
+                       message='requirements-agent.txt 有变化，正在更新新智能体依赖…')
+            _install_agent_deps(base)
+            agent_deps_installed = True
+            _log(base, '新智能体依赖安装完成')
 
         # 5) 切换完成后再查一遍当前工作树的静态语法
         _op_update(data_dir, op_id, state='checking', phase='正在做升级前检查',
@@ -1009,7 +1105,9 @@ def run(job_path):
             rb_ok, rb_msg = _rollback(base, data_dir, op_id, job,
                                       old_commit, target_commit,
                                       deps_changed, deps_installed, verify_url,
-                                      verify_timeout=verify_timeout)
+                                      verify_timeout=verify_timeout,
+                                      agent_deps_changed=agent_deps_changed,
+                                      agent_deps_installed=agent_deps_installed)
             _log(base, '回滚：ok=%s %s' % (rb_ok, rb_msg))
         else:
             # 没合入新代码；但工作区可能在 fetch 前已干净，不需要改写。
