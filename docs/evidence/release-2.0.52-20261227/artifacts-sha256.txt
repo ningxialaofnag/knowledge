@@ -1,0 +1,3 @@
+08c4a56bb82adac2a2fedd83ba4e5dc7cf57a43dd6896a5b87a64ac34e177ac9  kb-agent_2.0.52_all.fpk
+ba5e753389a509ee62d9177aef8ff6c849dad997e7ad6da753c44b9d7ca81fb8  知识中枢-2.0.52-macOS.dmg
+d2ac963d1068e6162e6a797d127f9cf70313fcb44b9496cc812674123e6a2efc  知识中枢-2.0.52-Windows-x64.zip

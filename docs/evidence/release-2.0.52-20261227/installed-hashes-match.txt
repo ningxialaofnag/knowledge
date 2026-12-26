@@ -1,0 +1,9 @@
+OK    65de83cf0f63473765ac1da145f823ce49448ca7c9180d03a70a295c0305c10d  windows/setup.py  installed=65de83cf0f63473765ac1da145f823ce49448ca7c9180d03a70a295c0305c10d  app=/Users/kevin/Library/Application Support/知识中枢/windows/setup.py
+OK    9dc9fc8eb547482b18f5e70c8ca1411021f92a4f8b6a9ee69b027f6f3b74b303  windows/kbctl.py  installed=9dc9fc8eb547482b18f5e70c8ca1411021f92a4f8b6a9ee69b027f6f3b74b303  app=/Users/kevin/Library/Application Support/知识中枢/windows/kbctl.py
+OK    cc516ebe152e9fe5e17a1e2f561036a103d0d0345ad41a6d92d505a56241a005  env_web.py  installed=cc516ebe152e9fe5e17a1e2f561036a103d0d0345ad41a6d92d505a56241a005  app=/Users/kevin/Library/Application Support/知识中枢/env_web.py
+OK    808fe74476538aa72f5b268a46a31f4cb38a9a85642ab137c48760022bbb7820  templates/env.html  installed=808fe74476538aa72f5b268a46a31f4cb38a9a85642ab137c48760022bbb7820  app=/Users/kevin/Library/Application Support/知识中枢/templates/env.html
+OK    827bbf26712576111ec2cb923f08ee66d4ab1d8242ed87bbf18541924e69d1ca  deploy/self_update.py  installed=827bbf26712576111ec2cb923f08ee66d4ab1d8242ed87bbf18541924e69d1ca  app=/Users/kevin/Library/Application Support/知识中枢/deploy/self_update.py
+OK    7e0f756be22e2f49a99ce305675ffa250c84e87ccd9e0b6d060c44a8dbb702f4  config.py  installed=7e0f756be22e2f49a99ce305675ffa250c84e87ccd9e0b6d060c44a8dbb702f4  app=/Users/kevin/Library/Application Support/知识中枢/config.py
+OK    dbdc913fdb98219484e5c5878e3d9664978d0b3ce253787c18bd0bc8230cec0a  mac/KBShell  installed=dbdc913fdb98219484e5c5878e3d9664978d0b3ce253787c18bd0bc8230cec0a  app=/Users/kevin/Library/Application Support/知识中枢/mac/KBShell
+OK    397208189561ffa25c59660e034a3a6566074b10acf4f868c0d782449ba99afa  CHANGELOG.md  installed=397208189561ffa25c59660e034a3a6566074b10acf4f868c0d782449ba99afa  app=/Users/kevin/Library/Application Support/知识中枢/CHANGELOG.md
+SHELL dbdc913fdb98219484e5c5878e3d9664978d0b3ce253787c18bd0bc8230cec0a /Applications/知识中枢.app/Contents/MacOS/知识中枢
