@@ -423,6 +423,35 @@ def ensure_models(layout) -> None:
             _download_file(name, dest, required=False)
 
 
+def onnxruntime_problem(layout, env) -> str:
+    """实际导入 onnxruntime；包已装但 DLL 加载失败时要给用户可操作的说明。
+
+    `_module_missing()` 只看 find_spec()，全新 Windows 上 onnxruntime 包存在，
+    但缺 Microsoft Visual C++ 2015–2022 x64 运行库时导入会失败；旧代码让
+    make_encoder() 静默返回 None，最后只报「向量模型自检失败」。
+    """
+    py = Path(layout['venv_python'])
+    if not py.is_file():
+        return ''
+    code = ('import onnxruntime\n'
+            'print("KB_ONNXRUNTIME_OK", onnxruntime.__version__)\n')
+    try:
+        r = subprocess.run(
+            [str(py), '-c', code], cwd=str(layout['base']), env=env,
+            capture_output=True, text=True, encoding='utf-8', errors='replace',
+            timeout=120)
+    except (OSError, subprocess.SubprocessError) as exc:
+        return '无法运行旧站 Python 检查 ONNX Runtime：%s' % str(exc)[:200]
+    if r.returncode == 0:
+        return ''
+    lines = [ln.strip() for ln in ((r.stderr or '') + '\n' + (r.stdout or '')).splitlines()
+             if ln.strip()]
+    detail = ' / '.join(lines[-2:])[:300]
+    return ('ONNX Runtime 无法加载%s。全新 Windows 常见原因是缺 Microsoft Visual C++ '
+            '2015–2022 x64 运行库：请先安装 https://aka.ms/vs/17/release/vc_redist.x64.exe '
+            '后重跑安装器（已装好的 venv 与模型会复用）。' % ('：' + detail if detail else ''))
+
+
 def _encoder_probe_code(layout) -> str:
     """生成编码自检脚本；单独成函数，方便回归测到 numpy 数组的真值判断。"""
     return (
@@ -452,6 +481,9 @@ def verify_runtime(layout, env) -> None:
     miss = _module_missing(layout['venv_python'], BASE_MODULES, env)
     if miss:
         raise SetupError('旧站依赖仍缺少：%s' % '、'.join(miss))
+    ort_problem = onnxruntime_problem(layout, env)
+    if ort_problem:
+        raise SetupError(ort_problem)
     _encoder_probe(layout, env)
     agent_miss = agent_deps_missing(layout, env)
     if agent_miss:
@@ -491,6 +523,9 @@ def inspect_install(base, env) -> dict:
     base_missing = _module_missing(layout['venv_python'], BASE_MODULES, env)
     agent_missing = agent_deps_missing(layout, env)
     model = model_status(layout)
+    ort_problem = ''
+    if not base_missing and Path(layout['venv_python']).is_file():
+        ort_problem = onnxruntime_problem(layout, env)
     steps = {
         'root': root_ok,
         'venv': Path(layout['venv_python']).is_file(),
@@ -500,10 +535,11 @@ def inspect_install(base, env) -> dict:
         'models': model['ok'],
     }
     return {
-        'ok': all(steps.values()) and not py_problem,
+        'ok': all(steps.values()) and not py_problem and not ort_problem,
         'python': '%d.%d.%d' % sys.version_info[:3],
         'python_bits': struct.calcsize('P') * 8,
         'python_problem': py_problem,
+        'onnxruntime_problem': ort_problem,
         'root': root,
         'pointer': str(pointer),
         'venv': str(layout['venv']),
@@ -521,6 +557,8 @@ def print_inspect(st: dict) -> None:
     say('Python：%s %s' % (st['python'], mark(not st.get('python_problem'))))
     if st.get('python_problem'):
         say('  ' + st['python_problem'])
+    if st.get('onnxruntime_problem'):
+        say('  ' + st['onnxruntime_problem'])
     say('知识存储目录：%s %s' % (st['root'] or '未配置', mark(st['steps']['root'])))
     say('旧站虚拟环境：%s %s' % (st['venv'], mark(st['steps']['venv'])))
     say('新智能体虚拟环境：%s %s' % (st['agent_venv'], mark(st['steps']['agent_venv'])))
@@ -550,6 +588,9 @@ def install(base, env, root=None, yes=False, start=True) -> dict:
     layout = runtime_paths(base, env)
     ensure_venvs(layout)
     ensure_deps(layout, env)
+    ort_problem = onnxruntime_problem(layout, env)
+    if ort_problem:
+        raise SetupError(ort_problem)
     ensure_models(layout)
     verify_runtime(layout, env)
     if start:
