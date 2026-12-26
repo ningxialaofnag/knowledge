@@ -35,7 +35,7 @@ _SELF_CMD_MARK = 'guard_lock_info'
 
 def _ppid(pid):
     try:
-        with open('/proc/%d/stat' % pid) as f:
+        with open('/proc/%d/stat' % pid, encoding='utf-8') as f:
             s = f.read()
         return int(s.rsplit(')', 1)[1].split()[1])
     except (OSError, IndexError, ValueError):
@@ -65,7 +65,7 @@ def _lock_pids(path):
     except OSError:
         return []
     try:
-        with open('/proc/locks') as f:
+        with open('/proc/locks', encoding='utf-8') as f:
             lines = f.readlines()
     except OSError:
         return []

@@ -114,7 +114,7 @@ def demo(seed_sources, extra=3):
             ok.append({'from': sources[int(f[1:]) - 1], 'to': sources[int(t[1:]) - 1],
                        'type': e['type'], 'why': e.get('why', ''), 'evidence': e.get('evidence', ''),
                        'verdict': 'ai'})
-    json.dump({'docs': sources, 'edges': ok}, open(OUT, 'w'), ensure_ascii=False, indent=1)
+    json.dump({'docs': sources, 'edges': ok}, open(OUT, 'w', encoding='utf-8'), ensure_ascii=False, indent=1)
 
     print(f'\n## 文档 {len(sources)} 篇，模型给出 {len(ok)} 条关系\n')
     print('| 从 | 关系 | 到 | 依据 |')
@@ -125,7 +125,7 @@ def demo(seed_sources, extra=3):
 
 
 def query(kw):
-    d = json.load(open(OUT))
+    d = json.load(open(OUT, encoding='utf-8'))
     docs = d['docs']
     edges = d['edges']
     hit = [s for s in docs if kw in os.path.basename(s)]

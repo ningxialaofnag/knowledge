@@ -84,7 +84,7 @@ def curl(args, binary=False):
 
 
 def gh_api(path, method="GET", body=None, token=None, base="https://api.github.com"):
-    tok = token or open(os.path.join(CRED, "github_pat")).read().strip()
+    tok = token or open(os.path.join(CRED, "github_pat"), encoding='utf-8').read().strip()
     args = ["-X", method, "-H", f"Authorization: Bearer {tok}",
             "-H", "Accept: application/vnd.github+json",
             "-w", "\n%{http_code}", base + path]
@@ -116,7 +116,7 @@ def do_github(ver, files):
 
     have = {(a["name"], a["size"]) for a in rel.get("assets", [])}
     ok = True
-    tok = open(os.path.join(CRED, "github_pat")).read().strip()
+    tok = open(os.path.join(CRED, "github_pat"), encoding='utf-8').read().strip()
     for nm, path, size in files:
         nm = gh_asset_name(nm, ver)
         if (nm, size) in have:
@@ -161,7 +161,7 @@ def do_github(ver, files):
 
 # ---------------- Gitee ----------------
 def do_gitee(ver, files):
-    tok = open(os.path.join(CRED, "gitee-token")).read().strip()
+    tok = open(os.path.join(CRED, "gitee-token"), encoding='utf-8').read().strip()
     tag, name = f"v{ver}", f"知识中枢 {ver}"
     base = f"https://gitee.com/api/v5/repos/{GT_SLUG}"
     rc, out = curl([f"{base}/releases/tags/{tag}?access_token={tok}"])

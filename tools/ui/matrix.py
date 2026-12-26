@@ -171,7 +171,7 @@ def main():
                             fr.click('#sideClose'); pg.wait_for_timeout(300)
             pg.close()
         b.close()
-    with open(os.path.join(OUT, 'matrix.json'), 'w') as f:
+    with open(os.path.join(OUT, 'matrix.json'), 'w', encoding='utf-8') as f:
         json.dump(report, f, ensure_ascii=False, indent=1)
     bad = {k: v for k, v in report.items() if v['docOverflow'] > 1 or v['off']}
     print(f'\n== 有问题的页面/视口: {len(bad)} ==')

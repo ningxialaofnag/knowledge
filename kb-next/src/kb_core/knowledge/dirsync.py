@@ -374,7 +374,7 @@ def _lock_held() -> bool:
     if not os.path.exists(path):
         return False
     try:
-        with open(path, 'a+') as handle:
+        with open(path, 'a+', encoding='utf-8') as handle:
             if not ru.lock_fd(handle.fileno()):
                 return True
             ru.unlock_fd(handle.fileno())

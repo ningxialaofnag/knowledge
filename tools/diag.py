@@ -131,7 +131,7 @@ def _env_masked() -> dict:
 
 def _proc_alive(pidfile: str) -> dict:
     try:
-        pid = int(open(pidfile).read().strip())
+        pid = int(open(pidfile, encoding='utf-8').read().strip())
     except Exception:
         return {'pid': None, 'alive': False}
     alive = os.path.exists(f'/proc/{pid}')

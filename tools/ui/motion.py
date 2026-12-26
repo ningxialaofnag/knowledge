@@ -127,7 +127,7 @@ def main():
         res.append(r)
         print(json.dumps(r, ensure_ascii=False))
     os.makedirs(OUT, exist_ok=True)
-    json.dump(res, open(os.path.join(OUT, 'motion.json'), 'w'), ensure_ascii=False, indent=1)
+    json.dump(res, open(os.path.join(OUT, 'motion.json'), 'w', encoding='utf-8'), ensure_ascii=False, indent=1)
     worst = min(r['drift_1s'] for r in res)
     print('== 动感: %.2f%% / 秒（最差档）==' % worst)
     bad = [r for r in res if r['errors']]

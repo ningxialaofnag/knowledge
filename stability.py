@@ -145,7 +145,7 @@ def _pid_of(pattern):
 def _pidfile(rel):
     """兜底：读启动脚本留下的 pid 文件（/proc 扫描偶尔读不到时用）。"""
     try:
-        with open(os.path.join(ROOT, rel)) as f:
+        with open(os.path.join(ROOT, rel), encoding='utf-8') as f:
             pid = int(f.read().strip())
         return pid if os.path.isdir('/proc/%d' % pid) else None
     except (OSError, ValueError):
@@ -157,10 +157,10 @@ def _proc_start_s(pid):
     if not pid:
         return None
     try:
-        with open('/proc/%d/stat' % pid) as f:
+        with open('/proc/%d/stat' % pid, encoding='utf-8') as f:
             parts = f.read().rsplit(')', 1)[1].split()
         start_ticks = int(parts[19])
-        with open('/proc/uptime') as f:
+        with open('/proc/uptime', encoding='utf-8') as f:
             uptime = float(f.read().split()[0])
         boot = _now() - uptime
         return boot + start_ticks / os.sysconf('SC_CLK_TCK')
@@ -171,7 +171,7 @@ def _proc_start_s(pid):
 def _host_uptime_s():
     """主机从开机到现在的秒数；读不到返回 None（不猜）。"""
     try:
-        with open('/proc/uptime') as f:
+        with open('/proc/uptime', encoding='utf-8') as f:
             return round(float(f.read().split()[0]), 1)
     except (OSError, ValueError, IndexError):
         return None
@@ -180,7 +180,7 @@ def _host_uptime_s():
 def _boot_id():
     """本次开机身份（内核每次启动换一个），读不到返回 None。"""
     try:
-        with open('/proc/sys/kernel/random/boot_id') as f:
+        with open('/proc/sys/kernel/random/boot_id', encoding='utf-8') as f:
             return f.read().strip()[:8]
     except OSError:
         return None
@@ -280,7 +280,7 @@ def sample():
 
     os.makedirs(STAB_DIR, exist_ok=True)
     path = os.path.join(STAB_DIR, dt.datetime.fromtimestamp(rec['ts']).strftime('%Y-%m') + '.jsonl')
-    with open(path, 'a') as f:
+    with open(path, 'a', encoding='utf-8') as f:
         f.write(json.dumps(rec, ensure_ascii=False) + '\n')
     return rec
 
@@ -295,7 +295,7 @@ def _load(days):
         if not name.endswith('.jsonl'):
             continue
         try:
-            with open(os.path.join(STAB_DIR, name)) as f:
+            with open(os.path.join(STAB_DIR, name), encoding='utf-8') as f:
                 for line in f:
                     line = line.strip()
                     if not line:
@@ -321,7 +321,7 @@ def _parse_hms(s):
 
 def _read_tail(path, max_lines=6000):
     try:
-        with open(path, errors='replace') as f:
+        with open(path, errors='replace', encoding='utf-8') as f:
             return f.readlines()[-max_lines:]
     except OSError:
         return []
@@ -340,7 +340,7 @@ def load_maintenance(days):
     since = _now() - days * 86400
     wins = []
     try:
-        with open(MAINT_PATH, errors='replace') as f:
+        with open(MAINT_PATH, errors='replace', encoding='utf-8') as f:
             for line in f:
                 line = line.strip()
                 if not line:
@@ -447,7 +447,7 @@ def load_incident_since():
     宁可多报，不可漏报。
     """
     try:
-        with open(os.path.join(INCIDENT_DIR, INCIDENT_SINCE)) as f:
+        with open(os.path.join(INCIDENT_DIR, INCIDENT_SINCE), encoding='utf-8') as f:
             return int(f.read().strip())
     except (OSError, ValueError):
         return None
@@ -649,7 +649,7 @@ def _sys_events(rows, hi=None):
     # 轮转（copytruncate）会把旧内容搬到 .1/.2…，这些也要读进来。
     for path in _sys_log_paths():
         try:
-            f = open(path, errors='replace')
+            f = open(path, errors='replace', encoding='utf-8')
         except OSError:
             continue
         with f:
@@ -1742,7 +1742,7 @@ def main(argv=None):
                                incident_since=load_incident_since()))
     if args.md:
         try:
-            with open(args.md, 'w') as f:
+            with open(args.md, 'w', encoding='utf-8') as f:
                 f.write(render_markdown(rep) + '\n')
             print('Markdown 报表已写入 %s' % args.md)
         except OSError as e:

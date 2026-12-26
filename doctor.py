@@ -436,7 +436,7 @@ def _lock_free(path):
     """能不能立刻拿到守护锁。拿得到 = 下一轮守护不会被挡住。"""
     try:
         import rag_utils as ru
-        with open(path, 'a') as fh:
+        with open(path, 'a', encoding='utf-8') as fh:
             if not ru.lock_fd(fh.fileno()):
                 return False
             ru.unlock_fd(fh.fileno())
@@ -519,7 +519,7 @@ try:
 except Exception:
     pass
 try:
-    with open('/sys/class/thermal/thermal_zone1/temp') as fh:
+    with open('/sys/class/thermal/thermal_zone1/temp', encoding='utf-8') as fh:
         t = int(fh.read().strip()) / 1000
     add('OK' if t < int(os.environ.get('KB_COOL_TEMP', 75)) else 'WARN', '温度', f'{t:.0f}°C')
 except Exception:

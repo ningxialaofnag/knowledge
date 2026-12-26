@@ -251,7 +251,7 @@ def process_inbox(limit=None):
     cap = limit or MAX_FILES_PER_RUN
     try:
         os.makedirs(os.path.dirname(INGEST_LOCK), exist_ok=True)
-        lockf = open(INGEST_LOCK, 'a+')
+        lockf = open(INGEST_LOCK, 'a+', encoding='utf-8')
     except OSError:
         lockf = None
     if lockf is not None and not ru.lock_fd(lockf.fileno()):
@@ -335,7 +335,7 @@ def kick_compile(reason='upload'):
     """
     try:
         os.makedirs(os.path.dirname(KICK), exist_ok=True)
-        with open(KICK, 'w') as f:
+        with open(KICK, 'w', encoding='utf-8') as f:
             f.write('%s %s\n' % (time.strftime('%Y-%m-%d %H:%M:%S'), reason))
     except OSError:
         ru.log.warning('写编译信号失败: %s', KICK)

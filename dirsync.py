@@ -723,7 +723,7 @@ def run_due_once(limit=DEFAULT_LIMIT):
     不重复扫描、不复制。
     """
     _ensure_dir(os.path.dirname(LOCKF))
-    lockf = open(LOCKF, 'a+')
+    lockf = open(LOCKF, 'a+', encoding='utf-8')
     try:
         if not ru.lock_fd(lockf.fileno()):
             return {'skipped': True, 'reason': '上一轮还在跑'}
@@ -870,7 +870,7 @@ def main(argv=None):
         return 0
     _ensure_dir(os.path.dirname(LOCKF))
     try:
-        lockf = open(LOCKF, 'a+')
+        lockf = open(LOCKF, 'a+', encoding='utf-8')
     except OSError:
         lockf = None
     if lockf is not None and not ru.lock_fd(lockf.fileno()):

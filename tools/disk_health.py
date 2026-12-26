@@ -182,7 +182,7 @@ def snapshot(all_disks: list[str]) -> dict:
 
 def prev_snapshot() -> dict | None:
     try:
-        with open(LOG) as f:
+        with open(LOG, encoding='utf-8') as f:
             lines = [ln for ln in f.read().splitlines() if ln.strip()]
         return json.loads(lines[-1]) if lines else None
     except Exception:
@@ -288,7 +288,7 @@ def main() -> int:
 
     if do_log:
         os.makedirs(os.path.dirname(LOG), exist_ok=True)
-        with open(LOG, "a") as f:
+        with open(LOG, "a", encoding='utf-8') as f:
             f.write(json.dumps(cur, ensure_ascii=False) + "\n")
 
     print(f"\n== DISK: {level} ==")

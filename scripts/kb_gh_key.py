@@ -24,7 +24,7 @@ API = "https://api.github.com"
 
 
 def api(path, method="GET", body=None):
-    tok = open(PAT_FILE).read().strip()
+    tok = open(PAT_FILE, encoding='utf-8').read().strip()
     cmd = ["curl", "-sS", "-m", "25", "-X", method,
            "-H", f"Authorization: Bearer {tok}",
            "-H", "Accept: application/vnd.github+json",
@@ -43,7 +43,7 @@ def api(path, method="GET", body=None):
 def main():
     if not os.path.exists(KEY + ".pub"):
         sys.exit(f"没有公钥 {KEY}.pub，先生成：ssh-keygen -t ed25519 -N '' -f {KEY}")
-    pub = open(KEY + ".pub").read().strip()
+    pub = open(KEY + ".pub", encoding='utf-8').read().strip()
 
     code, keys = api(f"/repos/{SLUG}/keys")
     if code != 200:

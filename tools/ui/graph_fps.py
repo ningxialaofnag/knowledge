@@ -58,7 +58,7 @@ def main():
         pg.on('pageerror', lambda e: errs.append('pageerror: ' + str(e)[:300]))
         pg.on('console', lambda m: logs.append(m.type + ': ' + m.text[:200]) if m.type == 'error' else None)
         out = {'url': BASE, 'viewport': '%dx%d' % (W, H), 'mode': MODE or 'gl',
-               'load': open('/proc/loadavg').read().split()[0] if os.path.exists('/proc/loadavg') else None}
+               'load': open('/proc/loadavg', encoding='utf-8').read().split()[0] if os.path.exists('/proc/loadavg') else None}
 
         t = time.time()
         pg.goto(BASE, wait_until='domcontentloaded', timeout=60000)

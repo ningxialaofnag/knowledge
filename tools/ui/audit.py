@@ -785,7 +785,7 @@ def run(a):
             pg.close()
             ctx.close()
 
-    with open(os.path.join(OUT, 'audit.json'), 'w') as f:
+    with open(os.path.join(OUT, 'audit.json'), 'w', encoding='utf-8') as f:
         json.dump({'profiles': [f'{w}x{h}' for w, h, _ in profiles], 'fails': fails, 'report': report},
                   f, ensure_ascii=False, indent=1)
     print(f'\n== FAIL: {len(fails)} ==')

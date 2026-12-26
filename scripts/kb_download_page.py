@@ -56,7 +56,7 @@ def curl_json(url, token=None):
 
 
 def gitee_releases():
-    tok = open(os.path.join(CRED, "gitee-token")).read().strip()
+    tok = open(os.path.join(CRED, "gitee-token"), encoding='utf-8').read().strip()
     data = curl_json(f"https://gitee.com/api/v5/repos/{GT_SLUG}/releases"
                      f"?access_token={tok}&per_page=100")
     out = {}
@@ -81,7 +81,7 @@ def gitee_releases():
 
 
 def github_releases():
-    tok = open(os.path.join(CRED, "github_pat")).read().strip()
+    tok = open(os.path.join(CRED, "github_pat"), encoding='utf-8').read().strip()
     data = curl_json(f"https://api.github.com/repos/{GH_SLUG}/releases?per_page=100",
                      token=tok)
     out = {}

@@ -89,7 +89,7 @@ def main():
     args = ap.parse_args()
 
     os.makedirs(config.DATA_DIR, exist_ok=True)
-    lock = open(LOCK_FILE, 'w')
+    lock = open(LOCK_FILE, 'w', encoding='utf-8')
     if not ru.lock_fd(lock.fileno()):
         print('[bm25] 已有构建在跑，跳过', flush=True)
         return 2

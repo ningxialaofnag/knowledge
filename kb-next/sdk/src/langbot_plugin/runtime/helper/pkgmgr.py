@@ -158,7 +158,7 @@ def install_requirements(file, extra_params: list = []):
 def parse_requirements(file: str) -> list[str]:
     """Parse requirements.txt and return list of package specs."""
     deps = []
-    with open(file, "r") as f:
+    with open(file, "r", encoding='utf-8') as f:
         for line in f:
             line = line.strip()
             if line and not line.startswith("#") and not line.startswith("-"):

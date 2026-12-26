@@ -80,8 +80,8 @@ def l2_of(src):
 def main():
     t0 = time.time()
     C, src = load()
-    gal = json.load(open(os.path.join(CACHE, f'galaxies_k{K_BIZ}.json')))
-    tree = json.load(open(os.path.join(CACHE, 'tree_dialogue.json')))
+    gal = json.load(open(os.path.join(CACHE, f'galaxies_k{K_BIZ}.json'), encoding='utf-8'))
+    tree = json.load(open(os.path.join(CACHE, 'tree_dialogue.json'), encoding='utf-8'))
 
     is_conv = np.array([s.startswith('对话/') for s in src])
     biz_idx = np.where(~is_conv)[0]
@@ -156,7 +156,7 @@ def main():
             for i, t in enumerate(g.get('topics') or [])]} for g in tree},
         'warn': bad,
     }
-    json.dump(out, open(OUT, 'w'), ensure_ascii=False)
+    json.dump(out, open(OUT, 'w', encoding='utf-8'), ensure_ascii=False)
     print(f'写入 {OUT}：业务 {len(biz)} 篇 / 对话 {len(conv)} 篇，{time.time()-t0:.1f}s')
     if bad:
         print('警告:', '; '.join(bad))

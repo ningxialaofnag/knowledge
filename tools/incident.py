@@ -86,17 +86,17 @@ def _proc_bits(pid: int | None) -> dict:
         return out
     out['alive'] = True
     try:
-        with open(base + '/status') as f:
+        with open(base + '/status', encoding='utf-8') as f:
             for line in f:
                 if line.startswith('VmRSS:'):
                     out['rss_mb'] = round(int(line.split()[1]) / 1024)
     except OSError:
         pass
     try:
-        with open(base + '/stat') as f:
+        with open(base + '/stat', encoding='utf-8') as f:
             parts = f.read().rsplit(')', 1)[-1].split()
         start_ticks = int(parts[19])          # 第 22 个字段：starttime
-        with open('/proc/uptime') as f:
+        with open('/proc/uptime', encoding='utf-8') as f:
             uptime = float(f.read().split()[0])
         out['uptime_s'] = round(uptime - start_ticks / os.sysconf('SC_CLK_TCK'))
     except (OSError, ValueError, IndexError):
@@ -106,7 +106,7 @@ def _proc_bits(pid: int | None) -> dict:
 
 def _boot_iso() -> str | None:
     try:
-        with open('/proc/uptime') as f:
+        with open('/proc/uptime', encoding='utf-8') as f:
             up = float(f.read().split()[0])
         return _iso(_ts() - int(up))
     except (OSError, ValueError):
@@ -131,9 +131,9 @@ def _sysinfo() -> str:
     bits = ['time: %s' % _iso(), 'boot: %s' % (_boot_iso() or '?'),
             'host: %s' % os.uname().nodename]
     try:
-        with open('/proc/loadavg') as f:
+        with open('/proc/loadavg', encoding='utf-8') as f:
             bits.append('loadavg: ' + f.read().strip())
-        with open('/proc/meminfo') as f:
+        with open('/proc/meminfo', encoding='utf-8') as f:
             for line in f:
                 if line.startswith(('MemTotal:', 'MemAvailable:', 'SwapFree:')):
                     bits.append(line.strip())
@@ -215,7 +215,7 @@ def capture(reason: str = 'unknown', fails: int | None = None, out_dir: str | No
     pidfile = os.path.join(LOGS, 'app.pid')
     pid = None
     try:
-        pid = int(open(pidfile).read().strip())
+        pid = int(open(pidfile, encoding='utf-8').read().strip())
     except (OSError, ValueError):
         pass
     proc = _proc_bits(pid)

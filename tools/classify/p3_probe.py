@@ -208,7 +208,7 @@ def main():
     if a.tree:
         show_tree(tree)
         p = os.path.join(CACHE, 'tree_dialogue.json')
-        json.dump(tree, open(p, 'w'), ensure_ascii=False, indent=1, default=dict)
+        json.dump(tree, open(p, 'w', encoding='utf-8'), ensure_ascii=False, indent=1, default=dict)
         print(f'\n写入 {p}', file=sys.stderr)
     if a.query:
         show_query(tree, sd, Cd, a.query)

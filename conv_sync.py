@@ -298,7 +298,7 @@ def _sync_lock_busy():
     try:
         path = os.path.join(config.DATA_DIR, '.dsh_conv_sync.lock')
         os.makedirs(config.DATA_DIR, exist_ok=True)
-        fh = open(path, 'a+')
+        fh = open(path, 'a+', encoding='utf-8')
         try:
             if not ru.lock_fd(fh.fileno()):
                 return True

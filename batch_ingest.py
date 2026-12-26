@@ -24,7 +24,7 @@ def main():
     done = set()
     if os.path.exists(prog_file):
         try:
-            done = set(json.load(open(prog_file)).get('done', []))
+            done = set(json.load(open(prog_file, encoding='utf-8')).get('done', []))
         except Exception: pass
 
     files = collect(root)
@@ -52,7 +52,7 @@ def main():
             eta = (len(todo) - i) / rate / 60 if rate > 0 else 0
             json.dump({'done': sorted(done), 'ok': ok, 'fail': fail,
                        'last': f, 'updated': time.strftime('%Y-%m-%d %H:%M:%S')},
-                      open(prog_file, 'w'), ensure_ascii=False)
+                      open(prog_file, 'w', encoding='utf-8'), ensure_ascii=False)
             print(f"[batch] {i}/{len(todo)} ok={ok} fail={fail} "
                   f"rate={rate:.2f}/s eta={eta:.0f}min", flush=True)
 

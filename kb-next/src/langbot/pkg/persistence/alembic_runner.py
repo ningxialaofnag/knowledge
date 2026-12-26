@@ -131,7 +131,7 @@ if __name__ == '__main__':
 
         try:
             import yaml
-            with open(path_utils.get_data_path('config.yaml')) as f:
+            with open(path_utils.get_data_path('config.yaml'), encoding='utf-8') as f:
                 config = yaml.safe_load(f)
             db_cfg = config.get('database', {})
             db_type = db_cfg.get('use', 'sqlite')

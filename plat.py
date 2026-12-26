@@ -36,7 +36,7 @@ def self_cpu_seconds() -> float:
     """
     if IS_LINUX:
         try:
-            with open('/proc/self/stat', 'r') as f:
+            with open('/proc/self/stat', 'r', encoding='utf-8') as f:
                 parts = f.read().split()
             return (int(parts[13]) + int(parts[14])) / CLK_TCK
         except (OSError, IndexError, ValueError):
@@ -53,7 +53,7 @@ def sys_cpu_times() -> tuple[int, int]:
     """整机 (total, idle) 累计值。非 Linux 返回 (0, 0) —— 调用方据此不显示百分比。"""
     if IS_LINUX:
         try:
-            with open('/proc/stat', 'r') as f:
+            with open('/proc/stat', 'r', encoding='utf-8') as f:
                 for line in f:
                     if line.startswith('cpu '):
                         v = [int(x) for x in line.split()[1:]]
@@ -67,7 +67,7 @@ def rss_mb() -> float:
     """本进程常驻内存 MB。macOS 用 ru_maxrss（字节），Linux 用 statm（页）。"""
     if IS_LINUX:
         try:
-            with open('/proc/self/statm', 'r') as f:
+            with open('/proc/self/statm', 'r', encoding='utf-8') as f:
                 pages = int(f.read().split()[1])
             return pages * os.sysconf('SC_PAGE_SIZE') / 1024 / 1024
         except (OSError, ValueError, IndexError):
@@ -84,7 +84,7 @@ def thread_count() -> int:
     """线程数。读不到返回 0（只用于日志，不参与判断）。"""
     if IS_LINUX:
         try:
-            with open('/proc/self/status', 'r') as f:
+            with open('/proc/self/status', 'r', encoding='utf-8') as f:
                 for line in f:
                     if line.startswith('Threads:'):
                         return int(line.split()[1])
@@ -97,7 +97,7 @@ def read_temp_c():
     """CPU 温度（°C）。读不到返回 None —— 调用方把 None 当「不拦」。"""
     if IS_LINUX:
         try:
-            with open(THERMAL_ZONE, 'r') as f:
+            with open(THERMAL_ZONE, 'r', encoding='utf-8') as f:
                 return int(f.read().strip()) / 1000.0
         except (OSError, ValueError):
             return None

@@ -2158,7 +2158,7 @@ class BulkIngest:
                 pass
             try:
                 if os.path.exists(self.pid_file):
-                    with open(self.pid_file, 'r') as f:
+                    with open(self.pid_file, 'r', encoding='utf-8') as f:
                         if f.read().strip() == str(os.getpid()):
                             os.unlink(self.pid_file)
             except OSError:

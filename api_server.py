@@ -100,7 +100,7 @@ if __name__ == '__main__':
         # 知识根的安装每启动一次又在程序目录里重建 logs/api.pid。
         log_dir = config.LOG_DIR or os.path.join(os.path.dirname(os.path.abspath(__file__)), 'logs')
         os.makedirs(log_dir, exist_ok=True)
-        with open(os.path.join(log_dir, 'api.pid'), 'w') as _f:
+        with open(os.path.join(log_dir, 'api.pid'), 'w', encoding='utf-8') as _f:
             _f.write(str(os.getpid()))
     except Exception:
         pass

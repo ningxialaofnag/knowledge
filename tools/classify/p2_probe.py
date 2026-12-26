@@ -174,7 +174,7 @@ def run_dialogues():
 
     path = os.path.join(CACHE, f'dialogues_k{K}.json')
     json.dump({'k': K, 'n': n, 'alpha': ALPHA, 'k_sweep': rows,
-               'subs': out}, open(path, 'w'), ensure_ascii=False, indent=1)
+               'subs': out}, open(path, 'w', encoding='utf-8'), ensure_ascii=False, indent=1)
     print('\n## 对话记录下的子类（实测）\n')
     print('| # | 子类名（AI 原名） | 会话数 | 描述 |\n|---|---|---|---|')
     for o in out:
@@ -204,7 +204,7 @@ def run_carry():
     C, src = load()
     keep = np.array([not s.startswith('对话/') for s in src])
     Cb, sb = C[keep], src[keep]
-    old = json.load(open(os.path.join(CACHE, 'galaxies_k12.json')))['galaxies']
+    old = json.load(open(os.path.join(CACHE, 'galaxies_k12.json'), encoding='utf-8'))['galaxies']
     lab12, cent12 = fit(Cb, 12)
     lab18, cent18 = fit(Cb, 18)
     S = cent12 @ cent18.T

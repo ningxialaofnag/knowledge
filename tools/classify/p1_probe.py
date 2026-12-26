@@ -177,7 +177,7 @@ def main():
 
     path = os.path.join(CACHE, f'galaxies_k{K}.json')
     json.dump({'k': K, 'excluded': args.exclude_prefix, 'doc_total': int(len(sb)),
-               'galaxies': out}, open(path, 'w'), ensure_ascii=False, indent=1)
+               'galaxies': out}, open(path, 'w', encoding='utf-8'), ensure_ascii=False, indent=1)
 
     print(f'\n| # | 星系名（AI 原名） | 篇数 | 描述 |\n|---|---|---|---|')
     for o in out:

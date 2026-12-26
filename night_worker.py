@@ -544,7 +544,7 @@ COOL_WAIT_S = float(os.environ.get('KB_COOL_WAIT_S') or 900)       # 一批里�
 def cpu_temp():
     """CPU 温度（°C）。读不到返回 None —— 不拦。"""
     try:
-        with open('/sys/class/thermal/thermal_zone1/temp') as f:
+        with open('/sys/class/thermal/thermal_zone1/temp', encoding='utf-8') as f:
             return int(f.read().strip()) / 1000.0
     except Exception:
         return None
