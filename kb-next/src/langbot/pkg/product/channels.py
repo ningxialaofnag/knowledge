@@ -30,7 +30,7 @@ logger = logging.getLogger('langbot.product.channels')
 
 WECHAT_ADAPTER = 'openclaw-weixin'
 WECHAT_PLATFORM = 'wechat'
-CHANNEL_BOT_NAME = '知识中枢 · 微信'
+CHANNEL_BOT_NAME = '知识中枢 · 微信机器人'
 DEFAULT_LEGACY_HEALTH_URL = 'http://127.0.0.1:8767/health'
 INBOUND_LOG_LIMIT = 1000
 POLLER_LEASE_DIR = 'channel-locks'
@@ -43,11 +43,14 @@ POLLER_LEASE_DIR = 'channel-locks'
 PLATFORM_CATALOG: tuple[dict[str, Any], ...] = (
     {
         'id': 'wechat',
-        'label': '微信（个人号 iLink）',
+        'label': '微信机器人（iLink，不读聊天记录）',
         'adapter': 'openclaw-weixin',
         'transport': 'long_poll',
         'public_callback': False,
-        'note': '旧 Node 桥停止后才能启用；同一 iLink 账号只允许一个轮询者。',
+        'note': (
+            '只用于机器人收发消息，不会读取或同步个人微信聊天记录；'
+            '旧 Node 桥停止后才能启用，同一 iLink 账号只允许一个轮询者。'
+        ),
     },
     {
         'id': 'qq',
@@ -1222,7 +1225,7 @@ class ProductChannelService:
                 config = self._desired_adapter_config(None, credentials)
                 bot_data = {
                     'name': name or CHANNEL_BOT_NAME,
-                    'description': '微信个人号（iLink）渠道；事件进入知识中枢产品路由。',
+                    'description': '微信机器人（iLink）：只用于机器人收发消息，不会读取或同步个人微信聊天记录。',
                     'adapter': WECHAT_ADAPTER,
                     'adapter_config': config,
                     'enable': False,
@@ -1658,13 +1661,13 @@ class ProductChannelService:
         try:
             started = await service.weixin_start(request_context=context)
         except CredentialSetupError as exc:
-            raise ChannelError(f'微信扫码登录启动失败：{exc}') from exc
+            raise ChannelError(f'微信机器人登录启动失败：{exc}') from exc
         except Exception as exc:  # noqa: BLE001 - 扫码服务失败统一转成渠道错误
-            raise ChannelError(f'微信扫码登录启动失败：{type(exc).__name__}') from exc
+            raise ChannelError(f'微信机器人登录启动失败：{type(exc).__name__}') from exc
         session_id = str(started.get('session_id') or '').strip()
         qr_data_url = str(started.get('qr_data_url') or '').strip()
         if not session_id or not qr_data_url:
-            raise ChannelError('微信扫码登录没有返回二维码，请重试')
+            raise ChannelError('微信机器人登录没有返回二维码，请重试')
         return {
             'ok': True,
             'session_id': session_id,

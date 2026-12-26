@@ -1810,7 +1810,7 @@ body.docs-page:not(.graph-page):not(.agent-page) .content{padding-bottom:0}
         <div class="nav-sub-grp">智能写作</div>
         <div class="nav-sub-item" data-sec="agent_model" onclick="setSec('agent_model',1)">模型</div>
         <div class="nav-sub-item" data-sec="agent_chat" onclick="setSec('agent_chat',1)">对话助手</div>
-        <div class="nav-sub-item" data-sec="agent_channels" onclick="setSec('agent_channels',1)">渠道</div>
+        <div class="nav-sub-item" data-sec="agent_channels" onclick="setSec('agent_channels',1)">机器人渠道</div>
         <div class="nav-sub-item" data-sec="agent_flow" onclick="setSec('agent_flow',1)">流程与角色</div>
         <div class="nav-sub-item" data-sec="agent_ext" onclick="setSec('agent_ext',1)">插件与 Skill</div>
         <div class="nav-sub-item" data-sec="agent_policy" onclick="setSec('agent_policy',1)">权限与出站</div>
@@ -2634,9 +2634,9 @@ body.docs-page:not(.graph-page):not(.agent-page) .content{padding-bottom:0}
         </div>
         <div class="set-panel" data-sec="agent_channels">
           <div class="sp-head">
-            <div><h2>渠道</h2><p>微信登录状态 · 入站白名单</p></div>
+            <div><h2>机器人渠道</h2><p>给机器人收发消息用 · 不是聊天记录同步 · 入站白名单</p></div>
           </div>
-          <iframe class="agent-settings-frame" data-sec="agent_channels" title="智能写作设置 · 渠道" src="about:blank"></iframe>
+          <iframe class="agent-settings-frame" data-sec="agent_channels" title="智能写作设置 · 机器人渠道" src="about:blank"></iframe>
         </div>
         <div class="set-panel" data-sec="agent_flow">
           <div class="sp-head">
@@ -2909,7 +2909,7 @@ const SET_SECS=[['general','概览'],
   ['dirsync','资料目录'],['files','文件上传'],['collect','网络采集'],['convsync','对话记录'],['wps','WPS同步'],
   ['gen','生成设置'],['graph','知识图谱'],['classify','分类设置'],
   ['task','自动任务'],
-  ['agent_model','模型'],['agent_chat','对话助手'],['agent_channels','渠道'],
+  ['agent_model','模型'],['agent_chat','对话助手'],['agent_channels','机器人渠道'],
   ['agent_flow','流程与角色'],['agent_ext','插件与 Skill'],['agent_policy','权限与出站'],
   ['about','关于与版权']];
 /* 页内分节导航分组：与左侧菜单同一条数据流（总览 → 内容来源 → 知识生产 → 运行与接入）。

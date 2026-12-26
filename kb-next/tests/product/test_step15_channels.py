@@ -11,6 +11,8 @@ import pytest
 
 from langbot.pkg.api.application.product_operations import operations as product_operations
 from langbot.pkg.product.channels import (
+    CHANNEL_BOT_NAME,
+    PLATFORM_CATALOG,
     ChannelConflict,
     ChannelInvalid,
     ProductChannelService,
@@ -289,6 +291,14 @@ def test_platform_aliases():
     assert normalize_platform('LarkAdapter') == 'feishu'
     assert normalize_platform('wecom') == 'wecom'
     assert normalize_platform('unknown') == 'unknown'
+
+
+def test_wechat_channel_is_labeled_as_bot_not_chat_record_sync():
+    item = next(row for row in PLATFORM_CATALOG if row['id'] == 'wechat')
+    assert '机器人' in item['label']
+    assert '不读聊天记录' in item['label']
+    assert '不会读取或同步个人微信聊天记录' in item['note']
+    assert '机器人' in CHANNEL_BOT_NAME
 
 
 async def test_poller_conflicts_detects_same_account_enabled_bot(tmp_path):

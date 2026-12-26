@@ -21,7 +21,7 @@ BASE = os.environ.get('KB_WEB_BASE', 'http://127.0.0.1:8765')
 FAILS: list[str] = []
 
 SECTION_NAMES = ['概览', '资料目录', '文件上传', '网络采集', '对话记录', 'WPS同步',
-                 '生成设置', '知识图谱', '分类设置', '自动任务', '模型', '对话助手', '渠道',
+                 '生成设置', '知识图谱', '分类设置', '自动任务', '模型', '对话助手', '机器人渠道',
                  '流程与角色', '插件与 Skill', '权限与出站', '关于与版权']
 SECTION_KEYS = ['general', 'dirsync', 'files', 'collect', 'convsync', 'wps',
                 'gen', 'graph', 'classify', 'task', 'agent_model', 'agent_chat', 'agent_channels',
