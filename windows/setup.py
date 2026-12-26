@@ -7,11 +7,11 @@
 2. 在 runtime/venv 与 runtime/agent-venv 建两个虚拟环境；
 3. 按 requirements-windows.txt 与 requirements-agent.txt 装依赖；
 4. 下载并校验向量模型（ONNX 与 tokenizer），再实际跑一次编码自检；
-5. 调用 windows/kbctl.py start，打开 http://127.0.0.1:8765/。
+5. 调用 windows/kbctl.py start，启动 Windows 桌面窗口（WebView2）；窗口壳不可用时
+   回退到 http://127.0.0.1:8765/ 浏览器。
 
 这一步只解决「拿到 Windows 源码归档后能装起来、能启动」。它不改系统 Python、
-不需要管理员权限、不需要 bash/git；但**没有 Windows 桌面壳**，关闭命令行窗口后
-服务仍由 windows/kbctl.py 以脱离进程运行。安装器本身仍待 Windows 实机验收。
+不需要管理员权限、不需要 bash/git；安装器本身仍待 Windows 实机验收。
 """
 from __future__ import annotations
 
@@ -56,7 +56,7 @@ PYPI_MIRRORS = (
 
 BASE_MODULES = (
     'flask', 'flask_cors', 'lancedb', 'pyarrow', 'numpy', 'scipy', 'pandas',
-    'onnxruntime', 'tokenizers', 'jieba', 'rank_bm25', 'requests', 'psutil',
+    'onnxruntime', 'tokenizers', 'jieba', 'rank_bm25', 'requests', 'psutil', 'webview',
     'docx', 'openpyxl', 'pptx', 'mammoth', 'fitz', 'qrcode', 'olefile',
     'xlrd', 'markdown', 'pdfplumber', 'pypdf', 'reportlab', 'PIL',
     'paddle', 'paddleocr',
@@ -508,10 +508,45 @@ def start_services(base, env, layout) -> None:
     port = info['ports']['http']
     say('%s 已启动：http://127.0.0.1:%s/' % (APP_NAME, port))
     if env.get('KB_WINDOWS_SETUP_NO_BROWSER') not in ('1', 'true', 'yes'):
-        try:
-            webbrowser.open('http://127.0.0.1:%d/' % port)
-        except Exception as exc:  # noqa: BLE001
-            say('未能自动打开浏览器（%s），请手工打开上面的地址。' % exc)
+        shell_problem = ''
+        if os.name == 'nt':
+            try:
+                from windows import kbshell
+                shell_problem = kbshell.webview2_problem()
+            except Exception as exc:  # noqa: BLE001
+                shell_problem = str(exc)
+        if not shell_problem and launch_shell(base, env, layout):
+            say('已打开知识中枢桌面窗口。')
+        else:
+            if shell_problem:
+                say('桌面窗口暂时不可用：%s' % shell_problem)
+                say('先用浏览器打开知识中枢。')
+            try:
+                webbrowser.open('http://127.0.0.1:%d/' % port)
+            except Exception as exc:  # noqa: BLE001
+                say('未能自动打开浏览器（%s），请手工打开上面的地址。' % exc)
+
+
+def launch_shell(base, env, layout) -> bool:
+    """启动无控制台的 Windows 窗口壳；spawn 失败时由调用方回退浏览器。"""
+    if os.name != 'nt':
+        return False
+    shell = Path(base) / 'windows' / 'kbshell.py'
+    pythonw = Path(layout['venv_python']).with_name('pythonw.exe')
+    if not shell.is_file() or not pythonw.is_file():
+        return False
+    try:
+        subprocess.Popen(
+            [str(pythonw), str(shell)],
+            cwd=str(base),
+            env=env,
+            stdin=subprocess.DEVNULL,
+            stdout=subprocess.DEVNULL,
+            stderr=subprocess.DEVNULL,
+        )
+    except OSError:
+        return False
+    return True
 
 
 def inspect_install(base, env) -> dict:

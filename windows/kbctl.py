@@ -16,7 +16,8 @@ deploy/self_update.py 调用本脚本的 restart。
   拒绝启动（与 mac/kbctl 一致，绝不把空挂载点或程序目录当知识根）。
 - 进程脱离当前控制台，控制脚本退出后服务继续运行，服务输出写 <知识根>/日志 或
   程序目录 logs。
-- 仍没有 Windows 桌面壳/安装包/实机验收；这里只提供代码层可运行的入口。
+- 桌面窗口由 `windows/kbshell.py`（2.0.60，S-680）使用；这里仍是服务控制层。
+  Windows 10/ARM64/32 位、OCR 与普通交互用户完整流程的验收边界见安装说明。
 """
 from __future__ import annotations
 

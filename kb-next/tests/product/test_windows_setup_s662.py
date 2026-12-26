@@ -137,8 +137,8 @@ def test_windows_cmd_uses_python312_and_no_bash():
     stop = (win / '停止知识中枢.cmd').read_text(encoding='utf-8')
     assert 'py -3.12' in install
     assert 'windows\\setup.py' in install
-    assert 'runtime\\venv\\Scripts\\python.exe' in start
-    assert 'kbctl.py start' in start
+    assert 'runtime\\venv\\Scripts\\pythonw.exe' in start
+    assert 'windows\\kbshell.py' in start
     assert 'kbctl.py stop' in stop
     for text in (install, start, stop):
         assert 'bash' not in text.lower()

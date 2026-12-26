@@ -22,6 +22,7 @@ DIST = BASE / 'dist'
 REQUIRED = (
     'windows/setup.py',
     'windows/kbctl.py',
+    'windows/kbshell.py',
     'windows/安装知识中枢.cmd',
     'windows/启动知识中枢.cmd',
     'windows/console.py',

@@ -37,6 +37,9 @@
 | requests | 调模型接口 |
 | python-docx、openpyxl、python-pptx、mammoth | 解析/导出 Word、Excel、PPT |
 | paddleocr / paddlepaddle（可选） | Linux 上的扫描件 OCR |
+| pywebview 6.2.1（BSD-3-Clause，<https://github.com/r0x0r/pywebview>） | Windows 原生窗口壳（Edge WebView2） |
+| pythonnet 3.2.1（MIT，<https://github.com/pythonnet/pythonnet>） | pywebview 在 Windows 上的 .NET 桥接 |
+| clr-loader 0.3.1（MIT，<https://github.com/pythonnet/clr-loader>） | pythonnet 装载 .NET 运行时 |
 
 Python 依赖是通过 `pip install` 装的，**不包含在本仓库里**，所以本仓库的 MIT 许可不覆盖它们；
 但它们也不影响你把本项目的代码拿去用。
