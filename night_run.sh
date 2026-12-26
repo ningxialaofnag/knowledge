@@ -15,19 +15,69 @@ set -u
 HERE="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 cd "$HERE" || exit 1
 export HF_HUB_OFFLINE=1
-mkdir -p logs
-NLOG=logs/night.log
+
+# 平台化：mac 安装版没有 ./venv，解释器在 runtime/venv；数据/日志在知识根，
+# 不在程序目录。优先用环境变量（mac/env.mac.sh / env.sh），没有时问 config。
+if [ -n "${KB_PY:-}" ] && [ -x "$KB_PY" ]; then
+  PY="$KB_PY"
+elif [ -x "$HERE/runtime/venv/bin/python" ]; then
+  PY="$HERE/runtime/venv/bin/python"
+elif [ -x "$HERE/venv/bin/python" ]; then
+  PY="$HERE/venv/bin/python"
+else
+  PY="$(command -v python3 || true)"
+fi
+if [ -z "${RAG_DATA_DIR:-}" ] || [ -z "${RAG_LOG_DIR:-}" ]; then
+  _dirs="$("$PY" - <<'PY' 2>/dev/null
+import config, shlex
+print('RAG_DATA_DIR=' + shlex.quote(config.DATA_DIR))
+print('RAG_LOG_DIR=' + shlex.quote(config.LOG_DIR))
+PY
+)" || _dirs=""
+  [ -n "$_dirs" ] && eval "$_dirs"
+fi
+DATA_DIR="${RAG_DATA_DIR:-${KB_DATA_DIR:-$HERE/data}}"
+LOG_DIR="${RAG_LOG_DIR:-${KB_LOG_DIR:-$HERE/logs}}"
+mkdir -p "$LOG_DIR"
+NLOG="$LOG_DIR/night.log"
 say(){ echo "$(date '+%F %T') $*" >> "$NLOG"; }
 
-# 用 flock 防止并发(进程退出自动释放, 不会留下死锁文件)
-exec 8>data/.night_run.lock
-if ! flock -n 8; then
+file_mtime(){ "$PY" - "$1" <<'PY' 2>/dev/null || echo 0
+import os, sys
+try:
+    print(int(os.path.getmtime(sys.argv[1])))
+except Exception:
+    print(0)
+PY
+}
+
+# 平台化互斥：macOS 没有 flock 命令；用 mkdir 原子锁 + pid 检查，进程退出清理。
+LOCKDIR="$DATA_DIR/.night_run.lockdir"
+_acquire_lock(){
+  if mkdir "$LOCKDIR" 2>/dev/null; then
+    echo $$ > "$LOCKDIR/pid" 2>/dev/null
+    return 0
+  fi
+  old="$(cat "$LOCKDIR/pid" 2>/dev/null || true)"
+  if [ -n "$old" ] && kill -0 "$old" 2>/dev/null; then
+    return 1
+  fi
+  rm -rf "$LOCKDIR" 2>/dev/null
+  if mkdir "$LOCKDIR" 2>/dev/null; then
+    echo $$ > "$LOCKDIR/pid" 2>/dev/null
+    return 0
+  fi
+  return 1
+}
+if ! _acquire_lock; then
   say "[SKIP] 已有编译任务在跑"
   exit 0
 fi
+_cleanup_lock(){ [ "$(cat "$LOCKDIR/pid" 2>/dev/null || true)" = "$$" ] && rm -rf "$LOCKDIR" 2>/dev/null; return 0; }
+trap _cleanup_lock EXIT INT TERM HUP
 
-# 从 data/config/system.json 读取调度设置(每次启动都重新读取)
-eval "$(./venv/bin/python - <<'PY'
+# 从 $DATA_DIR/config/system.json 读取调度设置(每次启动都重新读取)
+eval "$("$PY" - <<'PY'
 import shlex
 import config_manager as cm
 def _int(v, lo, hi, d):
@@ -53,16 +103,16 @@ PY
 # 处理完把信号清掉就退出，不变成常驻；开关的语义（关 = 平时不跑）仍然尊重。
 KICK_MODE=0
 if [ "${ENABLE_NIGHT:-1}" != "1" ]; then
-  if [ -f data/.compile_kick ]; then
+  if [ -f "$DATA_DIR/.compile_kick" ]; then
     KICK_MODE=1
-    say "[KICK] 夜间编译开关关闭，但有新文件待编译（$(head -c 60 data/.compile_kick 2>/dev/null)）→ 只跑这一批"
+    say "[KICK] 夜间编译开关关闭，但有新文件待编译（$(head -c 60 "$DATA_DIR/.compile_kick" 2>/dev/null)）→ 只跑这一批"
   else
     say "[SKIP] 知识编译已在设置页关闭"
     exit 0
   fi
 else
   # 常驻模式不需要信号：它自己每 ${KB_COMPILE_IDLE_SLEEP:-120} 秒看一次新文件，留着只会过期累积
-  rm -f data/.compile_kick
+  rm -f "$DATA_DIR/.compile_kick"
 fi
 
 to_min() {
@@ -99,7 +149,7 @@ say "[START] 知识编译循环启动 窗口=${NIGHT_START}-${NIGHT_END} 夜间�
 
 # 2026-12-07：碎片合并挂到编译上。以前靠人手动跑，从来没人跑，
 # 270 个碎片 / 597MB 就这么堆着，每次检索都要扫一堆小文件。
-./venv/bin/python tools/compact_db.py --if-needed >> logs/compact.log 2>&1 || true
+"$PY" tools/compact_db.py --if-needed >> "$LOG_DIR/compact.log" 2>&1 || true
 
 # 常驻进程跨到窗口外时，同样遵守「白天不编译」；白天增量显式打开则继续旧行为。
 empty_seen=0
@@ -110,38 +160,41 @@ while true; do
     exit 0
   fi
   # 维护/暂停窗口：备份、去重、恢复这类操作期间不动图和台账
-  if [ -f data/.maintenance ]; then sleep 300; continue; fi
+  if [ -f "$DATA_DIR/.maintenance" ]; then sleep 300; continue; fi
   if [ "$MODE" = day ]; then
     # 白天机器还有别的活要干：温度偏高就先让路
-    TEMP=$(cat /sys/class/thermal/thermal_zone1/temp 2>/dev/null | awk '{printf "%d", $1/1000}')
-    TEMP=${TEMP:-0}; case "$TEMP" in (''|*[!0-9]*) TEMP=0;; esac
+    TEMP=0
+    if [ -r /sys/class/thermal/thermal_zone1/temp ]; then
+      TEMP=$(awk '{printf "%d", $1/1000}' /sys/class/thermal/thermal_zone1/temp 2>/dev/null || echo 0)
+    fi
+    case "$TEMP" in (''|*[!0-9]*) TEMP=0;; esac
     if [ "$TEMP" -ge "$DAY_COOL" ]; then sleep 300; continue; fi
   fi
 
-  GMT_BEFORE=$(stat -c %Y data/graph.json 2>/dev/null || echo 0)
+  GMT_BEFORE=$(file_mtime "$DATA_DIR/graph.json")
   _T0=$(date +%s)
   RC=0
   if [ "$KICK_MODE" = 1 ]; then
     # 设置页关着编译时被上传叫醒的：只补刚上传那几份，轻量小批、不跑 OCR（没文字层的留给夜里）
     RAG_DISABLE_OCR=1 RAG_COMPILE_MODE=day nice -n 10 \
-      ./venv/bin/python night_worker.py "$DAY_BATCH" "$DAY_MIN" >> "$NLOG" 2>&1 || RC=$?
+      "$PY" night_worker.py "$DAY_BATCH" "$DAY_MIN" >> "$NLOG" 2>&1 || RC=$?
   elif [ "$MODE" = night ]; then
     # 这一批最长跑 60 分钟，但不越过窗口末尾：worker 只认「还剩几分钟」，不知道什么叫办公时段。
     # （2026-12-07 用户决定：办公时段的判断不写死在代码里，全速/轻量只看设置页的夜间窗口。）
     _LEFT=$((END - (10#$(date +%H) * 60 + 10#$(date +%M))))
     [ "$_LEFT" -lt 0 ] && _LEFT=$((_LEFT + 1440))          # 窗口跨过午夜
     NMIN=$(( _LEFT < 60 ? (_LEFT < 1 ? 1 : _LEFT) : 60 ))
-    ./venv/bin/python night_worker.py "${DOC_BATCH:-50}" "$NMIN" >> "$NLOG" 2>&1 || RC=$?
+    "$PY" night_worker.py "${DOC_BATCH:-50}" "$NMIN" >> "$NLOG" 2>&1 || RC=$?
   else
     RAG_DISABLE_OCR=1 RAG_COMPILE_MODE=day nice -n 10 \
-      ./venv/bin/python night_worker.py "$DAY_BATCH" "$DAY_MIN" >> "$NLOG" 2>&1 || RC=$?
+      "$PY" night_worker.py "$DAY_BATCH" "$DAY_MIN" >> "$NLOG" 2>&1 || RC=$?
   fi
   # 独立版全图页面（graph_server.py 用的 wiki_graph.html）只在夜间、且图确实变了时重生成：
   # 7MB 一个文件，白天每几分钟写一次没有意义。
   if [ "$MODE" = night ]; then
-    GMT_AFTER=$(stat -c %Y data/graph.json 2>/dev/null || echo 0)
+    GMT_AFTER=$(file_mtime "$DATA_DIR/graph.json")
     if [ "$GMT_AFTER" != "$GMT_BEFORE" ]; then
-      ./venv/bin/python graph_view.py >> "$NLOG" 2>&1 || true
+      "$PY" graph_view.py >> "$NLOG" 2>&1 || true
     fi
   fi
 
@@ -153,7 +206,7 @@ while true; do
     sleep 60
   fi
 
-  REMAIN=$(./venv/bin/python - <<'PY' 2>/dev/null || echo 0
+  REMAIN=$("$PY" - <<'PY' 2>/dev/null || echo 0
 import json, os, sys
 sys.path.insert(0, os.getcwd())
 import config
@@ -188,7 +241,7 @@ PY
 
   if [ "${REMAIN:-0}" -le 0 ] 2>/dev/null; then
     if [ "$KICK_MODE" = 1 ]; then
-      rm -f data/.compile_kick
+      rm -f "$DATA_DIR/.compile_kick"
       say "[KICK] 这一批处理完，信号已清，退出（设置页的开关仍是关闭状态）"
       exit 0
     fi
@@ -196,7 +249,7 @@ PY
       empty_seen=1
       if [ "$MODE" = night ] && [ "${ENABLE_KPAGE:-1}" = "1" ]; then
         say "[KPAGE] 文档已编译完，生成知识页 batch=${KPAGE_BATCH}"
-        ./venv/bin/python knot.py "${KPAGE_BATCH:-100}" >> "$NLOG" 2>&1 || true
+        "$PY" knot.py "${KPAGE_BATCH:-100}" >> "$NLOG" 2>&1 || true
       fi
       say "[DONE] 待编译的文档已全部处理完，转入常驻：每 ${IDLE_SLEEP} 秒看一次有没有新文档"
     fi
@@ -204,5 +257,5 @@ PY
     continue
   fi
   empty_seen=0
-  ./venv/bin/python log_rotate.py >/dev/null 2>&1 || true
+  "$PY" log_rotate.py >/dev/null 2>&1 || true
 done

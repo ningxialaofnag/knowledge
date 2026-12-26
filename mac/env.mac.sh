@@ -82,6 +82,9 @@ export KB_DIRSYNC_IN_APP=0
 # 2026-12-26：WorkBuddy 对话在应用运行期间实时增量同步（app 进程内线程，
 # 不新开端口/常驻服务；每 2 秒看 projects/*.jsonl 变化，稳定 1.5 秒后导出）。
 export KB_WORKBUDDY_LIVE="${KB_WORKBUDDY_LIVE:-1}"
+# 2026-12-27 S-648：Mac 没有 cron/launchd 消费 .compile_kick；应用进程内线程看到
+# 标记后启动 night_run.sh（已平台化：runtime/venv + 知识根路径 + mkdir 锁）。
+export KB_COMPILE_KICK_WATCH="${KB_COMPILE_KICK_WATCH:-1}"
 if [ -n "${KB_KNOWLEDGE_ROOT:-}" ]; then
   # 根不存在/不可写时绝不 mkdir：移动盘没接上不能把挂载点变成空目录。
   if [ -d "$KB_KNOWLEDGE_ROOT" ] && [ -w "$KB_KNOWLEDGE_ROOT" ]; then

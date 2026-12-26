@@ -11,7 +11,6 @@ from __future__ import annotations
 import asyncio
 import base64
 import contextlib
-import fcntl
 import hashlib
 import logging
 import mimetypes
@@ -29,6 +28,7 @@ import langbot_plugin.api.entities.builtin.platform.events as platform_events
 import langbot_plugin.api.entities.builtin.platform.message as platform_message
 import pydantic
 import sqlalchemy
+from kb_core.rag_utils import lock_fd as _lock_fd, unlock_fd as _unlock_fd
 
 from langbot.libs.openclaw_weixin_api.client import (
     DEFAULT_BASE_URL,
@@ -438,9 +438,7 @@ class OpenClawWeixinAdapter(abstract_platform_adapter.AbstractMessagePlatformAda
         lock_path = self._poll_lock_path()
         os.makedirs(os.path.dirname(lock_path), exist_ok=True)
         fd = os.open(lock_path, os.O_RDWR | os.O_CREAT, 0o600)
-        try:
-            fcntl.flock(fd, fcntl.LOCK_EX | fcntl.LOCK_NB)
-        except OSError as exc:
+        if not _lock_fd(fd):
             os.close(fd)
             message = (
                 'Another OpenClaw WeChat poller is already running for this account '
@@ -448,7 +446,7 @@ class OpenClawWeixinAdapter(abstract_platform_adapter.AbstractMessagePlatformAda
             )
             logger.error(message)
             await self.logger.error(message)
-            raise OpenClawWeixinPollerLockError(message) from exc
+            raise OpenClawWeixinPollerLockError(message)
         try:
             os.ftruncate(fd, 0)
             os.write(fd, f'{os.getpid()}\n'.encode('ascii'))
@@ -461,10 +459,7 @@ class OpenClawWeixinAdapter(abstract_platform_adapter.AbstractMessagePlatformAda
         if fd is None:
             return
         self._poll_lock_fd = None
-        try:
-            fcntl.flock(fd, fcntl.LOCK_UN)
-        except OSError:
-            pass
+        _unlock_fd(fd)
         try:
             os.close(fd)
         except OSError:

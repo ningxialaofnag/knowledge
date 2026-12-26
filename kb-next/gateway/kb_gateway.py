@@ -370,17 +370,24 @@ async def main():
     parsed = parse_args(sys.argv[1:])
     SOCK = parsed.socket
     PREFIX = parsed.prefix.rstrip("/")
-    os.makedirs(os.path.dirname(SOCK) or ".", exist_ok=True)
-    if os.path.exists(SOCK):
-        os.unlink(SOCK)
-    server = await asyncio.start_unix_server(handle, path=SOCK)
-    os.chmod(SOCK, 0o666)
-    sys.stderr.write("kb-gateway listening on %s -> product=%s:%d legacy=%s prefix=%s\n"
-                     % (SOCK, UPSTREAM[0], UPSTREAM[1], LEGACY_PORT or "off", PREFIX))
-    sys.stderr.flush()
+    servers = []
+    if os.name == "nt":
+        # Windows 的 ProactorEventLoop 没有 create_unix_server；原先第一行就抛
+        # NotImplementedError，后面的 TCP 监听永远到不了（S-649）。Windows 直接
+        # 走 TCP（KB_GATEWAY_TCP_HOST/PORT），不再创建 Unix socket。
+        sys.stderr.write("kb-gateway: Windows 无 asyncio Unix socket 支持，只用 TCP 监听\n")
+    else:
+        os.makedirs(os.path.dirname(SOCK) or ".", exist_ok=True)
+        if os.path.exists(SOCK):
+            os.unlink(SOCK)
+        server = await asyncio.start_unix_server(handle, path=SOCK)
+        os.chmod(SOCK, 0o666)
+        servers.append(server)
+        sys.stderr.write("kb-gateway listening on %s -> product=%s:%d legacy=%s prefix=%s\n"
+                         % (SOCK, UPSTREAM[0], UPSTREAM[1], LEGACY_PORT or "off", PREFIX))
+        sys.stderr.flush()
     # 可选的局域网直连监听：与 Unix socket、飞牛入口并存，不新增进程/端口；
     # 生产用 NAS 局域网 IP:8765，核心仍占 127.0.0.1:8765，因此同端口不冲突。
-    servers = [server]
     tcp_host = (os.environ.get("KB_GATEWAY_TCP_HOST") or "").strip()
     tcp_port = int(os.environ.get("KB_GATEWAY_TCP_PORT") or 0)
     if tcp_host and tcp_port:
@@ -397,6 +404,10 @@ async def main():
             sys.stderr.write("kb-gateway direct listening on %s:%d (no prefix)\n"
                              % (tcp_host, tcp_port))
             sys.stderr.flush()
+    if not servers:
+        raise SystemExit(
+            "kb-gateway: Windows 需要设置 KB_GATEWAY_TCP_HOST/KB_GATEWAY_TCP_PORT"
+            "（并设 PRODUCT_PORT 指向上游端口）")
     stop = asyncio.Event()
     loop = asyncio.get_event_loop()
     for sig in (signal.SIGTERM, signal.SIGINT):

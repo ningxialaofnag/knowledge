@@ -114,20 +114,10 @@ def write_job(job: dict) -> dict:
 
 
 def _pid_alive(pid) -> bool:
+    import rag_utils as ru
     try:
-        pid = int(pid or 0)
+        return int(pid or 0) > 1 and ru.pid_alive(pid)
     except (TypeError, ValueError):
-        return False
-    if pid <= 1:
-        return False
-    try:
-        os.kill(pid, 0)
-        return True
-    except ProcessLookupError:
-        return False
-    except PermissionError:
-        return True
-    except OSError:
         return False
 
 

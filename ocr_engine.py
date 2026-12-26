@@ -19,6 +19,9 @@ warnings.filterwarnings('ignore')
 import rag_utils as ru
 
 _ocr = None
+# SIGALRM / alarm 只在 POSIX 有；Windows 上直接引用会 AttributeError，
+# 导致扫描件 OCR 整份失败。没有闹钟时退回「每页前后看时间」的软超时。
+_HAS_ALARM = hasattr(signal, 'SIGALRM') and hasattr(signal, 'alarm')
 # 实测(i3-N305, PP-OCRv6_medium): 1 线程≈100s/页 → 6 线程≈43s/页，8 线程无增益。
 # OCR 慢的真因是线程数被钉死在 1，不是模型太重。
 THREADS = int(os.environ.get('OCR_THREADS', '6'))
@@ -148,7 +151,7 @@ def ocr_pdf(path, max_pages=40):
         n = min(len(doc), max_pages)
         # 页数只有打开文档才知道，所以闹钟必须在这里才上（原先是打开前按 180 秒上）。
         timeout = _ocr_budget(n)
-        if in_main and timeout > 0:
+        if _HAS_ALARM and in_main and timeout > 0:
             old_handler = signal.signal(signal.SIGALRM, _alarm_handler)
             signal.alarm(timeout)
             armed = True
@@ -200,7 +203,7 @@ def ocr_docx(path, max_images=30):
             imgs = [n for n in z.namelist() if n.startswith('word/media/') and
                     n.lower().endswith(('.png', '.jpg', '.jpeg', '.bmp'))][:max_images]
             timeout = _ocr_budget(len(imgs))
-            if in_main and timeout > 0:
+            if _HAS_ALARM and in_main and timeout > 0:
                 old_handler = signal.signal(signal.SIGALRM, _alarm_handler)
                 signal.alarm(timeout)
                 armed = True

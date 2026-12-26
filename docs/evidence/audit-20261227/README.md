@@ -1,0 +1,52 @@
+# 2026-12-27 新一轮审计证据
+
+对应审计：`docs/审计-20261227-跨平台与可用性.md`；计划：`docs/PLAN-20261227-审计修复.md`；
+台账：`docs/ISSUES.md` S-639–S-647。
+
+## 基线
+
+- 基线 HEAD：`8394a03e4`（2.0.43 / `2cda659169fd`，2026-12-26 23:59 生产 8765）。
+- 上一轮全量门禁 1495+180 passed；quick UI 48 项 FAIL:0（见 `docs/evidence/ui-audit-20261226/`）。
+
+## 本轮证据
+
+| 文件 | 内容 |
+|---|---|
+| `compile-progress-before.json` | 生产 2.0.43 旧 `/api/ingest/progress`：compile compiled=7/backlog=0/total=7/percent=100 |
+| `compile-candidates-before.txt` | 同一时刻 `fast_compile.candidates`=222；`night_state.json` 无 backlog 键 |
+| `pending-docs-before.json` | 生产旧 `/api/docs?status=pending` 2 篇 |
+| `stats-before.json` | 旧 `/api/stats`：docs=239、compiled=7、pending=2 |
+| `fcntl-import-before.txt` | 旧代码临时 worktree 屏蔽 fcntl：rag_utils / organizer / bm25_build 全部 ModuleNotFoundError |
+| `fcntl-import-after.txt` | 修复后同法：根 3 模块 + kb-next 4 模块全部 OK |
+| `after-readonly-probe.txt` | 修复后只读复算：compile 7/229=3.06%、backlog=222；pending 2→0、completed 239；两条 duplicate_of |
+| 下方 | 全量门禁与测试结果 |
+
+## 复现与验证命令
+
+```bash
+# 旧代码（最后一次提交 8394a03e4）复现
+git worktree add --detach /tmp/kb-audit-before-check 8394a03e4
+# 在 /tmp/kb-audit-before-check 用 venv/bin/python 运行屏蔽 fcntl 的 import 探针
+# 输出见 fcntl-import-before.txt
+
+# 生产只读复算（不写数据）
+KB_KNOWLEDGE_ROOT="/Users/kevin/知识中枢资料" ./venv/bin/python - <<'PY'
+import ingest_progress as ip, insights
+print(ip.snapshot(force=True)["compile"])
+print(insights.inventory(force=True)["counts"])
+PY
+
+# 新回归
+cd kb-next && .venv/bin/python -m pytest \
+  tests/product/test_cross_platform_s639_s640.py \
+  tests/product/test_compile_progress_s641.py \
+  tests/product/test_duplicate_pending_s642.py \
+  tests/product/test_ocr_signal_s645.py \
+  tests/product/test_task_pid_alive_zombie.py -q
+```
+
+## 安全与边界
+
+- 只改本机主线；未动 NAS；未批量编译剩余 222 篇；未改用户数据（只读复算）。
+- Windows 只是「代码层 + 模拟验证」；未在 Windows 实机运行，不写成已支持/已验收。
+- 生产 8765 仍是旧 2.0.43 代码直到发布升级；上面的 after 结果是直接调用新代码对生产数据只读复算。

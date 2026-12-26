@@ -703,6 +703,14 @@ def codemod(text: str, src: str) -> str:
             "BASE = config.KB_ROOT\n"
             "LOG_DIR = config.KB_LOG_DIR",
         )
+        # 旧仓库 rag_utils 后来改成直接读 config.LOG_DIR；抽取后 BASE 仍必须
+        # 指向 kb_core 的 KB_ROOT（而不是 kb-next/src/kb_core 源码目录）。
+        text = text.replace(
+            "BASE = os.path.dirname(os.path.abspath(__file__))\n"
+            "LOG_DIR = config.KB_LOG_DIR",
+            "BASE = config.KB_ROOT\n"
+            "LOG_DIR = config.KB_LOG_DIR",
+        )
 
     # agent/profile 旧版按文件位置自算 data 根；迁到 kb_core 后统一走 config。
     if src == "agent/profile.py":

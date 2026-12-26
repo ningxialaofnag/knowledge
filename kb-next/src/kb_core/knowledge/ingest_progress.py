@@ -23,6 +23,7 @@ import threading
 import time
 
 from kb_core import config
+from kb_core import rag_utils as ru
 
 DATA_DIR = config.KB_DATA_ROOT
 LOG_DIR = config.KB_LOG_DIR
@@ -42,23 +43,8 @@ def _read_json(path, default=None):
 
 
 def _pid_alive(pid):
-    """进程还在不在。僵尸进程(zombie)也算死了 —— 它不能再产出进度。"""
-    try:
-        pid = int(pid)
-    except (TypeError, ValueError):
-        return False
-    if pid <= 0:
-        return False
-    try:
-        with open(f'/proc/{pid}/stat', encoding='utf-8') as f:
-            parts = f.read().split()
-        # 第 3 个字段是状态；Z = 僵尸，意味着已经退出但没被 wait 回收
-        if len(parts) > 2 and parts[2] == 'Z':
-            return False
-        os.kill(pid, 0)         # 只探活，不真的发信号
-        return True
-    except (OSError, ProcessLookupError, PermissionError):
-        return False
+    """进程还在不在（跨平台；僵尸进程也算死了 —— 它不能再产出进度）。"""
+    return ru.pid_alive(pid, reap=True)
 
 
 def _queue_count(path, field='count', key='items'):
@@ -100,6 +86,23 @@ def _find_ingest_procs():
             continue
         if _pid_alive(pid):
             out.append(pid)
+    if out:
+        return out
+    # macOS/Windows 没有 /proc：用 psutil 做同样的扫描，否则批量入库预热期间
+    # 状态文件还没写时会被误报「未运行」。排除自己，避免 -c 探测命令误命中。
+    try:
+        import psutil
+        for proc in psutil.process_iter(['pid', 'cmdline']):
+            try:
+                if proc.pid == os.getpid():
+                    continue
+                cmd = ' '.join(proc.info.get('cmdline') or [])
+                if 'bulk_ingest.py' in cmd and _pid_alive(proc.pid):
+                    out.append(proc.pid)
+            except Exception:  # noqa: BLE001 - 单个进程读不到不影响其它
+                continue
+    except Exception:  # noqa: BLE001
+        pass
     return out
 
 
@@ -199,17 +202,42 @@ def _recent_rate(limit_min=90):
     return round(ds / dt_min * 60.0, 1), round(dt_min, 0)
 
 
-def _compile_state():
+def _compile_state(inv=None):
     """知识编译（文档 → 图谱节点/边）的进度。
 
     2026-12-11 用户看首页「入库 100% 完成」以为全干完了，实际 `night_state.backlog`
     还有 2064 份没编（图谱只覆盖 3486/5547 ≈ 63%）—— 因为此前全局只有「向量入库」
     一条进度条，编译进度只躺在 night_state.json 里没人看。这里把它一并吐给前端，
     让两条线各自显示，别再让 100% 骗人。
+
+    S-641：fast_compile 旧版只写 compiled、不写 backlog，第一次跑完后 state 里
+    没有 backlog 字段，旧 `s.get('backlog') or 0` 把 7/7 算成 100%「已全部编完」。
+    现在缺 backlog 时从已算好的 inventory.docs 按 fast_compile 同口径推导剩余候选。
     """
     s = _read_json(os.path.join(DATA_DIR, 'night_state.json'), {}) or {}
     compiled = len(s.get('compiled') or [])
-    backlog = int(s.get('backlog') or 0)
+    if 'backlog' not in s and inv is not None:
+        # 口径对齐 fast_compile.candidates：.docx/.pdf/.xlsx/.pptx、非 0 字节、
+        # 未编译、失败次数 < 3。用 inventory 已扫描好的 docs，不再二次 walk。
+        try:
+            from kb_core.knowledge import docroots
+            att = s.get('failed_attempts') or {}
+            exts = ('.docx', '.pdf', '.xlsx', '.pptx')
+            n = 0
+            for d in inv.get('docs') or []:
+                if ('.' + str(d.get('ext') or '').lower()) not in exts:
+                    continue
+                if not d.get('size') or d.get('compiled'):
+                    continue
+                p = docroots.abs_of(d.get('path') or '')
+                if int(att.get(p, 0) or 0) >= 3:
+                    continue
+                n += 1
+            backlog = n
+        except Exception:  # noqa: BLE001 - 进度推不出来不能拖垮首页
+            backlog = 0
+    else:
+        backlog = int(s.get('backlog') or 0)
     dead = int(s.get('dead') or 0)
     total = compiled + backlog + dead
     running, current, ok_n, fail_n = False, '', 0, 0
@@ -351,7 +379,7 @@ def snapshot(force=False):
         # 用户看到的就是「明明没动却说 100%」（2026-12-11 的实际投诉）。
         if (pending or processing) and percent >= 100.0:
             percent = 99.9
-        cs = _compile_state()
+        cs = _compile_state(inv)
 
         data = {
             'ok': True,

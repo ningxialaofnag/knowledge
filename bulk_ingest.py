@@ -118,8 +118,9 @@ PID_FILE = os.path.join(LOG_DIR, 'bulk_ingest.pid')
 OVERHEAT_FLAG = os.path.join(DATA_DIR, '.bulk_ingest.overheat')
 
 THERMAL_ZONE = '/sys/class/thermal/thermal_zone1/temp'
-CLK_TCK = os.sysconf('SC_CLK_TCK')
-PAGE_SIZE = os.sysconf('SC_PAGE_SIZE')
+# CLK_TCK / PAGE_SIZE 曾照搬 Linux 的 os.sysconf；两常量无人使用，Windows 没有
+# os.sysconf 会让 import bulk_ingest 直接 AttributeError（S-650）。需要 CPU/RSS
+# 时走 plat.py（它自带平台兜底）。
 MACHINE_CPUS = os.cpu_count() or 8
 
 EXTS = ('.pdf', '.docx', '.doc', '.pptx', '.xlsx', '.wps',

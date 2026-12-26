@@ -1061,19 +1061,15 @@ class ProductChannelService:
         # 另一个新进程/实例可能刚拿到同一账号的文件锁；提前探测并给出同一种错误。
         lock_file = self._poller_lock_path(self._account_id(bot))
         try:
-            import fcntl
+            from kb_core import rag_utils as ru
 
             lock_file.parent.mkdir(parents=True, exist_ok=True)
             handle = lock_file.open('a+')
             try:
-                fcntl.flock(handle.fileno(), fcntl.LOCK_EX | fcntl.LOCK_NB)
-            except BlockingIOError as exc:
-                raise ChannelConflict('同一 iLink 账号已有轮询者（文件锁），不能重复启动') from exc
+                if not ru.lock_fd(handle.fileno()):
+                    raise ChannelConflict('同一 iLink 账号已有轮询者（文件锁），不能重复启动')
             finally:
-                try:
-                    fcntl.flock(handle.fileno(), fcntl.LOCK_UN)
-                except OSError:
-                    pass
+                ru.unlock_fd(handle.fileno())
                 handle.close()
         except ChannelConflict:
             raise

@@ -45,10 +45,7 @@ from datetime import datetime, timezone
 from pathlib import Path
 from typing import Any, Iterator, Mapping
 
-try:  # 非 POSIX 平台退化为仅进程内锁
-    import fcntl
-except ImportError:  # pragma: no cover - 本机为 Linux
-    fcntl = None  # type: ignore[assignment]
+from kb_core import rag_utils as ru
 
 from .settings import repo_root
 
@@ -144,15 +141,13 @@ class ProductFileService:
             self._index_dir.mkdir(parents=True, exist_ok=True)
             fd = os.open(self._lock_path, os.O_RDWR | os.O_CREAT, 0o600)
             try:
-                if fcntl is not None:
-                    fcntl.flock(fd, fcntl.LOCK_EX if exclusive else fcntl.LOCK_SH)
-                yield
+                # Windows 的 msvcrt 没有共享锁；读写都用排他锁保证索引不坏。
+                ru.lock_fd(fd, blocking=True)
+                try:
+                    yield
+                finally:
+                    ru.unlock_fd(fd)
             finally:
-                if fcntl is not None:
-                    try:
-                        fcntl.flock(fd, fcntl.LOCK_UN)
-                    except OSError:  # pragma: no cover - 解锁失败不掩盖业务错误
-                        pass
                 os.close(fd)
 
     def _load(self) -> list[dict[str, Any]]:
@@ -191,11 +186,19 @@ class ProductFileService:
                 handle.flush()
                 os.fsync(handle.fileno())
             os.replace(tmp_name, self._index_path)
-            dir_fd = os.open(self._index_dir, os.O_RDONLY)
+            # Windows 不能 os.open() 一个目录（PermissionError），也不支持目录 fsync；
+            # 索引文件本身已 fsync + os.replace；这里的目录 fsync 仅在能做的平台做。
             try:
-                os.fsync(dir_fd)
-            finally:
-                os.close(dir_fd)
+                dir_fd = os.open(self._index_dir, os.O_RDONLY)
+            except OSError:
+                dir_fd = None
+            if dir_fd is not None:
+                try:
+                    os.fsync(dir_fd)
+                except OSError:
+                    pass
+                finally:
+                    os.close(dir_fd)
         except BaseException:
             with contextlib.suppress(OSError):
                 os.unlink(tmp_name)

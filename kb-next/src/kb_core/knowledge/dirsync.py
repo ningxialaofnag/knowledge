@@ -14,7 +14,6 @@
 """
 from __future__ import annotations
 
-import fcntl
 import hashlib
 import json
 import os
@@ -25,6 +24,7 @@ import threading
 import time
 
 from kb_core import config
+from kb_core import rag_utils as ru
 
 SKIP_DIRS = {
     '@eaDir', '#recycle', '$RECYCLE.BIN', 'System Volume Information',
@@ -375,8 +375,9 @@ def _lock_held() -> bool:
         return False
     try:
         with open(path, 'a+') as handle:
-            fcntl.flock(handle, fcntl.LOCK_EX | fcntl.LOCK_NB)
-            fcntl.flock(handle, fcntl.LOCK_UN)
+            if not ru.lock_fd(handle.fileno()):
+                return True
+            ru.unlock_fd(handle.fileno())
         return False
     except OSError:
         return True
@@ -395,14 +396,7 @@ def _progress_path() -> str:
 
 
 def _pid_alive(pid) -> bool:
-    try:
-        pid = int(pid)
-        if pid <= 0:
-            return False
-        os.kill(pid, 0)
-        return True
-    except (OSError, ValueError):
-        return False
+    return ru.pid_alive(pid, reap=True)
 
 
 def read_progress() -> dict | None:
@@ -536,7 +530,7 @@ def _worker_env(worker_root: str) -> dict:
         'RAG_VAULT_DIR': config.KB_VAULT_DIR,
         'RAG_MODEL_PATH': config.KB_MODEL_PATH,
         'RAG_ONNX_MODEL': config.KB_ONNX_MODEL_PATH,
-        'RAG_DIRSYNC_ROOTS': ':'.join(allowed_roots()),
+        'RAG_DIRSYNC_ROOTS': os.pathsep.join(allowed_roots()),
         'RAG_DIRSYNC_LIMIT': env.get('RAG_DIRSYNC_LIMIT', str(DEFAULT_LIMIT)),
     })
     return env
@@ -544,7 +538,7 @@ def _worker_env(worker_root: str) -> dict:
 
 # 一次性调用旧 dirsync 的既有入口；不含任何入库/解析实现，只做锁、扫描与收件箱交接。
 _WORKER_CODE = r'''
-import fcntl, json, os, sys
+import json, os, sys
 sys.path.insert(0, os.getcwd())
 import dirsync as ds
 ids = json.loads(sys.argv[1]) if len(sys.argv) > 1 else None
@@ -554,9 +548,19 @@ if os.path.exists(os.path.join(ds.config.DATA_DIR, ".maintenance")):
     raise SystemExit(0)
 os.makedirs(ds.config.LOG_DIR, exist_ok=True)
 lockf = open(ds.LOCKF, "a+")
-try:
-    fcntl.flock(lockf, fcntl.LOCK_EX | fcntl.LOCK_NB)
-except OSError:
+# 真实根 dirsync 自带 ru.lock_fd（Windows 用 msvcrt）；测试用的极简 stub 可能没有 ru，
+# 这时退回 POSIX fcntl，保持旧测试和跨平台运行都不破。
+_lock_use_ru = hasattr(ds, "ru")
+if _lock_use_ru:
+    _locked = ds.ru.lock_fd(lockf.fileno())
+else:
+    import fcntl
+    try:
+        fcntl.flock(lockf, fcntl.LOCK_EX | fcntl.LOCK_NB)
+        _locked = True
+    except OSError:
+        _locked = False
+if not _locked:
     print(json.dumps({"skipped": True, "reason": "上一轮还在跑"}, ensure_ascii=False))
     raise SystemExit(0)
 try:
@@ -565,10 +569,14 @@ try:
     moved = ds._process_inbox() if copied else 0
     print(json.dumps({"sources": res, "copied": copied, "ingested": moved}, ensure_ascii=False))
 finally:
-    try:
-        fcntl.flock(lockf, fcntl.LOCK_UN)
-    except OSError:
-        pass
+    if _lock_use_ru:
+        ds.ru.unlock_fd(lockf.fileno())
+    else:
+        try:
+            import fcntl as _f
+            _f.flock(lockf, _f.LOCK_UN)
+        except OSError:
+            pass
     lockf.close()
 '''
 

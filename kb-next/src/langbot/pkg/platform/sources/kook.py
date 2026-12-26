@@ -634,10 +634,8 @@ class KookAdapter(abstract_platform_adapter.AbstractMessagePlatformAdapter):
 
     async def run_async(self):
         """Start the KOOK adapter"""
-        # Debug: Track run_async
-        with open('/tmp/kook_adapter_run.txt', 'w') as f:
-            f.write(f'KOOK adapter run_async called at {time.time()}\n')
-
+        # 之前这里无条件写 /tmp/kook_adapter_run.txt 做调试；Windows 没有 /tmp，
+        # 会在启动适配器前抛 FileNotFoundError。调试写盘不应影响渠道启动（S-654）。
         self.running = True
 
         try:

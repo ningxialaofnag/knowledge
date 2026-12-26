@@ -15,6 +15,10 @@ import time
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[3]
+if str(ROOT) not in sys.path:
+    sys.path.insert(0, str(ROOT))
+
+import rag_utils as _ru  # noqa: E402
 
 
 def _load_pid_alive():
@@ -23,7 +27,7 @@ def _load_pid_alive():
     node = next(n for n in tree.body if isinstance(n, ast.FunctionDef) and n.name == "_pid_alive")
     module = ast.Module(body=[node], type_ignores=[])
     ast.fix_missing_locations(module)
-    ns = {"os": os}
+    ns = {"os": os, "ru": _ru}
     exec(compile(module, str(ROOT / "app.py"), "exec"), ns)
     return ns["_pid_alive"]
 

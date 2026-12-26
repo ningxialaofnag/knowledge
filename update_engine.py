@@ -679,11 +679,8 @@ def _check_operation_alive(data_dir, op):
     pid = op.get('pid')
     now = _now()
     if pid:
-        try:
-            os.kill(int(pid), 0)
-            return True
-        except (OSError, ValueError):
-            return False
+        import rag_utils as ru
+        return ru.pid_alive(pid)
     started = float(op.get('started_at') or 0)
     return bool(started and now - started < 600)
 

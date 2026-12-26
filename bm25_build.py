@@ -18,7 +18,7 @@
     1  失败
 """
 import argparse
-import fcntl
+import rag_utils as ru
 import os
 import sys
 import time
@@ -90,9 +90,7 @@ def main():
 
     os.makedirs(config.DATA_DIR, exist_ok=True)
     lock = open(LOCK_FILE, 'w')
-    try:
-        fcntl.flock(lock, fcntl.LOCK_EX | fcntl.LOCK_NB)
-    except OSError:
+    if not ru.lock_fd(lock.fileno()):
         print('[bm25] 已有构建在跑，跳过', flush=True)
         return 2
 

@@ -37,6 +37,7 @@ if ROOT not in sys.path:
 
 import update_engine as ue  # noqa: E402
 import launcher_sync  # noqa: E402
+from rag_utils import pid_alive  # noqa: E402
 
 
 # 归档 zip 解压/复制后要补回可执行位的 Mach-O 魔数（KBShell 是二进制、没有 shebang）。
@@ -351,7 +352,8 @@ def _restart_env(base, job):
         try:
             with open(os.path.join(logs, name), encoding='utf-8') as f:
                 pid = int(f.read().strip() or 0)
-            os.kill(pid, 0)
+            if not pid_alive(pid):
+                continue
             api = mm.group(1)
             break
         except (OSError, ValueError):

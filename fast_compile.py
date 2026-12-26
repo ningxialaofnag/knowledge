@@ -158,7 +158,14 @@ def main():
         t0 = time.time()
         state = nw.load_state()
         graph = wc.load_graph()
-        todo = candidates(state)[:limit]
+        all_candidates = candidates(state)
+        todo = all_candidates[:limit]
+        # 首页「进图谱（知识编译）N / total」用 night_state 的 compiled+backlog+dead。
+        # fast_compile 以前只补 compiled，不写 backlog：第一次跑完后 UI 就显示
+        # 7/7（100%）「已全部编完」，但其实还有 222 篇没编（2026-12-27 审计 S-641）。
+        # 与 night_worker 同口径先写一次，结束时再按真实剩余量刷新。
+        state['backlog'] = len(all_candidates)
+        nw.save_state(state)
         log(f'=== 快速编译 === 待处理={len(todo)} 已编译={len(state.get("compiled", []))} '
             f'并发={WORKERS}')
         ok = fail = 0
@@ -190,11 +197,16 @@ def main():
                 if i % 15 == 0:
                     wc.save_graph(graph)
                     state['failed_attempts'] = state.get('failed_attempts', {})
+                    state['backlog'] = len(candidates(state))
                     state['runs'] = state.get('runs', 0) + 1
                     nw.save_state(state)
                     log(f'进度 {i}/{len(todo)} 成功{ok} 失败{fail} 节点{len(graph["nodes"])}')
         wc.save_graph(graph)
         state['failed_attempts'] = state.get('failed_attempts', {})
+        state['backlog'] = len(candidates(state))
+        state['dead'] = sum(
+            1 for a in (state.get('failed_attempts') or {}).values()
+            if int(a or 0) >= MAX_ATTEMPTS)
         state['runs'] = state.get('runs', 0) + 1
         nw.save_state(state)
         log(f'=== 完成 === 成功{ok} 失败{fail} 节点{len(graph["nodes"])} '

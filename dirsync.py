@@ -122,14 +122,7 @@ def _progress_path():
 
 
 def _pid_alive(pid):
-    try:
-        pid = int(pid)
-        if pid <= 0:
-            return False
-        os.kill(pid, 0)
-        return True
-    except (OSError, ValueError):
-        return False
+    return ru.pid_alive(pid, reap=True)
 
 
 def read_progress():
@@ -701,7 +694,8 @@ def _process_inbox(rounds=6):
     import upload_handler as uh
     try:
         os.nice(10)
-    except OSError:
+    except (OSError, AttributeError):
+        # Windows 没有 os.nice（AttributeError）；降优先级失败不影响入库。
         pass
     moved = 0
     for _ in range(rounds):
@@ -728,14 +722,10 @@ def run_due_once(limit=DEFAULT_LIMIT):
     让界面里的“多久检查一次”在 Mac 也真正生效。锁被 CLI cron 占用时本轮跳过，
     不重复扫描、不复制。
     """
-    import fcntl
-
     _ensure_dir(os.path.dirname(LOCKF))
     lockf = open(LOCKF, 'a+')
     try:
-        try:
-            fcntl.flock(lockf, fcntl.LOCK_EX | fcntl.LOCK_NB)
-        except OSError:
+        if not ru.lock_fd(lockf.fileno()):
             return {'skipped': True, 'reason': '上一轮还在跑'}
         try:
             res = scan_many(limit=limit, only_due=True)
@@ -743,10 +733,7 @@ def run_due_once(limit=DEFAULT_LIMIT):
             moved = _process_inbox() if copied else 0
             return {'sources': res, 'copied': copied, 'ingested': moved}
         finally:
-            try:
-                fcntl.flock(lockf, fcntl.LOCK_UN)
-            except OSError:
-                pass
+            ru.unlock_fd(lockf.fileno())
     finally:
         lockf.close()
 
@@ -881,18 +868,15 @@ def main(argv=None):
     if os.path.exists(os.path.join(config.DATA_DIR, '.maintenance')):
         ru.log.info('目录同步跳过：维护窗口')
         return 0
+    _ensure_dir(os.path.dirname(LOCKF))
     try:
-        import fcntl
-        _ensure_dir(os.path.dirname(LOCKF))
         lockf = open(LOCKF, 'a+')
-        try:
-            fcntl.flock(lockf, fcntl.LOCK_EX | fcntl.LOCK_NB)
-        except OSError:
-            lockf.close()
-            ru.log.info('目录同步跳过：上一轮还在跑')
-            return 0
     except OSError:
         lockf = None
+    if lockf is not None and not ru.lock_fd(lockf.fileno()):
+        lockf.close()
+        ru.log.info('目录同步跳过：上一轮还在跑')
+        return 0
     try:
         res = scan_many(limit=args.limit, only_due=bool(args.if_due))
         copied = sum(int(r.get('copied') or 0) for r in res)
@@ -905,11 +889,7 @@ def main(argv=None):
                          ensure_ascii=False, indent=1))
     finally:
         if lockf is not None:
-            try:
-                import fcntl
-                fcntl.flock(lockf, fcntl.LOCK_UN)
-            except OSError:
-                pass
+            ru.unlock_fd(lockf.fileno())
             lockf.close()
     return 0
 

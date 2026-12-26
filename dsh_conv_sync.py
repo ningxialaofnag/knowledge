@@ -608,16 +608,11 @@ def _single_instance():
     每个都往 documents 表追加碎片、互相抢写锁，越跑越慢。这里拿不到锁就安静退出。
     """
     try:
-        import fcntl
         lock_path = os.path.join(config.DATA_DIR, '.dsh_conv_sync.lock')
-        fh = open(lock_path, 'a+')
-        try:
-            fcntl.flock(fh, fcntl.LOCK_EX | fcntl.LOCK_NB)
-        except OSError:
-            fh.close()
-            return None
-        return fh          # 进程存活期间一直持有，退出时自动释放
-    except OSError:
+        lock = ru.FileLock(lock_path, timeout=0)
+        lock.acquire()      # 返回的 FileLock 在进程存活期间一直持有
+        return lock
+    except (TimeoutError, OSError):
         return None        # 拿不到锁文件不阻断主流程（退化为无锁跑）
 
 

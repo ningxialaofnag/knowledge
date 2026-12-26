@@ -15,7 +15,7 @@
 """
 from __future__ import annotations
 
-import fcntl
+import rag_utils as ru
 import hashlib
 import json
 import os
@@ -236,11 +236,11 @@ def _lock(root):
     lock_path = os.path.join(root, '系统数据', '整理', '.lock')
     os.makedirs(os.path.dirname(lock_path), exist_ok=True)
     with open(lock_path, 'a+', encoding='utf-8') as f:
-        fcntl.flock(f.fileno(), fcntl.LOCK_EX)
+        ru.lock_fd(f.fileno(), blocking=True)
         try:
             yield
         finally:
-            fcntl.flock(f.fileno(), fcntl.LOCK_UN)
+            ru.unlock_fd(f.fileno())
 
 
 def _index(root):
@@ -273,11 +273,13 @@ def append_manifest(root, rec):
     os.makedirs(os.path.dirname(path), exist_ok=True)
     line = json.dumps(rec, ensure_ascii=False) + '\n'
     with open(path, 'a', encoding='utf-8') as f:
-        fcntl.flock(f.fileno(), fcntl.LOCK_EX)
-        f.write(line)
-        f.flush()
-        os.fsync(f.fileno())
-        fcntl.flock(f.fileno(), fcntl.LOCK_UN)
+        ru.lock_fd(f.fileno(), blocking=True)
+        try:
+            f.write(line)
+            f.flush()
+            os.fsync(f.fileno())
+        finally:
+            ru.unlock_fd(f.fileno())
     # 让下一次读重新加载
     _manifest_cache['stamp'] = None
     return path

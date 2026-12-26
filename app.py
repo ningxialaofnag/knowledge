@@ -2052,27 +2052,13 @@ LIB_RUN_FILE = os.path.join(config.DATA_DIR, 'library_run.json')
 
 
 def _pid_alive(pid):
-    """进程是否仍在运行。
+    """进程是否仍在运行（跨平台：Windows 不调用会 TerminateProcess 的 os.kill）。
 
-    S-634：子进程跑完但没人 wait 时是僵尸（Z），os.kill(pid, 0) 仍然成功；旧检查把它
-    当成「任务正在运行」，于是「编译文档」成功跑完一次后再点就永远 409，直到重启 App。
-    这里先 kill(0) 确认存在，再用 waitpid(WNOHANG) 回收本进程已退出的子进程；
-    回收到了就说明它早已结束。非本进程的子进程（ChildProcessError）无法 wait，按存在处理。
+    S-634：子进程跑完但没人 wait 时是僵尸（Z），仅 kill(0) 会误判为仍在运行。
+    ru.pid_alive(reap=True) 先 waitpid(WNOHANG) 回收本进程已退出的子进程，再看 /proc
+    的 Z 状态；Windows 用 psutil.pid_exists，不会把探活变成杀进程。
     """
-    try:
-        n = int(pid)
-        os.kill(n, 0)
-    except (OSError, ValueError, TypeError):
-        return False
-    try:
-        wpid, _status = os.waitpid(n, os.WNOHANG)
-        if wpid == n:
-            return False
-    except ChildProcessError:
-        pass
-    except OSError:
-        pass
-    return True
+    return ru.pid_alive(pid, reap=True)
 
 
 def _lib_runs():
@@ -2318,11 +2304,15 @@ def api_libraries_refresh():
                             'started': time.strftime('%Y-%m-%d %H:%M:%S')})
         with _LIB_LOCK:
             _LIB_CACHE['ts'] = 0.0
+        # Windows 下 log_path 和 BASE 可能在不同盘符，commonpath 会抛 ValueError，
+        # 旧代码会让已经启动成功的刷新反而返回 500。只做展示用，失败就回退绝对路径。
+        try:
+            _rel = os.path.relpath(log_path, BASE)
+            log_display = log_path if _rel == os.curdir or _rel.startswith(os.pardir) else _rel
+        except ValueError:
+            log_display = log_path
         return jsonify({'ok': True, 'key': key, 'mode': mode, 'pids': pids,
-                        'log': os.path.relpath(log_path, BASE)
-                        if os.path.commonpath([os.path.abspath(log_path),
-                                               os.path.abspath(BASE)]) == os.path.abspath(BASE)
-                        else log_path})
+                        'log': log_display})
     except Exception as e:
         ru.log.exception('知识库刷新启动失败 %s', key)
         return jsonify({'ok': False, 'error': str(e)[:200]}), 500
@@ -2726,6 +2716,46 @@ def _dirsync_auto_loop():
         time.sleep(tick)
 
 
+def _night_run_lock_pid():
+    try:
+        with open(os.path.join(config.DATA_DIR, '.night_run.lockdir', 'pid'),
+                  encoding='utf-8') as f:
+            return int((f.read() or '').strip() or 0)
+    except (OSError, ValueError):
+        return 0
+
+
+def _compile_kick_loop():
+    """消费 .compile_kick：上传（含新壳只写标记）→ 启动 night_run.sh 一次。
+
+    Mac 上没有 cron/launchd 负责 night_run.sh；旧 /api/inbox 的
+    upload_handler.kick_compile 会写标记并拉起脚本，但新壳上传只写标记
+    （docupload.trigger_compile），且 macOS 没有 flock 命令、安装版也没有
+    ./venv 与 data/。本线程在 app 进程内补上这个消费者，随 app 关闭，
+    不新开端口/常驻服务；只在 mac/env.mac.sh 设置 KB_COMPILE_KICK_WATCH=1 启用，
+    NAS 仍由系统 cron 调用 night_run.sh，不会重复。night_run.sh 自带 mkdir 锁，
+    多个调用者只有一个真正运行。
+    """
+    time.sleep(15)
+    script = os.path.join(BASE, 'night_run.sh')
+    while True:
+        try:
+            marker = os.path.join(config.DATA_DIR, '.compile_kick')
+            if (os.path.isfile(marker) and os.name != 'nt'
+                    and not ru.pid_alive(_night_run_lock_pid())
+                    and os.path.isfile(script)):
+                ru.log.info('检测到 .compile_kick，启动 night_run.sh')
+                p = subprocess.run(['/bin/bash', script], cwd=BASE,
+                                   stdin=subprocess.DEVNULL,
+                                   stdout=subprocess.DEVNULL,
+                                   stderr=subprocess.DEVNULL,
+                                   start_new_session=True)
+                ru.log.info('night_run.sh 退出 rc=%s', p.returncode)
+        except Exception:
+            ru.log.exception('编译信号监视线程异常（下一轮继续）')
+        time.sleep(60)
+
+
 if __name__ == '__main__':
     print('[app] bind first, warm up in background...', flush=True)
     threading.Thread(target=_warm_all, daemon=True).start()
@@ -2746,6 +2776,15 @@ if __name__ == '__main__':
             ru.log.info('WorkBuddy 实时同步线程已启动（projects/*.jsonl 变化触发）')
     except Exception:
         ru.log.warning('WorkBuddy 实时同步线程未启动（不影响手动同步）', exc_info=True)
+    # macOS 自动编译：旧 night_run.sh 需要 Linux flock/仓库 layout，且新壳上传只写
+    # .compile_kick、没人消费；这里在已有 app 进程内补一个轻量消费者（仅 mac 启用）。
+    try:
+        if os.environ.get('KB_COMPILE_KICK_WATCH') == '1' and os.name != 'nt':
+            threading.Thread(target=_compile_kick_loop, name='compile-kick-watch',
+                             daemon=True).start()
+            ru.log.info('编译信号监视线程已启动（KB_COMPILE_KICK_WATCH=1）')
+    except Exception:
+        ru.log.warning('编译信号监视线程未启动（不影响手动编译）', exc_info=True)
     if not ru.auth_enabled() and config.HOST not in ('127.0.0.1', 'localhost'):
         ru.log.warning('服务监听 %s 且未启用认证; 可设置 RAG_AUTH_USER/RAG_AUTH_PASS 开启 Basic Auth',
                        config.HOST)

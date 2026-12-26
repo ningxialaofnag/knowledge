@@ -45,13 +45,11 @@ def main():
         b = m._single_instance()
         check('第二个实例拿不到锁', b is None, repr(b))
         if a is not None:
-            import fcntl
-            fcntl.flock(a, fcntl.LOCK_UN)
-            a.close()
+            a.release()
         c = m._single_instance()
         check('释放后可以再拿', bool(c))
         if c is not None:
-            c.close()
+            c.release()
     finally:
         config.DATA_DIR = old
         shutil.rmtree(tmp, ignore_errors=True)

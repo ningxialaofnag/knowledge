@@ -158,11 +158,8 @@ def _load_states():
     for name, st in task.items():
         if not isinstance(st, dict) or not st.get('pid'):
             continue
-        try:
-            os.kill(int(st['pid']), 0)
+        if ru.pid_alive(st['pid']):
             running[name] = st
-        except (OSError, ValueError):
-            pass
     return compiled, failed, attempts, running
 
 
@@ -183,6 +180,47 @@ def _docs_ingested(include_archives=False):
     if include_archives:
         return set(str(s) for s in srcs)
     return set(s for s in srcs if not str(s).startswith('对话/'))
+
+
+def _mark_duplicate_pending(docs, ingested_any):
+    """S-642：内容重复被入库守卫跳过的文件，不应永远显示「待处理」。
+
+    bulk_ingest 的 content_guard 会对同大小+同 SHA-256 的文件记 `[dup] 同内容已入库`,
+    并跳过不写向量库。旧 inventory 只看 rel 是否在向量来源里，于是这些文件一直
+    `pending`（2026-12-26 生产实测 2 篇，首页停在 99.16%、文档管理永远待处理 2）。
+    这里只对原本 pending 的文件找同内容已入库文件，找到就标 completed 并写明原因；
+    只在有 pending 时计算，并复用 content_guard 的缓存 SHA，不重复索引、不移动文件。
+    """
+    pending = [d for d in docs if d.get('status') == 'pending']
+    if not pending or not ingested_any:
+        return 0
+    try:
+        import content_guard as cg
+        size_map = cg.indexed_sizes(config.WORKDOCS_DIR, ingested_any,
+                                    abs_of=docroots.abs_of)
+    except Exception as e:  # noqa: BLE001 - 进度计算失败不能拖垮文档列表
+        ru.log.warning('同内容判重不可用，保留 pending：%s', e)
+        return 0
+    n = 0
+    for d in pending:
+        try:
+            size = int(d.get('size') or 0)
+            if size <= 0 or not size_map.get(size):
+                continue
+            twin = cg.find_dup(docroots.abs_of(d['path']), size, size_map,
+                               config.WORKDOCS_DIR, rel_of=docroots.rel_of)
+        except Exception:  # noqa: BLE001
+            continue
+        if not twin or twin == d['path']:
+            continue
+        d['status'] = 'completed'
+        d['progress'] = 100
+        d['status_note'] = '同内容已入库（重复文件，与 %s 相同，不重复索引）' % twin
+        d['status_label'] = STATUS_LABEL['completed']
+        d['status_color'] = STATUS_COLOR['completed']
+        d['duplicate_of'] = twin
+        n += 1
+    return n
 
 
 def _kpage_sig():
@@ -260,6 +298,7 @@ def inventory(force=False):
             d['kpage'] = kpage_map.get(rel)
             d['ingested'] = rel in ingested_any
             d['compiled'] = rel in compiled
+        _mark_duplicate_pending(docs, ingested_any)
         counts = {k: 0 for k in STATUS_LABEL}
         by_type = collections.Counter()
         by_domain = collections.Counter()

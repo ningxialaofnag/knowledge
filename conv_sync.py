@@ -296,17 +296,13 @@ def _is_running(key):
 def _sync_lock_busy():
     """探测 dsh_conv_sync 的单实例锁（cron 进程不在 _PROCS 里，必须看文件锁）。"""
     try:
-        import fcntl
         path = os.path.join(config.DATA_DIR, '.dsh_conv_sync.lock')
         os.makedirs(config.DATA_DIR, exist_ok=True)
         fh = open(path, 'a+')
         try:
-            fcntl.flock(fh, fcntl.LOCK_EX | fcntl.LOCK_NB)
-        except OSError:
-            fh.close()
-            return True
-        try:
-            fcntl.flock(fh, fcntl.LOCK_UN)
+            if not ru.lock_fd(fh.fileno()):
+                return True
+            ru.unlock_fd(fh.fileno())
         finally:
             fh.close()
         return False

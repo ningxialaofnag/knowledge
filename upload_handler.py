@@ -250,18 +250,14 @@ def process_inbox(limit=None):
 
     cap = limit or MAX_FILES_PER_RUN
     try:
-        import fcntl
         os.makedirs(os.path.dirname(INGEST_LOCK), exist_ok=True)
         lockf = open(INGEST_LOCK, 'a+')
     except OSError:
         lockf = None
-    if lockf is not None:
-        try:
-            fcntl.flock(lockf, fcntl.LOCK_EX | fcntl.LOCK_NB)
-        except OSError:
-            lockf.close()
-            return {'moved': 0, 'ingested': 0, 'deferred': True,
-                    'reason': 'another ingest in progress', 'details': []}
+    if lockf is not None and not ru.lock_fd(lockf.fileno()):
+        lockf.close()
+        return {'moved': 0, 'ingested': 0, 'deferred': True,
+                'reason': 'another ingest in progress', 'details': []}
 
     os.makedirs(docdir, exist_ok=True)
     moved = ingested = 0
@@ -314,11 +310,7 @@ def process_inbox(limit=None):
                 results.append({'file': rel, 'ok': False, 'error': str(e)[:120]})
     finally:
         if lockf is not None:
-            try:
-                import fcntl
-                fcntl.flock(lockf, fcntl.LOCK_UN)
-            except OSError:
-                pass
+            ru.unlock_fd(lockf.fileno())
             lockf.close()
     return {'moved': moved, 'ingested': ingested, 'deferred': False, 'details': results}
 

@@ -434,15 +434,13 @@ lock = os.path.join(LOGS, '.guard.lock')
 
 def _lock_free(path):
     """能不能立刻拿到守护锁。拿得到 = 下一轮守护不会被挡住。"""
-    import fcntl
     try:
+        import rag_utils as ru
         with open(path, 'a') as fh:
-            try:
-                fcntl.flock(fh, fcntl.LOCK_EX | fcntl.LOCK_NB)
-                fcntl.flock(fh, fcntl.LOCK_UN)
-                return True
-            except OSError:
+            if not ru.lock_fd(fh.fileno()):
                 return False
+            ru.unlock_fd(fh.fileno())
+            return True
     except OSError:
         return None
 

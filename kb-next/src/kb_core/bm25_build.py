@@ -19,10 +19,11 @@
     1  失败
 """
 import argparse
-import fcntl
 import os
 import sys
 import time
+
+from kb_core import rag_utils as ru
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, HERE)
@@ -91,9 +92,7 @@ def main():
 
     os.makedirs(config.KB_DATA_ROOT, exist_ok=True)
     lock = open(LOCK_FILE, 'w')
-    try:
-        fcntl.flock(lock, fcntl.LOCK_EX | fcntl.LOCK_NB)
-    except OSError:
+    if not ru.lock_fd(lock.fileno()):
         print('[bm25] 已有构建在跑，跳过', flush=True)
         return 2
 

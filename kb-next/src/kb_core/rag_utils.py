@@ -5,7 +5,6 @@
 本模块只用标准库，不依赖 Flask。所有写操作默认使用
 "临时文件 + fsync + os.replace" 的原子方式, 避免进程崩溃时留下半个 JSON。
 """
-import fcntl
 import gzip
 import hashlib
 import hmac
@@ -18,6 +17,8 @@ import threading
 import time
 
 from kb_core import config
+
+_IS_WINDOWS = os.name == 'nt'
 
 BASE = config.KB_ROOT
 LOG_DIR = config.KB_LOG_DIR
@@ -107,8 +108,98 @@ def read_text(path, default=''):
 # --------------------------------------------------------------------------
 # 跨进程文件锁
 # --------------------------------------------------------------------------
+def lock_fd(fd, blocking=False):
+    """对已打开的 fd 加跨平台排他锁，返回是否拿到（False=被占用）。
+
+    POSIX 用 flock；Windows 用 msvcrt，锁文件第一个字节。Windows 分支
+    不导入 fcntl（该模块在 Windows 不存在），也不使用 os.kill(pid, 0) 探活。
+    """
+    if _IS_WINDOWS:
+        import msvcrt
+        try:
+            if os.fstat(fd).st_size == 0:
+                os.lseek(fd, 0, os.SEEK_SET)
+                os.write(fd, b'\0')
+        except OSError:
+            return False
+        while True:
+            try:
+                os.lseek(fd, 0, os.SEEK_SET)
+                msvcrt.locking(fd, msvcrt.LK_NBLCK, 1)
+                return True
+            except OSError:
+                if not blocking:
+                    return False
+                time.sleep(0.05)
+    try:
+        import fcntl
+        fcntl.flock(fd, fcntl.LOCK_EX | (0 if blocking else fcntl.LOCK_NB))
+        return True
+    except BlockingIOError:
+        return False
+
+
+def unlock_fd(fd):
+    """释放 lock_fd 拿到的锁；失败不掩盖业务错误。"""
+    if _IS_WINDOWS:
+        import msvcrt
+        try:
+            os.lseek(fd, 0, os.SEEK_SET)
+            msvcrt.locking(fd, msvcrt.LK_UNLCK, 1)
+        except OSError:
+            pass
+        return
+    try:
+        import fcntl
+        fcntl.flock(fd, fcntl.LOCK_UN)
+    except OSError:
+        pass
+
+
+def pid_alive(pid, reap=False):
+    """只探活、不杀进程；Windows 不能 os.kill(pid, 0)（会 TerminateProcess）。
+
+    POSIX 上 kill(0) 对僵尸仍然成功，因此返回真前会看 /proc（Linux）的 Z 状态，
+    reap=True 时先 waitpid(WNOHANG) 回收本进程的僵尸子进程。Windows 用 psutil。
+    """
+    try:
+        n = int(pid)
+    except (TypeError, ValueError):
+        return False
+    if n <= 0:
+        return False
+    if _IS_WINDOWS:
+        try:
+            import psutil
+            return bool(psutil.pid_exists(n))
+        except Exception:  # noqa: BLE001 - 没有 psutil 时按「已退出」处理，绝不杀
+            return False
+    if reap:
+        try:
+            wpid, _status = os.waitpid(n, os.WNOHANG)
+            if wpid == n:
+                return False
+        except (ChildProcessError, OSError):
+            pass
+    try:
+        os.kill(n, 0)
+    except ProcessLookupError:
+        return False
+    except PermissionError:
+        return True
+    except OSError:
+        return False
+    try:
+        with open(f'/proc/{n}/stat', encoding='utf-8') as f:
+            if f.read().rsplit(')', 1)[1].split()[0] == 'Z':
+                return False
+    except (OSError, IndexError):
+        pass
+    return True
+
+
 class FileLock:
-    """基于 flock 的跨进程互斥锁, 支持超时。"""
+    """基于 OS 文件锁的跨进程互斥锁，支持超时。POSIX=flock，Windows=msvcrt。"""
 
     def __init__(self, path, timeout=30.0, poll=0.05):
         self.path = os.path.abspath(path)
@@ -118,23 +209,21 @@ class FileLock:
 
     def acquire(self):
         os.makedirs(os.path.dirname(self.path), exist_ok=True)
-        self._fd = open(self.path, 'a+')
+        self._fd = open(self.path, 'a+b')
         deadline = time.time() + self.timeout
         while True:
-            try:
-                fcntl.flock(self._fd, fcntl.LOCK_EX | fcntl.LOCK_NB)
+            if lock_fd(self._fd.fileno()):
                 return self
-            except BlockingIOError:
-                if time.time() >= deadline:
-                    self._fd.close()
-                    self._fd = None
-                    raise TimeoutError(f'获取文件锁超时: {self.path}')
-                time.sleep(self.poll)
+            if time.time() >= deadline:
+                self._fd.close()
+                self._fd = None
+                raise TimeoutError(f'获取文件锁超时: {self.path}')
+            time.sleep(self.poll)
 
     def release(self):
         if self._fd is not None:
             try:
-                fcntl.flock(self._fd, fcntl.LOCK_UN)
+                unlock_fd(self._fd.fileno())
             finally:
                 self._fd.close()
                 self._fd = None
@@ -179,6 +268,15 @@ def safe_filename(filename, allowed_exts=None):
     name = filename.replace('\\', '/')
     name = name.split('/')[-1].strip()
     name = re.sub(r'[\x00-\x1f\x7f]', '', name)
+    if _IS_WINDOWS:
+        # Windows 不允许 <>:"/\|?*，也不允许尾部点/空格和设备保留名；不处理的话
+        # open() 会失败或写成 NTFS 备用数据流。只影响 Windows，POSIX 行为不变。
+        name = re.sub(r'[<>:"|?*]', '_', name).rstrip(' .')
+        if name.split('.', 1)[0].upper() in {
+                'CON', 'PRN', 'AUX', 'NUL',
+                'COM1', 'COM2', 'COM3', 'COM4', 'COM5', 'COM6', 'COM7', 'COM8', 'COM9',
+                'LPT1', 'LPT2', 'LPT3', 'LPT4', 'LPT5', 'LPT6', 'LPT7', 'LPT8', 'LPT9'}:
+            name = '_' + name
     if name in ('', '.', '..'):
         raise ValueError('非法文件名')
     if name.startswith('.'):

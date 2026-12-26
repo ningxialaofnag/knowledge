@@ -1,0 +1,5 @@
+[2026-12-26T16:10:27Z WARN  lancedb::docs] Table has 1707 small fragments (<100k rows each), which can degrade query performance. Run optimize() to compact fragments. See https://docs.lancedb.com/performance?utm_source=lancedb_sdk&utm_medium=warning&utm_campaign=compaction&utm_content=python-0.42.1#compaction-and-cleanup
+compile: {'compiled': 7, 'backlog': 222, 'dead': 0, 'total': 229, 'percent': 3.06}
+counts: {'completed': 239, 'processing': 0, 'pending': 0, 'failed': 0}
+duplicate_of: SynologyDrive/0000项目汇总/15集团新ERP接口实施（2021国华电力）-2021/最终-ERP接口实施/合同-国电电力北京分公司集团新ERP接口实施项目合同 (2).docx <- SynologyDrive/0000项目汇总/15集团新ERP接口实施（2021国华电力）-2021/最终-ERP接口实施/合同-国电电力北京分公司集团新ERP接口实施项目合同.docx | 同内容已入库（重复文件，与 SynologyDrive/0000项目汇总/15集团新ERP接口实施（2021国华电力）-2021/最终-ERP接口实施/合同-国电电力北京分公司集团新ERP接口实施项目合同.docx 相同，不重复索引）
+duplicate_of: SynologyDrive/0000项目汇总/15集团新ERP接口实施（2021国华电力）-2021/最终-ERP接口实施/4-成交通知书.pdf <- SynologyDrive/0000项目汇总/15集团新ERP接口实施（2021国华电力）-2021/最终-ERP接口实施/成交通知书.pdf | 同内容已入库（重复文件，与 SynologyDrive/0000项目汇总/15集团新ERP接口实施（2021国华电力）-2021/最终-ERP接口实施/成交通知书.pdf 相同，不重复索引）
