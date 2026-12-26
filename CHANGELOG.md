@@ -13,6 +13,20 @@
 - 从目录清单里移除某个来源后，它已入库的文档怎么处理（现在只是标记“来源不存在”）
 - 安装器配置页的多目录交互，需要真机再点一遍
 
+## [2.0.50] - 2026-12-27
+
+### 新增
+
+- **Windows 本地服务控制器与自动升级重启入口（S-661，代码层）**：新增 `windows/kbctl.py`，用当前 Python 启动/停止/重启/查看旧站、检索 API、新产品与混合网关四个本地服务，提供 `start`、`stop`、`restart`、`status`、`logs`。读现有知识根指针（不新建缺失知识根、不回落写程序目录），清掉本机代理，输出到 `<知识根>/日志` 或 `logs/`，用端口 `/health` 判就绪，pid 文件与命令行双重核对后才允许停止。
+- **自动升级在 Windows 上不再找 bash**：`deploy/self_update.py::_restart_cmd()` 在 `os.name == 'nt'` 时优先返回 `[sys.executable, windows/kbctl.py, restart]`，即使源码树同时带有 `mac/kbctl` 也不会误判成 macOS 去调 bash；没有 Windows 控制器时给出明确错误。
+- 新增 `kb-next/tests/product/test_windows_kbctl_s661.py` 9 条回归：知识根/运行时 Python 映射、四服务契约、无效知识根拒绝且不建空目录、端口校验、指针优先级、脱离控制台且无 shell、在 macOS 上用四个假本地服务实跑启动→健康→停止，以及自动升级 Windows 重启入口在带 mac 文件的源码树上仍选择 Windows 控制器。
+
+### 工程验证
+
+- `test_windows_kbctl_s661.py` **9 passed**（含四个假本地服务真实子进程 start → healthy → status → stop）；`tests.test_self_update` **5 passed**（18.0s）；新代码 ruff 与 py_compile 通过。
+- 完整 `kb-next/scripts/check.sh`：**1543 passed + 180 passed**（61.37s + 2.56s；hv 68s，峰值 0.85GB，rc=0），证据 `docs/evidence/audit-20261227/full-check-s661.log`。
+- 仍为代码层与模拟验证：本版**没有** Windows 安装包、桌面壳、安装器、实机验收，也没有改变 A-10 的边界；NAS/Hnas 未动。
+
 ## [2.0.49] - 2026-12-27
 
 ### 修复
