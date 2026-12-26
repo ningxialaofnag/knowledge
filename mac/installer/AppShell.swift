@@ -112,7 +112,7 @@ func healthOK(_ port: Int) -> Bool {
 }
 
 // MARK: - 壳
-final class Shell: NSObject, NSApplicationDelegate, WKNavigationDelegate, WKUIDelegate {
+final class Shell: NSObject, NSApplicationDelegate, WKNavigationDelegate, WKUIDelegate, NSWindowDelegate {
     var win: NSWindow!
     var web: WKWebView!
     var port = 8765
@@ -121,6 +121,12 @@ final class Shell: NSObject, NSApplicationDelegate, WKNavigationDelegate, WKUIDe
     var agentPort = 8771
     var ownsService = false
     var splashShown = false
+    // 豆包官方网页登录窗口：仅在用户点「用豆包官方网页登录」时出现，登录成功后
+    // 只把 doubao.com 的会话 Cookie 交回本机服务，不写日志、不打开外部浏览器。
+    var doubaoWindow: NSWindow?
+    var doubaoWeb: WKWebView?
+    var doubaoPoll: Timer?
+    var doubaoImporting = false
 
     func applicationDidFinishLaunching(_ n: Notification) {
         buildMenu()
@@ -211,6 +217,14 @@ final class Shell: NSObject, NSApplicationDelegate, WKNavigationDelegate, WKUIDe
 
         let cfg = WKWebViewConfiguration()
         cfg.preferences.setValue(true, forKey: "developerExtrasEnabled")
+        // 只在桌面壳里暴露：页面据此显示「用豆包官方网页登录」入口；普通浏览器
+        // 没有该标记，页面会提示用扫码登录并在手机端完成验证，不会给出无效按钮。
+        let ucc = WKUserContentController()
+        ucc.addUserScript(WKUserScript(
+            source: "window.__KB_NATIVE_SHELL__=true;",
+            injectionTime: .atDocumentStart,
+            forMainFrameOnly: true))
+        cfg.userContentController = ucc
         web = WKWebView(frame: win.contentView!.bounds, configuration: cfg)
         web.autoresizingMask = [.width, .height]
         web.navigationDelegate = self
@@ -445,6 +459,111 @@ final class Shell: NSObject, NSApplicationDelegate, WKNavigationDelegate, WKUIDe
     }
 
     // ---------- WKWebView ----------
+    private func isDoubaoDomain(_ domain: String) -> Bool {
+        let d = domain.lowercased().trimmingCharacters(in: CharacterSet(charactersIn: "."))
+        return d == "doubao.com" || d.hasSuffix(".doubao.com")
+    }
+
+    func openDoubaoWebLogin() {
+        if let existing = doubaoWindow {
+            existing.makeKeyAndOrderFront(nil)
+            NSApp.activate(ignoringOtherApps: true)
+            return
+        }
+        let rect = NSRect(x: 0, y: 0, width: 980, height: 760)
+        let w = NSWindow(contentRect: rect,
+                         styleMask: [.titled, .closable, .miniaturizable, .resizable],
+                         backing: .buffered, defer: false)
+        w.title = "登录豆包（官方网页）"
+        w.minSize = NSSize(width: 560, height: 500)
+        w.center()
+        let cfg = WKWebViewConfiguration()
+        cfg.websiteDataStore = .default()
+        let wv = WKWebView(frame: w.contentView!.bounds, configuration: cfg)
+        wv.autoresizingMask = [.width, .height]
+        wv.navigationDelegate = self
+        wv.uiDelegate = self
+        w.contentView = wv
+        w.delegate = self
+        doubaoWindow = w
+        doubaoWeb = wv
+        doubaoImporting = false
+        w.makeKeyAndOrderFront(nil)
+        NSApp.activate(ignoringOtherApps: true)
+        guard let u = URL(string: "https://www.doubao.com/chat/") else { return }
+        wv.load(URLRequest(url: u))
+        doubaoPoll?.invalidate()
+        doubaoPoll = Timer.scheduledTimer(withTimeInterval: 1.0, repeats: true) { [weak self] _ in
+            self?.checkDoubaoLogin()
+        }
+    }
+
+    func cleanupDoubaoWebLogin() {
+        doubaoPoll?.invalidate()
+        doubaoPoll = nil
+        doubaoWeb?.navigationDelegate = nil
+        doubaoWeb?.uiDelegate = nil
+        doubaoWeb = nil
+        doubaoWindow = nil
+        doubaoImporting = false
+    }
+
+    func checkDoubaoLogin() {
+        guard let wv = doubaoWeb, !doubaoImporting else { return }
+        wv.configuration.websiteDataStore.httpCookieStore.getAllCookies { [weak self] cookies in
+            DispatchQueue.main.async {
+                guard let self = self, self.doubaoWeb === wv, !self.doubaoImporting else { return }
+                let mine = cookies.filter { self.isDoubaoDomain($0.domain) }
+                guard let sid = mine.first(where: { $0.name == "sessionid" }), !sid.value.isEmpty else { return }
+                self.doubaoImporting = true
+                let rows: [[String: String]] = mine.map {
+                    ["name": $0.name, "value": $0.value, "domain": $0.domain]
+                }
+                self.submitDoubaoCookies(rows)
+            }
+        }
+    }
+
+    func submitDoubaoCookies(_ rows: [[String: String]]) {
+        guard let url = URL(string: "http://127.0.0.1:\(port)/api/conv/sync/doubao/login/import-browser") else {
+            doubaoImporting = false
+            return
+        }
+        var req = URLRequest(url: url)
+        req.httpMethod = "POST"
+        req.timeoutInterval = 40
+        req.setValue("application/json", forHTTPHeaderField: "Content-Type")
+        req.setValue("1", forHTTPHeaderField: "X-KB-Shell")
+        guard let body = try? JSONSerialization.data(withJSONObject: ["cookies": rows]) else {
+            doubaoImporting = false
+            return
+        }
+        req.httpBody = body
+        URLSession.shared.dataTask(with: req) { [weak self] _, resp, _ in
+            DispatchQueue.main.async {
+                guard let self = self else { return }
+                self.doubaoImporting = false
+                guard let code = (resp as? HTTPURLResponse)?.statusCode, code == 200 else {
+                    if let w = self.doubaoWindow {
+                        let a = NSAlert()
+                        a.messageText = "登录状态还没保存"
+                        a.informativeText = "请确认页面显示已登录后稍等几秒；如果仍不行，请关闭此窗口，在知识中枢里重新点「登录豆包」。"
+                        a.addButton(withTitle: "好")
+                        a.beginSheetModal(for: w) { _ in }
+                    }
+                    return
+                }
+                self.web.evaluateJavaScript("try{csDbRefresh&&csDbRefresh()}catch(e){}", completionHandler: nil)
+                self.doubaoWindow?.close()
+            }
+        }.resume()
+    }
+
+    func windowWillClose(_ notification: Notification) {
+        guard let w = notification.object as? NSWindow, w === doubaoWindow else { return }
+        cleanupDoubaoWebLogin()
+    }
+
     func webView(_ webView: WKWebView, didFailProvisionalNavigation navigation: WKNavigation!, withError error: Error) {
         if splashShown { return }
         showError("页面加载失败：\(error.localizedDescription)")
@@ -454,11 +573,19 @@ final class Shell: NSObject, NSApplicationDelegate, WKNavigationDelegate, WKUIDe
         if let t = webView.title, !t.isEmpty { win.title = "知识中枢 · \(t)" }
     }
 
-    // 页面里 target=_blank / window.open 的链接，留在同一个窗口里开
+    // 页面里 target=_blank / window.open 的链接，留在同一个窗口里开；豆包的
+    //「官方网页登录」是唯一例外：它打开同一应用里的第二个 WEB 窗口，完成官方
+    // 安全验证后由壳把登录 Cookie 交给本机服务，不读取其它浏览器或其它站点。
     func webView(_ webView: WKWebView, createWebViewWith configuration: WKWebViewConfiguration,
                  for navigationAction: WKNavigationAction,
                  windowFeatures: WKWindowFeatures) -> WKWebView? {
-        if let u = navigationAction.request.url { webView.load(URLRequest(url: u)) }
+        if let u = navigationAction.request.url {
+            if webView === self.web && u.path == "/doubao-web-login" {
+                openDoubaoWebLogin()
+            } else {
+                webView.load(URLRequest(url: u))
+            }
+        }
         return nil
     }
 

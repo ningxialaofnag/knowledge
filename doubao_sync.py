@@ -52,6 +52,10 @@ DEFAULT_CONFIG = {
 }
 POLL_INTERVAL = 1.5
 LOGIN_TIMEOUT = 120
+# 2046 是豆包对登录设备的二次安全验证，不是二维码失效，也不能当成普通错误让用户
+# 反复重新扫码。官方登录页此时会保留同一个二维码 token 继续轮询；给用户留足完成
+# 官方验证的时间（并用“用豆包官方网页登录”兜底）。
+VERIFY_TIMEOUT = 300
 API_BASE = 'https://www.doubao.com'
 LOGIN_AID = 497858
 # 与豆包网页版登录实际参数保持一致（aid 与 device_platform 必须配套）：
@@ -366,6 +370,75 @@ def _session_cookie_expiry(session):
     return None
 
 
+_BROWSER_COOKIE_NAME_RE = re.compile(r'^[A-Za-z0-9_.-]{1,80}$')
+
+
+def _is_doubao_cookie_domain(domain):
+    d = str(domain or '').strip().lower().lstrip('.')
+    return d == 'doubao.com' or d.endswith('.doubao.com')
+
+
+def _browser_cookie_dict(items):
+    """收窄 macOS 内嵌网页回传的豆包登录 Cookie。
+
+    只接受 doubao.com 域的普通 cookie 名称/值；不保存其它域 Cookie，不把
+    内容写日志。返回 dict（空或缺少 sessionid 视为无效）。
+    """
+    cookies = {}
+    if isinstance(items, list):
+        for item in items:
+            if not isinstance(item, dict):
+                continue
+            name = str(item.get('name') or '').strip()
+            value = str(item.get('value') or '')
+            domain = str(item.get('domain') or '').strip()
+            if not _BROWSER_COOKIE_NAME_RE.fullmatch(name):
+                continue
+            if not value or len(value) > 8192 or any(ord(ch) < 32 for ch in value):
+                continue
+            if domain and not _is_doubao_cookie_domain(domain):
+                continue
+            cookies[name] = value
+    elif isinstance(items, dict):
+        for name, value in items.items():
+            name, value = str(name or '').strip(), str(value or '')
+            if not _BROWSER_COOKIE_NAME_RE.fullmatch(name):
+                continue
+            if not value or len(value) > 8192 or any(ord(ch) < 32 for ch in value):
+                continue
+            cookies[name] = value
+    if not cookies.get('sessionid'):
+        raise ValueError('没有找到豆包登录会话，请先在官方网页完成登录')
+    return cookies
+
+
+def import_browser_login(items):
+    """保存 macOS 内嵌官方网页登录得到的豆包 Cookie（不返回 Cookie 内容）。"""
+    cookies = _browser_cookie_dict(items)
+    _cancel_login_thread()
+    with _LOGIN_GUARD:
+        _LOGIN_GEN = uuid.uuid4().hex
+        _LOGIN.update({
+            'state': 'confirmed',
+            'message': '已从豆包官方网页取得登录，正在保存…',
+            'qr_data_url': '',
+            'name': '',
+        })
+    session = _new_http_session()
+    session.cookies.update(cookies)
+    csrf = cookies.get('passport_csrf_token') or cookies.get('passport_csrf_token_default') or ''
+    name = _fetch_login_name(session, csrf)
+    _save_session(cookies, name=name, expires_at=None)
+    if not os.path.exists(_config_file()):
+        try:
+            configure(dict(DEFAULT_CONFIG))
+        except Exception:
+            ru.log.warning('首次登录默认豆包同步设置保存失败（不影响登录）', exc_info=True)
+    _mark_login_ok()
+    _login_set(state='done', message='登录成功', name=name, qr_data_url='')
+    return {'ok': True, 'state': 'done', 'name': name, 'message': '登录成功', 'connected': True}
+
+
 def _new_http_session(with_api_headers=False):
     if requests is None:
         raise RuntimeError('缺少 requests 组件，无法连接豆包')
@@ -469,18 +542,25 @@ def _login_poll(session, csrf, token, gen, expires_at=None):
     global _LOGIN_SESSION
     last = ''
     started = time.monotonic()
+    verify_started = 0.0
     while True:
         with _LOGIN_GUARD:
             if gen != _LOGIN_GEN or (_LOGIN_STOP is not None and _LOGIN_STOP.is_set()):
                 return
-        if time.monotonic() - started >= LOGIN_TIMEOUT:
-            _login_set(state='expired', message='二维码已过期，请重新获取')
-            return
-        # 官方二维码约 60 秒有效。不能只等 check_qrconnect 主动回 expired：
-        # 实测过期后旧实现会一直停在 scanned，直到 120 秒总超时才变过期。
-        if expires_at and time.time() >= float(expires_at):
-            _login_set(state='expired', message='二维码已过期，请重新获取')
-            return
+        now_mono = time.monotonic()
+        if verify_started:
+            if now_mono - verify_started >= VERIFY_TIMEOUT:
+                _login_set(state='expired', message='账号安全验证等待超时，请重新获取二维码')
+                return
+        else:
+            if now_mono - started >= LOGIN_TIMEOUT:
+                _login_set(state='expired', message='二维码已过期，请重新获取')
+                return
+            # 官方二维码约 60 秒有效。不能只等 check_qrconnect 主动回 expired：
+            # 实测过期后旧实现会一直停在 scanned，直到 120 秒总超时才变过期。
+            if expires_at and time.time() >= float(expires_at):
+                _login_set(state='expired', message='二维码已过期，请重新获取')
+                return
         try:
             r = session.get(API_BASE + '/passport/web/check_qrconnect/',
                             params=_qr_params({'token': token}),
@@ -497,6 +577,19 @@ def _login_poll(session, csrf, token, gen, expires_at=None):
                 if 'expired' in desc.lower() or '过期' in desc:
                     _login_set(state='expired', message='二维码已过期，请重新获取')
                     return
+                if code == '2046':
+                    # 账号安全二次验证：不把它当失败，更不要求反复重新扫码。
+                    # 保留当前二维码 token 继续轮询；用户完成官方安全验证后，
+                    # check_qrconnect 会继续回 scanned/confirmed。
+                    if not verify_started:
+                        verify_started = time.monotonic()
+                    _login_set(
+                        state='verify_required',
+                        message='豆包要求完成账号安全验证。请点下方「用豆包官方网页登录」完成验证，'
+                                '不要关闭本窗口；也可以用手机按豆包提示验证后继续等待。',
+                    )
+                    time.sleep(POLL_INTERVAL)
+                    continue
                 if code in ('2156', '2157'):
                     # 手机端已确认后官方偶尔短暂「服务繁忙」；保留轮询并告诉
                     # 用户正在确认，不要静默卡在旧状态。
@@ -1404,6 +1497,41 @@ if _bp is not None:
     @_bp.route('/api/conv/sync/doubao/login/cancel', methods=['POST'])
     def api_doubao_login_cancel():
         return jsonify(cancel_login())
+
+    @_bp.route('/api/conv/sync/doubao/login/import-browser', methods=['POST'])
+    def api_doubao_login_import_browser():
+        """macOS 桌面壳的官方豆包网页登录窗口回传 Cookie 时调用。
+
+        只接受 doubao.com Cookie 的名称/值；不返回、不记录 Cookie/会话值。
+        """
+        try:
+            j = flask_request.get_json(silent=True) or {}
+            return jsonify(import_browser_login(j.get('cookies')))
+        except ValueError as exc:
+            return jsonify({'ok': False, 'error': str(exc)[:160]}), 400
+        except Exception:
+            ru.log.exception('保存豆包官方网页登录态失败')
+            return jsonify({'ok': False, 'error': '保存豆包登录态失败，请重试'}), 500
+
+    @_bp.route('/doubao-web-login')
+    def doubao_web_login_help():
+        return (
+            '<!doctype html><html lang="zh-CN"><meta charset="utf-8">'
+            '<meta name="viewport" content="width=device-width,initial-scale=1">'
+            '<title>登录豆包</title>'
+            '<body style="margin:0;background:#f8f6f2;color:#202d3a;font:15px/1.8 -apple-system,PingFang SC,sans-serif">'
+            '<main style="max-width:560px;margin:12vh auto;padding:28px;background:#fff;border:1px solid #e5dfd4;border-radius:16px">'
+            '<h1 style="font-size:20px;margin:0 0 12px">用豆包官方网页登录</h1>'
+            '<p>这个入口需要 <b>macOS 版知识中枢</b> 的内置网页窗口：请回到应用里的「登录豆包」窗口，'
+            '点「用豆包官方网页登录（可完成安全验证）」。登录完成后知识中枢会自动保存登录态并关闭该窗口。</p>'
+            '<p>如果你是在浏览器里打开知识中枢，浏览器不允许知识中枢读取另一个网站（豆包）的登录状态；'
+            '可以继续用当前窗口的扫码登录，遇到安全验证时请在手机抖音 App 里完成验证。</p>'
+            '<p>知识中枢只保存登录态，不保存密码，也不会把登录信息发给其他人。</p>'
+            '<a href="/?page=settings" style="display:inline-block;padding:9px 16px;border-radius:9px;background:#2f6f8f;color:#fff;text-decoration:none">返回知识中枢</a>'
+            '</main></body></html>',
+            200,
+            {'Content-Type': 'text/html; charset=utf-8'},
+        )
 
     @_bp.route('/api/conv/sync/doubao/logout', methods=['POST'])
     def api_doubao_logout():

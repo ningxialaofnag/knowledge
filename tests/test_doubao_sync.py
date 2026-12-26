@@ -55,6 +55,7 @@ class FakeLoginSession:
     block_started = None
     block_release = None
     busy_after_scan = 0
+    verify_2046 = 0
     hard_error = None
     qr_ttl = 120
 
@@ -97,6 +98,11 @@ class FakeLoginSession:
                 d = {'error_code': 0, 'status': 'new'}
             elif self.poll == 2:
                 d = {'error_code': 0, 'status': 'scanned'}
+            elif FakeLoginSession.verify_2046 > 0:
+                FakeLoginSession.verify_2046 -= 1
+                # 2046 是账号安全二次验证：官方登录页不丢掉二维码，
+                # 继续轮询同一个 token，直到用户在官方页面/App 完成验证。
+                d = {'error_code': 2046, 'description': '为保证账号安全，暂不支持此操作'}
             elif FakeLoginSession.busy_after_scan > 0:
                 FakeLoginSession.busy_after_scan -= 1
                 # 手机端确认后官方短暂返回服务繁忙：没有 status 字段
@@ -342,6 +348,84 @@ def test_login_busy_and_error(ds, base):
         ds.cancel_login()
 
 
+def test_login_2046_keeps_waiting(ds, base):
+    print('[1d] 2046 账号安全验证不当作失败中断，保留等待直到确认')
+    reset_env(ds, base)
+    FakeLoginSession.instances.clear()
+    old_interval, old_timeout = ds.POLL_INTERVAL, ds.LOGIN_TIMEOUT
+    old_factory = ds._new_http_session
+    ds.POLL_INTERVAL = 0.01
+    ds.LOGIN_TIMEOUT = 5
+    ds._new_http_session = lambda with_api_headers=False: FakeLoginSession()
+    try:
+        FakeLoginSession.verify_2046 = 1
+        r = ds.start_login()
+        check('2046 场景启动仍能拿到二维码', r.get('ok'), str(r))
+        seen, messages = [], []
+        deadline = time.time() + 3
+        while time.time() < deadline:
+            st = ds.login_public()
+            seen.append(st.get('state'))
+            messages.append(str(st.get('message') or ''))
+            if ds.connected() and st.get('state') == 'done':
+                break
+            time.sleep(0.01)
+        st = ds.login_public()
+        check('2046 进入 verify_required 而不是 error/expired',
+              'verify_required' in seen and 'error' not in seen and 'expired' not in seen,
+              '%s %s' % (seen, messages))
+        check('提示用户去完成账号安全验证，且不要求重新扫码',
+              any('账号安全验证' in m for m in messages), str(messages[-3:]))
+        check('用户完成验证后继续用同一个 token 登录成功',
+              ds.connected() and st.get('state') == 'done', str(st))
+        tokens = {tp[1].get('token') for tp in FakeLoginSession.instances[-1].requests
+                  if 'check_qrconnect' in tp[0]}
+        check('二维码轮询使用同一个 token', len(tokens) == 1, str(tokens))
+    finally:
+        FakeLoginSession.verify_2046 = 0
+        ds.POLL_INTERVAL = old_interval
+        ds.LOGIN_TIMEOUT = old_timeout
+        ds._new_http_session = old_factory
+        ds.cancel_login()
+
+
+def test_browser_login_import(ds, base):
+    print('[1e] macOS 官方网页登录：只收 doubao.com 登录 Cookie、不泄漏、可恢复')
+    reset_env(ds, os.path.join(base, 'browser'))
+    old_fetch = ds._fetch_login_name
+    ds._fetch_login_name = lambda session, csrf='': '网页用户'
+    try:
+        r = ds.import_browser_login([
+            {'name': 'sessionid', 'value': 'browser-session-value', 'domain': '.doubao.com'},
+            {'name': 'sessionid_ss', 'value': 'browser-ss-value', 'domain': 'www.doubao.com'},
+            {'name': 'passport_csrf_token', 'value': 'browser-csrf', 'domain': '.doubao.com'},
+            {'name': 'evil', 'value': 'other-domain-cookie', 'domain': '.example.com'},
+        ])
+        sess = json.loads(Path(ds._session_file()).read_text(encoding='utf-8'))
+        check('网页登录保存成功并进入 done',
+              r.get('ok') and r.get('state') == 'done' and ds.connected(), str(r))
+        check('响应只回状态和昵称，不回 Cookie/登录值',
+              'browser-session-value' not in json.dumps(r, ensure_ascii=False)
+              and 'browser-csrf' not in json.dumps(r, ensure_ascii=False), str(r))
+        check('只保存豆包域名 Cookie', sorted(sess.get('cookies', {})) ==
+              ['passport_csrf_token', 'sessionid', 'sessionid_ss'], str(sess.keys()))
+        check('登录态文件权限为 0600', (os.stat(ds._session_file()).st_mode & 0o777) == 0o600)
+        check('登录状态说已连接', ds.public_status().get('connected') is True)
+        try:
+            ds.import_browser_login([
+                {'name': 'evil', 'value': 'other-domain-cookie', 'domain': '.example.com'},
+            ])
+            bad = False
+        except ValueError as exc:
+            bad = '没有找到豆包登录会话' in str(exc)
+        check('只有其它域 Cookie 时拒绝保存', bad)
+        after = json.loads(Path(ds._session_file()).read_text(encoding='utf-8'))
+        check('拒绝后原有豆包登录态不被覆盖',
+              ds.connected() and after['cookies'].get('sessionid') == 'browser-session-value')
+    finally:
+        ds._fetch_login_name = old_fetch
+
+
 def seed_synced_session(ds):
     """同步测试不需要真实扫码：直接写一份测试登录态。"""
     ds._save_session({'sessionid': 'secret-session-value'}, name='测试用户', expires_at=None)
@@ -522,6 +606,18 @@ def test_routes_and_template(ds, base):
         check('界面包含 %s' % must, must in tmpl)
     for gone in ('选择豆包导出的文件…', '在豆包 App 里导出聊天记录（Markdown）'):
         check('旧「选导出文件」主入口已移除：%s' % gone, gone not in tmpl)
+    check('登录窗口提供官方网页登录入口',
+          '用豆包官方网页登录（可完成安全验证）' in tmpl and '/doubao-web-login' in tmpl)
+    check('登录窗口说明 2046 不是失败中断',
+          "l.state==='verify_required'" in tmpl and '2046' in tmpl
+          and '扫码窗口会继续等待' in tmpl)
+    r = c.get('/doubao-web-login')
+    check('官方网页登录说明页可访问',
+          r.status_code == 200 and 'macOS 版知识中枢' in r.get_data(as_text=True))
+    r = c.post('/api/conv/sync/doubao/login/import-browser', json={'cookies': []})
+    check('空 Cookie 导入明确返回 400',
+          r.status_code == 400 and '没有找到豆包登录会话' in (r.get_json() or {}).get('error', ''),
+          str(r.get_json()))
 
 
 def main():
@@ -540,6 +636,8 @@ def main():
         dirs = test_login_and_status(ds, os.path.join(tmp, 'case_login'))
         test_cancel_inflight(ds, os.path.join(tmp, 'case_cancel'))
         test_login_busy_and_error(ds, os.path.join(tmp, 'case_busy_error'))
+        test_login_2046_keeps_waiting(ds, os.path.join(tmp, 'case_2046'))
+        test_browser_login_import(ds, os.path.join(tmp, 'case_browser'))
         test_sync_kb(ds, os.path.join(tmp, 'case_kb'))
         test_sync_folder_and_offline(ds, os.path.join(tmp, 'case_folder'))
         test_chunking(ds)
