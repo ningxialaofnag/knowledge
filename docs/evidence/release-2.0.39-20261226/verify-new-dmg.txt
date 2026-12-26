@@ -1,0 +1,10 @@
+date: 2026-12-26 21:44:05 CST
+预计CRC32 $589347D5
+/dev/disk12         	GUID_partition_scheme          	
+/dev/disk12s1       	Apple_APFS                     	
+/dev/disk13         	EF57347C-0000-11AA-AA11-0030654	
+/dev/disk13s1       	41504653-0000-11AA-AA11-0030654	/private/tmp/kb-dmg-2039.CN2UjI
+strict_rc=0
+dangling=[]
+2.0.39
+138:        out.append(p)
