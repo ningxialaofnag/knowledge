@@ -1,0 +1,20 @@
+=== A-47 commit ===
+3dd92a20 2026-12-22 18:47:03 +0800 A-47 spec 规格细化经工作线程生效并清理未 await 协程
+
+=== regression tests (2.0.7 tree) ===
+..                                                                       [100%]
+2 passed in 0.02s
+
+=== sync spec.parse callers in kb-next/src ===
+(none)
+async callers:
+kb-next/src/langbot/pkg/product/writing.py:4116:        spec = await legacy_spec.parse_async(text)
+kb-next/src/langbot/pkg/product/writing_prep.py:2273:                spec = await legacy_spec.parse_async(str(text or ''))
+
+=== installed logs/agent.log 'never awaited' ===
+count=1
+954:[2026-12-22 15:18:41.985204+08:00] WARN  [CORE.PY] _showwarnmsg (warnings.py:112) [21804][MainThread/Task-1327][ws=-][Y-db79caa2e29748e8] /Users/kevin/Library/Application Support/知识中枢/kb-next/src/kb_core/writing/spec.py:158: RuntimeWarning: coroutine 'Lang
+
+=== current prod version ===
+{"commit":"b87b685f16467da971e62f9f06c436c9c88b9940","ok":true,"owner":"\u65b9\u5fd7\u5b81","product":"\u77e5\u8bc6\u4e2d\u67a2","time":"2026-12-26 08:27:05","version":"2.0.7"}
+
