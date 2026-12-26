@@ -1,0 +1,5 @@
+verified 2026-12-27 00:29:01 CST
+GitHub releases: [('v2.0.44', 498612204)]
+ GitHub v2.0.44 [('kb-agent_2.0.44_all.fpk', 87570847), ('KnowledgeHub-2.0.44-macOS.dmg', 52372290)]
+Gitee releases: [('v2.0.44', 1521218)]
+ Gitee v2.0.44 [('知识中枢-2.0.44-macOS.dmg', None), ('kb-agent_2.0.44_all.fpk', None), ('v2.0.44.zip', None), ('v2.0.44.tar.gz', None)]

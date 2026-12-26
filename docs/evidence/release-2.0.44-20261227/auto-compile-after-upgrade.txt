@@ -1,0 +1,21 @@
+2026-12-27 00:28:50 CST
+--- app log
+[2026-12-27 00:28:09,173] INFO rag: 编译信号监视线程已启动（KB_COMPILE_KICK_WATCH=1）
+[2026-12-27 00:28:24,179] INFO rag: 检测到 .compile_kick，启动 night_run.sh
+--- night log
+2026-12-26 15:50:04 [SKIP] 已有编译任务在跑
+2026-12-26 15:51:13 [SKIP] 已有编译任务在跑
+2026-12-26 15:54:40 [SKIP] 已有编译任务在跑
+2026-12-27 00:28:24 [START] 知识编译循环启动 窗口=18:00-08:30 夜间批=50 白天增量=0 白天批=12
+[2026-12-27 00:28:28] 图谱对账：2 个并回了同一文档的现存副本
+[2026-12-27 00:28:28] === 夜间编译开始 W0/1 === 待编译=50 已编译=7 已放弃=0 可复活=0 图节点=64
+[2026-12-27 00:28:44] [1/50] ✓ 附件1数据同步与调度建设项目可研报告.docx 实体9 概念6 关系0
+[2026-12-27 00:28:49] [2/50] ✓ 附件2网络安全和信息化项目费用编制.docx 实体8 概念8 关系12
+--- procs
+66589    00:26 /bin/bash /Users/kevin/Library/Application Support/知识中枢/night_run.sh
+66767    00:22 /Users/kevin/Library/Application Support/知识中枢/runtime/venv/bin/python night_worker.py 50 60
+--- progress
+{'compiled': 8, 'backlog': 230, 'total': 238, 'percent': 3.36, 'running': True}
+counts {'completed': 239, 'pending': 0, 'failed': 0}
+--- pending docs
+{'completed': 239, 'failed': 0, 'pending': 0, 'processing': 0} 0
