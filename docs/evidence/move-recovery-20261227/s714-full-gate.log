@@ -1,0 +1,8 @@
+# S-714 补跑完整门禁 kb-next/scripts/check.sh — 2026-12-27 23:24:55 CST @ 184ca4099
+command=~/bin/hv kb-check-s714-final bash kb-next/scripts/check.sh (PATH=/opt/homebrew/bin:... UV=/opt/homebrew/bin/uv)
+exit_code=0
+elapsed=92s peak_memory=1.06GB peak_cpu=99%
+product_and_native_agent=1660 passed, 26 warnings in 85.55s
+kb_core_and_legacy=182 passed, 7 warnings in 1.64s
+hv_log=/Users/kevin/Library/Logs/heavy/20261227-232313_kb-check-s714-final.log
+note=静态检查（compileall/ruff/check_no_flask/check_no_cloud）均通过；完整日志见 hv 账单日志。

@@ -118,3 +118,9 @@
 - `com.kevin.kbsync`：重启后首轮 `runs=1`，23:15:20–23:19:27，`失败 0 个`、`last exit code=0`；Gitee 已同步，GitHub 经 SSH over 443 推送并同步成功；本地/Gitee/GitHub main 均 `c57078f40`。
 - 重启后高负载下 `secret_scan --rev HEAD` 全树约 3 分 42 秒（正常轮约 29 秒），非卡死。
 - 证据：`post-reboot-autostart-verified.log`。
+
+## S-714 补跑完整门禁（2026-12-27 23:24，通过）
+
+- `hv kb-check-s714-final bash kb-next/scripts/check.sh`：**1660 passed**（product+native_agent）+ **182 passed**（kb_core+legacy），rc=0。
+- 92 秒、峰值内存 1.06GB；compileall / ruff / check_no_flask / check_no_cloud 全通过。
+- 证据：`s714-full-gate.log`；hv 原始日志在 `~/Library/Logs/heavy/20261227-232313_kb-check-s714-final.log`。
