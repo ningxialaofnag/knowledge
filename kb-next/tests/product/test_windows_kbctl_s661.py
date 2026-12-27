@@ -22,6 +22,11 @@ from windows import kbctl  # noqa: E402
 
 def _win_env(appdata, **extra):
     env = {'APPDATA': str(appdata), 'PATH': os.environ.get('PATH', '')}
+    # 真实 Windows 上 Python 的 socket 初始化还依赖系统目录环境变量；少了它
+    # 会让假服务的 socket() 报 WinError 10106，测试看起来像 kbctl 启动失败。
+    for key in ('SYSTEMROOT', 'SystemRoot', 'WINDIR'):
+        if os.environ.get(key):
+            env[key] = os.environ[key]
     env.update(extra)
     return env
 

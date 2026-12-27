@@ -23,7 +23,7 @@ def test_bulk_ingest_imports_without_os_sysconf():
     code = "\n".join([
         "import os, sys",
         f"sys.path.insert(0, {str(ROOT)!r})",
-        "del os.sysconf",
+        "if hasattr(os, 'sysconf'): del os.sysconf",
         "import bulk_ingest",
         "print('IMPORT_OK')",
     ])
@@ -93,7 +93,9 @@ def test_gateway_windows_skips_unix_socket_and_starts_tcp(monkeypatch):
         def add_signal_handler(self, *a, **k):
             pass
 
-    monkeypatch.setattr(gw.asyncio, "start_unix_server", no_unix)
+    # Windows 的真实 asyncio 没有 start_unix_server 属性；raising=False
+    # 让这条“不得调用”的哨兵在两类平台上都能安装。
+    monkeypatch.setattr(gw.asyncio, "start_unix_server", no_unix, raising=False)
     monkeypatch.setattr(gw.asyncio, "start_server", fake_start_server)
     monkeypatch.setattr(gw.asyncio, "Event", lambda: Stop())
     monkeypatch.setattr(gw.asyncio, "get_event_loop", lambda: Loop())

@@ -15,7 +15,8 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[3]
 KB_SRC = ROOT / "kb-next" / "src"
-for entry in (str(ROOT), str(KB_SRC)):
+SDK_SRC = ROOT / "kb-next" / "sdk" / "src"
+for entry in (str(ROOT), str(KB_SRC), str(SDK_SRC)):
     if entry not in sys.path:
         sys.path.insert(0, entry)
 

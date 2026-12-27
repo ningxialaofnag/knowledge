@@ -2,6 +2,7 @@
 from __future__ import annotations
 
 import os
+import subprocess
 import sys
 from pathlib import Path
 
@@ -12,18 +13,19 @@ if str(ROOT) not in sys.path:
 from windows import setup  # noqa: E402
 
 
-def fake_python(tmp_path, body):
+def fake_python(tmp_path):
     p = tmp_path / 'python'
-    p.write_text('#!/bin/sh\n' + body, encoding='utf-8')
-    p.chmod(0o755)
+    p.write_bytes(b'')
     return {'venv_python': p, 'base': tmp_path}
 
 
-def test_dll_load_failure_mentions_vc_runtime_download(tmp_path):
-    layout = fake_python(
-        tmp_path,
-        'echo "ImportError: DLL load failed while importing onnxruntime_pybind11_state" >&2\n'
-        'exit 1\n')
+def test_dll_load_failure_mentions_vc_runtime_download(tmp_path, monkeypatch):
+    layout = fake_python(tmp_path)
+    monkeypatch.setattr(
+        setup.subprocess, 'run',
+        lambda *a, **k: subprocess.CompletedProcess(
+            a[0] if a else [], 1, '',
+            'ImportError: DLL load failed while importing onnxruntime_pybind11_state\n'))
 
     problem = setup.onnxruntime_problem(layout, dict(os.environ))
 
@@ -33,8 +35,12 @@ def test_dll_load_failure_mentions_vc_runtime_download(tmp_path):
     assert 'DLL load failed' in problem
 
 
-def test_successful_onnxruntime_import_has_no_problem(tmp_path):
-    layout = fake_python(tmp_path, 'echo "KB_ONNXRUNTIME_OK 1.32.0"\n')
+def test_successful_onnxruntime_import_has_no_problem(tmp_path, monkeypatch):
+    layout = fake_python(tmp_path)
+    monkeypatch.setattr(
+        setup.subprocess, 'run',
+        lambda *a, **k: subprocess.CompletedProcess(
+            a[0] if a else [], 0, 'KB_ONNXRUNTIME_OK 1.32.0\n', ''))
 
     assert setup.onnxruntime_problem(layout, dict(os.environ)) == ''
 

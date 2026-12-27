@@ -22,7 +22,9 @@ def test_gbk_pipe_is_reconfigured_to_utf8(monkeypatch):
     stream.flush()
 
     assert stream.encoding.lower().replace('-', '') == 'utf8'
-    assert buf.getvalue() == '✓ 知识中枢\n'.encode('utf-8')
+    # TextIOWrapper 在 Windows 上把 \n 写成 \r\n；这里只核对编码与字符，
+    # 不把平台换行差异误判为 GBK 崩溃。
+    assert buf.getvalue().replace(b'\r\n', b'\n') == '✓ 知识中枢\n'.encode('utf-8')
 
 
 def test_none_stdio_is_ignored(monkeypatch):
@@ -56,5 +58,5 @@ def test_compatible_stdio_keeps_gbk_for_old_updater(monkeypatch):
     print('知识中枢')
     stream.flush()
 
-    assert buf.getvalue() == '知识中枢\n'.encode('gbk')
+    assert buf.getvalue().replace(b'\r\n', b'\n') == '知识中枢\n'.encode('gbk')
     assert not buf.getvalue().startswith(b'\xef\xbb\xbf')
