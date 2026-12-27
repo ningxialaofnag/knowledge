@@ -153,3 +153,16 @@ cd kb-next && .venv/bin/python -m pytest \
   未建 venv/知识根、未起服务。**本次不是通过验收**（21H2 无 AVX，按设计拒绝）；完整通过证据仍靠 GitHub 托管
   **25H2**（Prism AVX）四轮。A-10 不关闭。证据见
   [`a10-win11-local-vm-21h2-20261228/README.md`](a10-win11-local-vm-21h2-20261228/README.md)。
+
+- **A-10 Windows 11 ARM64 客户端桌面标准非管理员用户 WebView2 桌面壳（2026-12-28）**：在 GitHub
+  托管 `windows-11-arm`（Windows 11 Enterprise 25H2 10.0.26200、ARM64 客户端桌面、交互会话 2、
+  Prism x64 模拟）上，管理员侧建临时本地用户 `kbci`（只属 Users）；以 `kbci` 身份全新安装
+  2.0.72 正式 ZIP（postcheck 七项全 true）并启动 `windows\kbshell.py`：`user=kbci`、
+  `is_admin=false`、`expected_standard_user=true`；CDP target 49.3 s 出现、原生窗口可见
+  （title=知识中枢）、10 个导航页逐项点击无报错、控制台 0 异常、四服务全 200、`/api/about`=2.0.72、
+  二次启动退出 0 且仍 1 个窗口、`WM_CLOSE` 后 1.9 s 退出 0、四端口 8.0 s 内释放、清理
+  `REMOVED_USER=True`/`REMOVED_PROFILE=True`/rc=0。运行 **52147896714**（success，head
+  `667055594`，测试 elapsed 790.4 s，errors=[]）。**仍是 ARM64 客户端 + Prism x64 模拟，
+  不是 Windows 10、不是 Windows 11 x64 原生客户端桌面**；商业杀毒实时防护与 SmartScreen 信誉
+  仍未验收，A-10 不关闭。证据见
+  [`a10-win11-arm-stduser-gui-20261228/README.md`](a10-win11-arm-stduser-gui-20261228/README.md)。

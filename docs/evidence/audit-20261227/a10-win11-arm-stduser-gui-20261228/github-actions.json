@@ -1,0 +1,33 @@
+{
+  "repository": "ningxialaofnag/knowledge",
+  "workflow": "A10 Windows 11 ARM64 client desktop standard-user WebView2 GUI shell verification",
+  "run_id": 52147896714,
+  "run_number": 1,
+  "run_url": "https://github.com/ningxialaofnag/knowledge/actions/runs/52147896714",
+  "event": "push",
+  "head_branch": "a10-win11-arm-stduser-gui-2072",
+  "head_sha": "667055594816527fa707c3dd7ddeaba58ba8e671",
+  "status": "completed",
+  "conclusion": "success",
+  "created_at": "2026-12-27T17:51:11Z",
+  "updated_at": "2026-12-27T18:08:49Z",
+  "jobs": [
+    {
+      "id": 161251751445,
+      "name": "standard-user-gui",
+      "status": "completed",
+      "conclusion": "success",
+      "started_at": "2026-12-27T17:51:14Z",
+      "completed_at": "2026-12-27T18:08:49Z",
+      "html_url": "https://github.com/ningxialaofnag/knowledge/actions/runs/52147896714/job/161251751445"
+    }
+  ],
+  "artifacts": [
+    {
+      "name": "a10-win11-arm-stduser-gui-2072-evidence",
+      "size_in_bytes": 307942,
+      "created_at": "2026-12-27T18:08:38Z"
+    }
+  ],
+  "artifact_sha256": "acd2506c5de77545d6c00e17145793f19775b51a7f29cf4efa3a90748bab9d37"
+}

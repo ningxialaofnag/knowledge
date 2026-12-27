@@ -1,0 +1,15 @@
+{
+  "title": "知识中枢",
+  "url": "http://127.0.0.1:8765/?page=agent",
+  "ready_state": "complete",
+  "body_len": 53,
+  "body_head": "本地时间\n2026-12-27 10:07:14\n工作台\n/\n智能写作\n搜索知识或跳转\n⌘K\n服务正常\n知",
+  "body_has_version": false,
+  "viewport": {
+    "w": 1028,
+    "h": 749,
+    "outerW": 1028,
+    "outerH": 749,
+    "dpr": 1
+  }
+}

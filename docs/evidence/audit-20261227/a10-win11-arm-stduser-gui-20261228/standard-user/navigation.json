@@ -1,0 +1,82 @@
+[
+  {
+    "page": "agent",
+    "url": "http://127.0.0.1:8765/?page=agent",
+    "title": "知识中枢",
+    "body_len": 53,
+    "body_head": "本地时间\n2026-12-27 10:07:18\n工作台\n/\n智能写作\n搜索知识或跳转\n⌘K\n服务正常\n知",
+    "click_error": null
+  },
+  {
+    "page": "dash",
+    "url": "http://127.0.0.1:8765/?page=agent",
+    "title": "知识中枢",
+    "body_len": 689,
+    "body_head": "本地时间\n2026-12-27 10:07:20\n知识\n/\n知识概览\n搜索知识或跳转\n⌘K\n服务正常\n知\n01\nKNOWLEDGE OVERVIEW\n知识，一眼",
+    "click_error": null
+  },
+  {
+    "page": "search",
+    "url": "http://127.0.0.1:8765/?page=agent",
+    "title": "知识中枢",
+    "body_len": 271,
+    "body_head": "本地时间\n2026-12-27 10:07:21\n知识\n/\n语义检索\n搜索知识或跳转\n⌘K\n服务正常\n知\n02\nSEMANTIC SEARCH\n把问题，换成证据",
+    "click_error": null
+  },
+  {
+    "page": "docs",
+    "url": "http://127.0.0.1:8765/?page=agent",
+    "title": "知识中枢",
+    "body_len": 52,
+    "body_head": "本地时间\n2026-12-27 10:07:23\n知识\n/\n文档管理\n搜索知识或跳转\n⌘K\n服务正常\n知",
+    "click_error": null
+  },
+  {
+    "page": "wiki",
+    "url": "http://127.0.0.1:8765/?page=agent",
+    "title": "知识中枢",
+    "body_len": 875,
+    "body_head": "本地时间\n2026-12-27 10:07:24\n知识\n/\nWiki知识\n搜索知识或跳转\n⌘K\n服务正常\n知\n04\nKNOWLEDGE LIBRARY\n从资料到",
+    "click_error": null
+  },
+  {
+    "page": "nebula",
+    "url": "http://127.0.0.1:8765/?page=agent",
+    "title": "知识中枢",
+    "body_len": 52,
+    "body_head": "本地时间\n2026-12-27 10:07:26\n知识\n/\n知识图谱\n搜索知识或跳转\n⌘K\n服务正常\n知",
+    "click_error": null
+  },
+  {
+    "page": "conv",
+    "url": "http://127.0.0.1:8765/?page=agent",
+    "title": "知识中枢",
+    "body_len": 258,
+    "body_head": "本地时间\n2026-12-27 10:07:28\n知识\n/\n对话记录\n搜索知识或跳转\n⌘K\n服务正常\n知\n05\nCONVERSATION ARCHIVE\n历史对",
+    "click_error": null
+  },
+  {
+    "page": "eval",
+    "url": "http://127.0.0.1:8765/?page=agent",
+    "title": "知识中枢",
+    "body_len": 498,
+    "body_head": "本地时间\n2026-12-27 10:07:29\n管理\n/\n评估优化\n搜索知识或跳转\n⌘K\n服务正常\n知\n06\nQUALITY & EVALUATION\n质量，",
+    "click_error": null
+  },
+  {
+    "page": "settings",
+    "url": "http://127.0.0.1:8765/?page=agent",
+    "title": "知识中枢",
+    "body_len": 564,
+    "body_head": "本地时间\n2026-12-27 10:07:31\n管理\n/\n系统设置\n搜索知识或跳转\n⌘K\n服务正常\n知\n07\nSYSTEM SETTINGS\n系统，按你的方式",
+    "click_error": null
+  },
+  {
+    "page": "env",
+    "url": "http://127.0.0.1:8765/env",
+    "title": "运行环境 · 知识中枢",
+    "body_len": 702,
+    "body_head": "运行环境\n检查中…\n← 返回知识中枢\n\n这个页面管的是第三方运行环境：Python 解释器、13 个依赖库、向量模型。 它们不在发行包里——包内只有我们自己的代",
+    "click_error": null
+  }
+]
