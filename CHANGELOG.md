@@ -13,6 +13,12 @@
 - 从目录清单里移除某个来源后，它已入库的文档怎么处理（现在只是标记“来源不存在”）
 - 安装器配置页的多目录交互，需要真机再点一遍
 
+## [2.0.63] - 2026-12-27
+
+### 修复
+
+- **Windows 上 BM25 索引重建失败（S-691）**：Windows 用 mmap 加载旧索引后会继续占用 `.npy`；后台定时重建或子进程 `bm25_build.py` 调 `save()` 时，`os.replace()` 覆盖旧文件被 Windows 拒绝（`PermissionError: [WinError 5] 拒绝访问` / `PermissionError(13)`），搜索只能停在使用旧索引。根因：`bm25_fast.load()` 无条件 `np.load(..., mmap_mode='r')`，而 Windows 不允许替换仍被内存映射的文件（POSIX 允许）。修法：新增 `_load_mmap_mode()`，Windows 索引数组整块读入内存并释放文件句柄，POSIX 保持 mmap；根 `bm25_fast.py` 与 `kb-next/src/kb_core/bm25.py` 同步。Windows 11 ARM64 + x64 模拟环境、Python 3.12.10 AMD64、numpy 2.3.5 实测：旧码 `load_type=memmap`、`REBUILD_SAVE=FAIL PermissionError(13)`；修复版 `load_type=ndarray`、`REBUILD_SAVE=OK`（`docs/evidence/audit-20261227/s691-bm25-windows-mmap-raw.txt`）。新增 `test_bm25_windows_mmap_s691.py`；完整门禁 **1627 + 180 passed**（74s / 1.04GB，`docs/evidence/audit-20261227/full-check-2063-s691-raw.log`）。
+
 ## [2.0.62] - 2026-12-27
 
 ### 修复
