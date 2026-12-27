@@ -17,9 +17,9 @@
 
 `MIT licensed` · `macOS 13+` · `fnOS NAS` · `Linux` · `Windows: x64 source installer (Python 3.12 required; Windows 11 ARM64 + x64 emulation tested; true x64 Windows not yet accepted; Edge WebView2 desktop window added in 2.0.60)`
 
-> **Current version: 2.0.68 (Personal Edition, 2026-12-27).** 2.0.68 fixes two regressions found on real Windows: in knowledge-root mode the intelligent-writing model projection was written under the program's `data/config` while the legacy knowledge worker reads the selected root's `系统数据/config`, so changing the default model did not reach the worker (S-705); and the Windows uninstaller imported the installer only to resolve paths, triggering `paddle_boot` import side effects that created `data` in the program directory and made `--remove-program` refuse itself (S-706). Real Windows 11 ARM64 + x64 emulation verified the projection, legacy-worker readback and isolated-copy uninstall. The emulation layer still has no AVX; real x64 OCR and the full daily workflow remain unaccepted, and A-10 stays open.
+> **Current version: 2.0.69 (Personal Edition, 2026-12-27).** 2.0.69 fixes exact short-keyword search in small knowledge bases (S-707): results containing the literal query were dropped before the exact-match bonus because BM25 scores below 8 and short-query vector scores were negative; two-character keywords were also excluded by the three-character exact-match minimum. It also centers the web evidence excerpt on the matched phrase instead of hiding matches beyond the first 600 characters (S-708). Real Windows 11 ARM64 + x64 emulation completed upload → auto-ingest → compile → quality-100 knowledge page → search → Wiki → writing-agent citation. That emulation layer still lacks AVX; true x64 OCR and the full daily workflow remain unaccepted, and A-10 stays open.
 >
-> 2.0.68 engineering record: see CHANGELOG and `docs/evidence/release-2.0.68-20261227/`; the 2.0.67 multi-format pipeline is documented at `docs/evidence/audit-20261227/windows-vm-test-20261227/s701-windows-multiformat-kpages.md`.
+> 2.0.69 engineering record: see CHANGELOG, `docs/evidence/release-2.0.69-20261227/` and `docs/evidence/audit-20261227/s707-s708-windows2068-daily-flow.md`.
 
 ---
 

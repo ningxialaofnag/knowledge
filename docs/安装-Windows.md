@@ -1,6 +1,6 @@
 # 在 Windows 10 / 11 上安装知识中枢
 
-> **当前状态（2.0.68）**：2.0.68 修复两个 Windows 实测问题：知识根模式下智能写作模型设置的兼容投影写到程序目录、旧知识维护 worker 读不到默认模型（S-705）；Windows 卸载器为取路径导入安装器、由 `paddle_boot` 导入副作用在程序目录生成 `data`，导致 `--remove-program` 自拦（S-706）。真实 Windows 11 ARM64 + x64 模拟层已复测默认模型切换、旧 worker 读回与隔离副本卸载。仍在 Windows 11 ARM64 + x64 模拟层验证（Python 3.12.10 AMD64，无 AVX）；真正 x64 Windows、Windows 10、原生 ARM64/32 位、真实 PaddleOCR 与完整日常 GUI 仍未验收，A-10 未关闭。记录见 `docs/evidence/release-2.0.68-20261227/`、`docs/evidence/audit-20261227/windows-vm-test-20261227/s705-model-projection-root.md` 与同目录 `s706-windows-uninstaller-selflock.md`。
+> **当前状态（2.0.69）**：2.0.69 修复小知识库的精确短关键词检索（S-707），并让网页检索的证据摘录围绕命中词显示（S-708），不再把位于长文末尾的命中截在 600 字外。已在 Windows 11 ARM64 + x64 模拟层（Python 3.12.10 AMD64，无 AVX）的 2.0.68 安装副本上通过真实 WebView2 复测：上传新 DOCX 约 56 秒自动入库、编译后生成 quality 100 的知识页、Wiki 可见原文证据、智能写作引用文档回答，修复后短词检索命中并高亮。真正 x64 Windows、Windows 10、原生 ARM64/32 位、真实 PaddleOCR 与完整普通日常流程仍未验收，A-10 不关闭。记录见 `docs/evidence/audit-20261227/s707-s708-windows2068-daily-flow.md` 与同目录原始日志/截图。
 > macOS 请看 [安装-macOS.md](安装-macOS.md)，飞牛 NAS 请看 [安装-飞牛NAS.md](安装-飞牛NAS.md)。
 
 ## 你需要准备
