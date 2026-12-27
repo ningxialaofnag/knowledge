@@ -1,0 +1,75 @@
+version 2.0.64
+source_hashes:
+  48990f516695397ab6acab0cd927aaeb95cd84ce088e0f0417bd30c41351fca7 CHANGELOG.md
+  f129307db2e681aa8ff3c4548ea40b69c19bc8d1438276fb0290a4ff176e869e README.en.md
+  60552932578b9bdc68076bad0629bcb0d63181029b1a249e1e94f241a8c2eecd README.md
+  e24d984ba1dbe3628f2aced545982b0eb57c9dbd4a697e1cdc36e4df0bf376c8 config.py
+  c0340bc22b559ed717885414e5aaf18acfd8a2298594de1b89b38052613df4ea deploy/self_update.py
+  aefc849df9d84557156925bce7171646ebfbd210c0438c37b54eda30b8819e79 docs/安装-Windows.md
+  a57571a5a2a2b90961290005882e2354143e845d502e5882f2cd3877b3bd87ea kb-next/builtin/extensions.json
+  8a883473d8d74dcb59bc871b75295378e729bc625a0c3d0a55d4ad2a791ede5f kb-next/docs/UPSTREAM.md
+  37cc0827bcfdadc71411cd213114bfe2a510f0f1b7ff7eba22bfcfbfb344fb12 kb-next/pyproject.toml
+  3c6d6a4e4e82153f58b8ff5adb8758ed5fe81436fd3d24a3c2a3bc54f1a3c433 kb-next/src/kb_core/__init__.py
+  35e3663a0d7fdb3eaf92de02cc04a46447bccfad9804c606b3e481abecdbefb8 kb-next/src/langbot/__init__.py
+  531183eb251b3ff993ebf970390be2ba1cb8d1afdc689d5f08264a85ecf12f76 kb-next/src/langbot/pkg/product/version.py
+  9bda9e16ce0a58a6a34c3026a7031753c83ecf4f249b9400f2bf6ca804535fcd kb-next/tests/product/test_model_manager_config_path_s695.py
+  bb3f18552d1df59e420ba7af656d19db3922997fae1509f95396642d7b5a71f7 kb-next/tests/product/test_windows_kbctl_s661.py
+  c90e122f7a989354a4fc94a9adfb82425449d6a28dbc0a9f7cd1de8b752f0102 kb-next/tests/product/test_windows_native_box_paths_s657.py
+  412247751cb6b50929de38c47f20135d6bb82fd5b93bcf1241ce11e582e05c08 kb-next/tests/product/test_windows_onnxruntime_s673.py
+  b68be535e57216a5c97f6f309958d6c22a219a427bcd11b473f5edfd482b0caa kb-next/tests/product/test_windows_runtime_s650_s654.py
+  ea92b3aafa93e59b51158db41a2f439775100cdcac0990cf56e06580a802b0c1 kb-next/tests/product/test_windows_utf8_stdio_s671.py
+  5294a4140682f00b64b87baf86791c8478f7ae651a85096eaabd89dfdd16ffd0 mac/KBShell
+  89aa85aab624a38978e5a5e5857579d4332ddbf09562422fdc42798ad3120e66 model_manager.py
+fpk outer entries= 38
+app.tgz bytes= 87541958 sha256= bc50ad58d45f8857c10570324061dfe0cfc5fbce993838d0b9554248251ffb85
+fpk-app entries= 3327 files= 2926 private= 0 amr= 0
+fpk model_manager.py path= ./kb/model_manager.py present= True sha_match= True
+fpk deploy/self_update.py path= ./kb/deploy/self_update.py present= True sha_match= True
+fpk config.py path= ./kb/config.py present= True sha_match= True
+fpk kb-next/pyproject.toml path= ./kb/kb-next/pyproject.toml present= True sha_match= True
+fpk kb-next/src/kb_core/__init__.py path= ./kb/kb-next/src/kb_core/__init__.py present= True sha_match= True
+fpk kb-next/src/langbot/__init__.py path= ./kb/kb-next/src/langbot/__init__.py present= True sha_match= True
+fpk kb-next/src/langbot/pkg/product/version.py path= ./kb/kb-next/src/langbot/pkg/product/version.py present= True sha_match= True
+fpk kb-next/builtin/extensions.json path= ./kb/kb-next/builtin/extensions.json present= True sha_match= True
+fpk CHANGELOG.md path= ./kb/CHANGELOG.md present= True sha_match= True
+fpk README.md path= ./kb/README.md present= True sha_match= True
+fpk README.en.md path= ./kb/README.en.md present= True sha_match= True
+fpk docs/安装-Windows.md path= ./kb/docs/安装-Windows.md present= True sha_match= True
+fpk mac/KBShell path= ./kb/mac/KBShell present= True sha_match= True
+winzip entries= 8301 private= 0 amr= 0
+winzip model_manager.py path= 知识中枢-2.0.64/model_manager.py present= True sha_match= True
+winzip deploy/self_update.py path= 知识中枢-2.0.64/deploy/self_update.py present= True sha_match= True
+winzip config.py path= 知识中枢-2.0.64/config.py present= True sha_match= True
+winzip kb-next/pyproject.toml path= 知识中枢-2.0.64/kb-next/pyproject.toml present= True sha_match= True
+winzip kb-next/src/kb_core/__init__.py path= 知识中枢-2.0.64/kb-next/src/kb_core/__init__.py present= True sha_match= True
+winzip kb-next/src/langbot/__init__.py path= 知识中枢-2.0.64/kb-next/src/langbot/__init__.py present= True sha_match= True
+winzip kb-next/src/langbot/pkg/product/version.py path= 知识中枢-2.0.64/kb-next/src/langbot/pkg/product/version.py present= True sha_match= True
+winzip kb-next/builtin/extensions.json path= 知识中枢-2.0.64/kb-next/builtin/extensions.json present= True sha_match= True
+winzip CHANGELOG.md path= 知识中枢-2.0.64/CHANGELOG.md present= True sha_match= True
+winzip README.md path= 知识中枢-2.0.64/README.md present= True sha_match= True
+winzip README.en.md path= 知识中枢-2.0.64/README.en.md present= True sha_match= True
+winzip docs/安装-Windows.md path= 知识中枢-2.0.64/docs/安装-Windows.md present= True sha_match= True
+winzip mac/KBShell path= 知识中枢-2.0.64/mac/KBShell present= True sha_match= True
+winzip kb-next/tests/product/test_model_manager_config_path_s695.py path= 知识中枢-2.0.64/kb-next/tests/product/test_model_manager_config_path_s695.py present= True sha_match= True
+winzip kb-next/tests/product/test_windows_kbctl_s661.py path= 知识中枢-2.0.64/kb-next/tests/product/test_windows_kbctl_s661.py present= True sha_match= True
+winzip kb-next/tests/product/test_windows_native_box_paths_s657.py path= 知识中枢-2.0.64/kb-next/tests/product/test_windows_native_box_paths_s657.py present= True sha_match= True
+winzip kb-next/tests/product/test_windows_onnxruntime_s673.py path= 知识中枢-2.0.64/kb-next/tests/product/test_windows_onnxruntime_s673.py present= True sha_match= True
+winzip kb-next/tests/product/test_windows_runtime_s650_s654.py path= 知识中枢-2.0.64/kb-next/tests/product/test_windows_runtime_s650_s654.py present= True sha_match= True
+winzip kb-next/tests/product/test_windows_utf8_stdio_s671.py path= 知识中枢-2.0.64/kb-next/tests/product/test_windows_utf8_stdio_s671.py present= True sha_match= True
+winzip kb-next/docs/UPSTREAM.md path= 知识中枢-2.0.64/kb-next/docs/UPSTREAM.md present= True sha_match= True
+dmg files= 2975 private= 0 amr= 0
+dmg model_manager.py matches= ['知识中枢 安装器.app/Contents/Resources/payload/model_manager.py'] sha_match= True
+dmg deploy/self_update.py matches= ['知识中枢 安装器.app/Contents/Resources/payload/deploy/self_update.py'] sha_match= True
+dmg config.py matches= ['知识中枢 安装器.app/Contents/Resources/payload/config.py'] sha_match= True
+dmg kb-next/pyproject.toml matches= ['知识中枢 安装器.app/Contents/Resources/payload/kb-next/pyproject.toml'] sha_match= True
+dmg kb-next/src/kb_core/__init__.py matches= ['知识中枢 安装器.app/Contents/Resources/payload/kb-next/src/kb_core/__init__.py'] sha_match= True
+dmg kb-next/src/langbot/__init__.py matches= ['知识中枢 安装器.app/Contents/Resources/payload/kb-next/src/langbot/__init__.py'] sha_match= True
+dmg kb-next/src/langbot/pkg/product/version.py matches= ['知识中枢 安装器.app/Contents/Resources/payload/kb-next/src/langbot/pkg/product/version.py'] sha_match= True
+dmg kb-next/builtin/extensions.json matches= ['知识中枢 安装器.app/Contents/Resources/payload/kb-next/builtin/extensions.json'] sha_match= True
+dmg CHANGELOG.md matches= ['知识中枢 安装器.app/Contents/Resources/payload/CHANGELOG.md'] sha_match= True
+dmg README.md matches= ['知识中枢 安装器.app/Contents/Resources/payload/README.md'] sha_match= True
+dmg README.en.md matches= ['知识中枢 安装器.app/Contents/Resources/payload/README.en.md'] sha_match= True
+dmg docs/安装-Windows.md matches= ['知识中枢 安装器.app/Contents/Resources/payload/docs/安装-Windows.md'] sha_match= True
+dmg mac/KBShell matches= ['知识中枢 安装器.app/Contents/Resources/payload/mac/KBShell'] sha_match= True
+dmg KBShell 知识中枢 安装器.app/Contents/Resources/payload/mac/KBShell 410192 5294a4140682f00b64b87baf86791c8478f7ae651a85096eaabd89dfdd16ffd0
+ALL_KEY_MATCH= True failures= []

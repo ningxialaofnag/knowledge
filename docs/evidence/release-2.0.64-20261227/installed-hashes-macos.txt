@@ -1,0 +1,50 @@
+2.0.64 macOS installed vs repo SHA-256
+model_manager.py
+  installed 89aa85aab624a38978e5a5e5857579d4332ddbf09562422fdc42798ad3120e66
+  repo      89aa85aab624a38978e5a5e5857579d4332ddbf09562422fdc42798ad3120e66
+  match=True
+deploy/self_update.py
+  installed c0340bc22b559ed717885414e5aaf18acfd8a2298594de1b89b38052613df4ea
+  repo      c0340bc22b559ed717885414e5aaf18acfd8a2298594de1b89b38052613df4ea
+  match=True
+config.py
+  installed e24d984ba1dbe3628f2aced545982b0eb57c9dbd4a697e1cdc36e4df0bf376c8
+  repo      e24d984ba1dbe3628f2aced545982b0eb57c9dbd4a697e1cdc36e4df0bf376c8
+  match=True
+README.md
+  installed 60552932578b9bdc68076bad0629bcb0d63181029b1a249e1e94f241a8c2eecd
+  repo      60552932578b9bdc68076bad0629bcb0d63181029b1a249e1e94f241a8c2eecd
+  match=True
+README.en.md
+  installed f129307db2e681aa8ff3c4548ea40b69c19bc8d1438276fb0290a4ff176e869e
+  repo      f129307db2e681aa8ff3c4548ea40b69c19bc8d1438276fb0290a4ff176e869e
+  match=True
+CHANGELOG.md
+  installed 48990f516695397ab6acab0cd927aaeb95cd84ce088e0f0417bd30c41351fca7
+  repo      48990f516695397ab6acab0cd927aaeb95cd84ce088e0f0417bd30c41351fca7
+  match=True
+docs/安装-Windows.md
+  installed aefc849df9d84557156925bce7171646ebfbd210c0438c37b54eda30b8819e79
+  repo      aefc849df9d84557156925bce7171646ebfbd210c0438c37b54eda30b8819e79
+  match=True
+kb-next/pyproject.toml
+  installed 37cc0827bcfdadc71411cd213114bfe2a510f0f1b7ff7eba22bfcfbfb344fb12
+  repo      37cc0827bcfdadc71411cd213114bfe2a510f0f1b7ff7eba22bfcfbfb344fb12
+  match=True
+kb-next/src/kb_core/__init__.py
+  installed 3c6d6a4e4e82153f58b8ff5adb8758ed5fe81436fd3d24a3c2a3bc54f1a3c433
+  repo      3c6d6a4e4e82153f58b8ff5adb8758ed5fe81436fd3d24a3c2a3bc54f1a3c433
+  match=True
+kb-next/src/langbot/pkg/product/version.py
+  installed 531183eb251b3ff993ebf970390be2ba1cb8d1afdc689d5f08264a85ecf12f76
+  repo      531183eb251b3ff993ebf970390be2ba1cb8d1afdc689d5f08264a85ecf12f76
+  match=True
+mac/KBShell
+  installed 5294a4140682f00b64b87baf86791c8478f7ae651a85096eaabd89dfdd16ffd0
+  repo      5294a4140682f00b64b87baf86791c8478f7ae651a85096eaabd89dfdd16ffd0
+  match=True
+app binary sha256 5294a4140682f00b64b87baf86791c8478f7ae651a85096eaabd89dfdd16ffd0 410192
+repo KBShell sha256 5294a4140682f00b64b87baf86791c8478f7ae651a85096eaabd89dfdd16ffd0 410192
+app_matches_repo= True
+support_KBShell_matches_repo= True
+ALL_MATCH= True

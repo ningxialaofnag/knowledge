@@ -1,0 +1,35 @@
+== hv ==
+名字  : kb-update-2064
+命令  : ./venv/bin/python /Users/kevin/kbwin-2063/mac_update_2064.py
+开始  : 2026-12-27 11:11:04
+预检  : 内存空闲 96%  swap 已用 0.00M  超时 1200s
+
+START 2026-12-27 11:11:04
+ABOUT_BEFORE 2.0.63 64d7eab766f7c8ffc99e9e9caa0b5787e00c05d9
+STATUS_BEFORE {'state': 'up_to_date', 'current_version': '2.0.63', 'latest_version': '2.0.63', 'can_apply': False}
+CHECK_HTTP 200 {"ok":true,"started":true}
+
+CHECK_POLL 2026-12-27 11:11:07 update_available 2.0.64 True
+APPLY_HTTP 200 {"auto_due_at":0,"auto_grace_seconds":600,"check":{"available_since":1798341067.634784,"behind_commits":"","blocked_reason":"","can_apply":true,"checked_at":1798341067.634784,"checked_at_text":"2026-12-27 11:11:07","commit_subject":"","current_version":"2.0.63","dirty":false,"error":"","last_attempt_at":1798341067.634784,"latest_tag":"v2.0.64","latest_version":"2.0.64","local_branch":"","local_com
+OP_ID 20261227-111107-061a9b
+2026-12-27 11:11:10 fetching 正在下载 Gitee 版本 正在从 Gitee 下载 v2.0.64 的源码归档… err=
+2026-12-27 11:12:02 checking 正在预检新版本 解压 v2.0.64 并在临时目录跑 pycheck，不触碰线上代码… err=
+2026-12-27 11:12:05 updating 正在切换代码 正在用 v2.0.64 的程序文件替换本机代码（数据、运行时不动）… err=
+2026-12-27 11:12:08 DOWN URLError
+2026-12-27 11:12:11 DOWN URLError
+2026-12-27 11:12:14 DOWN URLError
+2026-12-27 11:12:17 DOWN URLError
+2026-12-27 11:12:20 restarting 正在重启服务 代码已就位，正在重启知识中枢（第 1/2 次，约 10–60 秒）… err=
+2026-12-27 11:12:23 done 升级完成 已升级到 2.0.64 err=
+POST /api/about 200 {"commit":"92ffc33c7e36f77a6daccf44b957d3ebc0811304","contact":"","copyright":"\u00a9 2026 \u65b9\u5fd7\u5b81 \u00b7 \u77e5\u8bc6\u4e2d\u67a2","copyright_line":"\u00a9 2026 \u65b9\u5fd7\u5b81 \u00b7 \u77e5\u8bc6\u4e2d\u6
+POST /api/health 200 {"chunks":28558,"copyright":"\u00a9 2026 \u65b9\u5fd7\u5b81 \u00b7 \u77e5\u8bc6\u4e2d\u67a2","docs":239,"edges":6354,"index_sources":1708,"mobile":"","nodes":1443,"owner":"\u65b9\u5fd7\u5b81","rss_mb":null,"service":"rag
+POST /api/stats 200 {"chunks":28558,"compiled":237,"conv_days":417,"conv_msgs":28029,"doc_status":{"completed":237,"failed":0,"pending":0,"processing":2},"docs":239,"edges":6354,"index_sources":1708,"kpage_covered":238,"kpages":299,"nightly
+POST /api/update/status 200 {"auto_due_at":0,"auto_grace_seconds":600,"check":{"available_since":0,"behind_commits":"","blocked_reason":"","can_apply":false,"checked_at":1798341140.801861,"checked_at_text":"2026-12-27 11:12:20","commit_subject":"",
+DONE 2026-12-27 11:12:23
+
+== hv 账单 ==
+耗时      : 79s
+退出码    : 0
+峰值内存  : 0.03 GB
+峰值 CPU  : 0%  （macOS 单核算 100%，M4 Pro 共 1200%）
+日志      : /Users/kevin/Library/Logs/heavy/20261227-111104_kb-update-2064.log

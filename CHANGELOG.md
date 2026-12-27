@@ -30,7 +30,11 @@
 
 ### 发布与本机升级
 
-- 待发布：版本源已统一 2.0.64；三平台包、双站 release、本机/Windows 2.0.64 官方升级回读与清理见 `docs/evidence/release-2.0.64-20261227/README.md`。
+- 发布 tag `v2.0.64`（annotated `32ecc97c…`，peeled `92ffc33c7`）；GitHub 发行版 **499120404** / Gitee **1522557**，三包：FPK 87,583,826 B `00fcccdb…`、DMG 52,578,013 B `77b4f714…`、Windows zip 101,581,448 B `79f8fb9c…`；Gitee 三附件逐个完整下载回读 SHA-256 全匹配，GitHub API digest 全匹配；两站/本地均只留 v2.0.64，旧 v2.0.63 发行版与 tag 已清。
+- 本机官方自升级操作 **`20261227-111107-061a9b`** done（2.0.63→2.0.64，11:11:07–11:12:20，hv 79s）；`/api/about`=2.0.64 / `92ffc33c7e36`、health ok、up_to_date/can_apply=false、docs 239 / chunks 28,558 / nodes 1,443 / edges 6,354 / compiled 237 / kpages 299；安装副本关键文件与主线 SHA 一致。
+- **Windows 11 ARM64 + x64 模拟环境**经同一官方接口由 2.0.63 升级 2.0.64：操作 **`20261227-111250-e0aa95`** 11:12:50→11:15:52 done；`/api/about`=2.0.64 / `92ffc33…`、health ok、四服务全 200、WebView2 窗口仍在、python 进程无可见控制台；升级后的安装副本 29 个平台测试文件 **119 passed / 1 skipped**（36.96s）。
+- `dist/` 只留 2.0.64 三包+`.sha256`+用户手册；旧 2.0.63 三包、`deploy/.build`、`mac/installer/.build` 与本次升级备份 `20261227-111107-061a9b` 已清。完整证据 `docs/evidence/release-2.0.64-20261227/README.md`。
+- 边界不变：真正 x86-64 Windows、Windows 10、原生 ARM64/32 位、真实 x64 PaddleOCR 与配置模型后的完整日常 GUI 仍未验收，**A-10 不关闭**；S-698（旧站 `doctor.py` CLI 不能在 Windows 运行，非 UI/四服务路径）仅登记未修；NAS/Hnas 未动，A-01/A-03/A-06/A-07/A-09/A-12/A-13 仍待用户。
 
 ## [2.0.63] - 2026-12-27
 

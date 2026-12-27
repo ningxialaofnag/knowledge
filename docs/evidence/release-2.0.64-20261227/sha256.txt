@@ -1,0 +1,3 @@
+00fcccdb6e28876b177eb6d38b63d10e74524747922fbc0cbaef62a23fbdd196  dist/kb-agent_2.0.64_all.fpk
+77b4f71401127ccca35ed2ef736c27825cf0901f315ca239c14ed9aef25d2250  dist/知识中枢-2.0.64-macOS.dmg
+79f8fb9c4bdea95952993944b17e9b87e9af2eeb5ae504451287570c26e2fa1d  dist/知识中枢-2.0.64-Windows-x64.zip

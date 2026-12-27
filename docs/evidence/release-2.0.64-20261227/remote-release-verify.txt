@@ -1,0 +1,23 @@
+LOCAL 2.0.64 FILES
+  kb-agent_2.0.64_all.fpk 87583826 00fcccdb6e28876b177eb6d38b63d10e74524747922fbc0cbaef62a23fbdd196
+  知识中枢-2.0.64-Windows-x64.zip 101581448 79f8fb9c4bdea95952993944b17e9b87e9af2eeb5ae504451287570c26e2fa1d
+  知识中枢-2.0.64-macOS.dmg 52578013 77b4f71401127ccca35ed2ef736c27825cf0901f315ca239c14ed9aef25d2250
+GITEE RELEASES
+  v2.0.64 id= 1522557 name= 知识中枢 2.0.64
+    知识中枢-2.0.64-macOS.dmg
+    kb-agent_2.0.64_all.fpk
+    知识中枢-2.0.64-Windows-x64.zip
+    v2.0.64.zip
+    v2.0.64.tar.gz
+GITHUB RELEASES
+  v2.0.64 id= 499120404 name= 知识中枢 2.0.64
+    kb-agent_2.0.64_all.fpk 87583826 sha256:00fcccdb6e28876b177eb6d38b63d10e74524747922fbc0cbaef62a23fbdd196
+    KnowledgeHub-2.0.64-macOS.dmg 52578013 sha256:77b4f71401127ccca35ed2ef736c27825cf0901f315ca239c14ed9aef25d2250
+    KnowledgeHub-2.0.64-Windows-x64.zip 101581448 sha256:79f8fb9c4bdea95952993944b17e9b87e9af2eeb5ae504451287570c26e2fa1d
+GITEE REFS 92ffc33c7e36f77a6daccf44b957d3ebc0811304	refs/heads/main | 32ecc97c761d61c25703a8afbba28eef379ece8f	refs/tags/v2.0.64 | 92ffc33c7e36f77a6daccf44b957d3ebc0811304	refs/tags/v2.0.64^{}
+GITHUB REFS 92ffc33c7e36f77a6daccf44b957d3ebc0811304	refs/heads/main | 32ecc97c761d61c25703a8afbba28eef379ece8f	refs/tags/v2.0.64 | 92ffc33c7e36f77a6daccf44b957d3ebc0811304	refs/tags/v2.0.64^{}
+LOCAL_HEAD 92ffc33c7e36f77a6daccf44b957d3ebc0811304
+LOCAL_TAG_PEEL 92ffc33c7e36f77a6daccf44b957d3ebc0811304
+LOCAL_TAGS v2.0.64
+GITHUB_UPLOADED_EXPECTED True
+ONE_RELEASE_EACH True

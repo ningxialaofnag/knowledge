@@ -1,0 +1,12 @@
+cleaned_at=2026-12-27 11:17:17 CST
+removed 4 older 2.0.63 package files
+removed deploy/.build and mac/installer/.build
+removed knowledge-root update backup 20261227-111107-061a9b
+dist now:
+total 477496
+-rw-r--r--  1 kevin  staff    84M Dec 27 11:02 kb-agent_2.0.64_all.fpk
+-rw-------  1 kevin  staff   2.6M Dec 25 11:21 用户手册.pdf
+-rw-r--r--  1 kevin  staff    97M Dec 27 11:03 知识中枢-2.0.64-Windows-x64.zip
+-rw-r--r--  1 kevin  staff   102B Dec 27 11:03 知识中枢-2.0.64-Windows-x64.zip.sha256
+-rw-r--r--@ 1 kevin  staff    50M Dec 27 11:03 知识中枢-2.0.64-macOS.dmg
+backups now:
