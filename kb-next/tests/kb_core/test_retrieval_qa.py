@@ -113,6 +113,36 @@ def test_hybrid_fusion_exact_short_keyword_survives_low_bm25(monkeypatch):
         assert short["results"][0]["exact"] is True
 
 
+def test_single_chunk_negative_bm25_exact_match_s709(monkeypatch):
+    """S-709：单块语料的 BM25 IDF 全为负，查询原文精确词仍应命中。"""
+    text = "机房夜间巡检复核口令：青松九号。夜间值班负责人：周宁。"
+
+    class NegativeBM25:
+        def __len__(self):
+            return 1
+
+        def get_scores(self, tokens):
+            return np.array([-0.5493])
+
+    monkeypatch.setattr(retrieval.wiki, "search", lambda q, k: [{
+        "source": "kbqa-standard-user-a10.txt", "text": text, "score": 0.99,
+    }])
+    monkeypatch.setattr(retrieval, "_current_fingerprint", lambda: "fp-test")
+    monkeypatch.setattr(retrieval, "_in_quiet_window", lambda: False)
+    monkeypatch.setattr(retrieval, "_STATE", {
+        "bm25": NegativeBM25(),
+        "meta": [{"source": "kbqa-standard-user-a10.txt", "text": text}],
+        "fingerprint": "fp-test",
+        "built_at": 0,
+    })
+    res = retrieval.search_hybrid_ex("青松九号", 3, use_cache=False)
+    assert len(res["results"]) == 1
+    top = res["results"][0]
+    assert top["exact"] is True
+    assert top["kw_score"] < 0
+    assert top["matched"] == "向量+关键词"
+
+
 def test_meta_answer_counts_files_without_retrieval(monkeypatch, tmp_path):
     # 测试数据根来自 conftest；这里只增加一个工作文档，验证 meta 统计走盘上口径。
     doc = os.path.join(config.KB_WORKDOCS_DIR, "meta统计样本.md")

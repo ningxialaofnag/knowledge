@@ -1,0 +1,12 @@
+QUERY 青松九号 seconds 1 has_kbqa_doc True has_phrase True has_kevin_doc False chars 309
+TEXT 1 条结果 | 混合检索 · 25.8ms | 私有文档 | kbqa-standard-user-a10.txt | 原文命中 | 证据摘录 | KBQA 标准用户验收材料 2026-12-27 |  | 机房夜间巡检复核口令：青松九号。夜间值班负责人：周宁，分机：8842。 | 巡检要求：每两小时核对一次机房温度、湿度与门禁记录；发现异常应在十分钟内电话上报值班负责人，并在巡检记录中写明时间、位置和处理结果。 | 交接班要求：交班人必须确认上一个班次的异常事项已经处理或仍在跟踪；接班人需要在记录中签名，并复核门禁、供电和消防通道状态。 | 测试标记：K B Q A 标 准 用 户 独 立 知 识 根 验 收 专 用。 | 打开原文 | 定位文档 | 发给智能写作
+QUERY 蓝鲸七号 seconds 1 has_kbqa_doc False has_phrase False has_kevin_doc False chars 30
+TEXT ⌕ | 没有找到相关内容 | 可以换一个说法，或去掉限定词再试一次。
+ERRORS []
+SHOT \\Mac\Home\kbwin-2068-gui\a10-kbqa-search.png
+
+STDERR:
+#< CLIXML
+<Objs Version="1.1.0.1" xmlns="http://schemas.microsoft.com/powershell/2004/04"><Obj S="progress" RefId="0"><TN RefId="0"><T>System.Management.Automation.PSCustomObject</T><T>System.Object</T></TN><MS><I64 N="SourceId">1</I64><PR N="Record"><AV>正在准备首次使用模块。</AV><AI>0</AI><Nil /><PI>-1</PI><PC>-1</PC><T>Completed</T><SR>-1</SR><SD> </SD></PR></MS></Obj></Objs>
+RC=0
+HOST_ELAPSED=5.6s

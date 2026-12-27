@@ -1,0 +1,17 @@
+PAGE dash title 知识中枢 chars 846 version True
+BODY 知识中枢 | KNOWLEDGE HUB | 工作台 | 智能写作 | 知识 | 知识概览 | 语义检索 | 文档管理 | 1 | Wiki知识 | 0 | 知识图谱 | 对话记录 | - | ▸ | 管理 | 评估优化 | 系统设置 | ▸ | 已是最新 | v2.0.69 | 本地时间 | 2026-12-27 15:30:53 | © 2026 方志宁 · 知识中枢 | 知识 | / | 知识概览 | 搜索知识或跳转 | ⌘K | 服务正常 | 知 | 本地工作区 | 01 | KNOWLEDGE OVERVIEW | 知识，一眼看清 |  | 资料、节点与关系汇成一页；需要写作或查证时，从这里一步出发。 |  | 继续写作 | → | 语义检索 | CURRENT FOCUS | 入库进度 | ✓ 全部入库完成 | 100.0% | 已入库 1 / 1 | 待处理
+PAGE docs title 知识中枢 chars 175 version True
+BODY 知识中枢 | KNOWLEDGE HUB | 工作台 | 智能写作 | 知识 | 知识概览 | 语义检索 | 文档管理 | 1 | Wiki知识 | 0 | 知识图谱 | 对话记录 | - | ▸ | 管理 | 评估优化 | 系统设置 | ▸ | 已是最新 | v2.0.69 | 本地时间 | 2026-12-27 15:30:55 | © 2026 方志宁 · 知识中枢 | 知识 | / | 文档管理 | 搜索知识或跳转 | ⌘K | 服务正常 | 知 | 本地工作区
+PAGE wiki title 知识中枢 chars 998 version True
+BODY 知识中枢 | KNOWLEDGE HUB | 工作台 | 智能写作 | 知识 | 知识概览 | 语义检索 | 文档管理 | 1 | Wiki知识 | 7 | 知识图谱 | 对话记录 | - | ▸ | 管理 | 评估优化 | 系统设置 | ▸ | 已是最新 | v2.0.69 | 本地时间 | 2026-12-27 15:30:57 | © 2026 方志宁 · 知识中枢 | 知识 | / | Wiki知识 | 搜索知识或跳转 | ⌘K | 服务正常 | 知 | 本地工作区 | 04 | KNOWLEDGE LIBRARY | 从资料到知识页 |  | 内部文档、对话与外部采集按库整理；进入后左侧找页、右侧读正文。 |  | 7 | 个知识库 | 0 | 个页面 | 1 | 个知识块 | 管理原始文件 → | 内部知识 |  | 文档编译出的知识页、写作素材与成稿、对话归档。 |
+PAGE settings title 知识中枢 chars 689 version True
+BODY 知识中枢 | KNOWLEDGE HUB | 工作台 | 智能写作 | 知识 | 知识概览 | 语义检索 | 文档管理 | 1 | Wiki知识 | 7 | 知识图谱 | 对话记录 | - | ▸ | 管理 | 评估优化 | 系统设置 | ▸ | 已是最新 | v2.0.69 | 本地时间 | 2026-12-27 15:30:59 | © 2026 方志宁 · 知识中枢 | 管理 | / | 系统设置 | 搜索知识或跳转 | ⌘K | 服务正常 | 知 | 本地工作区 | 07 | SYSTEM SETTINGS | 系统，按你的方式运转 |  | 数据从哪里进来、知识怎么生成、什么时候自己跑；每个分节都能单独保存。 |  | ON THIS PAGE | 本页分节 | 总览 | 概览 | 内容来源 | 资料目录 | 文件上传 | 网络采集 | 对话记录 | WPS同步 | 知识
+PAGE env title 知识中枢 chars 689 version True
+BODY 知识中枢 | KNOWLEDGE HUB | 工作台 | 智能写作 | 知识 | 知识概览 | 语义检索 | 文档管理 | 1 | Wiki知识 | 7 | 知识图谱 | 对话记录 | - | ▸ | 管理 | 评估优化 | 系统设置 | ▸ | 已是最新 | v2.0.69 | 本地时间 | 2026-12-27 15:31:01 | © 2026 方志宁 · 知识中枢 | 管理 | / | 系统设置 | 搜索知识或跳转 | ⌘K | 服务正常 | 知 | 本地工作区 | 07 | SYSTEM SETTINGS | 系统，按你的方式运转 |  | 数据从哪里进来、知识怎么生成、什么时候自己跑；每个分节都能单独保存。 |  | ON THIS PAGE | 本页分节 | 总览 | 概览 | 内容来源 | 资料目录 | 文件上传 | 网络采集 | 对话记录 | WPS同步 | 知识
+ERRORS []
+SHOT_DASH \\Mac\Home\kbwin-2068-gui\a10-kbqa-env.png
+
+STDERR:
+#< CLIXML
+<Objs Version="1.1.0.1" xmlns="http://schemas.microsoft.com/powershell/2004/04"><Obj S="progress" RefId="0"><TN RefId="0"><T>System.Management.Automation.PSCustomObject</T><T>System.Object</T></TN><MS><I64 N="SourceId">1</I64><PR N="Record"><AV>正在准备首次使用模块。</AV><AI>0</AI><Nil /><PI>-1</PI><PC>-1</PC><T>Completed</T><SR>-1</SR><SD> </SD></PR></MS></Obj></Objs>
+RC=0

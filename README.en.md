@@ -17,9 +17,9 @@
 
 `MIT licensed` · `macOS 13+` · `fnOS NAS` · `Linux` · `Windows: x64 source installer (Python 3.12 required; Windows 11 ARM64 + x64 emulation tested; true x64 Windows not yet accepted; Edge WebView2 desktop window added in 2.0.60)`
 
-> **Current version: 2.0.69 (Personal Edition, 2026-12-27).** 2.0.69 fixes exact short-keyword search in small knowledge bases (S-707): results containing the literal query were dropped before the exact-match bonus because BM25 scores below 8 and short-query vector scores were negative; two-character keywords were also excluded by the three-character exact-match minimum. It also centers the web evidence excerpt on the matched phrase instead of hiding matches beyond the first 600 characters (S-708). Real Windows 11 ARM64 + x64 emulation completed upload → auto-ingest → compile → quality-100 knowledge page → search → Wiki → writing-agent citation. That emulation layer still lacks AVX; true x64 OCR and the full daily workflow remain unaccepted, and A-10 stays open.
+> **Current version: 2.0.70 (Personal Edition, 2026-12-27).** 2.0.70 fixes exact-keyword search when a tiny knowledge base has a single chunk (S-709): BM25 IDF values are all negative for a one-chunk corpus, so literal phrases such as “青松九号” were filtered out. Vector and BM25 candidates now both detect literal matches, and a negative-score BM25 candidate is retained when it contains the exact query. On Windows 11 ARM64 + x64 emulation, a temporary standard non-admin user with an isolated empty knowledge root uploaded one 230-character text file and got one “原文命中” result; the 2.0.69 S-707/S-708 fixes remain. AVX is still unavailable in that layer, so true x64/Windows 10 OCR and the full platform matrix remain unaccepted.
 >
-> 2.0.69 engineering record: see CHANGELOG, `docs/evidence/release-2.0.69-20261227/` and `docs/evidence/audit-20261227/s707-s708-windows2068-daily-flow.md`.
+> 2.0.70 engineering record: see CHANGELOG, `docs/evidence/release-2.0.70-20261227/`, `docs/evidence/audit-20261227/s709-standard-user-single-chunk-exact/` and `a10-win-standard-user-20261227/`.
 
 ---
 

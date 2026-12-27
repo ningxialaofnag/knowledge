@@ -1,0 +1,19 @@
+KBQA_PROCESSES=
+REMOVED_LOCAL_USER=1
+REMOVED_PROFILE_FOLDER=1
+REMOVED_PUBLIC_FILE=kbqa_close_shell.ps1
+REMOVED_PUBLIC_FILE=kbqa_prepare.txt
+REMOVED_PUBLIC_FILE=kbqa_prepare_root.ps1
+REMOVED_PUBLIC_FILE=kbqa_probe.ps1
+REMOVED_PUBLIC_FILE=kbqa_probe.txt
+REMOVED_PUBLIC_FILE=kbqa_shell_start.txt
+REMOVED_PUBLIC_FILE=kbqa_simple.txt
+REMOVED_PUBLIC_FILE=kbqa_start_shell.ps1
+LOCAL_USER_EXISTS=False
+PROFILE_EXISTS=False
+PUBLIC_LEFT=
+
+STDERR:
+#< CLIXML
+<Objs Version="1.1.0.1" xmlns="http://schemas.microsoft.com/powershell/2004/04"><Obj S="progress" RefId="0"><TN RefId="0"><T>System.Management.Automation.PSCustomObject</T><T>System.Object</T></TN><MS><I64 N="SourceId">1</I64><PR N="Record"><AV>正在准备首次使用模块。</AV><AI>0</AI><Nil /><PI>-1</PI><PC>-1</PC><T>Completed</T><SR>-1</SR><SD> </SD></PR></MS></Obj><Obj S="progress" RefId="1"><TNRef RefId="0" /><MS><I64 N="SourceId">2</I64><PR N="Record"><AV>正在准备首次使用模块。</AV><AI>0</AI><Nil /><PI>-1</PI><PC>-1</PC><T>Completed</T><SR>-1</SR><SD> </SD></PR></MS></Obj><Obj S="progress" RefId="2"><TNRef RefId="0" /><MS><I64 N="SourceId">2</I64><PR N="Record"><AV>正在准备首次使用模块。</AV><AI>0</AI><Nil /><PI>-1</PI><PC>-1</PC><T>Completed</T><SR>-1</SR><SD> </SD></PR></MS></Obj><Obj S="progress" RefId="3"><TNRef RefId="0" /><MS><I64 N="SourceId">2</I64><PR N="Record"><AV>正在准备首次使用模块。</AV><AI>0</AI><Nil /><PI>-1</PI><PC>-1</PC><T>Completed</T><SR>-1</SR><SD> </SD></PR></MS></Obj></Objs>
+RC=0

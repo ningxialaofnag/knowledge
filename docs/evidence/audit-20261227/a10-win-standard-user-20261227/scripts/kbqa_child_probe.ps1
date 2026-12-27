@@ -1,0 +1,12 @@
+[Console]::OutputEncoding = [Text.UTF8Encoding]::new($false)
+$out = 'C:\Users\Public\kbqa_probe.txt'
+"NOW=" + (Get-Date -Format o) | Out-File -LiteralPath $out -Encoding utf8
+"USER=" + [Security.Principal.WindowsIdentity]::GetCurrent().Name | Add-Content -LiteralPath $out -Encoding utf8
+"ELEVATED=" + ([Security.Principal.WindowsPrincipal][Security.Principal.WindowsIdentity]::GetCurrent()).IsInRole([Security.Principal.WindowsBuiltInRole]::Administrator) | Add-Content -LiteralPath $out -Encoding utf8
+"SESSION=" + (Get-Process -Id $PID).SessionId | Add-Content -LiteralPath $out -Encoding utf8
+"USER_INTERACTIVE=" + [Environment]::UserInteractive | Add-Content -LiteralPath $out -Encoding utf8
+"USERPROFILE=" + $env:USERPROFILE | Add-Content -LiteralPath $out -Encoding utf8
+"APPDATA=" + $env:APPDATA | Add-Content -LiteralPath $out -Encoding utf8
+"LOCALAPPDATA=" + $env:LOCALAPPDATA | Add-Content -LiteralPath $out -Encoding utf8
+"EXPLORER=" + ((Get-Process explorer -ErrorAction SilentlyContinue | ForEach-Object { "$($_.Id):$($_.SessionId)" }) -join ',') | Add-Content -LiteralPath $out -Encoding utf8
+"ADMIN_GROUP=" + [bool](whoami /groups | Select-String 'S-1-5-32-544') | Add-Content -LiteralPath $out -Encoding utf8

@@ -1,0 +1,12 @@
+STARTED_PID=468
+HEALTH_UP=True
+ABOUT={"commit":"032c9d4a22390bc19e5697f8b3f3a749e38b4f3d","contact":"","copyright":"© 2026 方志宁 · 知识中枢","copyright_line":"© 2026 方志宁 · 知识中枢 v2.0.69","endpoints":["/api/health","/api/version","/api/about","/api/update/status"],"license":"MIT 许可；可自由使用、修改、分发，保留版权声明即可（见仓库 LICENSE）。","mobile":"","ok":true,"org":"","owner":"方志宁","product":"知识中枢","version":"2.0.69","wechat":""}
+PYTHONW=468:|5288:
+PORT_8766=200
+PORT_8767=200
+PORT_8770=200
+PORT_8771=200
+
+STDERR:
+PC>-1</PC><T>Completed</T><SR>-1</SR><SD>已完成 Web 响应读取。(读取的字节数: 330)</SD></PR></MS></Obj><Obj S="progress" RefId="14"><TNRef RefId="0" /><MS><I64 N="SourceId">6</I64><PR N="Record"><AV>正在读取 Web 响应</AV><AI>174593042</AI><Nil /><PI>-1</PI><PC>-1</PC><T>Processing</T><SR>-1</SR><SD>正在读取响应流... (读取的字节数: 0)</SD></PR></MS></Obj><Obj S="progress" RefId="15"><TNRef RefId="0" /><MS><I64 N="SourceId">6</I64><PR N="Record"><AV>正在读取 Web 响应</AV><AI>174593042</AI><Nil /><PI>-1</PI><PC>-1</PC><T>Processing</T><SR>-1</SR><SD>正在读取响应流... (读取的字节数: 84)</SD></PR></MS></Obj><Obj S="progress" RefId="16"><TNRef RefId="0" /><MS><I64 N="SourceId">6</I64><PR N="Record"><AV>正在读取 Web 响应</AV><AI>174593042</AI><Nil /><PI>-1</PI><PC>-1</PC><T>Completed</T><SR>-1</SR><SD>已完成 Web 响应读取。(读取的字节数: 84)</SD></PR></MS></Obj></Objs>
+RC=0

@@ -1,0 +1,12 @@
+TARGET http://127.0.0.1:8768/?page=agent 知识中枢
+TITLE 知识中枢
+BODY_HAS_VERSION_2_0_69 True
+NAV [{'text': '智能写作', 'page': 'agent', 'cls': 'nav-item primary active'}, {'text': '知识概览', 'page': 'dash', 'cls': 'nav-item'}, {'text': '语义检索', 'page': 'search', 'cls': 'nav-item'}, {'text': '文档管理\n0', 'page': 'docs', 'cls': 'nav-item'}, {'text': 'Wiki知识\n0', 'page': 'wiki', 'cls': 'nav-item'}, {'text': '知识图谱', 'page': 'nebula', 'cls': 'nav-item'}, {'text': '对话记录\n-\n▸', 'page': 'conv', 'cls': 'nav-item'}, {'text': '评估优化', 'page': 'eval', 'cls': 'nav-item'}, {'text': '系统设置\n▸', 'page': 'settings', 'cls': 'nav-item'}, {'text': '运行环境缺', 'page': 'env', 'cls': 'nav-item'}]
+BODY 知识中枢 | KNOWLEDGE HUB | 工作台 | 智能写作 | 知识 | 知识概览 | 语义检索 | 文档管理 | 0 | Wiki知识 | 0 | 知识图谱 | 对话记录 | - | ▸ | 管理 | 评估优化 | 系统设置 | ▸ | 已是最新 | v2.0.69 | 本地时间 | 2026-12-27 15:29:07 | © 2026 方志宁 · 知识中枢 | 工作台 | / | 智能写作 | 搜索知识或跳转 | ⌘K | 服务正常 | 知 | 本地工作区
+ERRORS []
+SHOT \\Mac\Home\kbwin-2068-gui\a10-kbqa-home.png
+
+STDERR:
+#< CLIXML
+<Objs Version="1.1.0.1" xmlns="http://schemas.microsoft.com/powershell/2004/04"><Obj S="progress" RefId="0"><TN RefId="0"><T>System.Management.Automation.PSCustomObject</T><T>System.Object</T></TN><MS><I64 N="SourceId">1</I64><PR N="Record"><AV>正在准备首次使用模块。</AV><AI>0</AI><Nil /><PI>-1</PI><PC>-1</PC><T>Completed</T><SR>-1</SR><SD> </SD></PR></MS></Obj></Objs>
+RC=0

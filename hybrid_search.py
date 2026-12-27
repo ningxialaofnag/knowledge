@@ -552,6 +552,11 @@ def _search_uncached(query, top_k, vec_weight, kw_weight, min_sim, min_bm25):
 
     vec_results = wiki.search(query, top_k * 2)
     kw_results = []
+    q_norm = re.sub(r'\s+', '', (query or '').strip())
+
+    def _is_exact_hit(text):
+        return len(q_norm) >= 2 and q_norm in re.sub(r'\s+', '', text or '')
+
     bm = st.get('bm25')
     meta = st.get('meta') or []
     if bm is not None:
@@ -566,15 +571,16 @@ def _search_uncached(query, top_k, vec_weight, kw_weight, min_sim, min_bm25):
                 idx = cand[np.argsort(-scores[cand])].tolist()
             else:
                 idx = []
-            q_norm = re.sub(r'\s+', '', (query or '').strip())
             for i in idx:
-                if scores[i] > 0 and i < len(meta):
+                if i < len(meta):
                     text = meta[i]['text'] or ''
                     # 两字中文词（如「蓝鲸」「巡检」）也可能是精确关键词；单字/虚词
                     # 已由 query_is_meaningful 挡在检索之前，这里不再额外排除两字词。
-                    exact = len(q_norm) >= 2 and q_norm in re.sub(r'\s+', '', text)
-                    kw_results.append({'source': meta[i]['source'], 'text': text,
-                                       'bm25': float(scores[i]), 'exact': exact})
+                    exact = _is_exact_hit(text)
+                    # 单块语料的 BM25 IDF 全为负（S-709）；负分候选含查询原文时也要保留。
+                    if scores[i] > 0 or exact:
+                        kw_results.append({'source': meta[i]['source'], 'text': text,
+                                           'bm25': float(scores[i]), 'exact': exact})
 
     # RRF 融合
     fused = {}
@@ -584,6 +590,7 @@ def _search_uncached(query, top_k, vec_weight, kw_weight, min_sim, min_bm25):
                                    'vec_score': 0, 'kw_score': 0, 'vec_rank': 999, 'kw_rank': 999})
         e['vec_rank'] = rank
         e['vec_score'] = float(1 - (r.get('score') or 0))
+        e['exact'] = _is_exact_hit(r.get('text'))
     for rank, r in enumerate(kw_results):
         key = (r.get('source', ''), (r.get('text') or '')[:80])
         e = fused.setdefault(key, {'source': r.get('source'), 'text': r.get('text'),
@@ -597,10 +604,10 @@ def _search_uncached(query, top_k, vec_weight, kw_weight, min_sim, min_bm25):
     out = []
     for e in fused.values():
         # 低相关结果直接丢弃; 全部丢弃时上层得到空结果。
-        # 查询原句就在块里时，字面命中本身就是足够强的证据（S-133/S-707）：
-        # 小块/小库的 BM25 绝对值可能低于全局阈值，短关键词的向量分也可能为负；
-        # 不能先按阈值把它丢掉，再在下面加 exact 分（那一步永远不会执行到）。
-        if not (e.get('exact') and e.get('kw_score', 0) > 0) and not passes_relevance(
+        # 查询原句就在块里时，字面命中本身就是足够强的证据（S-133/S-707/S-709）：
+        # 小块/小库的 BM25 绝对值可能低于全局阈值，单块语料甚至全为负；短关键词的
+        # 向量分也可能为负。exact 同时覆盖向量候选和 BM25 候选，不能再依赖 kw_score>0。
+        if not e.get('exact') and not passes_relevance(
                 e['vec_score'], e['kw_score'], min_sim, min_bm25):
             continue
         rrf = 0

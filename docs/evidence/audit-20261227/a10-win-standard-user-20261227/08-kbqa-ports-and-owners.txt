@@ -1,0 +1,39 @@
+PORT_FILE_EXISTS=True
+PORT_FILE={
+  "version": 1,
+  "ports": {
+    "http": 8768,
+    "legacy": 8772,
+    "api": 8769,
+    "agent": 8773
+  }
+}
+5984:kevin:1:"C:\kb60\知识中枢-2.0.60\runtime\venv\Scripts\pythonw.exe" windows\kbshell.py
+8316:kevin:1:"C:\Program Files\Python312\pythonw.exe" windows\kbshell.py
+8460:kevin:1:C:\kb60\知识中枢-2.0.60\runtime\venv\Scripts\python.exe C:\kb60\知识中枢-2.0.60\api_server.py
+6248:kevin:1:"C:\Program Files\Python312\python.exe" C:\kb60\知识中枢-2.0.60\api_server.py
+6232:kevin:1:C:\kb60\知识中枢-2.0.60\runtime\venv\Scripts\python.exe C:\kb60\知识中枢-2.0.60\app.py
+4076:kevin:1:"C:\Program Files\Python312\python.exe" C:\kb60\知识中枢-2.0.60\app.py
+5532:kevin:1:C:\kb60\知识中枢-2.0.60\runtime\agent-venv\Scripts\python.exe C:\kb60\知识中枢-2.0.60\kb-next\main.py --host 127.0.0.1 --port 8771 --profile prod
+11036:kevin:1:"C:\Program Files\Python312\python.exe" C:\kb60\知识中枢-2.0.60\kb-next\main.py --host 127.0.0.1 --port 8771 --profile prod
+7308:kevin:1:C:\kb60\知识中枢-2.0.60\runtime\agent-venv\Scripts\python.exe -m langbot_plugin.cli.__init__ rt -s --ws-debug-port 5401
+4668:kevin:1:"C:\Program Files\Python312\python.exe" -m langbot_plugin.cli.__init__ rt -s --ws-debug-port 5401
+8176:kevin:1:C:\kb60\知识中枢-2.0.60\runtime\agent-venv\Scripts\python.exe C:\kb60\知识中枢-2.0.60\kb-next\gateway\kb_gateway.py --prefix=/app/kb-agent
+10860:kevin:1:"C:\Program Files\Python312\python.exe" C:\kb60\知识中枢-2.0.60\kb-next\gateway\kb_gateway.py --prefix=/app/kb-agent
+2464:kbqa:1:"C:\kb60\知识中枢-2.0.60\runtime\venv\Scripts\pythonw.exe" windows\kbshell.py
+3232:kbqa:1:"C:\Program Files\Python312\pythonw.exe" windows\kbshell.py
+3040:kbqa:1:C:\kb60\知识中枢-2.0.60\runtime\venv\Scripts\python.exe C:\kb60\知识中枢-2.0.60\api_server.py
+5344:kbqa:1:"C:\Program Files\Python312\python.exe" C:\kb60\知识中枢-2.0.60\api_server.py
+2316:kbqa:1:C:\kb60\知识中枢-2.0.60\runtime\venv\Scripts\python.exe C:\kb60\知识中枢-2.0.60\app.py
+5664:kbqa:1:"C:\Program Files\Python312\python.exe" C:\kb60\知识中枢-2.0.60\app.py
+10696:kbqa:1:C:\kb60\知识中枢-2.0.60\runtime\agent-venv\Scripts\python.exe C:\kb60\知识中枢-2.0.60\kb-next\main.py --host 127.0.0.1 --port 8773 --profile prod
+10532:kbqa:1:"C:\Program Files\Python312\python.exe" C:\kb60\知识中枢-2.0.60\kb-next\main.py --host 127.0.0.1 --port 8773 --profile prod
+3096:kbqa:1:C:\kb60\知识中枢-2.0.60\runtime\agent-venv\Scripts\python.exe C:\kb60\知识中枢-2.0.60\kb-next\gateway\kb_gateway.py --prefix=/app/kb-agent
+3180:kbqa:1:"C:\Program Files\Python312\python.exe" C:\kb60\知识中枢-2.0.60\kb-next\gateway\kb_gateway.py --prefix=/app/kb-agent
+4488:kbqa:1:C:\kb60\知识中枢-2.0.60\runtime\agent-venv\Scripts\python.exe -m langbot_plugin.cli.__init__ rt -s --ws-debug-port 5401
+6944:kbqa:1:"C:\Program Files\Python312\python.exe" -m langbot_plugin.cli.__init__ rt -s --ws-debug-port 5401
+
+STDERR:
+#< CLIXML
+<Objs Version="1.1.0.1" xmlns="http://schemas.microsoft.com/powershell/2004/04"><Obj S="progress" RefId="0"><TN RefId="0"><T>System.Management.Automation.PSCustomObject</T><T>System.Object</T></TN><MS><I64 N="SourceId">1</I64><PR N="Record"><AV>正在准备首次使用模块。</AV><AI>0</AI><Nil /><PI>-1</PI><PC>-1</PC><T>Completed</T><SR>-1</SR><SD> </SD></PR></MS></Obj><Obj S="progress" RefId="1"><TNRef RefId="0" /><MS><I64 N="SourceId">2</I64><PR N="Record"><AV>正在准备首次使用模块。</AV><AI>0</AI><Nil /><PI>-1</PI><PC>-1</PC><T>Completed</T><SR>-1</SR><SD> </SD></PR></MS></Obj><Obj S="progress" RefId="2"><TNRef RefId="0" /><MS><I64 N="SourceId">1</I64><PR N="Record"><AV>正在准备首次使用模块。</AV><AI>0</AI><Nil /><PI>-1</PI><PC>-1</PC><T>Completed</T><SR>-1</SR><SD> </SD></PR></MS></Obj></Objs>
+RC=0

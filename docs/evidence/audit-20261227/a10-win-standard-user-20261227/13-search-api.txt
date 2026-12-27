@@ -1,0 +1,13 @@
+QUERY 青松九号 mode hybrid count 0 elapsed 3.9 reason None
+QUERY KBQA mode hybrid count 0 elapsed 37.9 reason None
+QUERY 夜间巡检复核口令是什么 mode hybrid count 1 elapsed 43.2 reason None
+ HIT 0 kbqa-standard-user-a10.txt score= -0.009836065573770491 matched= 向量 exact= False kw= 0 vec= 0.4518 len= 230 has= True text= KBQA 标准用户验收材料 2026-12-27  机房夜间巡检复核口令：青松九号。夜间值班负责人：周宁，分机：8842。 巡检要求：每两小时核对一次机房温度、湿度与门禁记录；发现异常应在十分钟内电话上报值班负责人，并在巡检记录中写明时间、位置和处理结果。 交接班要求：交班人必须确认上一个班次的异常事项已经处理或仍在跟踪；接班人需要在记录中签名，并复核门禁、供电和消防通道状态。 测试标记：K B Q A 标 准 用 户 独 立 知 识 根 验 收 专 用。
+SEARCH_STATS {"cache": {"bypass": 0, "entries": 4, "evictions": 0, "expired": 0, "hit_rate": 0.2, "hits": 1, "max_entries": 256, "misses": 4, "stores": 4, "ttl_s": 60.0}, "index": {"age_s": 13.9, "built_at": 1798356610.3539433, "chunks": 1, "error": null, "fingerprint": "1798356569359205500", "ready": true, "warming": false}, "ok": true}
+DOC_TOTAL 1 {'completed': 1, 'failed': 0, 'pending': 0, 'processing': 0}
+DOC_ROW {"name": "kbqa-standard-user-a10.txt", "status": "completed", "status_note": "已解析入库，可检索", "compiled": false, "ingested": true, "progress": 100, "vector_chunks": null, "kpage": null}
+STATS {'docs': 1, 'chunks': 1, 'nodes': 0, 'edges': 0, 'compiled': 0, 'kpages': 0, 'index_sources': 1}
+
+STDERR:
+#< CLIXML
+<Objs Version="1.1.0.1" xmlns="http://schemas.microsoft.com/powershell/2004/04"><Obj S="progress" RefId="0"><TN RefId="0"><T>System.Management.Automation.PSCustomObject</T><T>System.Object</T></TN><MS><I64 N="SourceId">1</I64><PR N="Record"><AV>正在准备首次使用模块。</AV><AI>0</AI><Nil /><PI>-1</PI><PC>-1</PC><T>Completed</T><SR>-1</SR><SD> </SD></PR></MS></Obj></Objs>
+RC=0

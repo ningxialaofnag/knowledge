@@ -1,0 +1,9 @@
+[2026-12-27 15:30:10,310] WARNING rag: BM25 缓存加载失败(将重建): [Errno 2] No such file or directory: 'C:\\Users\\kbqa\\kb-root-a10\\系统数据\\bm25_cache.pkl'
+[2026-12-27 15:30:10,575] INFO rag: BM25 索引已保存: 1 块, 0.0MB (0.0s)
+[2026-12-27 15:30:10,575] INFO rag: BM25 索引已构建: 1 块 (0.3s)
+127.0.0.1 - - [27/Dec/2026 15:30:10] "GET /api/search?q=青松九号&k=20 HTTP/1.1" 200 -
+127.0.0.1 - - [27/Dec/2026 15:30:11] "GET /api/search?q=蓝鲸七号&k=20 HTTP/1.1" 200 -
+127.0.0.1 - - [27/Dec/2026 15:30:24] "GET /api/search?k=20&q=青松九号 HTTP/1.1" 200 -
+127.0.0.1 - - [27/Dec/2026 15:30:24] "GET /api/search?k=20&q=KBQA HTTP/1.1" 200 -
+127.0.0.1 - - [27/Dec/2026 15:30:24] "GET /api/search?k=20&q=夜间巡检复核口令是什么 HTTP/1.1" 200 -
+127.0.0.1 - - [27/Dec/2026 15:30:24] "GET /api/search/stats HTTP/1.1" 200 -

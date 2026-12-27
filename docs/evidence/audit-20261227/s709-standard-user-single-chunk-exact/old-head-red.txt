@@ -1,0 +1,64 @@
+OLD_HEAD=ac283060c 2026-12-27 15:33:36 CST
+F                                                                        [100%]
+=================================== FAILURES ===================================
+_______________ test_single_chunk_negative_bm25_exact_match_s709 _______________
+
+monkeypatch = <_pytest.monkeypatch.MonkeyPatch object at 0x1069a4170>
+
+    def test_single_chunk_negative_bm25_exact_match_s709(monkeypatch):
+        """S-709：单块语料的 BM25 IDF 全为负，查询原文精确词仍应命中。"""
+        text = "机房夜间巡检复核口令：青松九号。夜间值班负责人：周宁。"
+
+        class NegativeBM25:
+            def __len__(self):
+                return 1
+
+            def get_scores(self, tokens):
+                return np.array([-0.5493])
+
+        monkeypatch.setattr(retrieval.wiki, "search", lambda q, k: [{
+            "source": "kbqa-standard-user-a10.txt", "text": text, "score": 0.99,
+        }])
+        monkeypatch.setattr(retrieval, "_current_fingerprint", lambda: "fp-test")
+        monkeypatch.setattr(retrieval, "_in_quiet_window", lambda: False)
+        monkeypatch.setattr(retrieval, "_STATE", {
+            "bm25": NegativeBM25(),
+            "meta": [{"source": "kbqa-standard-user-a10.txt", "text": text}],
+            "fingerprint": "fp-test",
+            "built_at": 0,
+        })
+        res = retrieval.search_hybrid_ex("青松九号", 3, use_cache=False)
+>       assert len(res["results"]) == 1
+E       assert 0 == 1
+E        +  where 0 = len([])
+
+tests/kb_core/test_retrieval_qa.py:139: AssertionError
+=========================== short test summary info ============================
+FAILED tests/kb_core/test_retrieval_qa.py::test_single_chunk_negative_bm25_exact_match_s709
+1 failed in 0.30s
+OLD_KB_NEXT_RC=1
+Building prefix dict from the default dictionary ...
+Loading model from cache /var/folders/8l/jr8q7d6d1_d_s703l_rs3hx40000gn/T/jieba.cache
+Loading model cost 0.257 seconds.
+Prefix dict has been built successfully.
+[2026-12-27 15:33:36,914] WARNING rag: BM25 缓存加载失败(将重建): [Errno 2] No such file or directory: '/private/tmp/kb-s709-before/data/bm25_cache.pkl'
+  ok   单字「的」不值得检
+  ok   单字母「a」不值得检
+  ok   常规查询值得检
+  FAIL S-709 单块负 BM25 精确词仍命中  {'results': [], 'cached': False, 'bm25_ready': True, 'index_size': 1, 'query': '青松九号'}
+  FAIL S-709 exact 为真  {}
+  FAIL S-709 保留负关键词分  {}
+  FAIL S-709 标为向量+关键词  {}
+  ok   虚词查询返回空且有原因
+  skip 当前索引无 S-133 原句语料，跳过原句命中用例
+  ok   结果卡不再用 1-score 当相似度
+  ok   结果卡显示真实 vec_score
+  ok   检索页有示例
+  ok   检索页有最近检索
+  ok   空提交有引导（输入问题或关键词）
+  ok   结果卡可打开原文
+  ok   结果卡可定位文档
+  ok   结果卡可发给智能写作
+
+FAILED 4: ['S-709 单块负 BM25 精确词仍命中', 'S-709 exact 为真', 'S-709 保留负关键词分', 'S-709 标为向量+关键词']
+OLD_ROOT_RC=1

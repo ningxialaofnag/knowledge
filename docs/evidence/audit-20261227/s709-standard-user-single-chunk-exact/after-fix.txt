@@ -1,0 +1,41 @@
+FIXED_TREE=2026-12-27 15:33:37 CST
+...........                                                              [100%]
+=============================== warnings summary ===============================
+tests/kb_core/test_retrieval_qa.py::test_meta_answer_counts_files_without_retrieval
+tests/kb_core/test_retrieval_qa.py::test_meta_answer_counts_files_without_retrieval
+  /Users/kevin/知识中枢/kb-next/src/kb_core/wiki_engine.py:314: DeprecationWarning: table_names() is deprecated, iterate list_tables() for all names or use table_exists([name]) to check existence
+    if table_name() not in db.table_names():
+
+tests/kb_core/test_retrieval_qa.py::test_meta_answer_counts_files_without_retrieval
+tests/kb_core/test_retrieval_qa.py::test_meta_answer_counts_files_without_retrieval
+  /Users/kevin/.local/share/uv/python/cpython-3.12.13-macos-aarch64-none/lib/python3.12/asyncio/events.py:88: DeprecationWarning: table_names() is deprecated, iterate list_tables() for all names or use table_exists([name]) to check existence
+    self._context.run(self._callback, *self._args)
+
+-- Docs: https://docs.pytest.org/en/stable/how-to/capture-warnings.html
+11 passed, 4 warnings in 0.96s
+NEW_KB_NEXT_RC=0
+Building prefix dict from the default dictionary ...
+Loading model from cache /var/folders/8l/jr8q7d6d1_d_s703l_rs3hx40000gn/T/jieba.cache
+Loading model cost 0.318 seconds.
+Prefix dict has been built successfully.
+[2026-12-27 15:33:39,314] INFO rag: BM25 索引已加载(23 块, 0.0s, 新格式)
+  ok   单字「的」不值得检
+  ok   单字母「a」不值得检
+  ok   常规查询值得检
+  ok   S-709 单块负 BM25 精确词仍命中
+  ok   S-709 exact 为真
+  ok   S-709 保留负关键词分
+  ok   S-709 标为向量+关键词
+  ok   虚词查询返回空且有原因
+  skip 当前索引无 S-133 原句语料，跳过原句命中用例
+  ok   结果卡不再用 1-score 当相似度
+  ok   结果卡显示真实 vec_score
+  ok   检索页有示例
+  ok   检索页有最近检索
+  ok   空提交有引导（输入问题或关键词）
+  ok   结果卡可打开原文
+  ok   结果卡可定位文档
+  ok   结果卡可发给智能写作
+
+all passed
+NEW_ROOT_RC=0

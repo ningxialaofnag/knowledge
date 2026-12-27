@@ -1,0 +1,5 @@
+kevinfang4787\kbqa
+SESSION=%SESSIONNAME%
+APPDATA=%APPDATA%
+
+RC=0

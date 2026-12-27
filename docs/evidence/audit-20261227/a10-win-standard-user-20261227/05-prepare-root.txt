@@ -1,0 +1,10 @@
+EXITED=True
+EXIT_CODE=
+USER=KEVINFANG4787\kbqa
+ROOT=C:\Users\kbqa\kb-root-a10
+POINTER=C:\Users\kbqa\AppData\Roaming\知识中枢\知识存储位置.txt
+POINTER_TEXT=C:\Users\kbqa\kb-root-a10
+ADMIN_GROUP=False
+
+RC=0
+HOST_ELAPSED=3.4s

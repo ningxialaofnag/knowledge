@@ -15,6 +15,22 @@
 - 从目录清单里移除某个来源后，它已入库的文档怎么处理（现在只是标记“来源不存在”）
 - 安装器配置页的多目录交互，需要真机再点一遍
 
+## [2.0.70] - 2026-12-27
+
+### 修复
+
+- **单块知识库的精确关键词仍搜不到（S-709，高）**：新建空知识库后只上传 1 篇 230 字文本（1 块，已完成入库），网页与 `/api/search` 搜原文精确词「青松九号」仍返回 0 条；长句向量检索能命中同一块，放宽阈值能召回但 `exact=false`、`kw_score=0`。根因：单块语料 `N=1` 时 BM25 的所有 IDF 均为负，`hybrid_search.py` / `kb-next/src/kb_core/retrieval.py` 只保留 `scores[i] > 0` 的 keyword 候选，且只在 keyword 候选上计算 `exact`，最后还要求 `kw_score>0`，于是精确字面命中完全没有入口（S-707 只覆盖了正 BM25 低于阈值）。修法：向量候选和 BM25 候选都独立检测原文精确命中；负 BM25 候选若含查询原文也保留；精确命中不再依赖 `kw_score>0`（仍由 `query_is_meaningful` 拦截单字/虚词）；两份检索源同步。
+
+### 验证
+
+- 新增 `kb-next/tests/kb_core/test_retrieval_qa.py::test_single_chunk_negative_bm25_exact_match_s709` 与根测试 `tests/test_search_relevance.py::test_single_chunk_negative_bm25_exact`；旧 HEAD `ac283060c` 上 kb-next 回归 **1 failed**、根测试 4 项 FAILED；修后 kb-next 该文件 **11 passed**、根测试全过。
+- 标准非管理员 Windows 用户 `kbqa` 的独立空知识根经真实 WebView2 上传 1 篇/1 块（T+36s 自动入库）：修复前「青松九号」0 条，覆盖两份修复文件重启后网页 1 条「原文命中」、API `exact=true`、`kw_score=-0.55`、`vec_score=0.0133`；原主用户专属词「蓝鲸七号」仍 0 条（知识根隔离）；页面错误 `[]`。证据 `docs/evidence/audit-20261227/s709-standard-user-single-chunk-exact/`、`a10-win-standard-user-20261227/`。
+- 完整门禁 `kb-next/scripts/check.sh` **1645 + 182 passed**（hv `kb-check-2070-s709`，84s / 0.90GB / rc0；`docs/evidence/audit-20261227/s709-standard-user-single-chunk-exact/full-check-postbump-raw.txt`）；`ruff`、`compileall` 通过。测试账号、隔离知识根与临时脚本已清理，主 Windows 实例已恢复四服务 200。
+
+### 发布说明
+
+- 2.0.70 修复单块/极小知识库的精确字面检索；仍为 Windows 11 ARM64+x64 模拟层（无 AVX）的迭代验证，真正 x86-64/Windows 10、原生 ARM64/32 位、真实 PaddleOCR 与第三方杀毒未验收。
+
 ## [2.0.69] - 2026-12-27
 
 ### 修复
