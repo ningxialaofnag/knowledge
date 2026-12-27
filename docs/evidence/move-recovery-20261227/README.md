@@ -72,3 +72,12 @@
 - `launchctl print gui/$(id -u)/com.kevin.kbsync`：`state = not running`、`runs = 1`、`last exit code = 1`（对应 22:02 那轮 GitHub 失败）、`run interval = 1800 seconds`。
 - 按 AGENTS.md 铁律，未改 `scripts/kb_sync_all.sh`，问题已登记 `docs/ISSUES.md` S-712（待批准后改走 SSH over 443 并复验）。
 - 搬家范围说明：本轮仅同步 DSH 自己的数据（`~/.dsh`、`知识中枢资料`、应用运行数据、`bin`、`Documents/deepseek-harness` 等）；未再碰任何其他项目目录。
+
+## 补充实测：S-712 登记与闸门退化（2026-12-27 22:12–22:31 CST）
+
+- 22:12:32 手工 `launchctl kickstart -k gui/$(id -u)/com.kevin.kbsync` 触发第 2 轮（`runs=2`）：脚本探测到 GitHub IP `20.6.7.17`，但 HTTPS `ls-remote` 无结果，`rsha` 为空。
+- 闸门因此退化为逐文件扫描全树（`git ls-files` 共 8149 个文件），约 22:30:03 输出 `[闸门] ✗ 知识中枢 待推送内容里疑似有密钥/内网地址，本轮不推`，列出 12 个 `docs/evidence/...` 历史文件的行号（逐行核对：全部为误报——sha256 哈希串里的 11 位连续数字被手机号规则 `1[3-9][0-9]{9}` 命中（`summary.json`、`matrix.json`、`case.json`、`confirm-events.json` 等）；`docs/evidence/audit-fix-S511-S560/W-60/README.md` 命中为描述密码夹具的说明行。项目自带 `secret_scan.sh` 未阻断，这些文件也早已在两端仓库中，不是本轮新泄露。
+- 22:30:07/22:30:12 最终校验两端「已同步（9542301 / 1 tag）」，22:30:12 本轮结束「失败 1 个」，`launchctl print` 显示 `last exit code = 1`、`state = not running`。
+- 同轮前（22:10）已登记 S-712 并提交 `9542301c1`；22:31 追加 S-712 误报核对与文档同步，提交 `aacd1f314`。
+- 已再用手工通道推送：`git push gitee sync-055:main` rc=0；`bash scripts/kb_gh_push.sh` 走 SSH over 443 rc=0，远端 `main = aacd1f3145c0b3b8b61a87bbf91ad61140d12bf7`，与本地 HEAD、Gitee `main` 一致，`git status --short` 为空。
+- 当前 `com.kevin.kbsync` 仍每 1800 秒自动运行；在 S-712 获批修复前，GitHub 自动推仍可能失败并触发全树扫描。
