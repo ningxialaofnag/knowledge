@@ -1,0 +1,66 @@
+== hv ==
+名字  : kb-win2060-to-2063
+命令  : /usr/local/bin/prlctl exec Windows 11 --current-user powershell.exe -NoProfile -ExecutionPolicy Bypass -File \\Mac\Home\kbwin-2063\update_apply_2063.ps1
+开始  : 2026-12-27 10:37:28
+预检  : 内存空闲 95%  swap 已用 0.00M  超时 1200s
+
+START 2026-12-27T10:37:29.6900469+08:00
+ABOUT_BEFORE {"commit":"","contact":"","copyright":"© 2026 方志宁 · 知识中枢","copyright_line":"© 2026 方志宁 · 知识中枢 v2.0.60","endpoints":["/api/health","/api/version","/api/about","/api/update/status"],"license":"MIT 许可；可自由使用、修改、分发，保留版权声明即可（见仓库 LICENSE）。","mobile":"","ok":true,"org":"","owner":"方志宁","product":"知识中枢","version":"2.0.60","wechat":""}
+STATUS_BEFORE {"auto_due_at":0,"auto_grace_seconds":600,"check":{"available_since":1798338648.9810116,"behind_commits":"","blocked_reason":"","can_apply":true,"checked_at":1798338648.9810116,"checked_at_text":"2026-12-27 10:30:48","commit_subject":"","current_version":"2.0.60","dirty":false,"error":"","last_attempt_at":1798338648.9810116,"latest_tag":"v2.0.63","latest_version":"2.0.63","local_branch":"","local_commit":"","mode":"archive","reason":"","release_notes":"### 修复\n\n- **Windows 上 BM25 索引重建失败（S-691）**：Windows 用 mmap 加载旧索引后会继续占用 `.npy`；后台定时重建或子进程 `bm25_build.py` 调 `save()` 时，`os.replace()` 覆盖旧文件被 Windows 拒绝（`PermissionError: [WinError 5] 拒绝访问` / `PermissionError(13)`），搜索只能停在使用旧索引。根因：`bm25_fast.load()` 无条件 `np.load(..., mmap_mode=\u0027r\u0027)`，而 Windows 不允许替换仍被内存映射的文件（POSIX 允许）。修法：新增 `_load_mmap_mode()`，Windows 索引数组整块读入内存并释放文件句柄，POSIX 保持 mmap；根 `bm25_fast.py` 与 `kb-next/src/kb_core/bm25.py` 同步。Windows 11 ARM64 + x64 模拟环境、Python 3.12.10 AMD64、numpy 2.3.5 实测：旧码 `load_type=memmap`、`REBUILD_SAVE=FAIL PermissionError(13)`；修复版 `load_type=ndarray`、`REBUILD_SAVE=OK`（`docs/evidence/audit-20261227/s691-bm25-windows-mmap-raw.txt`）。新增 `test_bm25_windows_mmap_s691.py`；完整门禁 **1627 + 180 passed**（74s / 1.04GB，`docs/evidence/audit-20261227/full-check-2063-s691-raw.log`）。","remote":"gitee","remote_commit":"3ab27bdf8a97442756ecb373bdfa8fe7e79b7298","remote_url":"https://gitee.com/pcmsc/knowledge.git","state":"update_available","supported":true,"update_available":true,"version_relation":"newer"},"check_interval_seconds":86400,"current_commit":"","current_version":"2.0.60","now":1798339049.8608088,"ok":true,"operation":{},"settings":{"auto_apply":false}}
+APPLY {"auto_due_at":0,"auto_grace_seconds":600,"check":{"available_since":1798338648.9810116,"behind_commits":"","blocked_reason":"","can_apply":true,"checked_at":1798338648.9810116,"checked_at_text":"2026-12-27 10:30:48","commit_subject":"","current_version":"2.0.60","dirty":false,"error":"","last_attempt_at":1798338648.9810116,"latest_tag":"v2.0.63","latest_version":"2.0.63","local_branch":"","local_commit":"","mode":"archive","reason":"","release_notes":"### 修复\n\n- **Windows 上 BM25 索引重建失败（S-691）**：Windows 用 mmap 加载旧索引后会继续占用 `.npy`；后台定时重建或子进程 `bm25_build.py` 调 `save()` 时，`os.replace()` 覆盖旧文件被 Windows 拒绝（`PermissionError: [WinError 5] 拒绝访问` / `PermissionError(13)`），搜索只能停在使用旧索引。根因：`bm25_fast.load()` 无条件 `np.load(..., mmap_mode=\u0027r\u0027)`，而 Windows 不允许替换仍被内存映射的文件（POSIX 允许）。修法：新增 `_load_mmap_mode()`，Windows 索引数组整块读入内存并释放文件句柄，POSIX 保持 mmap；根 `bm25_fast.py` 与 `kb-next/src/kb_core/bm25.py` 同步。Windows 11 ARM64 + x64 模拟环境、Python 3.12.10 AMD64、numpy 2.3.5 实测：旧码 `load_type=memmap`、`REBUILD_SAVE=FAIL PermissionError(13)`；修复版 `load_type=ndarray`、`REBUILD_SAVE=OK`（`docs/evidence/audit-20261227/s691-bm25-windows-mmap-raw.txt`）。新增 `test_bm25_windows_mmap_s691.py`；完整门禁 **1627 + 180 passed**（74s / 1.04GB，`docs/evidence/audit-20261227/full-check-2063-s691-raw.log`）。","remote":"gitee","remote_commit":"3ab27bdf8a97442756ecb373bdfa8fe7e79b7298","remote_url":"https://gitee.com/pcmsc/knowledge.git","state":"update_available","supported":true,"update_available":true,"version_relation":"newer"},"check_interval_seconds":86400,"current_commit":"","current_version":"2.0.60","now":1798339049.9005644,"ok":true,"operation":{"error":"","from_version":"2.0.60","id":"20261227-103729-dd397d","launcher":"setsid","log_tail":"","message":"正在准备升级…","phase":"已排队","reason":"manual","started_at":1798339049.8885484,"started_at_text":"2026-12-27 10:37:29","state":"queued","target_commit":"3ab27bdf8a97442756ecb373bdfa8fe7e79b7298","target_tag":"v2.0.63","target_version":"2.0.63","updated_at":1798339049.895564},"settings":{"auto_apply":false}}
+POLL_LAST POLL 10:37:31 ver=2.0.60 state=fetching phase=正在下载 Gitee 版本 message=正在从 Gitee 下载 v2.0.63 的源码归档… error=
+POLL_LAST POLL 10:37:33 ver=2.0.60 state=fetching phase=正在下载 Gitee 版本 message=正在从 Gitee 下载 v2.0.63 的源码归档… error=
+POLL_LAST POLL 10:37:36 ver=2.0.60 state=fetching phase=正在下载 Gitee 版本 message=正在从 Gitee 下载 v2.0.63 的源码归档… error=
+POLL_LAST POLL 10:37:38 ver=2.0.60 state=fetching phase=正在下载 Gitee 版本 message=正在从 Gitee 下载 v2.0.63 的源码归档… error=
+POLL_LAST POLL 10:37:40 ver=2.0.60 state=fetching phase=正在下载 Gitee 版本 message=正在从 Gitee 下载 v2.0.63 的源码归档… error=
+POLL_LAST POLL 10:37:42 ver=2.0.60 state=fetching phase=正在下载 Gitee 版本 message=正在从 Gitee 下载 v2.0.63 的源码归档… error=
+POLL_LAST POLL 10:37:44 ver=2.0.60 state=fetching phase=正在下载 Gitee 版本 message=正在从 Gitee 下载 v2.0.63 的源码归档… error=
+POLL_LAST POLL 10:37:46 ver=2.0.60 state=fetching phase=正在下载 Gitee 版本 message=正在从 Gitee 下载 v2.0.63 的源码归档… error=
+POLL_LAST POLL 10:37:48 ver=2.0.60 state=fetching phase=正在下载 Gitee 版本 message=正在从 Gitee 下载 v2.0.63 的源码归档… error=
+POLL_LAST POLL 10:37:50 ver=2.0.60 state=fetching phase=正在下载 Gitee 版本 message=正在从 Gitee 下载 v2.0.63 的源码归档… error=
+POLL_LAST POLL 10:37:52 ver=2.0.60 state=fetching phase=正在下载 Gitee 版本 message=正在从 Gitee 下载 v2.0.63 的源码归档… error=
+POLL_LAST POLL 10:37:54 ver=2.0.60 state=fetching phase=正在下载 Gitee 版本 message=正在从 Gitee 下载 v2.0.63 的源码归档… error=
+POLL_LAST POLL 10:37:56 ver=2.0.60 state=fetching phase=正在下载 Gitee 版本 message=正在从 Gitee 下载 v2.0.63 的源码归档… error=
+POLL_LAST POLL 10:37:58 ver=2.0.60 state=fetching phase=正在下载 Gitee 版本 message=正在从 Gitee 下载 v2.0.63 的源码归档… error=
+POLL_LAST POLL 10:38:00 ver=2.0.60 state=fetching phase=正在下载 Gitee 版本 message=正在从 Gitee 下载 v2.0.63 的源码归档… error=
+POLL_LAST POLL 10:38:02 ver=2.0.60 state=fetching phase=正在下载 Gitee 版本 message=正在从 Gitee 下载 v2.0.63 的源码归档… error=
+POLL_LAST POLL 10:38:04 ver=2.0.60 state=fetching phase=正在下载 Gitee 版本 message=正在从 Gitee 下载 v2.0.63 的源码归档… error=
+POLL_LAST POLL 10:38:06 ver=2.0.60 state=fetching phase=正在下载 Gitee 版本 message=正在从 Gitee 下载 v2.0.63 的源码归档… error=
+POLL_LAST POLL 10:38:08 ver=2.0.60 state=fetching phase=正在下载 Gitee 版本 message=正在从 Gitee 下载 v2.0.63 的源码归档… error=
+POLL_LAST POLL 10:38:10 ver=2.0.60 state=fetching phase=正在下载 Gitee 版本 message=正在从 Gitee 下载 v2.0.63 的源码归档… error=
+POLL_LAST POLL 10:38:12 ver=2.0.60 state=fetching phase=正在下载 Gitee 版本 message=正在从 Gitee 下载 v2.0.63 的源码归档… error=
+POLL_LAST POLL 10:38:14 ver=2.0.60 state=fetching phase=正在下载 Gitee 版本 message=正在从 Gitee 下载 v2.0.63 的源码归档… error=
+POLL_LAST POLL 10:38:16 ver=2.0.60 state=fetching phase=正在下载 Gitee 版本 message=正在从 Gitee 下载 v2.0.63 的源码归档… error=
+POLL_LAST POLL 10:38:18 ver=2.0.60 state=checking phase=正在预检新版本 message=解压 v2.0.63 并在临时目录跑 pycheck，不触碰线上代码… error=
+POLL_LAST POLL 10:38:20 ver=2.0.60 state=checking phase=正在预检新版本 message=解压 v2.0.63 并在临时目录跑 pycheck，不触碰线上代码… error=
+POLL_LAST POLL 10:38:22 ver=2.0.60 state=checking phase=正在预检新版本 message=解压 v2.0.63 并在临时目录跑 pycheck，不触碰线上代码… error=
+POLL_LAST POLL 10:38:24 ver=2.0.60 state=checking phase=正在预检新版本 message=解压 v2.0.63 并在临时目录跑 pycheck，不触碰线上代码… error=
+POLL_LAST POLL 10:38:26 ver=2.0.60 state=checking phase=正在预检新版本 message=解压 v2.0.63 并在临时目录跑 pycheck，不触碰线上代码… error=
+POLL_LAST POLL 10:38:28 ver=2.0.60 state=checking phase=正在预检新版本 message=解压 v2.0.63 并在临时目录跑 pycheck，不触碰线上代码… error=
+POLL_LAST POLL 10:38:30 ver=2.0.60 state=checking phase=正在预检新版本 message=解压 v2.0.63 并在临时目录跑 pycheck，不触碰线上代码… error=
+POLL_LAST POLL 10:38:32 ver=2.0.60 state=checking phase=正在预检新版本 message=解压 v2.0.63 并在临时目录跑 pycheck，不触碰线上代码… error=
+POLL_LAST POLL 10:38:34 ver=2.0.60 state=checking phase=正在预检新版本 message=解压 v2.0.63 并在临时目录跑 pycheck，不触碰线上代码… error=
+POLL_LAST POLL 10:38:36 ver=2.0.60 state=checking phase=正在预检新版本 message=解压 v2.0.63 并在临时目录跑 pycheck，不触碰线上代码… error=
+POLL_LAST POLL 10:38:38 ver=2.0.60 state=checking phase=正在预检新版本 message=解压 v2.0.63 并在临时目录跑 pycheck，不触碰线上代码… error=
+POLL_LAST POLL 10:38:40 ver=2.0.60 state=checking phase=正在预检新版本 message=解压 v2.0.63 并在临时目录跑 pycheck，不触碰线上代码… error=
+POLL_LAST POLL 10:38:42 ver=2.0.60 state=checking phase=正在预检新版本 message=解压 v2.0.63 并在临时目录跑 pycheck，不触碰线上代码… error=
+POLL_LAST POLL 10:38:44 ver=2.0.60 state=checking phase=正在预检新版本 message=解压 v2.0.63 并在临时目录跑 pycheck，不触碰线上代码… error=
+POLL_LAST POLL 10:38:46 ver=2.0.60 state=checking phase=正在预检新版本 message=解压 v2.0.63 并在临时目录跑 pycheck，不触碰线上代码… error=
+POLL_LAST POLL 10:38:48 ver=2.0.60 state=updating phase=正在切换代码 message=正在用 v2.0.63 的程序文件替换本机代码（数据、运行时不动）… error=
+POLL_LAST POLL 10:38:50 ver=2.0.60 state=updating phase=正在切换代码 message=正在用 v2.0.63 的程序文件替换本机代码（数据、运行时不动）… error=
+POLL_LAST POLL 10:38:52 ver=2.0.60 state=updating phase=正在切换代码 message=正在用 v2.0.63 的程序文件替换本机代码（数据、运行时不动）… error=
+POLL_LAST POLL 10:38:54 ver=2.0.60 state=updating phase=正在切换代码 message=正在用 v2.0.63 的程序文件替换本机代码（数据、运行时不动）… error=
+POLL_LAST POLL 10:38:56 ver=2.0.60 state=checking phase=正在做升级前检查 message=运行 pycheck，确认新代码不会一启动就报错… error=
+POLL_ERR 10:39:02 无法连接到远程服务器
+POLL_LAST POLL 10:39:21 ver=2.0.63 state=done phase=升级完成 message=已升级到 2.0.63 error=
+TERMINAL done 
+STATUS_AFTER {"auto_due_at":0,"auto_grace_seconds":600,"check":{"available_since":0,"behind_commits":"","blocked_reason":"","can_apply":false,"checked_at":1798339160.121225,"checked_at_text":"2026-12-27 10:39:20","commit_subject":"","current_version":"2.0.63","dirty":false,"error":"","last_attempt_at":1798338648.9810116,"latest_tag":"v2.0.63","latest_version":"2.0.63","local_branch":"","local_commit":"3ab27bdf8a97442756ecb373bdfa8fe7e79b7298","mode":"archive","reason":"","release_notes":"### 修复\n\n- **Windows 上 BM25 索引重建失败（S-691）**：Windows 用 mmap 加载旧索引后会继续占用 `.npy`；后台定时重建或子进程 `bm25_build.py` 调 `save()` 时，`os.replace()` 覆盖旧文件被 Windows 拒绝（`PermissionError: [WinError 5] 拒绝访问` / `PermissionError(13)`），搜索只能停在使用旧索引。根因：`bm25_fast.load()` 无条件 `np.load(..., mmap_mode=\u0027r\u0027)`，而 Windows 不允许替换仍被内存映射的文件（POSIX 允许）。修法：新增 `_load_mmap_mode()`，Windows 索引数组整块读入内存并释放文件句柄，POSIX 保持 mmap；根 `bm25_fast.py` 与 `kb-next/src/kb_core/bm25.py` 同步。Windows 11 ARM64 + x64 模拟环境、Python 3.12.10 AMD64、numpy 2.3.5 实测：旧码 `load_type=memmap`、`REBUILD_SAVE=FAIL PermissionError(13)`；修复版 `load_type=ndarray`、`REBUILD_SAVE=OK`（`docs/evidence/audit-20261227/s691-bm25-windows-mmap-raw.txt`）。新增 `test_bm25_windows_mmap_s691.py`；完整门禁 **1627 + 180 passed**（74s / 1.04GB，`docs/evidence/audit-20261227/full-check-2063-s691-raw.log`）。","remote":"gitee","remote_commit":"3ab27bdf8a97442756ecb373bdfa8fe7e79b7298","remote_url":"https://gitee.com/pcmsc/knowledge.git","state":"up_to_date","supported":true,"update_available":false,"version_relation":"same"},"check_interval_seconds":86400,"current_commit":"3ab27bdf8a97442756ecb373bdfa8fe7e79b7298","current_version":"2.0.63","now":1798339161.032772,"ok":true,"operation":{"error":"","finished_at":1798339160.123226,"finished_at_text":"2026-12-27 10:39:20","from_version":"2.0.60","id":"20261227-103729-dd397d","launcher":"setsid","log_tail":"[kbctl] api ������ pid=10212���Ƚ�����顭\n[kbctl] app ������ pid=1972���Ƚ�����顭\n[kbctl] agent ������ pid=3300���Ƚ�����顭\n[kbctl] api ���� http://127.0.0.1:8767/\n[kbctl] app ���� http://127.0.0.1:8770/\n[kbctl] agent ���� http://127.0.0.1:8771/\n[kbctl] gateway ������ pid=6864���Ƚ�����顭\n[kbctl] gateway ���� http://127.0.0.1:8766/\n\n2026-12-27 10:39:20 ������� ok=True version=2.0.63 commit=3ab27bdf8a97\n332\n[kbctl] 停止 agent pid=924\n[kbctl] 停止 app pid=1552\n[kbctl] 停止 api pid=840\n[kbctl] api 已拉起 pid=10212，等健康检查…\n[kbctl] app 已拉起 pid=1972，等健康检查…\n[kbctl] agent 已拉起 pid=3300，等健康检查…\n[kbctl] api 就绪 http://127.0.0.1:8767/\n[kbctl] app 就绪 http://127.0.0.1:8770/\n[kbctl] agent 就绪 http://127.0.0.1:8771/\n[kbctl] gateway 已拉起 pid=6864，等健康检查…\n[kbctl] gateway 就绪 http://127.0.0.1:8766/\n\n2026-12-27 10:39:20 健康检查 ok=True version=2.0.63 commit=3ab27bdf8a97\n","message":"已升级到 2.0.63","phase":"升级完成","pid":2744,"reason":"manual","result_version":"2.0.63","started_at":1798339049.8885484,"started_at_text":"2026-12-27 10:37:29","state":"done","target_commit":"3ab27bdf8a97442756ecb373bdfa8fe7e79b7298","target_tag":"v2.0.63","target_version":"2.0.63","updated_at":1798339160.130429},"settings":{"auto_apply":false}}
+ABOUT_AFTER {"commit":"3ab27bdf8a97442756ecb373bdfa8fe7e79b7298","contact":"","copyright":"© 2026 方志宁 · 知识中枢","copyright_line":"© 2026 方志宁 · 知识中枢 v2.0.63","endpoints":["/api/health","/api/version","/api/about","/api/update/status"],"license":"MIT 许可；可自由使用、修改、分发，保留版权声明即可（见仓库 LICENSE）。","mobile":"","ok":true,"org":"","owner":"方志宁","product":"知识中枢","version":"2.0.63","wechat":""}
+END 2026-12-27T10:39:24.0682655+08:00
+
+== hv 账单 ==
+耗时      : 119s
+退出码    : 0
+峰值内存  : 0.03 GB
+峰值 CPU  : 0%  （macOS 单核算 100%，M4 Pro 共 1200%）
+日志      : /Users/kevin/Library/Logs/heavy/20261227-103728_kb-win2060-to-2063.log

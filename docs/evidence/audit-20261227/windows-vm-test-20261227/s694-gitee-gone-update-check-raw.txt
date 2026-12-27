@@ -1,0 +1,10 @@
+CHECKED_AT=2026-12-27T10:20:24.1475102+08:00
+/api/about HTTP 200
+{"commit":"","contact":"","copyright":"\u00a9 2026 \u65b9\u5fd7\u5b81 \u00b7 \u77e5\u8bc6\u4e2d\u67a2","copyright_line":"\u00a9 2026 \u65b9\u5fd7\u5b81 \u00b7 \u77e5\u8bc6\u4e2d\u67a2 v2.0.60","endpoints":["/api/health","/api/version","/api/about","/api/update/status"],"license":"MIT \u8bb8\u53ef\uff1b\u53ef\u81ea\u7531\u4f7f\u7528\u3001\u4fee\u6539\u3001\u5206\u53d1\uff0c\u4fdd\u7559\u7248\u6743\u58f0\u660e\u5373\u53ef\uff08\u89c1\u4ed3\u5e93 LICENSE\uff09\u3002","mobile":"","ok":true,"org":"","owner":"\u65b9\u5fd7\u5b81","product":"\u77e5\u8bc6\u4e2d\u67a2","version":"2.0.60","wechat":""}
+
+/api/health HTTP 200
+{"chunks":0,"copyright":"\u00a9 2026 \u65b9\u5fd7\u5b81 \u00b7 \u77e5\u8bc6\u4e2d\u67a2","docs":0,"edges":0,"index_sources":0,"mobile":"","nodes":0,"owner":"\u65b9\u5fd7\u5b81","rss_mb":null,"service":"rag-stack","stats_age_s":32.4,"status":"ok","time":"2026-12-27 10:20:24","uptime_s":127.1,"version":"2.0.60","wechat":""}
+
+/api/update/status HTTP 200
+{"auto_due_at":0,"auto_grace_seconds":600,"check":{"available_since":0,"blocked_reason":"","can_apply":false,"checked_at":1798337959.247151,"checked_at_text":"2026-12-27 10:19:19","commit_subject":"","current_version":"2.0.60","dirty":false,"error":"","last_attempt_at":1798337959.247151,"latest_tag":"","latest_version":"","local_branch":"","local_commit":"","mode":"archive","reason":"Gitee \u4e0a\u8fd8\u6ca1\u6709 vX.Y.Z \u7248\u672c\u6807\u7b7e","release_notes":"","remote":"gitee","remote_commit":"","remote_url":"https://gitee.com/pcmsc/knowledge.git","state":"no_release","supported":true,"update_available":false,"version_relation":""},"check_interval_seconds":86400,"current_commit":"","current_version":"2.0.60","now":1798338024.2143755,"ok":true,"operation":{},"settings":{"auto_apply":false}}
+

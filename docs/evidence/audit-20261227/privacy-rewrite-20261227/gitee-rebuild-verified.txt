@@ -1,0 +1,37 @@
+S-693 Gitee 镜像重建回读（2026-12-27 10:41 +08:00）
+
+Repository API:
+  id=52402834
+  full_name=pcmsc/knowledge
+  private=false, public=true, default_branch=main
+  html_url=https://gitee.com/pcmsc/knowledge.git
+
+Remote refs (git ls-remote gitee):
+  abae7d85ebaadccd99c569579df344a948286892	refs/heads/main
+  bdd2ed6516af2f71888cf305f5910c80d0eaaec2	refs/tags/v2.0.63
+  3ab27bdf8a97442756ecb373bdfa8fe7e79b7298	refs/tags/v2.0.63^{}
+
+Old / new object readback:
+  GET /api/v5/repos/pcmsc/knowledge/commits/86f72c8be -> HTTP 404 (pre-rewrite SHA absent)
+  GET /api/v5/repos/pcmsc/knowledge/commits/8ceb22ea7 -> HTTP 200 (rewritten tree SHA)
+
+Release:
+  id=1522372
+  tag_name=v2.0.63
+  name=知识中枢 2.0.63
+  target_commitish=3ab27bdf8a97442756ecb373bdfa8fe7e79b7298
+  body_len=2360 (restored from scripts/kb_release.py notes("2.0.63"))
+
+Attachment API (/releases/1522372/attach_files) lists:
+  知识中枢-2.0.63-macOS.dmg          51967343 B
+  kb-agent_2.0.63_all.fpk             87575718 B
+  知识中枢-2.0.63-Windows-x64.zip    101507690 B
+
+Full download from each browser_download_url (fresh API URL, then SHA-256):
+  kb-agent_2.0.63_all.fpk:            HTTP 200 size 87575718
+    sha256 3d8600ec7a530e24f8bf109f307ca75775533fd36c975856728670a972d13d29 MATCH
+  知识中枢-2.0.63-Windows-x64.zip:    HTTP 200 size 101507690
+    sha256 bc73a76c0a0ac204dda14024609b8e812340fb5e3916419a5cb4e8056f378ade MATCH
+  知识中枢-2.0.63-macOS.dmg:          HTTP 200 size 51967343
+    sha256 92622d6ea23fbd7504b24cf0748d5450a0086bfe72e1cfae6ad36878299e20c0 MATCH
+  Expected digests: docs/evidence/release-2.0.63-20261227/sha256.txt
