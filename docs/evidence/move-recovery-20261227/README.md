@@ -124,3 +124,10 @@
 - `hv kb-check-s714-final bash kb-next/scripts/check.sh`：**1660 passed**（product+native_agent）+ **182 passed**（kb_core+legacy），rc=0。
 - 92 秒、峰值内存 1.06GB；compileall / ruff / check_no_flask / check_no_cloud 全通过。
 - 证据：`s714-full-gate.log`；hv 原始日志在 `~/Library/Logs/heavy/20261227-232313_kb-check-s714-final.log`。
+
+## 重启后第二轮周期同步（2026-12-27 23:50，通过）
+
+- `StartInterval=1800` 生效：首轮 23:19:27 结束后，第二轮于 23:49:37 自动开始、23:50:10 结束（约 33 秒）。
+- 日志：`github 已同步（68159d6 / 1 tag）`、`gitee 已同步（68159d6 / 1 tag）`、`本轮结束：1 个仓库，失败 0 个`；
+- `launchctl print`：`state = not running`、`runs = 2`、`last exit code = 0`。
+- 证据：`post-reboot-round2-periodic.log`；一次性后台校验脚本按计划在 23:52 读取后自行退出。
