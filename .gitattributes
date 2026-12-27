@@ -4,3 +4,8 @@
 # 本机 DSH 运行目录（权限规则、Wiki 缓存、入站附件）不是产品文件，不能随源码包外发。
 /[.]dsh export-ignore
 /[.]dsh-* export-ignore
+
+# S-704：开发证据不是 Windows 源码安装包的内容；与 FPK/DMG 的排除范围一致。
+# 2.0.66 的 Windows ZIP 因带入 3997 条 docs/evidence（压缩后 48.66 MiB）超过
+# Gitee 100 MiB 附件上限，源码包不依赖这些证据文件。
+/docs/evidence export-ignore
