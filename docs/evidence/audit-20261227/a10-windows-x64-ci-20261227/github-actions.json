@@ -1,0 +1,50 @@
+{
+  "repository": "ningxialaofnag/knowledge",
+  "workflow": "A10 Windows x64 verification",
+  "run_id": 52090944994,
+  "run_number": 5,
+  "run_url": "https://github.com/ningxialaofnag/knowledge/actions/runs/52090944994",
+  "event": "push",
+  "head_branch": "a10-win-x64-ci-2072",
+  "head_sha": "c1b59db1905a9827b9dc3c669ae4e07ab36bb053",
+  "status": "completed",
+  "conclusion": "success",
+  "created_at": "2026-12-27T09:53:20Z",
+  "updated_at": "2026-12-27T10:20:19Z",
+  "jobs": [
+    {
+      "id": 161069356985,
+      "name": "verify",
+      "status": "completed",
+      "conclusion": "success",
+      "runner_name": "GitHub Actions 1000000498",
+      "started_at": "2026-12-27T09:53:22Z",
+      "completed_at": "2026-12-27T10:07:22Z",
+      "html_url": "https://github.com/ningxialaofnag/knowledge/actions/runs/52090944994/job/161069356985"
+    },
+    {
+      "id": 161074470346,
+      "name": "standard-user",
+      "status": "completed",
+      "conclusion": "success",
+      "runner_name": "GitHub Actions 1000000499",
+      "started_at": "2026-12-27T10:07:24Z",
+      "completed_at": "2026-12-27T10:20:19Z",
+      "html_url": "https://github.com/ningxialaofnag/knowledge/actions/runs/52090944994/job/161074470346"
+    }
+  ],
+  "artifacts": [
+    {
+      "name": "a10-windows-x64-2072-standard-user-evidence",
+      "size_in_bytes": 76641,
+      "created_at": "2026-12-27T10:20:16Z",
+      "expired": false
+    },
+    {
+      "name": "a10-windows-x64-2072-evidence",
+      "size_in_bytes": 72090,
+      "created_at": "2026-12-27T10:07:12Z",
+      "expired": false
+    }
+  ]
+}

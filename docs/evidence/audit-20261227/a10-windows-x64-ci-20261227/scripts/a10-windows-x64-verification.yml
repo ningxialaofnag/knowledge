@@ -1,0 +1,69 @@
+name: A10 Windows x64 verification
+
+on:
+  push:
+    branches:
+      - a10-win-x64-ci-2072
+
+permissions:
+  contents: read
+
+jobs:
+  verify:
+    if: ${{ !contains(github.event.head_commit.message, '[standard-user-only]') }}
+    runs-on: windows-2022
+    timeout-minutes: 75
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+          architecture: 'x64'
+      - name: Verify official 2.0.72 release on real Windows x64
+        env:
+          PYTHONUTF8: '1'
+          PYTHONIOENCODING: 'utf-8'
+        run: python .github/ci/a10_windows_x64_verify.py
+      - name: Append summary
+        if: always()
+        shell: pwsh
+        run: |
+          $p = Join-Path $env:RUNNER_TEMP 'kb-a10-x64-out/summary.md'
+          if (Test-Path $p) { Get-Content -Raw -Encoding UTF8 $p | Add-Content -Encoding UTF8 $env:GITHUB_STEP_SUMMARY }
+      - name: Upload evidence
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: a10-windows-x64-2072-evidence
+          path: ${{ runner.temp }}/kb-a10-x64-out
+          if-no-files-found: warn
+
+  standard-user:
+    needs: verify
+    if: ${{ !cancelled() && (needs.verify.result == 'success' || needs.verify.result == 'skipped') }}
+    runs-on: windows-2022
+    timeout-minutes: 75
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+          architecture: 'x64'
+      - name: Fresh install as a temporary standard non-admin Windows user
+        env:
+          PYTHONUTF8: '1'
+          PYTHONIOENCODING: 'utf-8'
+        run: python .github/ci/a10_windows_x64_standard_user.py
+      - name: Append summary
+        if: always()
+        shell: pwsh
+        run: |
+          $p = Join-Path $env:RUNNER_TEMP 'kb-a10-x64-out-standard/summary.md'
+          if (Test-Path $p) { Get-Content -Raw -Encoding UTF8 $p | Add-Content -Encoding UTF8 $env:GITHUB_STEP_SUMMARY }
+      - name: Upload evidence
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: a10-windows-x64-2072-standard-user-evidence
+          path: ${{ runner.temp }}/kb-a10-x64-out-standard
+          if-no-files-found: warn

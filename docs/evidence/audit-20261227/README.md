@@ -52,7 +52,7 @@ cd kb-next && .venv/bin/python -m pytest \
   ARM64 + x64 模拟层验收见 [`windows-vm-test-20261227/`](windows-vm-test-20261227/)、
   [`a10-win-defender-20261227/README.md`](a10-win-defender-20261227/README.md) 与
   [`a10-win-standard-user-20261227/README.md`](a10-win-standard-user-20261227/README.md)，
-  仍不等于真正 x64/Windows 10/真实 PaddleOCR 验收。
+  该批 ARM64 模拟层验收仍不等于真正 x64/Windows 10/真实 PaddleOCR 验收（真 x64 与真实 OCR 的后续补验见下一条）。
 - 标准非管理员用户独立空根首用发现 **S-709**（单块知识库精确关键词被负 BM25 过滤）；
   修复与回归见 [`s709-standard-user-single-chunk-exact/`](s709-standard-user-single-chunk-exact/)，
   2.0.70 发布与双端升级见 [`../release-2.0.70-20261227/README.md`](../release-2.0.70-20261227/README.md)。
@@ -64,4 +64,13 @@ cd kb-next && .venv/bin/python -m pytest \
   可用的 win_amd64 解释器，安装器应只接受 `sysconfig.get_platform()=win-amd64`）；
   复现、修复与验证见 [`s711-windows-arm64-python-arch/`](s711-windows-arm64-python-arch/)，
   2.0.72 发布与双端升级见 [`../release-2.0.72-20261227/README.md`](../release-2.0.72-20261227/README.md)。
-- 生产 8765 仍是旧 2.0.43 代码直到发布升级；上面的 after 结果是直接调用新代码对生产数据只读复算。
+- **历史注记**：本条上面的 after 结果是审计当时直接调用新代码对生产数据只读复算；当时生产 8765 仍是旧 2.0.43，其后 2.0.69–2.0.72 均已发布并升级，当前版本以 `/api/about` 为准。
+- **A-10 真 x64 / 真实 OCR / 标准用户全新安装补验（2026-12-27）**：在 GitHub 托管
+  **Windows Server 2022 x64**（`AMD64`、AVX/AVX2、Python 3.12.10 `win-amd64`）用
+  2.0.72 正式 Windows ZIP，管理员 `runneradmin` 与临时标准非管理员用户 `kbci`
+  （`is_admin=false`）各自从空知识根完成全新安装；七项自检全绿，真实 PaddleOCR
+  把文本层 0 字、仅 1 张图片的 PDF 识别为 1 块并经网关精确检索命中，四服务
+  `/health` 全 200、版本 2.0.72。标准用户测试后有 `REMOVED_USER=True` /
+  `REMOVED_PROFILE=True` / 测试根删除成功。Windows 10/11 客户端桌面版、x64 上的
+  GUI 桌面壳、第三方杀毒与原生 ARM64/32 位仍未验收，A-10 不关闭。证据与脚本见
+  [`a10-windows-x64-ci-20261227/README.md`](a10-windows-x64-ci-20261227/README.md)。
