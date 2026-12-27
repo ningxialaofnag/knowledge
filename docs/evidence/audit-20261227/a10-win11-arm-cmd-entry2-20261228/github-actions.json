@@ -1,0 +1,48 @@
+{
+  "repository": "ningxialaofnag/knowledge",
+  "workflow": "A10 Windows 11 ARM64 client desktop official cmd entry verification (python fallback and standard user)",
+  "run_id": 52166687067,
+  "run_number": 1,
+  "run_url": "https://github.com/ningxialaofnag/knowledge/actions/runs/52166687067",
+  "event": "push",
+  "head_branch": "a10-win11-arm-cmd-entry2-2072",
+  "head_sha": "fc072c1c4ad338d8e1dcd9950640459dbb3d23e4",
+  "status": "completed",
+  "conclusion": "success",
+  "created_at": "2026-12-27T20:26:01Z",
+  "updated_at": "2026-12-27T20:44:09Z",
+  "jobs": [
+    {
+      "id": 161311938913,
+      "name": "python-fallback",
+      "status": "completed",
+      "conclusion": "success",
+      "started_at": "2026-12-27T20:26:03Z",
+      "completed_at": "2026-12-27T20:39:41Z",
+      "html_url": "https://github.com/ningxialaofnag/knowledge/actions/runs/52166687067/job/161311938913"
+    },
+    {
+      "id": 161311939267,
+      "name": "standard-user",
+      "status": "completed",
+      "conclusion": "success",
+      "started_at": "2026-12-27T20:26:03Z",
+      "completed_at": "2026-12-27T20:44:08Z",
+      "html_url": "https://github.com/ningxialaofnag/knowledge/actions/runs/52166687067/job/161311939267"
+    }
+  ],
+  "artifacts": [
+    {
+      "name": "a10-win11-arm-stduser-cmd-entry-2072-evidence",
+      "size_in_bytes": 13419,
+      "created_at": "2026-12-27T20:44:04Z",
+      "zip_sha256": "f9f2199861ad66ce875f63bac7f8f4bd6c36ceb1ee359ecb9180957206464d31"
+    },
+    {
+      "name": "a10-win11-arm-cmd-entry-python-fallback-2072-evidence",
+      "size_in_bytes": 8373,
+      "created_at": "2026-12-27T20:39:35Z",
+      "zip_sha256": "0ca3dcd219852a2d214361611c24c96ca7e24919eed2b22e0f48e4e81d91e416"
+    }
+  ]
+}

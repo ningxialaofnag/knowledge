@@ -1,0 +1,222 @@
+﻿2026-12-27T20:26:03.8970854Z Current runner version: '2.338.2'
+2026-12-27T20:26:03.8989396Z ##[group]Runner Image Provisioner
+2026-12-27T20:26:03.8989987Z Hosted Compute Agent
+2026-12-27T20:26:03.8990349Z Version: 20261207.648
+2026-12-27T20:26:03.8990737Z Commit: 28fb6ac5947595b6550f32bd231881ac121b6eb5
+2026-12-27T20:26:03.8991189Z Build Date: 2026-12-07T12:11:09Z
+2026-12-27T20:26:03.8991604Z Worker ID: {84326201-5b91-4cd1-a0ae-cc7fd35d0fe6}
+2026-12-27T20:26:03.8992048Z Region: southcentralus
+2026-12-27T20:26:03.8992396Z Cloud: Azure
+2026-12-27T20:26:03.8992723Z ##[endgroup]
+2026-12-27T20:26:03.8993525Z ##[group]Operating System
+2026-12-27T20:26:03.8993915Z Microsoft Windows 11
+2026-12-27T20:26:03.8994261Z 10.0.26200
+2026-12-27T20:26:03.8994584Z Enterprise
+2026-12-27T20:26:03.8994909Z ##[endgroup]
+2026-12-27T20:26:03.8995241Z ##[group]Runner Image
+2026-12-27T20:26:03.8995612Z Image: windows-11-vs2026-arm64
+2026-12-27T20:26:03.8995995Z Version: 20261213.244.1
+2026-12-27T20:26:03.8997114Z Included Software: https://github.com/actions/runner-images/blob/win11-vs2026-arm64/20261213.244/images/windows/Windows11-VS2026-Arm64-Readme.md
+2026-12-27T20:26:03.8998196Z Image Release: https://github.com/actions/runner-images/releases/tag/win11-vs2026-arm64%2F20261213.244
+2026-12-27T20:26:03.8998837Z ##[endgroup]
+2026-12-27T20:26:03.8999536Z ##[group]GITHUB_TOKEN Permissions
+2026-12-27T20:26:03.9000716Z Contents: read
+2026-12-27T20:26:03.9001064Z Metadata: read
+2026-12-27T20:26:03.9001393Z ##[endgroup]
+2026-12-27T20:26:03.9002849Z Secret source: Actions
+2026-12-27T20:26:03.9003388Z Cache mode: write
+2026-12-27T20:26:03.9003825Z Prepare workflow directory
+2026-12-27T20:26:03.9265185Z Prepare all required actions
+2026-12-27T20:26:03.9299986Z Getting action download info
+2026-12-27T20:26:04.2840074Z Download action repository 'actions/checkout@v4' (SHA:11d5960a326750d5838078e36cf38b85af677262)
+2026-12-27T20:26:04.3515631Z Download action repository 'actions/upload-artifact@v4' (SHA:ea165f8d65b6e75b540449e92b4886f43607fa02)
+2026-12-27T20:26:04.5720261Z Complete job name: standard-user
+2026-12-27T20:26:04.6794280Z ##[group]Run actions/checkout@v4
+2026-12-27T20:26:04.6795248Z with:
+2026-12-27T20:26:04.6795585Z   repository: ningxialaofnag/knowledge
+2026-12-27T20:26:04.6798478Z   token: ***
+2026-12-27T20:26:04.6798796Z   ssh-strict: true
+2026-12-27T20:26:04.6799117Z   ssh-user: git
+2026-12-27T20:26:04.6799441Z   persist-credentials: true
+2026-12-27T20:26:04.6799795Z   clean: true
+2026-12-27T20:26:04.6800123Z   sparse-checkout-cone-mode: true
+2026-12-27T20:26:04.6800497Z   fetch-depth: 1
+2026-12-27T20:26:04.6800811Z   fetch-tags: false
+2026-12-27T20:26:04.6801132Z   show-progress: true
+2026-12-27T20:26:04.6801465Z   lfs: false
+2026-12-27T20:26:04.6801766Z   submodules: false
+2026-12-27T20:26:04.6802089Z   set-safe-directory: true
+2026-12-27T20:26:04.6802451Z   allow-unsafe-pr-checkout: false
+2026-12-27T20:26:04.6802946Z ##[endgroup]
+2026-12-27T20:26:04.8514150Z Syncing repository: ningxialaofnag/knowledge
+2026-12-27T20:26:04.8515473Z ##[group]Getting Git version info
+2026-12-27T20:26:04.8515965Z Working directory is 'D:\a\knowledge\knowledge'
+2026-12-27T20:26:04.8894246Z [command]"C:\Program Files\Git\bin\git.exe" version
+2026-12-27T20:26:05.2482247Z git version 2.56.1.windows.2
+2026-12-27T20:26:05.2525227Z ##[endgroup]
+2026-12-27T20:26:05.2538502Z Temporarily overriding HOME='D:\a\_temp\663f2743-2e9d-4f67-8b55-0e2eb06e7458' before making global git config changes
+2026-12-27T20:26:05.2554900Z Adding repository directory to the temporary git global config as a safe directory
+2026-12-27T20:26:05.2555901Z [command]"C:\Program Files\Git\bin\git.exe" config --global --add safe.directory D:\a\knowledge\knowledge
+2026-12-27T20:26:05.3160717Z Deleting the contents of 'D:\a\knowledge\knowledge'
+2026-12-27T20:26:05.3165149Z ##[group]Initializing the repository
+2026-12-27T20:26:05.3172173Z [command]"C:\Program Files\Git\bin\git.exe" init D:\a\knowledge\knowledge
+2026-12-27T20:26:05.4114557Z Initialized empty Git repository in D:/a/knowledge/knowledge/.git/
+2026-12-27T20:26:05.4159540Z [command]"C:\Program Files\Git\bin\git.exe" remote add origin https://github.com/ningxialaofnag/knowledge
+2026-12-27T20:26:05.4673927Z ##[endgroup]
+2026-12-27T20:26:05.4674556Z ##[group]Disabling automatic garbage collection
+2026-12-27T20:26:05.4679939Z [command]"C:\Program Files\Git\bin\git.exe" config --local gc.auto 0
+2026-12-27T20:26:05.5046622Z ##[endgroup]
+2026-12-27T20:26:05.5047205Z ##[group]Setting up auth
+2026-12-27T20:26:05.5055422Z [command]"C:\Program Files\Git\bin\git.exe" config --local --name-only --get-regexp core\.sshCommand
+2026-12-27T20:26:05.5431839Z [command]"C:\Program Files\Git\bin\git.exe" submodule foreach --recursive "sh -c \"git config --local --name-only --get-regexp 'core\.sshCommand' && git config --local --unset-all 'core.sshCommand' || :\""
+2026-12-27T20:26:07.4534048Z [command]"C:\Program Files\Git\bin\git.exe" config --local --name-only --get-regexp http\.https\:\/\/github\.com\/\.extraheader
+2026-12-27T20:26:07.4924274Z [command]"C:\Program Files\Git\bin\git.exe" submodule foreach --recursive "sh -c \"git config --local --name-only --get-regexp 'http\.https\:\/\/github\.com\/\.extraheader' && git config --local --unset-all 'http.https://github.com/.extraheader' || :\""
+2026-12-27T20:26:08.4229246Z [command]"C:\Program Files\Git\bin\git.exe" config --local --name-only --get-regexp ^includeIf\.gitdir:
+2026-12-27T20:26:08.4589906Z [command]"C:\Program Files\Git\bin\git.exe" submodule foreach --recursive "git config --local --show-origin --name-only --get-regexp remote.origin.url"
+2026-12-27T20:26:09.2745397Z [command]"C:\Program Files\Git\bin\git.exe" config --local http.https://github.com/.extraheader "AUTHORIZATION: basic ***"
+2026-12-27T20:26:09.3127873Z ##[endgroup]
+2026-12-27T20:26:09.3128421Z ##[group]Fetching the repository
+2026-12-27T20:26:09.3138447Z [command]"C:\Program Files\Git\bin\git.exe" -c protocol.version=2 fetch --no-tags --prune --no-recurse-submodules --depth=1 origin +fc072c1c4ad338d8e1dcd9950640459dbb3d23e4:refs/remotes/origin/a10-win11-arm-cmd-entry2-2072
+2026-12-27T20:26:13.0709488Z From https://github.com/ningxialaofnag/knowledge
+2026-12-27T20:26:13.0710161Z  * [new ref]         fc072c1c4ad338d8e1dcd9950640459dbb3d23e4 -> origin/a10-win11-arm-cmd-entry2-2072
+2026-12-27T20:26:13.0752041Z ##[endgroup]
+2026-12-27T20:26:13.0752501Z ##[group]Determining the checkout info
+2026-12-27T20:26:13.0753218Z ##[endgroup]
+2026-12-27T20:26:13.0760758Z [command]"C:\Program Files\Git\bin\git.exe" sparse-checkout disable
+2026-12-27T20:26:13.1243296Z [command]"C:\Program Files\Git\bin\git.exe" config --local --unset-all extensions.worktreeConfig
+2026-12-27T20:26:13.1614058Z ##[group]Checking out the ref
+2026-12-27T20:26:13.1614830Z [command]"C:\Program Files\Git\bin\git.exe" checkout --progress --force -B a10-win11-arm-cmd-entry2-2072 refs/remotes/origin/a10-win11-arm-cmd-entry2-2072
+2026-12-27T20:26:14.2158079Z Updating files:  70% (5891/8355)
+2026-12-27T20:26:14.2260217Z Updating files:  71% (5933/8355)
+2026-12-27T20:26:14.2370488Z Updating files:  72% (6016/8355)
+2026-12-27T20:26:14.2455287Z Updating files:  73% (6100/8355)
+2026-12-27T20:26:14.2548095Z Updating files:  74% (6183/8355)
+2026-12-27T20:26:14.2653098Z Updating files:  75% (6267/8355)
+2026-12-27T20:26:14.2742915Z Updating files:  76% (6350/8355)
+2026-12-27T20:26:14.2843525Z Updating files:  77% (6434/8355)
+2026-12-27T20:26:14.2915694Z Updating files:  78% (6517/8355)
+2026-12-27T20:26:14.2989927Z Updating files:  79% (6601/8355)
+2026-12-27T20:26:14.3111615Z Updating files:  80% (6684/8355)
+2026-12-27T20:26:14.3181187Z Updating files:  81% (6768/8355)
+2026-12-27T20:26:14.3266531Z Updating files:  82% (6852/8355)
+2026-12-27T20:26:14.3329424Z Updating files:  83% (6935/8355)
+2026-12-27T20:26:14.3407590Z Updating files:  84% (7019/8355)
+2026-12-27T20:26:14.3489367Z Updating files:  85% (7102/8355)
+2026-12-27T20:26:14.3580927Z Updating files:  86% (7186/8355)
+2026-12-27T20:26:14.3736641Z Updating files:  87% (7269/8355)
+2026-12-27T20:26:14.3911675Z Updating files:  88% (7353/8355)
+2026-12-27T20:26:14.4029602Z Updating files:  89% (7436/8355)
+2026-12-27T20:26:14.4125083Z Updating files:  90% (7520/8355)
+2026-12-27T20:26:14.4213498Z Updating files:  91% (7604/8355)
+2026-12-27T20:26:14.4343520Z Updating files:  92% (7687/8355)
+2026-12-27T20:26:14.4426912Z Updating files:  93% (7771/8355)
+2026-12-27T20:26:14.4506079Z Updating files:  94% (7854/8355)
+2026-12-27T20:26:14.4590650Z Updating files:  95% (7938/8355)
+2026-12-27T20:26:14.4797285Z Updating files:  96% (8021/8355)
+2026-12-27T20:26:14.4977913Z Updating files:  97% (8105/8355)
+2026-12-27T20:26:14.5066109Z Updating files:  98% (8188/8355)
+2026-12-27T20:26:14.5157644Z Updating files:  99% (8272/8355)
+2026-12-27T20:26:14.5157856Z Updating files: 100% (8355/8355)
+2026-12-27T20:26:14.5158031Z Updating files: 100% (8355/8355), done.
+2026-12-27T20:26:14.5360845Z Switched to a new branch 'a10-win11-arm-cmd-entry2-2072'
+2026-12-27T20:26:14.5415703Z branch 'a10-win11-arm-cmd-entry2-2072' set up to track 'origin/a10-win11-arm-cmd-entry2-2072'.
+2026-12-27T20:26:14.5970252Z ##[endgroup]
+2026-12-27T20:26:14.5976947Z [command]"C:\Program Files\Git\bin\git.exe" log -1 --format=%H
+2026-12-27T20:26:14.6325735Z fc072c1c4ad338d8e1dcd9950640459dbb3d23e4
+2026-12-27T20:26:14.6694881Z ##[group]Run $ErrorActionPreference='Stop'
+2026-12-27T20:26:14.6695313Z [36;1m$ErrorActionPreference='Stop'[0m
+2026-12-27T20:26:14.6695680Z [36;1m$installer="$env:RUNNER_TEMP\python-3.12.10-amd64.exe"[0m
+2026-12-27T20:26:14.6696250Z [36;1mInvoke-WebRequest -Uri 'https://www.python.org/ftp/python/3.12.10/python-3.12.10-amd64.exe' -OutFile $installer -UseBasicParsing[0m
+2026-12-27T20:26:14.6696792Z [36;1mWrite-Host ("PYTHON_INSTALLER_BYTES=" + (Get-Item $installer).Length)[0m
+2026-12-27T20:26:14.6697262Z [36;1mWrite-Host ("PYTHON_INSTALLER_SHA256=" + (Get-FileHash $installer -Algorithm SHA256).Hash.ToLower())[0m
+2026-12-27T20:26:14.6697616Z [36;1m$target='C:\kbpy312x64'[0m
+2026-12-27T20:26:14.6698200Z [36;1m$p=Start-Process -FilePath $installer -ArgumentList '/quiet','InstallAllUsers=1','PrependPath=0','Include_launcher=0','Include_test=0',"TargetDir=$target",'Shortcuts=0' -Wait -PassThru[0m
+2026-12-27T20:26:14.6698825Z [36;1mWrite-Host "PYTHON_INSTALLER_RC=$($p.ExitCode)"[0m
+2026-12-27T20:26:14.6699169Z [36;1mif ($p.ExitCode -ne 0) { throw "x64 Python 3.12.10 installer failed rc=$($p.ExitCode)" }[0m
+2026-12-27T20:26:14.6699663Z [36;1m& "$target\python.exe" -c "import sys,sysconfig;print('PY',sys.version);print('PLATFORM',sysconfig.get_platform())"[0m
+2026-12-27T20:26:14.6700090Z [36;1mif ($LASTEXITCODE -ne 0) { throw 'x64 Python unusable' }[0m
+2026-12-27T20:26:14.6741135Z shell: C:\Program Files\PowerShell\7\pwsh.EXE -command ". '{0}'"
+2026-12-27T20:26:14.6741401Z ##[endgroup]
+2026-12-27T20:26:16.1284550Z PYTHON_INSTALLER_BYTES=26964224
+2026-12-27T20:26:16.1827691Z PYTHON_INSTALLER_SHA256=67b5635e80ea51072b87941312d00ec8927c4db9ba18938f7ad2d27b328b95fb
+2026-12-27T20:26:56.6085463Z PYTHON_INSTALLER_RC=0
+2026-12-27T20:26:56.6582301Z PY 3.12.10 (tags/v3.12.10:0cc8128, Apr  8 2025, 12:21:36) [MSC v.1943 64 bit (AMD64)]
+2026-12-27T20:26:56.6582633Z PLATFORM win-amd64
+2026-12-27T20:26:56.7101580Z ##[group]Run & 'C:\kbpy312x64\python.exe' .github/ci/a10_windows_11_arm_standard_user_cmd_entry.py
+2026-12-27T20:26:56.7102099Z [36;1m& 'C:\kbpy312x64\python.exe' .github/ci/a10_windows_11_arm_standard_user_cmd_entry.py[0m
+2026-12-27T20:26:56.7102415Z [36;1mexit $LASTEXITCODE[0m
+2026-12-27T20:26:56.7149453Z shell: C:\Program Files\PowerShell\7\pwsh.EXE -command ". '{0}'"
+2026-12-27T20:26:56.7149715Z env:
+2026-12-27T20:26:56.7149853Z   PYTHONUTF8: 1
+2026-12-27T20:26:56.7150001Z   PYTHONIOENCODING: utf-8
+2026-12-27T20:26:56.7150162Z ##[endgroup]
+2026-12-27T20:26:57.0928590Z PY_SHIM=C:\kbci-a10\shim\py.exe bytes=47104
+2026-12-27T20:26:57.0928927Z COPY_PYTHON_FROM=C:\kbpy312x64
+2026-12-27T20:27:05.5252861Z COPY_PYTHON_DONE s=8.4
+2026-12-27T20:28:25.0025778Z CREATE_USER_RC=0
+2026-12-27T20:28:25.0027180Z STD_USER_SID=S-1-5-21-550492585-2127130952-1759354641-1001
+2026-12-27T20:28:25.0027433Z 
+2026-12-27T20:28:25.0027569Z STD_USER_CREATED=True
+2026-12-27T20:28:25.0027773Z 
+2026-12-27T20:28:25.0027817Z 
+2026-12-27T20:28:27.8439696Z ICACLS_RC=0 Successfully processed 4218 files; Failed processing 0 files
+2026-12-27T20:28:27.8439971Z 
+2026-12-27T20:28:27.8439975Z 
+2026-12-27T20:43:56.0234654Z DRIVER_RC=0
+2026-12-27T20:43:56.0236322Z CHILD_EXIT=0
+2026-12-27T20:43:56.0236869Z 
+2026-12-27T20:43:56.0237035Z STANDARD_CHILD_EXIT=0
+2026-12-27T20:43:56.0237184Z 
+2026-12-27T20:43:56.0237188Z 
+2026-12-27T20:43:56.0335762Z CHILD_RESULT_RC=0
+2026-12-27T20:44:03.1525921Z REMOVED_USER=True
+2026-12-27T20:44:03.1526187Z REMOVED_PROFILE=True
+2026-12-27T20:44:03.1526327Z 
+2026-12-27T20:44:03.1526330Z 
+2026-12-27T20:44:03.1526410Z CLEANUP_RC=0 REMOVE_DIR_RC=0
+2026-12-27T20:44:03.1526559Z 
+2026-12-27T20:44:03.1539554Z STANDARD_USER_CMD_ENTRY_RESULT=PASS
+2026-12-27T20:44:03.2388654Z ##[group]Run $p = Join-Path $env:RUNNER_TEMP 'kb-a10-win11arm-stduser-cmd-entry-out/summary.md'
+2026-12-27T20:44:03.2389209Z [36;1m$p = Join-Path $env:RUNNER_TEMP 'kb-a10-win11arm-stduser-cmd-entry-out/summary.md'[0m
+2026-12-27T20:44:03.2389701Z [36;1mif (Test-Path $p) { Get-Content -Raw -Encoding UTF8 $p | Add-Content -Encoding UTF8 $env:GITHUB_STEP_SUMMARY }[0m
+2026-12-27T20:44:03.2420189Z shell: C:\Program Files\PowerShell\7\pwsh.EXE -command ". '{0}'"
+2026-12-27T20:44:03.2420441Z ##[endgroup]
+2026-12-27T20:44:03.5609807Z ##[group]Run actions/upload-artifact@v4
+2026-12-27T20:44:03.5610041Z with:
+2026-12-27T20:44:03.5610209Z   name: a10-win11-arm-stduser-cmd-entry-2072-evidence
+2026-12-27T20:44:03.5610468Z   path: D:\a\_temp/kb-a10-win11arm-stduser-cmd-entry-out
+2026-12-27T20:44:03.5610689Z   if-no-files-found: warn
+2026-12-27T20:44:03.5610842Z   compression-level: 6
+2026-12-27T20:44:03.5610991Z   overwrite: false
+2026-12-27T20:44:03.5611232Z   include-hidden-files: false
+2026-12-27T20:44:03.5611410Z ##[endgroup]
+2026-12-27T20:44:03.7542629Z (node:6892) [DEP0040] DeprecationWarning: The `punycode` module is deprecated. Please use a userland alternative instead.
+2026-12-27T20:44:03.7543152Z (Use `node --trace-deprecation ...` to show where the warning was created)
+2026-12-27T20:44:03.7664913Z With the provided path, there will be 21 files uploaded
+2026-12-27T20:44:03.7665371Z Artifact name is valid!
+2026-12-27T20:44:03.7665526Z Root directory input is valid!
+2026-12-27T20:44:04.0731063Z Beginning upload of artifact content to blob storage
+2026-12-27T20:44:04.1039312Z (node:6892) [DEP0169] DeprecationWarning: `url.parse()` behavior is not standardized and prone to errors that have security implications. Use the WHATWG URL API instead. CVEs are not issued for `url.parse()` vulnerabilities.
+2026-12-27T20:44:04.2531827Z Uploaded bytes 13419
+2026-12-27T20:44:04.3004739Z Finished uploading artifact content to blob storage!
+2026-12-27T20:44:04.3006696Z SHA256 digest of uploaded artifact zip is f9f2199861ad66ce875f63bac7f8f4bd6c36ceb1ee359ecb9180957206464d31
+2026-12-27T20:44:04.3008454Z Finalizing artifact upload
+2026-12-27T20:44:04.6256633Z Artifact a10-win11-arm-stduser-cmd-entry-2072-evidence.zip successfully finalized. Artifact ID <artifact-id>
+2026-12-27T20:44:04.6257722Z Artifact a10-win11-arm-stduser-cmd-entry-2072-evidence has been successfully uploaded! Final size is 13419 bytes. Artifact ID is <artifact-id>
+2026-12-27T20:44:04.6263840Z Artifact download URL: https://github.com/ningxialaofnag/knowledge/actions/runs/52166687067/artifacts/<artifact-id>
+2026-12-27T20:44:04.6692276Z Post job cleanup.
+2026-12-27T20:44:04.8388142Z [command]"C:\Program Files\Git\bin\git.exe" version
+2026-12-27T20:44:04.8738763Z git version 2.56.1.windows.2
+2026-12-27T20:44:04.8796923Z Temporarily overriding HOME='D:\a\_temp\7e3c7e83-f0ad-4020-ad3d-cbd6059f29fd' before making global git config changes
+2026-12-27T20:44:04.8797470Z Adding repository directory to the temporary git global config as a safe directory
+2026-12-27T20:44:04.8803221Z [command]"C:\Program Files\Git\bin\git.exe" config --global --add safe.directory D:\a\knowledge\knowledge
+2026-12-27T20:44:04.9189552Z [command]"C:\Program Files\Git\bin\git.exe" config --local --name-only --get-regexp core\.sshCommand
+2026-12-27T20:44:04.9580467Z [command]"C:\Program Files\Git\bin\git.exe" submodule foreach --recursive "sh -c \"git config --local --name-only --get-regexp 'core\.sshCommand' && git config --local --unset-all 'core.sshCommand' || :\""
+2026-12-27T20:44:05.8404606Z [command]"C:\Program Files\Git\bin\git.exe" config --local --name-only --get-regexp http\.https\:\/\/github\.com\/\.extraheader
+2026-12-27T20:44:05.8738928Z http.https://github.com/.extraheader
+2026-12-27T20:44:05.8783736Z [command]"C:\Program Files\Git\bin\git.exe" config --local --unset-all http.https://github.com/.extraheader
+2026-12-27T20:44:05.9171684Z [command]"C:\Program Files\Git\bin\git.exe" submodule foreach --recursive "sh -c \"git config --local --name-only --get-regexp 'http\.https\:\/\/github\.com\/\.extraheader' && git config --local --unset-all 'http.https://github.com/.extraheader' || :\""
+2026-12-27T20:44:06.7760686Z [command]"C:\Program Files\Git\bin\git.exe" config --local --name-only --get-regexp ^includeIf\.gitdir:
+2026-12-27T20:44:06.8136518Z [command]"C:\Program Files\Git\bin\git.exe" submodule foreach --recursive "git config --local --show-origin --name-only --get-regexp remote.origin.url"
+2026-12-27T20:44:07.6657330Z Cleaning up orphan processes
+2026-12-27T20:44:07.7264105Z ##[warning]Node.js 20 is deprecated. The following actions target Node.js 20 but are being forced to run on Node.js 24: actions/checkout@v4, actions/upload-artifact@v4. For more information see: https://github.blog/changelog/2025-09-19-deprecation-of-node-20-on-github-actions-runners/

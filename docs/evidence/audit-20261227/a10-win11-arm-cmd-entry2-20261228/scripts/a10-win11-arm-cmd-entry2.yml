@@ -1,0 +1,98 @@
+name: A10 Windows 11 ARM64 client desktop official cmd entry verification (python fallback and standard user)
+
+on:
+  push:
+    branches:
+      - a10-win11-arm-cmd-entry2-2072
+
+permissions:
+  contents: read
+
+jobs:
+  python-fallback:
+    runs-on: windows-11-arm
+    timeout-minutes: 200
+    steps:
+      - uses: actions/checkout@v4
+      - name: Install Windows x64 Python 3.12.10 without the py launcher
+        shell: pwsh
+        run: |
+          $ErrorActionPreference='Stop'
+          $installer="$env:RUNNER_TEMP\python-3.12.10-amd64.exe"
+          Invoke-WebRequest -Uri 'https://www.python.org/ftp/python/3.12.10/python-3.12.10-amd64.exe' -OutFile $installer -UseBasicParsing
+          Write-Host ("PYTHON_INSTALLER_BYTES=" + (Get-Item $installer).Length)
+          Write-Host ("PYTHON_INSTALLER_SHA256=" + (Get-FileHash $installer -Algorithm SHA256).Hash.ToLower())
+          $target='C:\kbpy312x64'
+          $p=Start-Process -FilePath $installer -ArgumentList '/quiet','InstallAllUsers=1','PrependPath=0','Include_launcher=0','Include_test=0',"TargetDir=$target",'Shortcuts=0' -Wait -PassThru
+          Write-Host "PYTHON_INSTALLER_RC=$($p.ExitCode)"
+          if ($p.ExitCode -ne 0) { throw "x64 Python 3.12.10 installer failed rc=$($p.ExitCode)" }
+          & "$target\python.exe" -c "import sys,sysconfig;print('PY',sys.version);print('PLATFORM',sysconfig.get_platform())"
+          if ($LASTEXITCODE -ne 0) { throw 'x64 Python unusable' }
+      - name: Official installer cmd via PATH python fallback branch
+        shell: pwsh
+        env:
+          PYTHONUTF8: '1'
+          PYTHONIOENCODING: 'utf-8'
+        run: |
+          $ErrorActionPreference='Stop'
+          New-Item -ItemType Directory -Force -Path "$env:RUNNER_TEMP\kb-a10-py-shim" | Out-Null
+          Copy-Item 'C:\Windows\System32\where.exe' "$env:RUNNER_TEMP\kb-a10-py-shim\py.exe" -Force
+          Write-Host ("PY_SHIM_SHA256=" + (Get-FileHash "$env:RUNNER_TEMP\kb-a10-py-shim\py.exe" -Algorithm SHA256).Hash.ToLower())
+          $env:PATH = "$env:RUNNER_TEMP\kb-a10-py-shim;C:\kbpy312x64;$env:PATH"
+          $env:A10_EXPECT_BRANCH = 'python'
+          & 'C:\kbpy312x64\python.exe' .github/ci/a10_windows_11_arm_cmd_entry.py
+          exit $LASTEXITCODE
+      - name: Append summary
+        if: always()
+        shell: pwsh
+        run: |
+          $p = Join-Path $env:RUNNER_TEMP 'kb-a10-win11arm-cmd-entry-out/summary.md'
+          if (Test-Path $p) { Get-Content -Raw -Encoding UTF8 $p | Add-Content -Encoding UTF8 $env:GITHUB_STEP_SUMMARY }
+      - name: Upload evidence
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: a10-win11-arm-cmd-entry-python-fallback-2072-evidence
+          path: ${{ runner.temp }}/kb-a10-win11arm-cmd-entry-out
+          if-no-files-found: warn
+
+  standard-user:
+    runs-on: windows-11-arm
+    timeout-minutes: 200
+    steps:
+      - uses: actions/checkout@v4
+      - name: Install Windows x64 Python 3.12.10 (x64 emulation on ARM64)
+        shell: pwsh
+        run: |
+          $ErrorActionPreference='Stop'
+          $installer="$env:RUNNER_TEMP\python-3.12.10-amd64.exe"
+          Invoke-WebRequest -Uri 'https://www.python.org/ftp/python/3.12.10/python-3.12.10-amd64.exe' -OutFile $installer -UseBasicParsing
+          Write-Host ("PYTHON_INSTALLER_BYTES=" + (Get-Item $installer).Length)
+          Write-Host ("PYTHON_INSTALLER_SHA256=" + (Get-FileHash $installer -Algorithm SHA256).Hash.ToLower())
+          $target='C:\kbpy312x64'
+          $p=Start-Process -FilePath $installer -ArgumentList '/quiet','InstallAllUsers=1','PrependPath=0','Include_launcher=0','Include_test=0',"TargetDir=$target",'Shortcuts=0' -Wait -PassThru
+          Write-Host "PYTHON_INSTALLER_RC=$($p.ExitCode)"
+          if ($p.ExitCode -ne 0) { throw "x64 Python 3.12.10 installer failed rc=$($p.ExitCode)" }
+          & "$target\python.exe" -c "import sys,sysconfig;print('PY',sys.version);print('PLATFORM',sysconfig.get_platform())"
+          if ($LASTEXITCODE -ne 0) { throw 'x64 Python unusable' }
+      - name: Official installer and start cmd entries as a temporary standard non-admin Windows user
+        shell: pwsh
+        env:
+          PYTHONUTF8: '1'
+          PYTHONIOENCODING: 'utf-8'
+        run: |
+          & 'C:\kbpy312x64\python.exe' .github/ci/a10_windows_11_arm_standard_user_cmd_entry.py
+          exit $LASTEXITCODE
+      - name: Append summary
+        if: always()
+        shell: pwsh
+        run: |
+          $p = Join-Path $env:RUNNER_TEMP 'kb-a10-win11arm-stduser-cmd-entry-out/summary.md'
+          if (Test-Path $p) { Get-Content -Raw -Encoding UTF8 $p | Add-Content -Encoding UTF8 $env:GITHUB_STEP_SUMMARY }
+      - name: Upload evidence
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: a10-win11-arm-stduser-cmd-entry-2072-evidence
+          path: ${{ runner.temp }}/kb-a10-win11arm-stduser-cmd-entry-out
+          if-no-files-found: warn

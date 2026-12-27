@@ -220,3 +220,5 @@ cd kb-next && .venv/bin/python -m pytest \
   安装入口未验；仍是 ARM64 客户端 + Prism x64 模拟，不是 Windows 10、不是 Windows 11 x64 原生客户端桌面；
   商业杀毒实时防护与 SmartScreen 下载信誉仍未验收，**A-10 不关闭**。证据见
   [`a10-win11-arm-cmd-entry-20261228/README.md`](a10-win11-arm-cmd-entry-20261228/README.md)。
+
+- [Windows 11 ARM64 客户端桌面 25H2 官方 `.cmd` 入口补验（PATH `python` 回退分支 + 标准非管理员用户）](a10-win11-arm-cmd-entry2-20261228/README.md)：运行 **52166687067**（success，head `fc072c1c4`）；管理员 `runneradmin` 与临时标准非管理员用户 `kbci`（`is_admin=false`）各在空知识根经官方 `安装知识中枢.cmd` 全新安装（rc=0，626.4 s / 765.9 s；postcheck 七项全 true），`启动知识中枢.cmd` 拉起真实 1 个窗口与四服务（about=2.0.72），WM_CLOSE 后 10.5 s / 10.2 s 全停；两作业 PATH `python` 回退分支均 `py -3.12` 探针 rc=1 → `python` → 3.12.10 win-amd64（`py.exe` 失败为测试垫片模拟，非镜像真实缺失）。仍是 ARM64 客户端 + Prism x64 模拟；商业杀毒与 SmartScreen 未验收，A-10 不关闭。
