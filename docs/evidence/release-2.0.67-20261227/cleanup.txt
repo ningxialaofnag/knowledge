@@ -1,0 +1,17 @@
+REMOVED FILE 87594214 /Users/kevin/知识中枢/dist/kb-agent_2.0.65_all.fpk
+REMOVED FILE 104336480 /Users/kevin/知识中枢/dist/知识中枢-2.0.65-Windows-x64.zip
+REMOVED FILE 102 /Users/kevin/知识中枢/dist/知识中枢-2.0.65-Windows-x64.zip.sha256
+REMOVED FILE 53547719 /Users/kevin/知识中枢/dist/知识中枢-2.0.65-macOS.dmg
+REMOVED FILE 87598495 /Users/kevin/知识中枢/dist/kb-agent_2.0.66_all.fpk
+REMOVED FILE 106174947 /Users/kevin/知识中枢/dist/知识中枢-2.0.66-Windows-x64.zip
+REMOVED FILE 102 /Users/kevin/知识中枢/dist/知识中枢-2.0.66-Windows-x64.zip.sha256
+REMOVED FILE 51867407 /Users/kevin/知识中枢/dist/知识中枢-2.0.66-macOS.dmg
+REMOVED DIR 240M /Users/kevin/知识中枢/deploy/.build
+REMOVED DIR 5.3M /Users/kevin/知识中枢/mac/installer/.build
+REMOVED DIR 179M /Users/kevin/知识中枢资料/系统数据/update/backups/20261227-130445-5df436
+REMOVED DIR 7.1M /Users/kevin/kbwin-2064-gui
+SKIP unexpected /private/tmp/kb2067mnt.KBxpeP
+SKIP unexpected /private/tmp/kb2066mnt.yKF7AV
+REMOVED DIR  56K /Users/kevin/知识中枢/docs/evidence/release-2.0.66-20261227
+REMOVED DIR   0B /private/tmp/kb2067mnt.KBxpeP
+REMOVED DIR   0B /private/tmp/kb2066mnt.yKF7AV

@@ -1,0 +1,9 @@
+META_BEGIN
+#< CLIXML
+{
+ "version": "2.0.67",
+ "tag": "v2.0.67",
+ "commit": "4c63ef252f35e4af1038d026e5b3efe92fd3df2a",
+ "installed_at": 1798348047.1655982
+}
+META_END

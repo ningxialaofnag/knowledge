@@ -1,0 +1,17 @@
+13:04:48 fetching | 正在下载 Gitee 版本 | 正在从 Gitee 下载 v2.0.67 的源码归档… | err=
+13:04:52 fetching | 正在下载 Gitee 版本 | 正在从 Gitee 下载 v2.0.67 的源码归档… | err=
+13:04:55 fetching | 正在下载 Gitee 版本 | 正在从 Gitee 下载 v2.0.67 的源码归档… | err=
+13:04:58 fetching | 正在下载 Gitee 版本 | 正在从 Gitee 下载 v2.0.67 的源码归档… | err=
+13:05:01 fetching | 正在下载 Gitee 版本 | 正在从 Gitee 下载 v2.0.67 的源码归档… | err=
+13:05:04 fetching | 正在下载 Gitee 版本 | 正在从 Gitee 下载 v2.0.67 的源码归档… | err=
+13:05:07 fetching | 正在下载 Gitee 版本 | 正在从 Gitee 下载 v2.0.67 的源码归档… | err=
+13:05:10 fetching | 正在下载 Gitee 版本 | 正在从 Gitee 下载 v2.0.67 的源码归档… | err=
+13:05:13 updating | 正在切换代码 | 正在用 v2.0.67 的程序文件替换本机代码（数据、运行时不动）… | err=
+13:05:16 updating | 正在切换代码 | 正在用 v2.0.67 的程序文件替换本机代码（数据、运行时不动）… | err=
+13:05:19 BAD Expecting value: line 1 column 2 (char 1)
+13:05:23 BAD Expecting value: line 1 column 2 (char 1)
+13:05:26 BAD Expecting value: line 1 column 2 (char 1)
+13:05:29 BAD Expecting value: line 1 column 2 (char 1)
+13:05:32 BAD Expecting value: line 1 column 2 (char 1)
+13:05:35 restarting | 正在重启服务 | 代码已就位，正在重启知识中枢（第 1/2 次，约 10–60 秒）… | err=
+13:05:38 done | 升级完成 | 已升级到 2.0.67 | err=

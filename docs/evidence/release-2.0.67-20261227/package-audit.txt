@@ -1,0 +1,89 @@
+version 2.0.67
+source_hashes:
+  5b5d5dabbb1d1155a13c1efcf5eafd7ccada22555f152aedb3bc3a84881d9f74 app.py
+  50e6eab549c49394e536082976d138d69d3a2029e02dd951d9a4184597e02113 upload_handler.py
+  a5e667bce2c6e9e530e3f029b08fecc1b02ae7b6c8b444a81b59c4fe6dc19481 fast_compile.py
+  df19d1fd36e27878973d5b9257083821cd2737603b37da10f577a1084c40c675 night_worker.py
+  e94f91b8e0b59b16de5a0016aa9346805e3b5b6e179f9dd41046612a663f36c0 knot.py
+  ce71b94775078c430b746b94f91eceffeeeff461288a74d3cdbbd374fe5e54cb doc_pipeline.py
+  d9037920b25ae62bab31a2bd83d366a7493cf6ff299301e4852167ce51bcd895 config.py
+  ed99ed12420b4f87b454dd21d5bd6a17a3786631fdbb122fe6b3649be47226cd CHANGELOG.md
+  e8ba4fd162dadc71715d486563cd5e0e31d136fef7ec36915ced5c9e58cbea00 README.md
+  ca971ddeaefc820d774114194c3156c69923a2ac118b8db7d07eea4b00ebc64a README.en.md
+  a542061bd28174bc35ebcf774662b400b9c93bd74b140001492c705e96c19758 docs/安装-Windows.md
+  c1f117ab233b1beda8e4fda90f127aae126e84de83aacd04f01a06896b218b50 kb-next/builtin/extensions.json
+  92b7fc9a175db9898f8316766791d9e08f22933e95c1e0361a2b026a5b3a433e kb-next/pyproject.toml
+  8c60841ae52fa134be4c0a0fb5d5f8822ec8379c3efcd184e809e237d778f5b0 kb-next/src/kb_core/__init__.py
+  d8913ae1018371dcb4ff30150ad04f7f336f7219ce8c65a4907d00066e4c42eb kb-next/src/langbot/__init__.py
+  153e6c7b65cfa8b5f12ad1a30a9a53934f1b89b1672fd707b7620b365892b1f9 kb-next/src/langbot/pkg/product/version.py
+  8cc9901f2948a3154e0013d8857075862b58ec3cf7b7018288c28472733f060d mac/KBShell
+  029c8ade435ad4eedf0aa18789e66fc479a7157cd1444b201a0297f532141bed kb-next/tests/product/test_kpage_text_formats_s701.py
+  eac86ee342b1f4189696d68d11910278d5f3b8b9640ae1b9ad2905239e04f432 kb-next/tests/product/test_kpage_digital_pdf_s702.py
+  c37323ef6861780f6cc09effd04a6f9267fb82783acc31f0057f287b468413c9 kb-next/tests/product/test_ooxml_direct_text_s703.py
+fpk outer entries= 38
+fpk-app entries= 3327 files= 2926
+fpk entries=2926 files=2926 private=0
+fpk app.py present=True sha_match=True
+fpk upload_handler.py present=True sha_match=True
+fpk fast_compile.py present=True sha_match=True
+fpk night_worker.py present=True sha_match=True
+fpk knot.py present=True sha_match=True
+fpk doc_pipeline.py present=True sha_match=True
+fpk config.py present=True sha_match=True
+fpk CHANGELOG.md present=True sha_match=True
+fpk README.md present=True sha_match=True
+fpk README.en.md present=True sha_match=True
+fpk docs/安装-Windows.md present=True sha_match=True
+fpk kb-next/builtin/extensions.json present=True sha_match=True
+fpk kb-next/pyproject.toml present=True sha_match=True
+fpk kb-next/src/kb_core/__init__.py present=True sha_match=True
+fpk kb-next/src/langbot/__init__.py present=True sha_match=True
+fpk kb-next/src/langbot/pkg/product/version.py present=True sha_match=True
+fpk mac/KBShell present=True sha_match=True
+winzip entries= 4470 files= 3983
+winzip entries=4470 files=3983 private=0
+winzip app.py present=True sha_match=True
+winzip upload_handler.py present=True sha_match=True
+winzip fast_compile.py present=True sha_match=True
+winzip night_worker.py present=True sha_match=True
+winzip knot.py present=True sha_match=True
+winzip doc_pipeline.py present=True sha_match=True
+winzip config.py present=True sha_match=True
+winzip CHANGELOG.md present=True sha_match=True
+winzip README.md present=True sha_match=True
+winzip README.en.md present=True sha_match=True
+winzip docs/安装-Windows.md present=True sha_match=True
+winzip kb-next/builtin/extensions.json present=True sha_match=True
+winzip kb-next/pyproject.toml present=True sha_match=True
+winzip kb-next/src/kb_core/__init__.py present=True sha_match=True
+winzip kb-next/src/langbot/__init__.py present=True sha_match=True
+winzip kb-next/src/langbot/pkg/product/version.py present=True sha_match=True
+winzip mac/KBShell present=True sha_match=True
+winzip kb-next/tests/product/test_kpage_text_formats_s701.py present=True sha_match=True
+winzip kb-next/tests/product/test_kpage_digital_pdf_s702.py present=True sha_match=True
+winzip kb-next/tests/product/test_ooxml_direct_text_s703.py present=True sha_match=True
+dmg files= 2967
+dmg entries=2967 files=2967 private=0
+dmg app.py present=True sha_match=True
+dmg upload_handler.py present=True sha_match=True
+dmg fast_compile.py present=True sha_match=True
+dmg night_worker.py present=True sha_match=True
+dmg knot.py present=True sha_match=True
+dmg doc_pipeline.py present=True sha_match=True
+dmg config.py present=True sha_match=True
+dmg CHANGELOG.md present=True sha_match=True
+dmg README.md present=True sha_match=True
+dmg README.en.md present=True sha_match=True
+dmg docs/安装-Windows.md present=True sha_match=True
+dmg kb-next/builtin/extensions.json present=True sha_match=True
+dmg kb-next/pyproject.toml present=True sha_match=True
+dmg kb-next/src/kb_core/__init__.py present=True sha_match=True
+dmg kb-next/src/langbot/__init__.py present=True sha_match=True
+dmg kb-next/src/langbot/pkg/product/version.py present=True sha_match=True
+dmg mac/KBShell present=True sha_match=True
+private_entries= []
+ALL_KEY_MATCH= True failures= []
+winzip root docs/evidence entries = 0
+fpk root docs/evidence entries = 0
+# DMG root docs/evidence is excluded by mac/installer/build.sh /docs/evidence rsync rule (2.0.67 pipeline)
+# kb-next/docs/evidence remains in Windows source zip (848 files + dir) and is not the root docs/evidence excluded by S-704.

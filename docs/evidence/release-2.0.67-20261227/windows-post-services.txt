@@ -1,0 +1,16 @@
+SERVICE 8766 200 /api/health
+SERVICE 8767 200 /health
+SERVICE 8770 200 /health
+SERVICE 8771 200 /
+PROC 564 python hwnd=0 title=
+PROC 2432 python hwnd=0 title=
+PROC 2972 python hwnd=0 title=
+PROC 3032 python hwnd=0 title=
+PROC 5020 python hwnd=0 title=
+PROC 5028 python hwnd=0 title=
+PROC 6444 python hwnd=0 title=
+PROC 7520 python hwnd=0 title=
+PROC 8500 python hwnd=0 title=
+PROC 8508 python hwnd=0 title=
+PROC 5356 pythonw hwnd=0 title=
+PROC 10192 pythonw hwnd=395546 title=知识中枢

@@ -1,0 +1,12 @@
+  ✓ config.py: 2.0.67
+  ✓ kb-next/pyproject.toml: 2.0.67
+  ✓ kb-next/src/langbot/pkg/product/version.py: 2.0.67
+  ✓ kb-next/src/langbot/__init__.py: 2.0.67
+  ✓ kb-next/src/kb_core/__init__.py: 2.0.67
+  ✓ kb-next/uv.lock: 2.0.67
+  ✓ kb-next/src/knowledgehub.egg-info/PKG-INFO: 2.0.67
+  ✓ kb-next/builtin/extensions.json（内置扩展版本）: 2.0.67
+  ✓ kb-next/docs/UPSTREAM.md（产品版本）: 2.0.67
+  ✓ kb-next/docs/UPSTREAM.md（回退文案）: 2.0.67
+  ✓ CHANGELOG 顶部: 2.0.67
+✓ 版本一致：2.0.67
