@@ -205,3 +205,18 @@ cd kb-next && .venv/bin/python -m pytest \
   **真 AMD64 原生**，不是 Windows 10/11 客户端桌面；商业杀毒实时防护与 SmartScreen 下载信誉仍未验收，
   **A-10 不关闭**。证据见
   [`a10-win-x64-uninstall-20261228/README.md`](a10-win-x64-uninstall-20261228/README.md)。
+
+- **A-10 Windows 11 ARM64 客户端桌面 25H2 官方 `.cmd` 安装/启动入口端到端（2026-12-28）**：在 GitHub 托管
+  `windows-11-arm`（Windows 11 Enterprise 25H2 10.0.26200、ARM64 客户端桌面、交互会话 2、`runneradmin`、
+  `is_admin=true`、Prism x64 模拟、AVX/AVX2）上，官方 x64 Python 3.12.10 按 python.org 默认安装（含 `py`
+  启动器，不加 PATH），实测 `py -3.12` → 3.12.10 `win-amd64`；用用户入口
+  `windows\\安装知识中枢.cmd --root <空知识根> --yes --no-start` 完成全新安装：rc=0（538.2 s），输出
+  「安装完成。下次启动可双击：windows\\启动知识中枢.cmd」，postcheck ok=true、七项全 true；
+  再运行 `windows\\启动知识中枢.cmd`：rc=0，`start "" pythonw windows\\kbshell.py` 拉起 kbshell
+  （pid 2324/4844），出现 1 个可见原生窗口（标题 `知识中枢`、可见、`WindowsForms10…`、rect `[78,78,1122,866]`），
+  四服务全 200、`/api/about`=2.0.72；对窗口发 WM_CLOSE 后 10.8 s 内核与四服务全退出、四端口全关。
+  运行 **52164510241**（success，head `6c1d5dab0`，测试 elapsed 644.3 s，errors=[]；前两次运行 52158129155/52158192960
+  为测试侧工作流 YAML 与管道继承问题，已修正并记录）。只走 `py -3.12` 分支；标准非管理员用户的 `.cmd`
+  安装入口未验；仍是 ARM64 客户端 + Prism x64 模拟，不是 Windows 10、不是 Windows 11 x64 原生客户端桌面；
+  商业杀毒实时防护与 SmartScreen 下载信誉仍未验收，**A-10 不关闭**。证据见
+  [`a10-win11-arm-cmd-entry-20261228/README.md`](a10-win11-arm-cmd-entry-20261228/README.md)。
