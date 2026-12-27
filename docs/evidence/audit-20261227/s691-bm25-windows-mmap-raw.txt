@@ -1,0 +1,4 @@
+OLD_HEAD load_type= memmap
+OLD_HEAD REBUILD_SAVE=FAIL PermissionError PermissionError(13, '拒绝访问。')
+FIXED load_type= ndarray
+FIXED REBUILD_SAVE=OK

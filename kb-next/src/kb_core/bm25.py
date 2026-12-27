@@ -41,6 +41,16 @@ META = 'meta.json'
 STAMP = 'stamp.json'
 
 
+def _load_mmap_mode():
+    """索引数组的读取方式。
+
+    Windows 上被 mmap 的 .npy 仍持有文件映射；下一次重建调用 save() 时
+    os.replace() 会因目标文件被映射而 PermissionError。Windows 改为整块读入内存，
+    释放文件句柄；POSIX 仍用 mmap 控制常驻内存（S-691）。
+    """
+    return None if os.name == 'nt' else 'r'
+
+
 class BM25Fast:
     """与 BM25Okapi 的 get_scores 等价，但内存小、查询快。"""
 
@@ -202,9 +212,10 @@ def load(data_dir):
     """加载索引；不存在或损坏返回 (None, None)。"""
     d = index_dir(data_dir)
     try:
-        idx = np.load(os.path.join(d, INDICES), mmap_mode='r')
-        ptr = np.load(os.path.join(d, INDPTR), mmap_mode='r')
-        dat = np.load(os.path.join(d, DATA), mmap_mode='r')
+        mode = _load_mmap_mode()
+        idx = np.load(os.path.join(d, INDICES), mmap_mode=mode)
+        ptr = np.load(os.path.join(d, INDPTR), mmap_mode=mode)
+        dat = np.load(os.path.join(d, DATA), mmap_mode=mode)
         idf = np.load(os.path.join(d, IDF))
         dl = np.load(os.path.join(d, DOCLEN))
         with open(os.path.join(d, VOCAB), encoding='utf-8') as f:
