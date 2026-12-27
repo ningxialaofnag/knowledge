@@ -8,9 +8,9 @@
 **把散落各处的知识汇进一个库：自动整理、检索、编译成知识页，再让任何智能体调用它写东西。**
 文件在硬盘、文章在公众号、对话在豆包 / WorkBuddy / DSH、WPS 云文档里的文字都能收进来；知识数据与检索默认在本机完成，模型只用你自己配的端点。2.0 保留可选的 LangBot 原生 Space / 市场 / 遥测接线，不需要时请自行关闭。
 
-> **当前版本：2.0.71（个人版，2026-12-27）。** 2.0.71 修复同机两个实例并发时的模型工具失联（S-710）：Windows 上主用户与标准非管理员用户各自使用不同 876x 端口，但第二个实例的 Plugin Runtime 仍抢默认 5401，运行时子进程退出，Host 工具不可见，智能写作把工具调用标记原样显示。现在托管 Runtime 按实际 `0.0.0.0` 绑定探测端口，首选被占就自动换下一个空闲端口，并同步内存中的调试 URL。真实 Windows 11 ARM64 + x64 模拟层上，临时标准非管理员用户用独立知识根走通上传→自动入库→精确/语义检索→编译 19 节点/30 边→知识页质量 100→Wiki→带 33 个 Host 工具的问答（松风八号、22:30、二号楼三层值班室、603 均命中，0 页面错误）。2.0.70 的单块精确检索（S-709）修复保留；仍是已安装程序上的标准用户流程、配置来自本机测试根，并非标准用户全新安装；无 AVX，真正 x64/Windows 10 OCR 与完整平台矩阵未验收。
+> **当前版本：2.0.72（个人版，2026-12-27）。** 2.0.72 补上 Windows 安装器的解释器架构预检（S-711）：在 Windows 11 ARM64 上用原生 ARM64 Python 3.12（同为 64 位）时，2.0.71 会把 Python 判为可用，真正安装才在仅 win_amd64 的依赖轮子处失败。现在按 `sysconfig.get_platform()` 只接受 `win-amd64`，遇到原生 ARM64 Python 立即说明原因并给出 Python 3.12 x64 的安装指引；不宣称原生 ARM64 平台受支持。2.0.71 的多实例 Plugin Runtime 自动换端口（S-710）、2.0.70 的单块精确检索（S-709）修复保留；Windows 11 ARM64 + x64 模拟层无 AVX，真正 x64/Windows 10、真实 OCR 与完整平台矩阵仍未验收，A-10 不关闭。
 >
-> 2.0.71 工程记录见 CHANGELOG、`docs/evidence/release-2.0.71-20261227/` 与 `docs/evidence/audit-20261227/a10-win-standard-user-fullflow-20261227/`；2.0.70 记录见 `docs/evidence/release-2.0.70-20261227/`、`s709-standard-user-single-chunk-exact/` 与 `a10-win-standard-user-20261227/`。
+> 2.0.72 工程记录见 CHANGELOG 与 `docs/evidence/audit-20261227/s711-windows-arm64-python-arch/`；2.0.71 记录见 `docs/evidence/release-2.0.71-20261227/` 与 `docs/evidence/audit-20261227/a10-win-standard-user-fullflow-20261227/`。
 
 | 项 | 现状 |
 |---|---|

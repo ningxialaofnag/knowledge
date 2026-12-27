@@ -60,6 +60,11 @@ Python。真正的安装会继续创建 venv、进入 pip；`deploy/requirements
   （从 Mac 共享目录，仅用来核对 Python 字段）：`python_platform=win-arm64`，
   `python_problem` 明确拒绝，不再显示 Python 通过
   （`03-arm64-python-candidate-fix.txt`）。正式安装副本的复核见发布后记录。
+- 版本号升到 2.0.72 后完整门禁 `kb-next/scripts/check.sh`：**1652 + 182 passed**
+  （hv `kb-check-2072-postbump`，68s / 0.84GB / rc0，
+  `08-full-check-postbump-1652-182.txt`；升级版本前另有一次 97s 的
+  `1652+182 passed`，`07-full-check-prebump-1652-182.txt`）；`kb_ver.sh --check`
+  ✓ 2.0.72。S-711 修复提交 `874612eba`。
 
 ## 边界
 

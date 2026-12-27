@@ -1,6 +1,6 @@
 # 在 Windows 10 / 11 上安装知识中枢
 
-> **当前状态（2.0.71）**：2.0.71 修复同机两个用户同时运行时的 Plugin Runtime 调试端口冲突（S-710）：第二个实例的 Runtime 子进程退出会让 Host 工具不可见，智能写作只能显示工具调用标记；现在按实际 `0.0.0.0` 探测，5401 被占用就自动改用下一个空闲端口并同步调试 URL。2.0.70 的单块/极小知识库精确关键词（S-709）以及 2.0.69 的小库短词检索（S-707）与命中摘录（S-708）修复保留。Windows 11 ARM64 + x64 模拟层（Python 3.12.10 AMD64，无 AVX）已用标准非管理员临时用户、独立知识根，经真实 WebView2 走通上传、自动入库、精确/语义检索、编译、质量 100 的知识页、Wiki 和带 33 个 Host 工具的问答；0 页面错误。该验收是在已安装程序上运行且知识根复制了本机测试配置，不是标准用户全新安装。Windows Defender 实时保护开启且无排除项时，2.0.69 ZIP 自定义扫描无威胁（2026-12-27 追加）。真正 x64 Windows、Windows 10、原生 ARM64/32 位、真实 PaddleOCR、标准用户的全新安装与第三方杀毒仍未验收，Windows 专项（A-10）不关闭。记录见 `docs/evidence/audit-20261227/a10-win-standard-user-fullflow-20261227/`、`a10-win-standard-user-20261227/` 与 `s709-standard-user-single-chunk-exact/`。
+> **当前状态（2.0.72）**：2.0.72 修复安装入口误把原生 ARM64 Python 3.12 当成可用的 Windows x64 Python（S-711；同为 64 位，却到后续的 win_amd64 依赖轮子处才失败）。安装器现在按 `sysconfig.get_platform()` 只接受 `win-amd64`，遇到原生 ARM64 Python 立即明确拒绝并给出 Python 3.12 x64 的安装指引；没有新增 ARM64 支持。2.0.71 的多实例 Plugin Runtime 端口回退（S-710）、2.0.70 的单块精确检索（S-709）修复保留。Windows 11 ARM64 + x64 模拟层（Python 3.12.10 AMD64，无 AVX）已用标准非管理员临时用户、独立知识根走通上传、自动入库、检索、编译、知识页、Wiki 与带工具问答；该验收是已安装程序 + 本机测试配置，不是标准用户全新安装。真正 x64 Windows、Windows 10、原生 ARM64/32 位、真实 PaddleOCR、标准用户全新安装与第三方杀毒仍未验收，Windows 专项（A-10）不关闭。记录见 `docs/evidence/audit-20261227/s711-windows-arm64-python-arch/`、`a10-win-standard-user-fullflow-20261227/` 与 `a10-win-standard-user-20261227/`。
 > macOS 请看 [安装-macOS.md](安装-macOS.md)，飞牛 NAS 请看 [安装-飞牛NAS.md](安装-飞牛NAS.md)。
 
 ## 你需要准备

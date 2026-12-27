@@ -15,6 +15,22 @@
 - 从目录清单里移除某个来源后，它已入库的文档怎么处理（现在只是标记“来源不存在”）
 - 安装器配置页的多目录交互，需要真机再点一遍
 
+## [2.0.72] - 2026-12-27
+
+### 修复
+
+- **Windows 安装器误接受原生 ARM64 Python（S-711，低）**：Windows 11 ARM64 上用原生 ARM64 Python 3.12.10（`win-arm64`、64 位）运行 2.0.71 安装器，`python_problem` 为空，入口把 Python 判为可用；真正安装会在加载仅 win_amd64 的二进制依赖时失败。根因：S-667 只检查版本与位数，ARM64 Python 同为 64 位；并且 Windows ARM64 的 x64 模拟层中 `platform.machine()` 对 AMD64 Python 也返回 ARM64，不能据此判断。修法：`windows/setup.py` 改用 `sysconfig.get_platform()` 校验解释器构建平台，只接受 `win-amd64`；拒绝原生 ARM64 Python 时明确说明当前平台与 x64 安装指引；`inspect_install()` 输出 `python_platform`。
+
+### 验证
+
+- 真实 Windows 11 ARM64 主机 + python.org 官方 `python-3.12.10-embed-arm64.zip`（10,413,299 B，SHA-256 `3065efc3…5532`）：2.0.71 的 `python_problem=""`；候选修复后 `python_platform=win-arm64`，明确拒绝，不再显示 Python 通过。
+- 新增 `kb-next/tests/product/test_windows_setup_python_arch_s711.py` **3 条**：旧 HEAD 新回归 **3 failed**，修复后新回归与相邻安装器测试 **21 passed**；macOS 全 31 个 `test_windows*.py` **127 passed**；修复前真实 Windows 2.0.71 安装副本 30 个 `test_windows*.py` **123 passed / 1 skipped**。证据 `docs/evidence/audit-20261227/s711-windows-arm64-python-arch/`。
+- 完整门禁 `kb-next/scripts/check.sh` **1652 + 182 passed**；`kb_ver.sh --check` ✓ 2.0.72。
+
+### 发布说明
+
+- 2.0.72 只补 Windows 安装器的解释器架构预检；2.0.71 的多实例 Plugin Runtime 端口回退、2.0.70 的单块精确检索等修复保留。不宣称原生 ARM64 平台受支持；Windows 11 ARM64 + x64 模拟层无 AVX，真正 x64/Windows 10、真实 PaddleOCR、第三方杀毒与标准用户全新安装仍未验收，A-10 不关闭。
+
 ## [2.0.71] - 2026-12-27
 
 ### 修复
