@@ -80,6 +80,14 @@ def main(argv=None) -> int:
                 raise SystemExit('Windows 安装包缺少必需文件：%s' % '、'.join(missing))
             if any('/.git/' in n or n.startswith(prefix + '.git/') for n in names):
                 raise SystemExit('Windows 安装包里混入了 .git')
+            private_prefix = '.' + 'dsh'
+            private = sorted(
+                n for n in names
+                if any(part.startswith(private_prefix) for part in n.split('/')[1:])
+            )
+            if private:
+                raise SystemExit('Windows 安装包不应包含本机 DSH 运行目录：%s'
+                                 % '、'.join(private[:5]))
             top_dirs = {n[len(prefix):].split('/', 1)[0] for n in names
                         if n.startswith(prefix) and '/' in n[len(prefix):]}
             if top_dirs & {'runtime', 'venv', 'models', 'data', 'dist',

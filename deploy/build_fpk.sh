@@ -80,7 +80,7 @@ rsync -a --delete \
     --exclude='__pycache__' --exclude='*.pyc' \
     --exclude='*.bak.*' --exclude='.env' --exclude='.build' \
     --exclude='deploy/fpk' --exclude='deploy/.build' \
-    --exclude='_nas-deploy' --exclude='_case-collisions' --exclude='.dsh-wiki-rag' \
+    --exclude='_nas-deploy' --exclude='_case-collisions' --exclude='.[d]sh*' \
     --exclude='node_modules' --exclude='.DS_Store' --exclude='._*' \
     --exclude='docs/会话存档' \
     --exclude='/docs/evidence' --exclude='/docs/design' \

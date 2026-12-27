@@ -59,7 +59,7 @@ DMG="$OUT/知识中枢-$VERSION-macOS.dmg"
 EXCLUDES=(
   venv .venv node_modules __pycache__
   /models /data /sources /logs /exports /shots /runtime /dist /wiki /inbox /backups /attic /run
-  .git .dsh-wiki-rag _nas-deploy _case-collisions .build
+  .git ".[d]sh*" _nas-deploy _case-collisions .build
   "*.pyc" ".DS_Store" "*.log" "*.tar.gz" "npm-debug.log*"
   "docs/会话存档"
   "/docs/evidence" "/docs/design" "/kb-next-dev"

@@ -20,6 +20,8 @@
 - **空库知识图谱把生产快照当全库总数（S-688）**：Windows 2.0.61 空知识根打开「知识图谱 → 关系图谱」，页面显示「图中 0 个节点 / 0 条关系；全库 31,612 个节点 / 163,122 条关系」，而 `/api/nebula/meta` 实际为 `total_nodes=0,total_edges=0`。根因：kb-next 与旧站两份 `universe.js` 用 `total_nodes || 31612` / `total_edges || 163122` 兜底，把合法的 0 当成缺省。修法：桌面+手机共 6 处改为缺失或 0 时显示 0；新增 `test_nebula_empty_totals_s688.py`（旧码 1 failed → 修后 1 passed）。Windows 当前用户覆盖修复文件并清缓存后，图谱显示「全库 0 个节点 / 0 条关系」（`s688-nebula-after.png`）。
 - **Windows 运行环境页把无 AVX 的 PaddleOCR 报成缺包（S-689）**：2.0.61 升级后 `/env` 显示「体检发现异常 / 依赖库 缺 1 个 / 缺：paddle」，实际 paddle 与 paddleocr 已安装、其它 26 个依赖可导入，真正原因是该 Windows 11 ARM64 模拟层不提供 AVX。根因：`env_web._native_check()` 用同一个 import 探针统计全部依赖，没有复用 `paddle_boot.runtime_problem()` 的 AVX 预检。修法：新增 `_paddle_runtime_problem()`；无 AVX 时不计入依赖缺失，输出 `ocr={ok:false,problem}` 并令 `ready=false`；`templates/env.html` 增加「扫描件 OCR」卡片显示真实原因。新增 `test_windows_env_ocr_s689.py` 3 条（既有 S-666 3 条同时通过）。覆盖后 `/env` 显示「依赖库 26 / 26 就绪」「扫描件 OCR 不可用 + 当前 Windows 环境（ARM64）不提供 AVX…」（`s689-env-after.png`）。
 
+- **发行包夹带本机 dsh 运行目录（S-690，发布前拦截）**：核对 2.0.62 载荷时发现 FPK（2.0.61 与候选 2.0.62 均核对）带有开发机 dsh 私有运行目录：规则文件、Wiki 缓存及 3 个入站语音 .amr；DMG 的 rsync 排除清单只覆盖过其中一部分，Windows 的 `git archive` 也带出已跟踪的私有文件。根因：FPK/DMG 的排除模式只针对一个子目录，没有覆盖全部本机 dsh 目录；Windows 构建只检查 `.git` 与 data/venv。修法：FPK/DMG 排除 `.[d]sh*`；根 `.gitattributes` 对本机 dsh 目录设 `export-ignore`；Windows 构建在打包前拒绝此类路径；新增 S-690 回归 2 条。修复前 FPK 含 10 个私有条目（3 个 .amr）、Windows zip 含 6 个隐藏条目；修复后重建三包回读均为 0 个。2.0.62 发布将清理并替换含同样目录的 2.0.61 发行版。
+
 ### 工程验证
 
 - 新增 `test_nebula_empty_totals_s688.py` 1 条、`test_windows_env_ocr_s689.py` 3 条；完整 `kb-next/scripts/check.sh`（hv `kb-check-2062`）：**1624 passed + 180 passed**（64.01s + 1.95s；hv 70s / 0.73GB；rc=0，`docs/evidence/audit-20261227/full-check-2062-raw.log`）。

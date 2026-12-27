@@ -1,2 +1,6 @@
 # Windows 批处理必须用 CRLF；git archive 也按此转换。
 *.cmd text eol=crlf
+
+# 本机 DSH 运行目录（权限规则、Wiki 缓存、入站附件）不是产品文件，不能随源码包外发。
+/[.]dsh export-ignore
+/[.]dsh-* export-ignore
