@@ -1,0 +1,35 @@
+# 真实重启后自启验证 — 2026-12-27 23:20:08 CST @ c57078f40
+boot={ sec = 1798383810, usec = 745330 } Sun Dec 27 23:03:30 2026
+uptime=23:20  up 17 mins, 1 user, load averages: 16.35 31.18 23.23
+console_login=Dec 27 23:04
+--- loginwindow auto-launch evidence ---
+2026-12-27 23:14:15.013 Df loginwindow[492:12a7] [com.apple.loginwindow.logging:TAL] -[PersistentAppsSupport persistentAppPreLaunch] | --- Index:5, bundleID:trim.knowledgehub.app
+2026-12-27 23:14:15.013 Df loginwindow[492:12a7] [com.apple.loginwindow.logging:TAL] -[PersistentAppsSupport persistentAppPreLaunch] |         Launching:/Applications/知识中枢.app, hiddenFlag:0, stoppedFlag:1
+2026-12-27 23:14:15.013 Df loginwindow[492:12a7] [com.apple.loginwindow.logging:TAL] OpenPersistenceItemAtURL | enter, url = /Applications/知识中枢.app, launchHidden = 0, launchStopped = 1, launchDontSwitch = 1
+2026-12-27 23:14:15.028 Df launchd[1:4f7b] [gui/501/application.trim.knowledgehub.app.2019839.2281705 [1935]:] Successfully spawned 知识中枢[1935] because launch job demand
+--- app process ---
+ 1935 Sun Dec 27 23:14:14 2026     /Applications/知识中枢.app/Contents/MacOS/知识中枢
+--- four services (not manually started this round) ---
+8765 health=200
+8766 health=200
+8767 health=200
+8768 health=200
+about=2.0.72 True
+--- kbsync first post-reboot round ---
+2026-12-27 23:15:20 [gh] 用 SSH over 443
+2026-12-27 23:19:02 [知识中枢] → github 推 sync-055:main
+2026-12-27 23:19:07 [知识中枢] ✓ github 分支已推
+2026-12-27 23:19:08 [知识中枢] gitee 已同步（c57078f / 1 tag）
+2026-12-27 23:19:15 [gh] 用 SSH over 443
+2026-12-27 23:19:27 [知识中枢] github 已同步（c57078f / 1 tag）
+2026-12-27 23:19:27 === 本轮结束：1 个仓库，失败 0 个 ===
+	state = not running
+	runs = 1
+	last exit code = 0
+--- hashes ---
+local=c57078f40e0e433c6345e1dcf3b96e7d68cee852
+gitee=c57078f40e0e433c6345e1dcf3b96e7d68cee852
+github=c57078f40e0e433c6345e1dcf3b96e7d68cee852
+--- 结论 ---
+重启后除系统登录外，未手动启动任何服务（本轮只做只读核对）：loginwindow 于 23:14:15 自动打开 App，四服务全 200、版本 2.0.72；kbsync runs=1、首轮 23:15:20–23:19:27 失败 0 个、last exit code=0，两端已同步；三处 hash 一致。
+注：重启后系统负载高，secret_scan --rev HEAD 全树扫描约 3 分 42 秒（正常轮约 29 秒），非卡死。

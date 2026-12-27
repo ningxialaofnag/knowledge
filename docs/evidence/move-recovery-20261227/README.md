@@ -110,3 +110,11 @@
 - `~/Library/LaunchAgents/com.kevin.kbsync.plist`：`RunAtLoad=true`、`StartInterval=1800`。
 - 待 Mac 重启后验证：登录后不手动操作，四服务是否全 200 且 2.0.72；kbsync 是否按时运行且 last exit code=0。
 - 证据：`pre-reboot-autostart-readiness.log`。
+
+## 真实重启后自启验证（2026-12-27 23:20，通过）
+
+- 系统升级重启完成：boot 23:03:30，控制台登录 23:04；23:14:15 `loginwindow` `PersistentAppsSupport` 自动打开 `/Applications/知识中枢.app`（launchd `Successfully spawned 知识中枢[1935]`），随即拉起 8765–8768。
+- 本轮只做只读命令，未手动启动任何服务：四服务全 200，`/api/about` 2.0.72 ok=true。
+- `com.kevin.kbsync`：重启后首轮 `runs=1`，23:15:20–23:19:27，`失败 0 个`、`last exit code=0`；Gitee 已同步，GitHub 经 SSH over 443 推送并同步成功；本地/Gitee/GitHub main 均 `c57078f40`。
+- 重启后高负载下 `secret_scan --rev HEAD` 全树约 3 分 42 秒（正常轮约 29 秒），非卡死。
+- 证据：`post-reboot-autostart-verified.log`。
