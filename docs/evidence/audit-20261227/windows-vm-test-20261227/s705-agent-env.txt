@@ -1,0 +1,2 @@
+PID 1980 CWD C:\kb60\知识中枢-2.0.60\kb-next KB_ROOT 'C:\\kb60\\知识中枢-2.0.60' KB_DATA_DIR 'C:\\kb-root60\\系统数据'
+PID 4872 CWD C:\kb60\知识中枢-2.0.60\kb-next KB_ROOT None KB_DATA_DIR 'C:\\kb-root60\\系统数据'

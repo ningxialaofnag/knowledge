@@ -33,10 +33,26 @@ BASE = Path(__file__).resolve().parent.parent
 if str(BASE) not in sys.path:
     sys.path.insert(0, str(BASE))
 
-import paddle_boot  # noqa: E402
+_boot_skip = os.environ.get('KB_SKIP_PADDLE_BOOT_CACHE')
+os.environ['KB_SKIP_PADDLE_BOOT_CACHE'] = '1'
+try:
+    import paddle_boot  # noqa: E402
+finally:
+    if _boot_skip is None:
+        os.environ.pop('KB_SKIP_PADDLE_BOOT_CACHE', None)
+    else:
+        os.environ['KB_SKIP_PADDLE_BOOT_CACHE'] = _boot_skip
 import storage_root  # noqa: E402
 from windows import kbctl  # noqa: E402
 from windows.console import use_utf8_stdio  # noqa: E402
+from windows.install_paths import (  # noqa: E402
+    ONNX_NAME,
+    TOKEN_DIR,
+    _read_pointer,
+    current_root,
+    runtime_paths,
+    venv_python,
+)
 
 APP_NAME = '知识中枢'
 DEFAULT_ROOT_NAME = '知识中枢资料'
@@ -46,8 +62,6 @@ MS_BASE = ('https://modelscope.cn/api/v1/models/Xenova/bge-small-zh-v1.5/'
            'repo?Revision=master&FilePath=')
 SHA_ONNX = '69a0b846f4f116b5e6aabf9546ea6754d02264f3211a13a1bd69b31b8040749a'
 SHA_TOKENIZER = '48cea5d44424912a6fd1ea647bf4fe50b55ab8b1e5879c3275f80e339e8fae26'
-ONNX_NAME = 'bge-small-zh-v1.5.onnx'
-TOKEN_DIR = Path('models') / 'AI-ModelScope--bge-small-zh-v1.5' / 'snapshots' / 'master'
 
 PYPI_MIRRORS = (
     'https://pypi.tuna.tsinghua.edu.cn/simple',
@@ -79,78 +93,12 @@ def say(text='') -> None:
     print(text, flush=True)
 
 
-def _read_pointer(path) -> str:
-    try:
-        with open(path, encoding='utf-8') as f:
-            for line in f:
-                raw = line.strip()
-                if raw and not raw.startswith('#'):
-                    return raw
-    except OSError:
-        pass
-    return ''
-
-
 def _sha256(path) -> str:
     h = hashlib.sha256()
     with open(path, 'rb') as f:
         for chunk in iter(lambda: f.read(1024 * 1024), b''):
             h.update(chunk)
     return h.hexdigest()
-
-
-def venv_python(venv) -> Path:
-    """虚拟环境里的解释器：Windows Scripts/python.exe，POSIX bin/python。"""
-    sub = 'Scripts' if os.name == 'nt' else 'bin'
-    return Path(venv) / sub / 'python.exe' if os.name == 'nt' else Path(venv) / sub / 'python'
-
-
-def runtime_paths(base=None, env=None) -> dict:
-    """解析安装/检查用的目录；和 windows/kbctl.py 的优先级保持一致。"""
-    base = Path(base or BASE).resolve()
-    env = os.environ if env is None else env
-    runtime = Path(env.get('KB_RUNTIME_DIR') or base / 'runtime')
-
-    venv = None
-    if env.get('KB_VENV_DIR'):
-        venv = Path(env['KB_VENV_DIR'])
-    else:
-        for cand in (runtime / 'venv', base / 'venv'):
-            if venv_python(cand).is_file():
-                venv = cand
-                break
-        venv = venv or runtime / 'venv'
-
-    agent_root = Path(env.get('KB_AGENT_ROOT') or base / 'kb-next')
-    agent_venv = Path(env.get('KB_AGENT_VENV') or runtime / 'agent-venv')
-    if not env.get('KB_AGENT_VENV'):
-        for cand in (runtime / 'agent-venv', agent_root / '.venv'):
-            if venv_python(cand).is_file():
-                agent_venv = cand
-                break
-
-    if env.get('KB_MODELS_DIR'):
-        model_root = Path(env['KB_MODELS_DIR'])
-    elif (runtime / 'models' / 'onnx' / ONNX_NAME).is_file():
-        model_root = runtime / 'models'
-    elif (base / 'models' / 'onnx' / ONNX_NAME).is_file():
-        model_root = base / 'models'
-    else:
-        model_root = runtime / 'models'
-
-    return {
-        'base': base,
-        'runtime': runtime,
-        'venv': venv,
-        'venv_python': venv_python(venv),
-        'agent_root': agent_root,
-        'agent_venv': agent_venv,
-        'agent_python': venv_python(agent_venv),
-        'model_root': model_root,
-        'onnx': model_root / 'onnx' / ONNX_NAME,
-        'tokenizer_dir': model_root / TOKEN_DIR,
-        'pointer': Path(kbctl.pointer_path(str(base), env)),
-    }
 
 
 def model_status(layout) -> dict:
@@ -171,12 +119,6 @@ def model_status(layout) -> dict:
             pass
     out['ok'] = out['onnx_ok'] and out['tokenizer_ok']
     return out
-
-
-def current_root(env, pointer) -> str:
-    root = (env.get('KB_KNOWLEDGE_ROOT') or env.get('KB_STORAGE_ROOT') or '').strip()
-    return os.path.realpath(os.path.abspath(os.path.expanduser(root))) if root else (
-        _read_pointer(pointer) or '')
 
 
 @contextlib.contextmanager

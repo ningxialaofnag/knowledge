@@ -1,0 +1,7 @@
+CONFIG_KNOWLEDGE_ROOT= C:\kb-root60
+CONFIG_BASE= C:\kb60\知识中枢-2.0.60
+CONFIG_DATA_DIR= C:\kb-root60\系统数据
+CONFIG_LLM_CONFIG= C:\kb-root60\系统数据\config\models.json
+CONFIG_MANAGER_CFG= C:\kb-root60\系统数据\config/system.json
+MODEL_MANAGER_CFG= C:\kb-root60\系统数据\config\models.json
+MODEL_MANAGER_SECRET= C:\kb-root60\系统数据\config/.models_secret

@@ -1,0 +1,22 @@
+COPY=C:\Users\kevin\kb67-uninst-test\知识中枢-2.0.60
+STALE_DATA_PRESENT=True
+STALE_DATA_REMOVED=True
+知识中枢卸载计划：
+python.exe : 卸载未执行：程序目录里有旧布局 data\ 数据；为免误删，未整删程序目录。
+所在位置 \\Mac\Home\kbwin-2067-gui\a10_uninstall_copy_after_data_cleanup.ps1:17 字符: 8
++ $out = & $py $un --yes --remove-program 2>&1
++        ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+    + CategoryInfo          : NotSpecified: (卸载未执行：程序目录里有旧布局 data\ 数据；为免误删，未整删程序目录。:String) [], RemoteException
+    + FullyQualifiedErrorId : NativeCommandError
+ 
+程序目录：C:\Users\kevin\kb67-uninst-test\知识中枢-2.0.60
+知识存储根（始终保留）：C:\kb-root60
+知识根指针（始终保留）：C:\Users\kevin\AppData\Roaming\知识中枢\知识存储位置.txt
+不能整删程序目录：程序目录里有旧布局 data\ 数据；为免误删，未整删程序目录。
+知识存储根目录和其中的全部知识数据会保留。
+UNINSTALL_RC=1
+DEST_GONE=False WAIT_SECONDS=90.5
+ORIG_STILL_THERE=True
+ORIG_RUNTIME_THERE=True
+ROOT_STILL_THERE=True
+BASE_REMAIN=1

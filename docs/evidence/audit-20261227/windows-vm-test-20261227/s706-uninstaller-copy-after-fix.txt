@@ -1,0 +1,23 @@
+COPY=C:\Users\kevin\kb67-uninst-test\知识中枢-2.0.60
+FILES_OVERLAID
+AFTER_SETUP_IMPORT data= False models= False
+PLAN_PROBLEM= '' DATA_AFTER_PLAN= False
+知识中枢卸载计划：
+程序目录：C:\Users\kevin\kb67-uninst-test\知识中枢-2.0.60
+知识存储根（始终保留）：C:\kb-root60
+知识根指针（始终保留）：C:\Users\kevin\AppData\Roaming\知识中枢\知识存储位置.txt
+会停止服务、移除登录启动项，并在进程退出后删除整个程序目录：C:\Users\kevin\kb67-uninst-test\知识中枢-2.0.60
+知识存储根目录和其中的全部知识数据会保留。
+[kbctl] 停止 gateway pid=8524
+[kbctl] 停止 agent pid=4872
+[kbctl] 停止 app pid=7256
+[kbctl] 停止 api pid=9112
+已安排退出后删除程序目录（不会删除知识根）：C:\Users\kevin\kb67-uninst-test\知识中枢-2.0.60
+清理脚本：C:\Users\kevin\AppData\Local\Temp\kb-uninstall-crfsmf8s\cleanup.cmd
+卸载完成。知识根保持不动：C:\kb-root60
+UNINSTALL_RC=0
+DEST_GONE=True WAIT_SECONDS=12.8
+ORIG_STILL_THERE=True
+ORIG_RUNTIME_THERE=True
+ROOT_STILL_THERE=True
+BASE_REMAIN=0

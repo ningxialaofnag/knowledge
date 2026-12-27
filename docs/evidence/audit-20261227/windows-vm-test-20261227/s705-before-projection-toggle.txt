@@ -1,0 +1,28 @@
+13:56:08 CST
+PORT 8771 BASE C:\kb60\知识中枢-2.0.60
+SNAP before
+  root_models {'exists': True, 'size': 672, 'sha': '75f07057bcc9', 'mtime': 1798341730928410200, 'mtime_local': '11:22:10', 'ai.model': None}
+  root_system {'exists': False}
+  app_data_models {'exists': True, 'size': 464, 'sha': '98cf6057f96c', 'mtime': 1798350873442760500, 'mtime_local': '13:54:33', 'ai.model': None}
+  app_data_system {'exists': True, 'size': 53, 'sha': '8d358bbdb32e', 'mtime': 1798350873443760500, 'mtime_local': '13:54:33', 'ai.model': 'deepseek-flash'}
+  agent_cwd_models {'exists': False}
+GET 200
+MODELS [('b57d4798-e839-42cb-af8c-e311cd28faef', 'deepseek-flash'), ('86121788-6c30-4b10-a057-3e4f74c897b7', 'deepseek-v4-pro')]
+DEFAULT b57d4798-e839-42cb-af8c-e311cd28faef
+SWITCH 200 {'default_model_uuid': '86121788-6c30-4b10-a057-3e4f74c897b7', 'ok': True}
+SNAP after_switch
+  root_models {'exists': True, 'size': 672, 'sha': '75f07057bcc9', 'mtime': 1798341730928410200, 'mtime_local': '11:22:10', 'ai.model': None}
+  root_system {'exists': False}
+  app_data_models {'exists': True, 'size': 464, 'sha': '98cf6057f96c', 'mtime': 1798350968904189600, 'mtime_local': '13:56:08', 'ai.model': None}
+  app_data_system {'exists': True, 'size': 54, 'sha': '1a579458d027', 'mtime': 1798350968907123600, 'mtime_local': '13:56:08', 'ai.model': 'deepseek-v4-pro'}
+  agent_cwd_models {'exists': False}
+RESTORE 200 {'default_model_uuid': 'b57d4798-e839-42cb-af8c-e311cd28faef', 'ok': True}
+SNAP after_restore
+  root_models {'exists': True, 'size': 672, 'sha': '75f07057bcc9', 'mtime': 1798341730928410200, 'mtime_local': '11:22:10', 'ai.model': None}
+  root_system {'exists': False}
+  app_data_models {'exists': True, 'size': 464, 'sha': '98cf6057f96c', 'mtime': 1798350971047970700, 'mtime_local': '13:56:11', 'ai.model': None}
+  app_data_system {'exists': True, 'size': 53, 'sha': '8d358bbdb32e', 'mtime': 1798350971049012700, 'mtime_local': '13:56:11', 'ai.model': 'deepseek-flash'}
+  agent_cwd_models {'exists': False}
+RESTORED_DEFAULT b57d4798-e839-42cb-af8c-e311cd28faef
+PID 6108 CWD C:\kb60\知识中枢-2.0.60\kb-next KB_ROOT 'C:\\kb60\\知识中枢-2.0.60' KB_DATA_DIR 'C:\\kb-root60\\系统数据'
+PID 7796 CWD C:\kb60\知识中枢-2.0.60\kb-next KB_ROOT None KB_DATA_DIR 'C:\\kb-root60\\系统数据'

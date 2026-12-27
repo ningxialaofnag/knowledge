@@ -1,0 +1,26 @@
+py.exe : 安装失败：当前 Windows 环境的处理器（ARM64）不提供 AVX，PaddlePaddle/PaddleOCR 无法加载，扫描件 OCR 不可用。这常见于 Windows ARM64 上运行 x64 Python
+ 的模拟层；请改用支持 AVX 的 Windows x64，或暂不使用扫描件 OCR。
+所在位置 \\Mac\Home\kbwin-2067-gui\a10_fresh_install_rc.ps1:7 字符: 8
++ $out = & py -3.12 (Join-Path $app 'windows\setup.py') --root $root -- ...
++        ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+    + CategoryInfo          : NotSpecified: (安装失败：当前 Windows...4，或暂不使用扫描件 OCR。:String) [], RemoteException
+    + FullyQualifiedErrorId : NativeCommandError
+ 
+SETUP_RC=1
+ROOT_CREATED=False
+RUNTIME_CREATED=False
+Get-Content : 找不到路径“C:\Users\kevin\AppData\Roaming\鐭ヨ瘑涓灑\鐭ヨ瘑瀛樺偍浣嶇疆.txt”，因为该路径不存在。
+所在位置 \\Mac\Home\kbwin-2067-gui\a10_fresh_install_rc.ps1:13 字符: 40
++ ... ANGED=" + ((Get-Content -LiteralPath (Join-Path $env:APPDATA '鐭ヨ瘑涓灑\ ...
++                 ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+    + CategoryInfo          : ObjectNotFound: (C:\Users\kevin\...灑\鐭ヨ瘑瀛樺偍浣嶇疆.txt:String) [Get-Content], ItemNotFoundEx 
+   ception
+    + FullyQualifiedErrorId : PathNotFound,Microsoft.PowerShell.Commands.GetContentCommand
+ 
+不能对 Null 值表达式调用方法。
+所在位置 \\Mac\Home\kbwin-2067-gui\a10_fresh_install_rc.ps1:13 字符: 1
++ Write-Output ("POINTER_UNCHANGED=" + ((Get-Content -LiteralPath (Join ...
++ ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+    + CategoryInfo          : InvalidOperation: (:) []，RuntimeException
+    + FullyQualifiedErrorId : InvokeMethodOnNull
+ 

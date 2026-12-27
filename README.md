@@ -8,9 +8,9 @@
 **把散落各处的知识汇进一个库：自动整理、检索、编译成知识页，再让任何智能体调用它写东西。**
 文件在硬盘、文章在公众号、对话在豆包 / WorkBuddy / DSH、WPS 云文档里的文字都能收进来；知识数据与检索默认在本机完成，模型只用你自己配的端点。2.0 保留可选的 LangBot 原生 Space / 市场 / 遥测接线，不需要时请自行关闭。
 
-> **当前版本：2.0.67（个人版，2026-12-27）。** 2.0.67 补齐 Windows 多格式知识页链路（S-701–S-703）：csv/html/markdown 进入知识页候选与读取，数字文本 PDF 先用 PyMuPDF 抽文本层再按需 OCR，OOXML 直读反转义 XML 实体；同时修复 Windows 源码 ZIP 带入开发证据导致超过 Gitee 100 MiB 附件上限（S-704）。在 Windows 11 ARM64 + x64 模拟层真实上传 5 类格式后，自动入库、8 张知识页质量 100、检索 5/5；三平台发行包完整上传并回读。该模拟层仍无 AVX，真正 x64 OCR 与完整日常流程未验收，A-10 未关闭。
+> **当前版本：2.0.68（个人版，2026-12-27）。** 2.0.68 修复知识根模式下智能写作模型设置的兼容投影写到程序目录、旧知识维护 worker 读不到默认模型的问题（S-705）；修复 Windows 卸载器为了取路径导入安装器、由 `paddle_boot` 导入副作用在程序目录自造 `data` 而使 `--remove-program` 自拦的问题（S-706）。真实 Windows 11 ARM64 + x64 模拟层已复测模型投影、旧 worker 读回与隔离副本卸载。该模拟层仍无 AVX，真正 x64 OCR 与完整日常流程未验收，A-10 未关闭。
 >
-> 2.0.67 工程记录见 CHANGELOG、`docs/evidence/release-2.0.67-20261227/` 与 `docs/evidence/audit-20261227/windows-vm-test-20261227/s701-windows-multiformat-kpages.md`。
+> 2.0.68 工程记录见 CHANGELOG、`docs/evidence/release-2.0.68-20261227/`；上一版多格式链路见 `docs/evidence/audit-20261227/windows-vm-test-20261227/s701-windows-multiformat-kpages.md`。
 
 | 项 | 现状 |
 |---|---|

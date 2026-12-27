@@ -41,8 +41,8 @@ def _utcnow() -> str:
     return datetime.datetime.now(datetime.timezone.utc).strftime('%Y-%m-%d %H:%M:%S')
 
 
-def _legacy_secret(legacy_root: Path) -> bytes:
-    path = legacy_root / LEGACY_CONFIG_DIR / SECRET_FILENAME
+def _secret_at(config_dir: Path) -> bytes:
+    path = config_dir / SECRET_FILENAME
     if path.is_file():
         raw = path.read_text(encoding='utf-8').strip()
         try:
@@ -59,6 +59,10 @@ def _legacy_secret(legacy_root: Path) -> bytes:
     return data
 
 
+def _legacy_secret(legacy_root: Path) -> bytes:
+    return _secret_at(legacy_root / LEGACY_CONFIG_DIR)
+
+
 def _keystream(secret: bytes, nonce: bytes, length: int) -> bytes:
     out = bytearray()
     counter = 0
@@ -68,10 +72,10 @@ def _keystream(secret: bytes, nonce: bytes, length: int) -> bytes:
     return bytes(out[:length])
 
 
-def encrypt_legacy_key(legacy_root: Path, plain: str) -> str:
+def _encrypt_key_at(config_dir: Path, plain: str) -> str:
     if not plain:
         return ''
-    secret = _legacy_secret(legacy_root)
+    secret = _secret_at(config_dir)
     data = plain.encode('utf-8')
     # 确定性 nonce：同一产品设置重复投影得到同一哈希；旧 worker 的解密格式不变。
     nonce = hmac.new(secret, b'knowledge-hub-legacy-v1' + data, hashlib.sha256).digest()[:16]
@@ -81,7 +85,11 @@ def encrypt_legacy_key(legacy_root: Path, plain: str) -> str:
     return 'enc:v1:' + base64.urlsafe_b64encode(nonce + tag + ciphertext).decode('ascii')
 
 
-def decrypt_legacy_key(legacy_root: Path, token: str) -> str:
+def encrypt_legacy_key(legacy_root: Path, plain: str) -> str:
+    return _encrypt_key_at(legacy_root / LEGACY_CONFIG_DIR, plain)
+
+
+def _decrypt_key_at(config_dir: Path, token: str) -> str:
     if not token:
         return ''
     if not token.startswith('enc:v1:'):
@@ -89,7 +97,7 @@ def decrypt_legacy_key(legacy_root: Path, token: str) -> str:
     try:
         raw = base64.urlsafe_b64decode(token[7:].encode('ascii'))
         nonce, tag, ciphertext = raw[:16], raw[16:32], raw[32:]
-        secret = _legacy_secret(legacy_root)
+        secret = _secret_at(config_dir)
         want = hmac.new(secret, nonce + ciphertext, hashlib.sha256).digest()[:16]
         if not hmac.compare_digest(tag, want):
             return ''
@@ -97,6 +105,10 @@ def decrypt_legacy_key(legacy_root: Path, token: str) -> str:
         return bytes(a ^ b for a, b in zip(ciphertext, stream)).decode('utf-8')
     except Exception:
         return ''
+
+
+def decrypt_legacy_key(legacy_root: Path, token: str) -> str:
+    return _decrypt_key_at(legacy_root / LEGACY_CONFIG_DIR, token)
 
 
 def _atomic_write(path: Path, text: str) -> bytes:
@@ -189,10 +201,16 @@ def _read_database(db: Path) -> dict[str, Any]:
 
 
 def build_projection(
-    legacy_root: Path,
+    legacy_root: Path | None,
     db: Path,
     existing_models: dict[str, Any] | None = None,
+    *,
+    config_dir: Path | None = None,
 ) -> tuple[dict[str, Any], str]:
+    if config_dir is None:
+        if legacy_root is None:
+            raise LegacyProjectionError('缺少旧 worker 配置目录')
+        config_dir = legacy_root / LEGACY_CONFIG_DIR
     data = _read_database(db)
     providers = data['providers']
     models = data['models']
@@ -233,10 +251,10 @@ def build_projection(
         if isinstance(existing_models, dict):
             existing_provider = (existing_models.get('providers') or {}).get(key) or {}
         old_enc = str(existing_provider.get('apiKeyEnc') or '') if isinstance(existing_provider, dict) else ''
-        if plain_key and old_enc and decrypt_legacy_key(legacy_root, old_enc) == plain_key:
+        if plain_key and old_enc and _decrypt_key_at(config_dir, old_enc) == plain_key:
             api_key_enc = old_enc
         else:
-            api_key_enc = encrypt_legacy_key(legacy_root, plain_key)
+            api_key_enc = _encrypt_key_at(config_dir, plain_key)
         old_providers[key] = {
             'name': str(provider['name'] or legacy_type),
             'type': legacy_type,
@@ -266,8 +284,17 @@ def build_projection(
     return models_json, default_model
 
 
-def _update_system_ai(legacy_root: Path, default_model: str) -> dict[str, Any]:
-    path = legacy_root / LEGACY_CONFIG_DIR / SYSTEM_FILENAME
+def _update_system_ai(
+    legacy_root: Path | None,
+    default_model: str,
+    *,
+    config_dir: Path | None = None,
+) -> dict[str, Any]:
+    if config_dir is None:
+        if legacy_root is None:
+            raise LegacyProjectionError('缺少旧 worker 配置目录')
+        config_dir = legacy_root / LEGACY_CONFIG_DIR
+    path = config_dir / SYSTEM_FILENAME
     data: dict[str, Any] = {}
     if path.is_file():
         try:
@@ -302,6 +329,19 @@ def _record_meta(db: Path, key: str, value: str) -> None:
         return
 
 
+def _default_config_dir() -> Path:
+    """不传 legacy_root 时，写到旧 worker 实际读取的配置目录。
+
+    S-616 之后数据目录可以是知识根的 ``系统数据``，不再是 ``KB_ROOT/data``。
+    仍兼容旧布局（KB_DATA_DIR 未设时回退 ``KB_ROOT/data/config``）。
+    """
+    for name in ('KB_DATA_DIR', 'KB_DATA_ROOT', 'RAG_DATA_DIR'):
+        value = (os.environ.get(name) or '').strip()
+        if value:
+            return Path(value).expanduser().resolve() / 'config'
+    return Path(os.environ.get('KB_ROOT') or '.').resolve() / LEGACY_CONFIG_DIR
+
+
 def render_legacy_worker_config(
     *,
     product_data_root: Path | str | None = None,
@@ -309,14 +349,15 @@ def render_legacy_worker_config(
     record_meta: bool = True,
 ) -> dict[str, Any]:
     root = data_root_path(product_data_root)
-    legacy = (
-        Path(legacy_root).expanduser().resolve()
-        if legacy_root
-        else Path(os.environ.get('KB_ROOT') or '.').resolve()
-    )
+    if legacy_root:
+        legacy = Path(legacy_root).expanduser().resolve()
+        config_dir = legacy / LEGACY_CONFIG_DIR
+    else:
+        legacy = None
+        config_dir = _default_config_dir()
     db = root / 'langbot.db'
     existing_models: dict[str, Any] | None = None
-    existing_path = legacy / LEGACY_CONFIG_DIR / MODELS_FILENAME
+    existing_path = config_dir / MODELS_FILENAME
     if existing_path.is_file():
         try:
             loaded = json.loads(existing_path.read_text(encoding='utf-8'))
@@ -324,14 +365,16 @@ def render_legacy_worker_config(
                 existing_models = loaded
         except (OSError, json.JSONDecodeError):
             existing_models = None
-    models_json, default_model = build_projection(legacy, db, existing_models)
-    system_json = _update_system_ai(legacy, default_model)
+    models_json, default_model = build_projection(
+        legacy, db, existing_models, config_dir=config_dir
+    )
+    system_json = _update_system_ai(legacy, default_model, config_dir=config_dir)
     models_bytes = _atomic_write(
-        legacy / LEGACY_CONFIG_DIR / MODELS_FILENAME,
+        config_dir / MODELS_FILENAME,
         json.dumps(models_json, ensure_ascii=False, indent=2) + '\n',
     )
     system_bytes = _atomic_write(
-        legacy / LEGACY_CONFIG_DIR / SYSTEM_FILENAME,
+        config_dir / SYSTEM_FILENAME,
         json.dumps(system_json, ensure_ascii=False, indent=2) + '\n',
     )
     models_hash = hashlib.sha256(models_bytes).hexdigest()
@@ -343,8 +386,8 @@ def render_legacy_worker_config(
         _record_meta(db, 'legacy_worker_projection_sha256', combined)
         _record_meta(db, 'legacy_worker_default_model', default_model)
     return {
-        'models_path': str(legacy / LEGACY_CONFIG_DIR / MODELS_FILENAME),
-        'system_path': str(legacy / LEGACY_CONFIG_DIR / SYSTEM_FILENAME),
+        'models_path': str(config_dir / MODELS_FILENAME),
+        'system_path': str(config_dir / SYSTEM_FILENAME),
         'models_sha256': models_hash,
         'system_sha256': system_hash,
         'projection_sha256': combined,

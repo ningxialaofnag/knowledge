@@ -23,6 +23,7 @@ REQUIRED = (
     'windows/setup.py',
     'windows/kbctl.py',
     'windows/kbshell.py',
+    'windows/install_paths.py',
     'windows/安装知识中枢.cmd',
     'windows/启动知识中枢.cmd',
     'windows/console.py',

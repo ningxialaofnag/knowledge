@@ -137,4 +137,8 @@ def ensure() -> dict:
     return {'home': home, 'paddle_home': cache, 'paddlex': pdx}
 
 
-ensure()
+# S-706：Windows 安装器/卸载器只需 runtime_problem()，不需要在这里创建缓存。
+# setup 导入前临时设置此开关，避免在尚未选定知识根时把 data/paddle-cache
+# 写进程序目录；服务与 OCR 正常入口仍会照常执行 ensure()。
+if os.environ.get('KB_SKIP_PADDLE_BOOT_CACHE') != '1':
+    ensure()

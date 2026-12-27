@@ -111,12 +111,12 @@ def set_enabled(base, layout, enabled: bool, *, winreg_module=None) -> str:
             winreg.CloseKey(key)
 
 
-def _setup_module():
+def _paths_module():
     root = str(Path(__file__).resolve().parent.parent)
     if root not in sys.path:
         sys.path.insert(0, root)
-    from windows import setup  # noqa: PLC0415 - 避免模块导入时循环
-    return setup
+    from windows import install_paths  # noqa: PLC0415 - 只取轻量路径，不导入安装器
+    return install_paths
 
 
 def main(argv=None) -> int:
@@ -132,10 +132,10 @@ def main(argv=None) -> int:
         print('这个脚本只在 Windows 上运行（macOS/Linux 的启动方式见安装说明）。',
               file=sys.stderr)
         return 2
-    setup = _setup_module()
+    paths = _paths_module()
     base = Path(__file__).resolve().parent.parent
     env = dict(os.environ)
-    layout = setup.runtime_paths(base, env)
+    layout = paths.runtime_paths(base, env)
     try:
         current = query(base, layout)
         if ns.status:

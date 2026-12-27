@@ -1,0 +1,21 @@
+BEFORE_HASH=e7a56d671a592e3ee886aa777e46aad8737ca9f1720111ac8d8a8e05af6123a4
+AFTER_HASH=58ed0946fa5ef1b8f0fac4939be175bc6a1d0d74f8d89e4ce3369a0e5bcf3c91
+[kbctl] 停止 gateway pid=9988
+[kbctl] 停止 agent pid=7796
+[kbctl] 停止 app pid=2168
+[kbctl] 停止 api pid=3800
+[kbctl] api 已拉起 pid=9112，等健康检查…
+[kbctl] app 已拉起 pid=7256，等健康检查…
+[kbctl] agent 已拉起 pid=4872，等健康检查…
+[kbctl] app 就绪 http://127.0.0.1:8770/
+[kbctl] api 就绪 http://127.0.0.1:8767/
+[kbctl] agent 就绪 http://127.0.0.1:8771/
+[kbctl] gateway 已拉起 pid=8524，等健康检查…
+[kbctl] gateway 就绪 http://127.0.0.1:8766/
+RESTART_RC=0
+[kbctl] 知识根：C:\kb-root60
+api      :8767  pid=9112     正常
+app      :8770  pid=7256     正常
+agent    :8771  pid=4872     正常
+gateway  :8766  pid=8524     正常
+STATUS_RC=0

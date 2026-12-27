@@ -1,0 +1,19 @@
+BASE=C:\Users\kevin\kb67-fresh-test
+[1] prepare clean test dirs and local zip copy
+COPY_SECONDS=0
+ZIP_BYTES=54181133
+ZIP_SHA256=321f4863d4dc73bfaa5f6a9763f772bb5198f770c53edd9326d5d775b73323bf
+[2] Expand-Archive
+EXTRACT_SECONDS=49.8
+APP=C:\Users\kevin\kb67-fresh-test\src\知识中枢-2.0.67
+SETUP_EXISTS=True
+EVIDENCE_PRESENT=False
+[3] run installer (expected refusal: no AVX)
+py.exe : 安装失败：当前 Windows 环境的处理器（ARM64）不提供 AVX，PaddlePaddle/PaddleOCR 无法加载，扫描件 OCR 不可用。这常见于 Windows ARM64 上运行 x64 Python
+ 的模拟层；请改用支持 AVX 的 Windows x64，或暂不使用扫描件 OCR。
+所在位置 \\Mac\Home\kbwin-2067-gui\a10_fresh_install.ps1:25 字符: 8
++ $out = & py -3.12 (Join-Path $app 'windows\setup.py') --root $root -- ...
++        ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+    + CategoryInfo          : NotSpecified: (安装失败：当前 Windows...4，或暂不使用扫描件 OCR。:String) [], RemoteException
+    + FullyQualifiedErrorId : NativeCommandError
+ 

@@ -13,6 +13,23 @@
 - 从目录清单里移除某个来源后，它已入库的文档怎么处理（现在只是标记“来源不存在”）
 - 安装器配置页的多目录交互，需要真机再点一遍
 
+## [2.0.68] - 2026-12-27
+
+### 修复
+
+- **知识根模式下智能写作模型设置投影写错目录（S-705，高）**：Windows 真实 2.0.67 上切换智能写作默认模型（deepseek-flash → deepseek-v4-pro → 恢复），只改了程序目录 `data/config/system.json` 的 `ai.model`；旧知识维护 worker 实际读取的知识根 `系统数据/config` 没有更新，根下 `system.json` 甚至不存在；同一路径逻辑也影响 macOS 知识根模式。根因：S-616 之后旧 worker 跟随 `KB_DATA_DIR/config`，而 `legacy_projection` 仍从 `KB_ROOT`/当前目录拼 `<legacy>/data/config`；产品设置的 `apply_to_env()` 把 `KB_ROOT` 设为程序根。修法：不传 `legacy_root` 时投影目录改从 `KB_DATA_DIR`（兼容 `KB_DATA_ROOT` / `RAG_DATA_DIR`，未设时保留旧回退）取 `config`；显式 `legacy_root` 的脚本/迁移语义不变，加密辅助函数改接收配置目录。新增 `test_step12b_projection_data_root.py`。
+- **Windows 卸载器导入安装器时自造 data，导致 `--remove-program` 永远自拦（S-706，高）**：2.0.67 在只删掉了程序目录 `data` 的隔离副本上再跑 `--remove-program`，卸载器又生成 `data/home`、`data/paddle-cache` 并拒绝整删；根因是 `uninstall.py` 为取路径 `from windows import setup`，而 `setup.py` 顶层导入 `paddle_boot`，其模块级 `ensure()` 在尚无 `RAG_DATA_DIR` 的卸载/安装入口把缓存写进程序目录，随后被旧 `data/` 安全规则拦截。修法：新增轻量 `windows/install_paths.py`（只 import `kbctl`），卸载器与开机启动改用它，不再导入安装器；`setup.py` 导入 `paddle_boot` 时临时跳过模块级 `ensure()`（保留 `runtime_problem()`/`paddle_boot` 属性），正常服务与 OCR 入口仍执行 `ensure()`；Windows 源码 ZIP 必需清单纳入新模块。新增 `test_windows_uninstall_no_setup_s706.py`。
+
+### 发布说明
+
+- 2.0.68 同时修复上述两个 Windows/知识根问题，并保留 2.0.67 的多格式知识页与 Windows ZIP 精简修复。2.0.68 仍是供用户实测的迭代版，不是正式版。
+
+### 工程验证
+
+- S-705 旧 HEAD 回归 **1 failed**（实际写到 `repo/data/config`）→ 修后 **1 passed**；S-706 旧 HEAD **1 failed**（`--remove-program` 报旧布局 data）→ 修后 **1 passed**。两变动合计后完整 `kb-next/scripts/check.sh`（hv `kb-check-2068-s705-s706`）**1644 + 180 passed**（57.24s + 1.47s；hv 61s / 0.87GB / rc0）。
+- 真实 Windows 11 ARM64 + x64 模拟层（无 AVX，安装根 `C:\kb60\知识中枢-2.0.60`，测试知识根 `C:\kb-root60`）：修复前产品默认模型改变只更新程序 `data/config`；修复候选覆盖重启后，根 `系统数据/config/models.json` 与 `system.json` 随之更新，旧 worker `/api/config` 的 `ai.model` 由 deepseek-flash→deepseek-v4-pro→deepseek-flash，产品设置恢复原值。
+- 同 VM：隔离副本删除任何测试数据目录、覆盖 S-706 候选后，`--remove-program` 不再生成 `data`/`models` 缓存，12.8 秒内删除 3.28GB 程序副本；原安装、原知识根和指针保留。正式 2.0.68 包构建/双站发布与升级后实测见 `docs/evidence/release-2.0.68-20261227/`。
+
 ## [2.0.67] - 2026-12-27
 
 ### 修复

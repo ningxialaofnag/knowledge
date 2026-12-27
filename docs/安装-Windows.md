@@ -1,6 +1,6 @@
 # 在 Windows 10 / 11 上安装知识中枢
 
-> **当前状态（2.0.67）**：2.0.67 补齐 Windows 多格式知识页链路（S-701–S-703），并修复 Windows 源码 ZIP 带入 `docs/evidence` 导致超过 Gitee 100 MiB 附件上限（S-704）；重建后的包不含开发证据，三平台包完整上传。真实 WebView2 上传 xlsx、pptx、数字文本 PDF、csv、html 后，全部自动向量入库；复测生成 8 张知识页全部 quality 100，搜索 5/5，Wiki 显示 8 页。仍在 Windows 11 ARM64 + x64 模拟层验证（Python 3.12.10 AMD64，无 AVX）；真正 x64 Windows、Windows 10、原生 ARM64/32 位、真实 PaddleOCR 与完整日常 GUI 仍未验收，A-10 未关闭。记录见 `docs/evidence/release-2.0.67-20261227/` 与 `docs/evidence/audit-20261227/windows-vm-test-20261227/s701-windows-multiformat-kpages.md`。
+> **当前状态（2.0.68）**：2.0.68 修复两个 Windows 实测问题：知识根模式下智能写作模型设置的兼容投影写到程序目录、旧知识维护 worker 读不到默认模型（S-705）；Windows 卸载器为取路径导入安装器、由 `paddle_boot` 导入副作用在程序目录生成 `data`，导致 `--remove-program` 自拦（S-706）。真实 Windows 11 ARM64 + x64 模拟层已复测默认模型切换、旧 worker 读回与隔离副本卸载。仍在 Windows 11 ARM64 + x64 模拟层验证（Python 3.12.10 AMD64，无 AVX）；真正 x64 Windows、Windows 10、原生 ARM64/32 位、真实 PaddleOCR 与完整日常 GUI 仍未验收，A-10 未关闭。记录见 `docs/evidence/release-2.0.68-20261227/`、`docs/evidence/audit-20261227/windows-vm-test-20261227/s705-model-projection-root.md` 与同目录 `s706-windows-uninstaller-selflock.md`。
 > macOS 请看 [安装-macOS.md](安装-macOS.md)，飞牛 NAS 请看 [安装-飞牛NAS.md](安装-飞牛NAS.md)。
 
 ## 你需要准备

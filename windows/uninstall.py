@@ -93,11 +93,11 @@ def program_removal_problem(base, root, env=None) -> str:
 def build_plan(base, env, *, root=None, layout=None, remove_runtime=True,
                remove_program=False) -> dict:
     """算出卸载会删什么、保留什么；不执行任何删除/停服务。"""
-    from windows import setup  # noqa: PLC0415 - 仅从纯逻辑函数使用
+    from windows import install_paths  # noqa: PLC0415 - 纯路径，避免导入安装器的副作用
     base = _abs_path(base)
-    layout = setup.runtime_paths(base, env) if layout is None else layout
+    layout = install_paths.runtime_paths(base, env) if layout is None else layout
     if root is None:
-        root = setup.current_root(env, layout['pointer'])
+        root = install_paths.current_root(env, layout['pointer'])
     pointer = str(layout['pointer'])
     plan = {
         'base': base,
@@ -161,8 +161,8 @@ def _stop_services_code(base) -> str:
 
 def stop_services(base, env):
     """用 runtime venv 的 Python 停四服务（带 psutil）；返回 (ok, 输出)。"""
-    from windows import setup  # noqa: PLC0415
-    layout = setup.runtime_paths(base, env)
+    from windows import install_paths  # noqa: PLC0415
+    layout = install_paths.runtime_paths(base, env)
     py = Path(layout['venv_python'])
     script = Path(base) / 'windows' / 'kbctl.py'
     if not py.is_file() or not script.is_file():
