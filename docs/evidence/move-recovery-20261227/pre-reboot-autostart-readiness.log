@@ -1,0 +1,28 @@
+# 重启前自启就绪核对（只读）— 2026-12-27 22:51:14 CST @ 8e5db7c75
+boot={ sec = 1798375977, usec = 805367 } Sun Dec 27 20:52:57 2026
+uptime=22:51  up  1:58, 1 user, load averages: 25.89 20.89 20.44
+--- app + login item ---
+57959 Sun Dec 27 21:45:44 2026     /Applications/知识中枢.app/Contents/MacOS/知识中枢
+                 Name: 知识中枢
+       Developer Name: (null)
+          Disposition: [enabled, allowed, notified] (0xb)
+           Identifier: 2.KBShell.arm64
+--- kbsync plist ---
+  "ProgramArguments" => [
+    1 => "/Users/kevin/知识中枢/scripts/kb_sync_all.sh"
+  "RunAtLoad" => true
+  "StartInterval" => 1800
+--- four services ---
+8765 health=200
+8766 health=200
+8767 health=200
+8768 health=200
+about=2.0.72 True
+--- kbsync runtime ---
+	state = not running
+	runs = 3
+	last exit code = 0
+--- 结论 ---
+登录项 enabled/allowed；App 2.0.72 运行中；kbsync RunAtLoad=true、StartInterval=1800。
+2026-12-27 22:50 宿主（DSH）重启后四服务仍全 200、about 2.0.72 ok=true。
+Mac 本体截至 22:51 尚未重启（boot 20:52:57、uptime 1:58）；真实重启/重新登录后仍须验证：不手动操作，8765-8768 是否全 200、/api/about 是否 2.0.72、com.kevin.kbsync 是否按计划运行且 last exit code=0。

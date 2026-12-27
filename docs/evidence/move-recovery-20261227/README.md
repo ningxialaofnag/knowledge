@@ -102,3 +102,11 @@
 - **S-713（`scripts/kb_ver.sh`）**：`PY` 优先 `$ROOT/venv/bin/python`，否则退回 `command -v python3`；新增 1 条回归。默认 PATH（`python3` 仍是坏的 Homebrew 3.15）下 `./scripts/kb_ver.sh --check` rc=0、11 项全 ✓ 2.0.72（`s713-kb-ver-check.log`）。
 - **测试**：`pytest -v kb-next/tests/product/test_sync_all_git_channel.py test_version_script.py test_gh_push_force.py test_gh_push_gitc.py` → 14 passed（`s712-s713-pytest.log`）。
 - **S-714（已修）**：本地 `.git/hooks/pre-commit` 与仓库源文件 `scripts/pre-commit` 同源，均改为优先探测项目 venv Python（`kb-next/.venv/bin/python` → `venv/bin/python` → PATH `python3` → `/usr/bin/python3`，需能真正执行 `import sys`），并重装钩子；`scripts/kb_ver.sh` 同步加可用性探测；新增 `test_pre_commit_hook.py` 回归。默认 PATH 下定向 pytest 15 passed，`kb_ver.sh --check` rc=0，普通 `kbc.sh` 提交成功（证据 `s714-hook-and-ver.log`）。
+
+## 重启前自启就绪核对（2026-12-27 22:50，只读）
+
+- 当时 Mac 尚未重启（boot 20:52:57，uptime 1:58）；22:50 DSH 宿主重启后四服务仍全 200。
+- 登录项「知识中枢」enabled/allowed；`/Applications/知识中枢.app` 2.0.72 运行中，21:45:44 启动后 1 秒内拉起 8765–8768（全 200，`/api/about` 2.0.72 ok=true）。
+- `~/Library/LaunchAgents/com.kevin.kbsync.plist`：`RunAtLoad=true`、`StartInterval=1800`。
+- 待 Mac 重启后验证：登录后不手动操作，四服务是否全 200 且 2.0.72；kbsync 是否按时运行且 last exit code=0。
+- 证据：`pre-reboot-autostart-readiness.log`。
