@@ -1,0 +1,33 @@
+{
+  "repository": "ningxialaofnag/knowledge",
+  "workflow": "A10 Windows 11 ARM64 client desktop verification",
+  "run_id": 52106800474,
+  "run_number": 1,
+  "run_url": "https://github.com/ningxialaofnag/knowledge/actions/runs/52106800474",
+  "event": "push",
+  "head_branch": "a10-win11-arm-client-2072",
+  "head_sha": "d11b7bb4535f1781188c41e4ee01442f5f0d76f2",
+  "status": "completed",
+  "conclusion": "success",
+  "created_at": "2026-12-27T12:13:31Z",
+  "updated_at": "2026-12-27T12:26:38Z",
+  "jobs": [
+    {
+      "id": 161120350411,
+      "name": "verify",
+      "status": "completed",
+      "conclusion": "success",
+      "started_at": "2026-12-27T12:13:34Z",
+      "completed_at": "2026-12-27T12:26:38Z",
+      "html_url": "https://github.com/ningxialaofnag/knowledge/actions/runs/52106800474/job/161120350411"
+    }
+  ],
+  "artifacts": [
+    {
+      "name": "a10-windows-11-arm-2072-evidence",
+      "size_in_bytes": 72934,
+      "created_at": "2026-12-27T12:26:26Z"
+    }
+  ],
+  "artifact_sha256": "19f741cf1fed27240b831813fc6e157f892906a62b27c54063987780684c9ea9"
+}

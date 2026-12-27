@@ -96,3 +96,14 @@ cd kb-next && .venv/bin/python -m pytest \
   开源引擎的静默扫描；**商业杀毒/SmartScreen 实时防护与信誉、Windows 10/11 客户端桌面、
   原生 ARM64/32 位仍未验收，A-10 不关闭**。证据见
   [`a10-windows-x64-clamav-20261227/README.md`](a10-windows-x64-clamav-20261227/README.md)。
+- **A-10 Windows 11 ARM64 客户端桌面 2.0.72 全新安装与真实 PaddleOCR（2026-12-27）**：在 GitHub
+  托管 `windows-11-arm`（Windows 11 Enterprise 25H2 10.0.26200.10251、ARM64 客户端桌面、
+  InstallationType=Client、Cobalt 100 4 核、交互会话 2）上用官方 x64 Python 3.12.10
+  （`win-amd64`，Prism x64 模拟并暴露 AVX/AVX2）对 2.0.72 正式 Windows ZIP 全新安装：
+  `--check` 七项全 true，真实 PaddleOCR 把只有一张图、文本层 0 字的 PDF 识别为 1 块，
+  81.8 s 入库并经网关精确检索命中，四服务 200、`/api/about`=2.0.72。最终运行 **52106800474**
+  （`run_number=1`，job `161120350411`，success）；先导探针 **52106647679** 确认该镜像零配置的
+  arm64 Python 不会被安装器接受（S-711），x64 Python 在 Prism 下 `AVX=True AVX2=True`。
+  **仍是 ARM64 主机上的 x64 模拟，不是 Windows 10/11 x64 原生客户端桌面，也不是原生 ARM64 支持**；
+  商业杀毒/SmartScreen 与 Windows 10 客户端桌面仍未验收，**A-10 不关闭**。证据见
+  [`a10-windows-11-arm-client-20261227/README.md`](a10-windows-11-arm-client-20261227/README.md)。

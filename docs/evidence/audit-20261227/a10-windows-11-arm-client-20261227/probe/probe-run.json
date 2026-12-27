@@ -1,0 +1,13 @@
+{
+  "repository": "ningxialaofnag/knowledge",
+  "workflow": "A10 Windows 11 ARM64 desktop probe",
+  "run_id": 52106647679,
+  "run_number": 1,
+  "run_url": "https://github.com/ningxialaofnag/knowledge/actions/runs/52106647679",
+  "head_branch": "a10-win11-arm-client-2072",
+  "head_sha": "51241c9de7bdd5a3f5b30a8bb5053d84883ff4ee",
+  "status": "completed",
+  "conclusion": "success",
+  "created_at": "2026-12-27T12:12:10Z",
+  "updated_at": "2026-12-27T12:12:19Z"
+}

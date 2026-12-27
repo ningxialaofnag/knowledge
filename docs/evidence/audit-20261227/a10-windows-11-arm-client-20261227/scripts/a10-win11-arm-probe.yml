@@ -1,0 +1,38 @@
+name: A10 Windows 11 ARM64 desktop probe
+
+on:
+  push:
+    branches:
+      - a10-win11-arm-client-2072
+
+permissions:
+  contents: read
+
+jobs:
+  probe:
+    runs-on: windows-11-arm
+    timeout-minutes: 30
+    steps:
+      - name: OS and hardware probe
+        shell: pwsh
+        run: |
+          Write-Host "RUNNER_OS=$env:RUNNER_OS RUNNER_ARCH=$env:RUNNER_ARCH RUNNER_NAME=$env:RUNNER_NAME"
+          Get-CimInstance Win32_OperatingSystem | Format-List Caption,Version,BuildNumber,OSArchitecture,ProductType
+          Get-CimInstance Win32_Processor | Format-List Name,Identifier,NumberOfCores,NumberOfLogicalProcessors
+          Get-ItemProperty 'HKLM:\SOFTWARE\Microsoft\Windows NT\CurrentVersion' | Select-Object ProductName,DisplayVersion,CurrentBuild,UBR,InstallationType,EditionID | Format-List
+          Write-Host ("PS_ARCH=" + [System.Runtime.InteropServices.RuntimeInformation]::ProcessArchitecture)
+          Write-Host ("SESSION=" + (Get-Process -Id $PID).SessionId + " USER=" + [Environment]::UserName + " ADMIN=" + ([Security.Principal.WindowsPrincipal][Security.Principal.WindowsIdentity]::GetCurrent()).IsInRole([Security.Principal.WindowsBuiltInRole]::Administrator))
+          Get-Process explorer -ErrorAction SilentlyContinue | Select-Object Id,SessionId | Format-Table
+          Get-Command python,python3,py -ErrorAction SilentlyContinue | Select-Object Name,Source | Format-Table
+          Get-ChildItem 'C:\hostedtoolcache\windows\Python' -ErrorAction SilentlyContinue | Select-Object Name
+          Get-ChildItem 'C:\hostedtoolcache\windows\Python\*\x64\python.exe','C:\hostedtoolcache\windows\Python\*\arm64\python.exe' -ErrorAction SilentlyContinue | Select-Object FullName
+      - name: Download x64 Python 3.12 embeddable for AVX probe
+        shell: pwsh
+        run: |
+          $ErrorActionPreference='Stop'
+          $u='https://www.python.org/ftp/python/3.12.10/python-3.12.10-embed-amd64.zip'
+          $z="$env:RUNNER_TEMP\pyembed-amd64.zip"
+          Invoke-WebRequest -Uri $u -OutFile $z -UseBasicParsing
+          Expand-Archive -Path $z -DestinationPath "$env:RUNNER_TEMP\pyembed-amd64" -Force
+          & "$env:RUNNER_TEMP\pyembed-amd64\python.exe" -c "import ctypes,sys,sysconfig,platform; k=ctypes.windll.kernel32; print('PY',sys.version); print('PLATFORM',sysconfig.get_platform()); print('MACHINE',platform.machine()); print('AVX',bool(k.IsProcessorFeaturePresent(39)),'AVX2',bool(k.IsProcessorFeaturePresent(40)),'SSE4_2',bool(k.IsProcessorFeaturePresent(38)))"
+          Write-Host "EMBED_PY_RC=$LASTEXITCODE"

@@ -1,0 +1,230 @@
+===== 0_probe.txt =====
+﻿2026-12-27T12:12:13.7083571Z Current runner version: '2.338.2'
+2026-12-27T12:12:13.7113188Z ##[group]Runner Image Provisioner
+2026-12-27T12:12:13.7159409Z Hosted Compute Agent
+2026-12-27T12:12:13.7159989Z Version: 20261207.648
+2026-12-27T12:12:13.7160484Z Commit: 28fb6ac5947595b6550f32bd231881ac121b6eb5
+2026-12-27T12:12:13.7161063Z Build Date: 2026-12-07T12:11:09Z
+2026-12-27T12:12:13.7161614Z Worker ID: {b90c6d2d-ace2-43d1-866c-a90c36d1a776}
+2026-12-27T12:12:13.7162180Z Region: eastus2
+2026-12-27T12:12:13.7162616Z Cloud: Azure
+2026-12-27T12:12:13.7163072Z ##[endgroup]
+2026-12-27T12:12:13.7164746Z ##[group]Operating System
+2026-12-27T12:12:13.7165288Z Microsoft Windows 11
+2026-12-27T12:12:13.7165729Z 10.0.26200
+2026-12-27T12:12:13.7166132Z Enterprise
+2026-12-27T12:12:13.7166527Z ##[endgroup]
+2026-12-27T12:12:13.7166939Z ##[group]Runner Image
+2026-12-27T12:12:13.7167399Z Image: windows-11-vs2026-arm64
+2026-12-27T12:12:13.7167881Z Version: 20261213.244.1
+2026-12-27T12:12:13.7169472Z Included Software: https://github.com/actions/runner-images/blob/win11-vs2026-arm64/20261213.244/images/windows/Windows11-VS2026-Arm64-Readme.md
+2026-12-27T12:12:13.7170954Z Image Release: https://github.com/actions/runner-images/releases/tag/win11-vs2026-arm64%2F20261213.244
+2026-12-27T12:12:13.7171785Z ##[endgroup]
+2026-12-27T12:12:13.7173332Z ##[group]GITHUB_TOKEN Permissions
+2026-12-27T12:12:13.7175989Z Contents: read
+2026-12-27T12:12:13.7176486Z Metadata: read
+2026-12-27T12:12:13.7176914Z ##[endgroup]
+2026-12-27T12:12:13.7180802Z Secret source: Actions
+2026-12-27T12:12:13.7181593Z Cache mode: write
+2026-12-27T12:12:13.7182342Z Prepare workflow directory
+2026-12-27T12:12:13.7565587Z Prepare all required actions
+2026-12-27T12:12:13.7675463Z Complete job name: probe
+2026-12-27T12:12:13.9296908Z ##[group]Run Write-Host "RUNNER_OS=$env:RUNNER_OS RUNNER_ARCH=$env:RUNNER_ARCH RUNNER_NAME=$env:RUNNER_NAME"
+2026-12-27T12:12:13.9298542Z [36;1mWrite-Host "RUNNER_OS=$env:RUNNER_OS RUNNER_ARCH=$env:RUNNER_ARCH RUNNER_NAME=$env:RUNNER_NAME"[0m
+2026-12-27T12:12:13.9299919Z [36;1mGet-CimInstance Win32_OperatingSystem | Format-List Caption,Version,BuildNumber,OSArchitecture,ProductType[0m
+2026-12-27T12:12:13.9301324Z [36;1mGet-CimInstance Win32_Processor | Format-List Name,Identifier,NumberOfCores,NumberOfLogicalProcessors[0m
+2026-12-27T12:12:13.9303103Z [36;1mGet-ItemProperty 'HKLM:\SOFTWARE\Microsoft\Windows NT\CurrentVersion' | Select-Object ProductName,DisplayVersion,CurrentBuild,UBR,InstallationType,EditionID | Format-List[0m
+2026-12-27T12:12:13.9304768Z [36;1mWrite-Host ("PS_ARCH=" + [System.Runtime.InteropServices.RuntimeInformation]::ProcessArchitecture)[0m
+2026-12-27T12:12:13.9306845Z [36;1mWrite-Host ("SESSION=" + (Get-Process -Id $PID).SessionId + " USER=" + [Environment]::UserName + " ADMIN=" + ([Security.Principal.WindowsPrincipal][Security.Principal.WindowsIdentity]::GetCurrent()).IsInRole([Security.Principal.WindowsBuiltInRole]::Administrator))[0m
+2026-12-27T12:12:13.9308881Z [36;1mGet-Process explorer -ErrorAction SilentlyContinue | Select-Object Id,SessionId | Format-Table[0m
+2026-12-27T12:12:13.9310313Z [36;1mGet-Command python,python3,py -ErrorAction SilentlyContinue | Select-Object Name,Source | Format-Table[0m
+2026-12-27T12:12:13.9338140Z [36;1mGet-ChildItem 'C:\hostedtoolcache\windows\Python' -ErrorAction SilentlyContinue | Select-Object Name[0m
+2026-12-27T12:12:13.9339835Z [36;1mGet-ChildItem 'C:\hostedtoolcache\windows\Python\*\x64\python.exe','C:\hostedtoolcache\windows\Python\*\arm64\python.exe' -ErrorAction SilentlyContinue | Select-Object FullName[0m
+2026-12-27T12:12:13.9410042Z shell: C:\Program Files\PowerShell\7\pwsh.EXE -command ". '{0}'"
+2026-12-27T12:12:13.9411230Z ##[endgroup]
+2026-12-27T12:12:14.4082222Z RUNNER_OS=Windows RUNNER_ARCH=ARM64 RUNNER_NAME=GitHub Actions 1000000517
+2026-12-27T12:12:14.5756789Z 
+2026-12-27T12:12:14.6198202Z [32;1mCaption        : [0mMicrosoft Windows 11 Enterprise
+2026-12-27T12:12:14.6199404Z [32;1mVersion        : [0m10.0.26200
+2026-12-27T12:12:14.6202981Z [32;1mBuildNumber    : [0m26200
+2026-12-27T12:12:14.6203736Z [32;1mOSArchitecture : [0mARM 64-bit Processor
+2026-12-27T12:12:14.6204436Z [32;1mProductType    : [0m1
+2026-12-27T12:12:14.6204772Z 
+2026-12-27T12:12:15.7922315Z 
+2026-12-27T12:12:15.7955987Z [32;1mName                      : [0mCobalt 100
+2026-12-27T12:12:15.7957737Z [32;1mNumberOfCores             : [0m4
+2026-12-27T12:12:15.7958853Z [32;1mNumberOfLogicalProcessors : [0m4
+2026-12-27T12:12:15.7959527Z 
+2026-12-27T12:12:15.8280507Z 
+2026-12-27T12:12:15.8285436Z [32;1mProductName      : [0mWindows 10 Enterprise
+2026-12-27T12:12:15.8286786Z [32;1mDisplayVersion   : [0m25H2
+2026-12-27T12:12:15.8287889Z [32;1mCurrentBuild     : [0m26200
+2026-12-27T12:12:15.8288939Z [32;1mUBR              : [0m10251
+2026-12-27T12:12:15.8289925Z [32;1mInstallationType : [0mClient
+2026-12-27T12:12:15.8291070Z [32;1mEditionID        : [0mEnterprise
+2026-12-27T12:12:15.8291708Z 
+2026-12-27T12:12:15.8314244Z PS_ARCH=Arm64
+2026-12-27T12:12:15.8567100Z SESSION=2 USER=runneradmin ADMIN=True
+2026-12-27T12:12:15.8634363Z 
+2026-12-27T12:12:15.8644100Z [32;1m  Id[0m[32;1m SessionId[0m
+2026-12-27T12:12:15.8645635Z [32;1m  --[0m [32;1m---------[0m
+2026-12-27T12:12:15.8646528Z 7748         2
+2026-12-27T12:12:15.8646961Z 
+2026-12-27T12:12:15.8912843Z 
+2026-12-27T12:12:15.8939548Z [32;1mName       [0m[32;1m Source[0m
+2026-12-27T12:12:15.8940893Z [32;1m----       [0m [32;1m------[0m
+2026-12-27T12:12:15.8942234Z python.exe  C:\hostedtoolcache\windows\Python\3.13.17\arm64\python.exe
+2026-12-27T12:12:15.8943834Z python3.exe C:\hostedtoolcache\windows\Python\3.13.17\arm64\python3.exe
+2026-12-27T12:12:15.8945138Z py.exe      C:\Windows\py.exe
+2026-12-27T12:12:15.8948286Z 
+2026-12-27T12:12:15.9005656Z 
+2026-12-27T12:12:15.9364934Z [32;1mName[0m
+2026-12-27T12:12:15.9366739Z [32;1m----[0m
+2026-12-27T12:12:15.9367590Z 3.12.10
+2026-12-27T12:12:15.9368360Z 3.13.17
+2026-12-27T12:12:15.9369107Z 3.14.11
+2026-12-27T12:12:15.9370128Z 3.15.3
+2026-12-27T12:12:15.9370601Z 
+2026-12-27T12:12:15.9370614Z 
+2026-12-27T12:12:15.9370662Z 
+2026-12-27T12:12:15.9370672Z 
+2026-12-27T12:12:15.9370683Z 
+2026-12-27T12:12:16.0361233Z ##[group]Run $ErrorActionPreference='Stop'
+2026-12-27T12:12:16.0362777Z [36;1m$ErrorActionPreference='Stop'[0m
+2026-12-27T12:12:16.0364287Z [36;1m$u='https://www.python.org/ftp/python/3.12.10/python-3.12.10-embed-amd64.zip'[0m
+2026-12-27T12:12:16.0365792Z [36;1m$z="$env:RUNNER_TEMP\pyembed-amd64.zip"[0m
+2026-12-27T12:12:16.0367060Z [36;1mInvoke-WebRequest -Uri $u -OutFile $z -UseBasicParsing[0m
+2026-12-27T12:12:16.0368741Z [36;1mExpand-Archive -Path $z -DestinationPath "$env:RUNNER_TEMP\pyembed-amd64" -Force[0m
+2026-12-27T12:12:16.0373498Z [36;1m& "$env:RUNNER_TEMP\pyembed-amd64\python.exe" -c "import ctypes,sys,sysconfig,platform; k=ctypes.windll.kernel32; print('PY',sys.version); print('PLATFORM',sysconfig.get_platform()); print('MACHINE',platform.machine()); print('AVX',bool(k.IsProcessorFeaturePresent(39)),'AVX2',bool(k.IsProcessorFeaturePresent(40)),'SSE4_2',bool(k.IsProcessorFeaturePresent(38)))"[0m
+2026-12-27T12:12:16.0377925Z [36;1mWrite-Host "EMBED_PY_RC=$LASTEXITCODE"[0m
+2026-12-27T12:12:16.0441046Z shell: C:\Program Files\PowerShell\7\pwsh.EXE -command ". '{0}'"
+2026-12-27T12:12:16.0442246Z ##[endgroup]
+2026-12-27T12:12:17.9845555Z PY 3.12.10 (tags/v3.12.10:0cc8128, Apr  8 2025, 12:21:36) [MSC v.1943 64 bit (AMD64)]
+2026-12-27T12:12:17.9845994Z PLATFORM win-amd64
+2026-12-27T12:12:17.9846201Z MACHINE ARM64
+2026-12-27T12:12:17.9846386Z AVX True AVX2 True SSE4_2 True
+2026-12-27T12:12:18.0155127Z EMBED_PY_RC=0
+2026-12-27T12:12:18.1154043Z Cleaning up orphan processes
+
+===== probe/system.txt =====
+2026-12-27T12:12:11.7210000Z Requested labels: windows-11-arm
+2026-12-27T12:12:11.7210000Z Job defined at: ningxialaofnag/knowledge/.github/workflows/a10-win11-arm-probe.yml@refs/heads/a10-win11-arm-client-2072
+2026-12-27T12:12:11.7210000Z Waiting for a runner to pick up this job...
+2026-12-27T12:12:11.7240000Z Job is waiting for a hosted runner to come online.
+2026-12-27T12:12:11.7170000Z Evaluating probe.if
+2026-12-27T12:12:11.7170000Z Evaluating: success()
+2026-12-27T12:12:11.7170000Z Result: true
+2026-12-27T12:12:11.7240000Z Job is about to start running on the hosted runner: GitHub Actions 1000000517
+===== probe/1_Set up job.txt =====
+﻿2026-12-27T12:12:13.7059730Z Current runner version: '2.338.2'
+2026-12-27T12:12:13.7113151Z ##[group]Runner Image Provisioner
+2026-12-27T12:12:13.7159368Z Hosted Compute Agent
+2026-12-27T12:12:13.7159983Z Version: 20261207.648
+2026-12-27T12:12:13.7160479Z Commit: 28fb6ac5947595b6550f32bd231881ac121b6eb5
+2026-12-27T12:12:13.7161060Z Build Date: 2026-12-07T12:11:09Z
+2026-12-27T12:12:13.7161610Z Worker ID: {b90c6d2d-ace2-43d1-866c-a90c36d1a776}
+2026-12-27T12:12:13.7162176Z Region: eastus2
+2026-12-27T12:12:13.7162613Z Cloud: Azure
+2026-12-27T12:12:13.7163069Z ##[endgroup]
+2026-12-27T12:12:13.7164723Z ##[group]Operating System
+2026-12-27T12:12:13.7165282Z Microsoft Windows 11
+2026-12-27T12:12:13.7165725Z 10.0.26200
+2026-12-27T12:12:13.7166130Z Enterprise
+2026-12-27T12:12:13.7166524Z ##[endgroup]
+2026-12-27T12:12:13.7166936Z ##[group]Runner Image
+2026-12-27T12:12:13.7167396Z Image: windows-11-vs2026-arm64
+2026-12-27T12:12:13.7167878Z Version: 20261213.244.1
+2026-12-27T12:12:13.7168931Z Included Software: https://github.com/actions/runner-images/blob/win11-vs2026-arm64/20261213.244/images/windows/Windows11-VS2026-Arm64-Readme.md
+2026-12-27T12:12:13.7170946Z Image Release: https://github.com/actions/runner-images/releases/tag/win11-vs2026-arm64%2F20261213.244
+2026-12-27T12:12:13.7171782Z ##[endgroup]
+2026-12-27T12:12:13.7173306Z ##[group]GITHUB_TOKEN Permissions
+2026-12-27T12:12:13.7175950Z Contents: read
+2026-12-27T12:12:13.7176482Z Metadata: read
+2026-12-27T12:12:13.7176911Z ##[endgroup]
+2026-12-27T12:12:13.7180759Z Secret source: Actions
+2026-12-27T12:12:13.7181588Z Cache mode: write
+2026-12-27T12:12:13.7182335Z Prepare workflow directory
+2026-12-27T12:12:13.7565528Z Prepare all required actions
+2026-12-27T12:12:13.7675420Z Complete job name: probe
+
+===== probe/2_OS and hardware probe.txt =====
+﻿2026-12-27T12:12:13.9296815Z ##[group]Run Write-Host "RUNNER_OS=$env:RUNNER_OS RUNNER_ARCH=$env:RUNNER_ARCH RUNNER_NAME=$env:RUNNER_NAME"
+2026-12-27T12:12:13.9298534Z [36;1mWrite-Host "RUNNER_OS=$env:RUNNER_OS RUNNER_ARCH=$env:RUNNER_ARCH RUNNER_NAME=$env:RUNNER_NAME"[0m
+2026-12-27T12:12:13.9299911Z [36;1mGet-CimInstance Win32_OperatingSystem | Format-List Caption,Version,BuildNumber,OSArchitecture,ProductType[0m
+2026-12-27T12:12:13.9301320Z [36;1mGet-CimInstance Win32_Processor | Format-List Name,Identifier,NumberOfCores,NumberOfLogicalProcessors[0m
+2026-12-27T12:12:13.9303098Z [36;1mGet-ItemProperty 'HKLM:\SOFTWARE\Microsoft\Windows NT\CurrentVersion' | Select-Object ProductName,DisplayVersion,CurrentBuild,UBR,InstallationType,EditionID | Format-List[0m
+2026-12-27T12:12:13.9304765Z [36;1mWrite-Host ("PS_ARCH=" + [System.Runtime.InteropServices.RuntimeInformation]::ProcessArchitecture)[0m
+2026-12-27T12:12:13.9306802Z [36;1mWrite-Host ("SESSION=" + (Get-Process -Id $PID).SessionId + " USER=" + [Environment]::UserName + " ADMIN=" + ([Security.Principal.WindowsPrincipal][Security.Principal.WindowsIdentity]::GetCurrent()).IsInRole([Security.Principal.WindowsBuiltInRole]::Administrator))[0m
+2026-12-27T12:12:13.9308877Z [36;1mGet-Process explorer -ErrorAction SilentlyContinue | Select-Object Id,SessionId | Format-Table[0m
+2026-12-27T12:12:13.9310119Z [36;1mGet-Command python,python3,py -ErrorAction SilentlyContinue | Select-Object Name,Source | Format-Table[0m
+2026-12-27T12:12:13.9338082Z [36;1mGet-ChildItem 'C:\hostedtoolcache\windows\Python' -ErrorAction SilentlyContinue | Select-Object Name[0m
+2026-12-27T12:12:13.9339826Z [36;1mGet-ChildItem 'C:\hostedtoolcache\windows\Python\*\x64\python.exe','C:\hostedtoolcache\windows\Python\*\arm64\python.exe' -ErrorAction SilentlyContinue | Select-Object FullName[0m
+2026-12-27T12:12:13.9409998Z shell: C:\Program Files\PowerShell\7\pwsh.EXE -command ". '{0}'"
+2026-12-27T12:12:13.9411214Z ##[endgroup]
+2026-12-27T12:12:14.4082034Z RUNNER_OS=Windows RUNNER_ARCH=ARM64 RUNNER_NAME=GitHub Actions 1000000517
+2026-12-27T12:12:14.5756662Z 
+2026-12-27T12:12:14.6198059Z [32;1mCaption        : [0mMicrosoft Windows 11 Enterprise
+2026-12-27T12:12:14.6199389Z [32;1mVersion        : [0m10.0.26200
+2026-12-27T12:12:14.6202949Z [32;1mBuildNumber    : [0m26200
+2026-12-27T12:12:14.6203721Z [32;1mOSArchitecture : [0mARM 64-bit Processor
+2026-12-27T12:12:14.6204428Z [32;1mProductType    : [0m1
+2026-12-27T12:12:14.6204762Z 
+2026-12-27T12:12:15.7922167Z 
+2026-12-27T12:12:15.7955941Z [32;1mName                      : [0mCobalt 100
+2026-12-27T12:12:15.7957725Z [32;1mNumberOfCores             : [0m4
+2026-12-27T12:12:15.7958834Z [32;1mNumberOfLogicalProcessors : [0m4
+2026-12-27T12:12:15.7959514Z 
+2026-12-27T12:12:15.8280425Z 
+2026-12-27T12:12:15.8285369Z [32;1mProductName      : [0mWindows 10 Enterprise
+2026-12-27T12:12:15.8286764Z [32;1mDisplayVersion   : [0m25H2
+2026-12-27T12:12:15.8287881Z [32;1mCurrentBuild     : [0m26200
+2026-12-27T12:12:15.8288874Z [32;1mUBR              : [0m10251
+2026-12-27T12:12:15.8289918Z [32;1mInstallationType : [0mClient
+2026-12-27T12:12:15.8291060Z [32;1mEditionID        : [0mEnterprise
+2026-12-27T12:12:15.8291703Z 
+2026-12-27T12:12:15.8314200Z PS_ARCH=Arm64
+2026-12-27T12:12:15.8566975Z SESSION=2 USER=runneradmin ADMIN=True
+2026-12-27T12:12:15.8634274Z 
+2026-12-27T12:12:15.8644043Z [32;1m  Id[0m[32;1m SessionId[0m
+2026-12-27T12:12:15.8645621Z [32;1m  --[0m [32;1m---------[0m
+2026-12-27T12:12:15.8646521Z 7748         2
+2026-12-27T12:12:15.8646955Z 
+2026-12-27T12:12:15.8912800Z 
+2026-12-27T12:12:15.8939476Z [32;1mName       [0m[32;1m Source[0m
+2026-12-27T12:12:15.8940881Z [32;1m----       [0m [32;1m------[0m
+2026-12-27T12:12:15.8942214Z python.exe  C:\hostedtoolcache\windows\Python\3.13.17\arm64\python.exe
+2026-12-27T12:12:15.8943828Z python3.exe C:\hostedtoolcache\windows\Python\3.13.17\arm64\python3.exe
+2026-12-27T12:12:15.8945133Z py.exe      C:\Windows\py.exe
+2026-12-27T12:12:15.8945671Z 
+2026-12-27T12:12:15.9005636Z 
+2026-12-27T12:12:15.9364879Z [32;1mName[0m
+2026-12-27T12:12:15.9366690Z [32;1m----[0m
+2026-12-27T12:12:15.9367582Z 3.12.10
+2026-12-27T12:12:15.9368353Z 3.13.17
+2026-12-27T12:12:15.9369103Z 3.14.11
+2026-12-27T12:12:15.9370113Z 3.15.3
+2026-12-27T12:12:15.9370594Z 
+2026-12-27T12:12:15.9370608Z 
+2026-12-27T12:12:15.9370656Z 
+2026-12-27T12:12:15.9370668Z 
+2026-12-27T12:12:15.9370679Z 
+
+===== probe/3_Download x64 Python 3.12 embeddable for AVX probe.txt =====
+﻿2026-12-27T12:12:16.0361154Z ##[group]Run $ErrorActionPreference='Stop'
+2026-12-27T12:12:16.0362766Z [36;1m$ErrorActionPreference='Stop'[0m
+2026-12-27T12:12:16.0364280Z [36;1m$u='https://www.python.org/ftp/python/3.12.10/python-3.12.10-embed-amd64.zip'[0m
+2026-12-27T12:12:16.0365787Z [36;1m$z="$env:RUNNER_TEMP\pyembed-amd64.zip"[0m
+2026-12-27T12:12:16.0367055Z [36;1mInvoke-WebRequest -Uri $u -OutFile $z -UseBasicParsing[0m
+2026-12-27T12:12:16.0368735Z [36;1mExpand-Archive -Path $z -DestinationPath "$env:RUNNER_TEMP\pyembed-amd64" -Force[0m
+2026-12-27T12:12:16.0373488Z [36;1m& "$env:RUNNER_TEMP\pyembed-amd64\python.exe" -c "import ctypes,sys,sysconfig,platform; k=ctypes.windll.kernel32; print('PY',sys.version); print('PLATFORM',sysconfig.get_platform()); print('MACHINE',platform.machine()); print('AVX',bool(k.IsProcessorFeaturePresent(39)),'AVX2',bool(k.IsProcessorFeaturePresent(40)),'SSE4_2',bool(k.IsProcessorFeaturePresent(38)))"[0m
+2026-12-27T12:12:16.0377880Z [36;1mWrite-Host "EMBED_PY_RC=$LASTEXITCODE"[0m
+2026-12-27T12:12:16.0441008Z shell: C:\Program Files\PowerShell\7\pwsh.EXE -command ". '{0}'"
+2026-12-27T12:12:16.0442237Z ##[endgroup]
+2026-12-27T12:12:17.9845496Z PY 3.12.10 (tags/v3.12.10:0cc8128, Apr  8 2025, 12:21:36) [MSC v.1943 64 bit (AMD64)]
+2026-12-27T12:12:17.9845989Z PLATFORM win-amd64
+2026-12-27T12:12:17.9846197Z MACHINE ARM64
+2026-12-27T12:12:17.9846383Z AVX True AVX2 True SSE4_2 True
+2026-12-27T12:12:18.0155075Z EMBED_PY_RC=0
+
+===== probe/4_Complete job.txt =====
+﻿2026-12-27T12:12:18.1153994Z Cleaning up orphan processes
