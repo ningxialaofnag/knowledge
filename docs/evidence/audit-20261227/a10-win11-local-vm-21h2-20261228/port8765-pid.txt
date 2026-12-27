@@ -1,0 +1,1 @@
+PORT8765_PID8652=baidupinyin.exe | C:\Program Files (x86)\Baidu\BaiduPinyin\6.1.10.7\BaiduPinyin.exe

@@ -1,0 +1,16 @@
+﻿CHECK_RC=1
+INSTALL_RC=1
+OS_CAPTION=Microsoft Windows 11 专业版
+OS_VERSION=10.0.22000
+OS_BUILD=22000
+PRODUCT_TYPE=1
+OS_ARCH=ARM 64 位处理器
+PROCESSOR=Apple Silicon Apple Silicon Apple Silicon Apple Silicon
+CORES=1 1 1 1
+INSTALL_DATE=04/01/2022 12:59:04
+PYTHON_EXISTS=True
+VENV_EXISTS=False
+SETUP=C:\kb-test\app\知识中枢-2.0.72\windows\setup.py
+--- ports 8765-8771 listening ---
+0.0.0.0:8765 pid=8652
+--- kb-like processes ---

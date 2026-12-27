@@ -144,3 +144,12 @@ cd kb-next && .venv/bin/python -m pytest \
   **仍是 ARM64 主机上的 x64 模拟，不是 Windows 10 / Windows 11 x64 原生客户端桌面**；
   商业杀毒实时防护与 SmartScreen 下载信誉未验收，**A-10 不关闭**。证据见
   [`a10-win11-arm-stduser-20261228/README.md`](a10-win11-arm-stduser-20261228/README.md)。
+
+- **A-10 本机 Parallels Windows 11 ARM64 VM（21H2）实地核对（2026-12-28 01:27–01:45）**：开机实查确认该 VM 是旧的
+  Windows 11 专业版 10.0.22000（21H2）ARM64 客户端桌面（InstallDate 2022-04-01、kevin 个人环境），
+  全盘未见知识中枢安装/ZIP/Python；在 `C:\kb-test\python` 装好官方 x64 Python 3.12.10 后实测 **AVX=False、AVX2=False**。
+  Gitee 正式 2.0.72 ZIP（54,223,182 B、SHA-256 `a26118…9f2`）解压后：`setup.py --check --json` rc=1、ok=false；
+  安装尝试 rc=1，安装器明确报「当前 Windows 环境的处理器（ARM64）不提供 AVX…扫描件 OCR 不可用」，
+  未建 venv/知识根、未起服务。**本次不是通过验收**（21H2 无 AVX，按设计拒绝）；完整通过证据仍靠 GitHub 托管
+  **25H2**（Prism AVX）四轮。A-10 不关闭。证据见
+  [`a10-win11-local-vm-21h2-20261228/README.md`](a10-win11-local-vm-21h2-20261228/README.md)。

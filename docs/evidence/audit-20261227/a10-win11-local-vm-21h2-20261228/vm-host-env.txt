@@ -1,0 +1,5 @@
+captured_at=2026-12-28 01:43:49 CST
+prlctl=prlctl version 27.1.0 (58756)
+vm={611ff853-ad56-4c35-ae1e-dddf844e0412}  running      -               Windows 11
+config_backup=/tmp/config.pvs.before-autopause-off.1798392990.bak
+host_kb_head=ab0cc3a29

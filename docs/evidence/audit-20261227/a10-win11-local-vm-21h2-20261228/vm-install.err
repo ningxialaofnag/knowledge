@@ -1,0 +1,1 @@
+﻿安装失败：当前 Windows 环境的处理器（ARM64）不提供 AVX，PaddlePaddle/PaddleOCR 无法加载，扫描件 OCR 不可用。这常见于 Windows ARM64 上运行 x64 Python 的模拟层；请改用支持 AVX 的 Windows x64，或暂不使用扫描件 OCR。
