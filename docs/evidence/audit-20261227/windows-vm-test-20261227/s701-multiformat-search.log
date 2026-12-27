@@ -1,0 +1,32 @@
+== hv ==
+名字  : kb-win2065-s701-search3
+命令  : /usr/local/bin/prlctl exec Windows 11 --current-user powershell.exe -NoProfile -EncodedCommand WwBDAG8AbgBzAG8AbABlAF0AOgA6AE8AdQB0AHAAdQB0AEUAbgBjAG8AZABpAG4AZwA9AFsAVABlAHgAdAAuAFUAVABGADgARQBuAGMAbwBkAGkAbgBnAF0AOgA6AG4AZQB3ACgAJABmAGEAbABzAGUAKQA7ACAAJABPAHUAdABwAHUAdABFAG4AYwBvAGQAaQBuAGcAPQBbAFQAZQB4AHQALgBVAFQARgA4AEUAbgBjAG8AZABpAG4AZwBdADoAOgBuAGUAdwAoACQAZgBhAGwAcwBlACkAOwAgACQAZQBuAHYAOgBQAFkAVABIAE8ATgBVAFQARgA4AD0AIgAxACIAOwAgAFMAZQB0AC0ATABvAGMAYQB0AGkAbwBuACAALQBMAGkAdABlAHIAYQBsAFAAYQB0AGgAIAAiAEMAOgBcAGsAYgA2ADAAXADld8aLLU6iZy0AMgAuADAALgA2ADAAIgA7ACAAJgAgACIALgBcAHIAdQBuAHQAaQBtAGUAXABhAGcAZQBuAHQALQB2AGUAbgB2AFwAUwBjAHIAaQBwAHQAcwBcAHAAeQB0AGgAbwBuAC4AZQB4AGUAIgAgACIAXABcAE0AYQBjAFwASABvAG0AZQBcAGsAYgB3AGkAbgAtADIAMAA2ADQALQBnAHUAaQBcAHMANwAwADEAXwBzAGUAYQByAGMAaABfAGYAbwByAG0AYQB0AHMALgBwAHkAIgA7ACAAIgBXAEkATgBfAEUAWABJAFQAPQAkAEwAQQBTAFQARQBYAEkAVABDAE8ARABFACIA
+开始  : 2026-12-27 12:35:37
+预检  : 内存空闲 95%  swap 已用 0.00M  超时 600s
+
+#< CLIXML
+CASE 1 q=重要告警几分钟内要电话通知值班长？
+  source=True needles=True ok=True
+  RESULT 4 条结果 | 混合检索 | 私有文档 | s701-值班安排表.xlsx | 22% | 相似度 | 向量 0.224 · 关键词 4.1 | 证据摘录 | ## 文件: s701-值班安排表.xlsx |  | WIN2065-S701-XLSX 机房运维值班安排 |  | ## 工作表: 值班安排（列: 班次 / 时间 / 值班员 / 主要职责） |  | 白班 | 08:30-17:30 | 张明 | 巡检机房并记录温湿度 |  | 夜班 | 17:30-次日08:30 | 李华 | 接听告警电话并登记 |  | 周末 | 全天两人值守 | 王芳、赵强 | 备份检查与应急处置 |  | 交接班 | 每天 08:30 | 全体值班员 | 在运维值班室当面交接未关闭事项 |  | 升级要求 | 重要告警 5 分钟内 | 值班员 | 电话通知值班长并登记时间 | 打开原文 | 定位文档 | 发给智能写作 | 私有文档 | s701-访客登记字段.csv | 39% | 相似度 | 向量 0.388 · 关键词 1.7 | 证据摘录 | 事件等级,响应时限,升级对象 | 一般,30分钟,值班员 | 重要,10分钟,值班长 | 紧急,5分钟,信息科负责人 | 标记,WIN2065-S701-CSV | 打开原文 | 定位文档 | 发给智能写作 | 私有文档 | s700-设备巡检补充规定.md | 22% | 相似度 | 向量 0.223 · 关键词 2.9 | 证据摘录 | # 
+CASE 2 q=消防演练在哪里集合，到达后几分钟内清点人数？
+  source=True needles=True ok=True
+  RESULT 1 条结果 | 混合检索 | 私有文档 | s701-消防演练方案.pptx | 38% | 相似度 | 向量 0.380 · 关键词 13.0 | 证据摘录 | ## 幻灯片 1 | WIN2065-S701-PPTX 消防演练方案 | 2026年12月30日 15:00 在北门停车场集合 | 演练总指挥：王工 | ## 幻灯片 2 | 疏散路线与动作要求 | 听到警报后从东侧楼梯疏散，禁止乘坐电梯。 | 到达北门停车场后 10 分钟内清点人数。 | ## 幻灯片 3 | 演练纪律 | 各科室负责人向演练总指挥报告到场人数。 | 演练结束后在会议室进行 20 分钟复盘。 | 打开原文 | 定位文档 | 发给智能写作
+CASE 3 q=外部人员进入核心机房有什么陪同要求？
+  source=True needles=True ok=True
+  RESULT 1 条结果 | 混合检索 · 1ms | 私有文档 | s701-机房出入管理办法.pdf | 35% | 相似度 | 向量 0.345 · 关键词 11.0 | 证据摘录 | WIN2065-S701-PDF | 核心机房出入管理办法 | 第一条 访客进入核心机房，须提前 1 个工作日向信息科提交申请。 | 第二条 外部人员进入机房，必须由接待人全程陪同，不得单独停留。 | 第三条 临时门禁授权有效期最长 30 天，到期自动失效。 | 第四条 离场时应在值班台归还临时门禁卡，并在登记簿签字。 | 第五条 紧急联系电话：运维值班室分机 8001，网络故障分机 8002。 | 打开原文 | 定位文档 | 发给智能写作
+CASE 4 q=紧急事件启动应急预案后提交书面报告
+  source=True needles=True ok=True
+  RESULT 2 条结果 | 混合检索 · 49ms | 私有文档 | s701-访客登记与升级规则.csv | 27% | 相似度 | 向量 0.268 · 关键词 7.7 | 证据摘录 | 事件等级,首次响应时限,升级对象,后续处置要求 | 一般,30分钟,运维值班员,在值班台账记录现象并在当日跟踪关闭 | 重要,10分钟,运维值班长,电话通知值班长并同步受影响科室负责人 | 紧急,5分钟,信息科负责人,立即启动应急预案并在一小时内提交书面报告 | 标记,WIN2065-S701-CSV2,验收样本, | 说明,本表用于验证 Windows 2.0.65 上传后的自动向量入库和知识图谱编译 | 打开原文 | 定位文档 | 发给智能写作 | 私有文档 | s701-访客登记字段.csv | 23% | 相似度 | 向量 0.230 | 证据摘录 | 事件等级,响应时限,升级对象 | 一般,30分钟,值班员 | 重要,10分钟,值班长 | 紧急,5分钟,信息科负责人 | 标记,WIN2065-S701-CSV | 打开原文 | 定位文档 | 发给智能写作
+CASE 5 q=夜间发生停电时应先确认什么？
+  source=True needles=True ok=True
+  RESULT 1 条结果 | 混合检索 | 私有文档 | s701-应急联络页.html | 16% | 相似度 | 向量 0.160 · 关键词 9.3 | 证据摘录 | 应急联络页      WIN2065-S701-HTML 应急联络页  运维值班室：分机 8001  网络故障：分机 8002  消防报警：119  备注：夜间发生停电时先确认 UPS 续航，再联系值班长。 | 打开原文 | 定位文档 | 发给智能写作
+SEARCH_OK 5/5
+ERRORS []
+WIN_EXIT=0
+<Objs Version="1.1.0.1" xmlns="http://schemas.microsoft.com/powershell/2004/04"><Obj S="progress" RefId="0"><TN RefId="0"><T>System.Management.Automation.PSCustomObject</T><T>System.Object</T></TN><MS><I64 N="SourceId">1</I64><PR N="Record"><AV>正在准备首次使用模块。</AV><AI>0</AI><Nil /><PI>-1</PI><PC>-1</PC><T>Completed</T><SR>-1</SR><SD> </SD></PR></MS></Obj></Objs>
+== hv 账单 ==
+耗时      : 9s
+退出码    : 0
+峰值内存  : 0.02 GB
+峰值 CPU  : 0%  （macOS 单核算 100%，M4 Pro 共 1200%）
+日志      : /Users/kevin/Library/Logs/heavy/20261227-123537_kb-win2065-s701-search3.log

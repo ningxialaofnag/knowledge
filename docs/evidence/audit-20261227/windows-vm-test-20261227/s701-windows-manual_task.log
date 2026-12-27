@@ -1,0 +1,70 @@
+[2026-12-27 11:28:17] === ���ٱ��� === ������=0 �ѱ���=0 ����=3
+[2026-12-27 11:28:17] === ��� === �ɹ�0 ʧ��0 �ڵ�0 ��0 ��ʱ0.1min
+[2026-12-27 11:31:08] === ���ٱ��� === ������=1 �ѱ���=0 ����=3
+Traceback (most recent call last):
+  File "C:\kb60\֪ʶ����-2.0.60\fast_compile.py", line 192, in main
+    log(f'[{i}/{len(todo)}] \u2713 {name[:44]} ʵ��{e} ����{c} ��ϵ{r}')
+  File "C:\kb60\֪ʶ����-2.0.60\fast_compile.py", line 37, in log
+    print(line, flush=True)
+UnicodeEncodeError: 'gbk' codec can't encode character '\u2713' in position 28: illegal multibyte sequence
+
+During handling of the above exception, another exception occurred:
+
+Traceback (most recent call last):
+  File "C:\kb60\֪ʶ����-2.0.60\fast_compile.py", line 225, in <module>
+    main()
+  File "C:\kb60\֪ʶ����-2.0.60\fast_compile.py", line 199, in main
+    log(f'[{i}/{len(todo)}] \u2717 {os.path.basename(path)[:40]} {str(e)[:70]}')
+  File "C:\kb60\֪ʶ����-2.0.60\fast_compile.py", line 37, in log
+    print(line, flush=True)
+UnicodeEncodeError: 'gbk' codec can't encode character '\u2717' in position 28: illegal multibyte sequence
+[2026-12-27 11:32:19] === 快速编译 === 待处理=1 已编译=0 并发=3
+[2026-12-27 11:32:32,368] WARNING rag: LLM 空回复：思维链吃满 3000 tokens，预算翻到 6000 重试
+[2026-12-27 11:32:46] [1/1] ✓ s699-设备巡检制度.docx 实体10 概念8 关系12
+[2026-12-27 11:32:46] === 完成 === 成功1 失败0 节点19 边30 耗时0.5min
+[kpage] 总2 已完成0 本轮2
+[2026-12-27 11:33:14,553] INFO rag: 知识页解析失败 s699-设备巡检制度.docx: No module named 'markitdown'
+C:\kb60\知识中枢-2.0.60\kpage_quality.py:10: SyntaxWarning: invalid escape sequence '\['
+  return re.sub(r'[\s，。、；：""''（）()【】\[\]|]+', '', s or '')
+[1/2] ✓ 设备巡检制度 (6要点,质量100)
+[2/2] ✓ 设备巡检制度 (5要点,质量100)
+[kpage] 完成 成功2 失败0
+[2026-12-27 11:46:29] === 快速编译 === 待处理=2 已编译=1 并发=3
+[2026-12-27 11:46:33] [1/2] ✓ s699-设备巡检制度.txt 实体10 概念8 关系12
+[2026-12-27 11:46:33] [2/2] ✓ s700-设备巡检补充规定.md 实体9 概念8 关系12
+[2026-12-27 11:46:33] === 完成 === 成功2 失败0 节点36 边84 耗时0.1min
+[kpage] 总3 已完成2 本轮1
+[1/1] ✓ 设备巡检补充规定 (5要点,质量100)
+[kpage] 完成 成功1 失败0
+[2026-12-27 12:14:45] === 快速编译 === 待处理=5 已编译=3 并发=3
+[2026-12-27 12:14:45] [1/5] ✗ s701-访客登记字段.csv 内容过短
+[2026-12-27 12:14:53] [2/5] ✓ s701-值班安排表.xlsx 实体8 概念8 关系12
+[2026-12-27 12:14:54] [3/5] ✓ s701-应急联络页.html 实体6 概念8 关系10
+[2026-12-27 12:14:55] [4/5] ✓ s701-机房出入管理办法.pdf 实体4 概念7 关系11
+[2026-12-27 12:15:01] [5/5] ✓ s701-消防演练方案.pptx 实体3 概念7 关系9
+[2026-12-27 12:15:01] === 完成 === 成功4 失败1 节点88 边177 耗时0.3min
+[2026-12-27 12:25:05] === 快速编译 === 待处理=2 已编译=7 并发=3
+[2026-12-27 12:25:05] [1/2] ✗ s701-访客登记字段.csv 内容过短
+[2026-12-27 12:25:13] [2/2] ✓ s701-访客登记与升级规则.csv 实体7 概念8 关系12
+[2026-12-27 12:25:13] === 完成 === 成功1 失败1 节点103 边204 耗时0.2min
+[kpage] 总6 已完成3 本轮3
+[2026-12-27 12:25:51,307] INFO rag: 知识页解析失败 s701-值班安排表.xlsx: No module named 'markitdown'
+C:\kb60\知识中枢-2.0.60\kpage_quality.py:10: SyntaxWarning: invalid escape sequence '\['
+  return re.sub(r'[\s，。、；：""''（）()【】\[\]|]+', '', s or '')
+[1/3] ✓ 机房运维值班安排 (5要点,质量0)
+[2026-12-27 12:25:54,021] INFO rag: 知识页解析失败 s701-机房出入管理办法.pdf: No module named 'markitdown'
+[2026-12-27 12:25:54,563] WARNING rag: OCR 图片失败 p0.png: 当前 Windows 环境的处理器（ARM64）不提供 AVX，PaddlePaddle/PaddleOCR 无法加载，扫描件 OCR 不可用。这常见于 Windows ARM64 上运行 x64 Python 的模拟层；请改用支持 AVX
+[2026-12-27 12:25:54,565] WARNING rag: 解析不出正文 s701-机房出入管理办法.pdf（markitdown: No module named 'markitdown'）
+[2/3] ✗ s701-机房出入管理办法.pdf 内容不足
+[2026-12-27 12:25:54,566] INFO rag: 知识页解析失败 s701-消防演练方案.pptx: No module named 'markitdown'
+[3/3] ✓ 消防演练方案 (6要点,质量100)
+[kpage] 完成 成功2 失败1
+[kpage] 总9 已完成4 本轮5
+[2026-12-27 12:34:21,089] INFO rag: 知识页解析失败 s701-值班安排表.xlsx: No module named 'markitdown'
+[1/5] ✓ S701机房运维值班安排 (5要点,质量100)
+[2/5] ✓ 应急联络页 (5要点,质量100)
+[2026-12-27 12:34:24,389] INFO rag: 知识页解析失败 s701-机房出入管理办法.pdf: No module named 'markitdown'
+[3/5] ✓ 核心机房出入管理 (5要点,质量100)
+[4/5] ✓ 访客事件升级规则 (6要点,质量100)
+[5/5] ✗ s701-访客登记字段.csv 内容不足
+[kpage] 完成 成功4 失败1

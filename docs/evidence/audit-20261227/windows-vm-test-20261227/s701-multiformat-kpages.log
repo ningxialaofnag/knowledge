@@ -1,0 +1,26 @@
+== hv ==
+名字  : kb-win2065-s701-kpages
+命令  : /usr/local/bin/prlctl exec Windows 11 --current-user powershell.exe -NoProfile -EncodedCommand WwBDAG8AbgBzAG8AbABlAF0AOgA6AE8AdQB0AHAAdQB0AEUAbgBjAG8AZABpAG4AZwA9AFsAVABlAHgAdAAuAFUAVABGADgARQBuAGMAbwBkAGkAbgBnAF0AOgA6AG4AZQB3ACgAJABmAGEAbABzAGUAKQA7ACAAJABPAHUAdABwAHUAdABFAG4AYwBvAGQAaQBuAGcAPQBbAFQAZQB4AHQALgBVAFQARgA4AEUAbgBjAG8AZABpAG4AZwBdADoAOgBuAGUAdwAoACQAZgBhAGwAcwBlACkAOwAgACQAZQBuAHYAOgBQAFkAVABIAE8ATgBVAFQARgA4AD0AIgAxACIAOwAgAFMAZQB0AC0ATABvAGMAYQB0AGkAbwBuACAALQBMAGkAdABlAHIAYQBsAFAAYQB0AGgAIAAiAEMAOgBcAGsAYgA2ADAAXADld8aLLU6iZy0AMgAuADAALgA2ADAAIgA7ACAAJgAgACIALgBcAHIAdQBuAHQAaQBtAGUAXABhAGcAZQBuAHQALQB2AGUAbgB2AFwAUwBjAHIAaQBwAHQAcwBcAHAAeQB0AGgAbwBuAC4AZQB4AGUAIgAgACIAXABcAE0AYQBjAFwASABvAG0AZQBcAGsAYgB3AGkAbgAtADIAMAA2ADQALQBnAHUAaQBcAHMANwAwADEAXwBrAHAAYQBnAGUAcwAuAHAAeQAiADsAIAAiAFcASQBOAF8ARQBYAEkAVAA9ACQATABBAFMAVABFAFgASQBUAEMATwBEAEUAIgA=
+开始  : 2026-12-27 12:25:36
+预检  : 内存空闲 95%  swap 已用 0.00M  超时 900s
+
+#< CLIXML
+BEFORE_KP 3 sources= ['s700-设备巡检补充规定.md', 's699-设备巡检制度.txt', 's699-设备巡检制度.docx']
+CLICKED 启动中…
+TOAST 
+T+002s total= 3 sources= ['s700-设备巡检补充规定.md', 's699-设备巡检制度.txt', 's699-设备巡检制度.docx']
+T+004s total= 4 sources= ['s701-值班安排表.xlsx', 's700-设备巡检补充规定.md', 's699-设备巡检制度.txt', 's699-设备巡检制度.docx']
+T+008s total= 5 sources= ['s701-消防演练方案.pptx', 's701-值班安排表.xlsx', 's700-设备巡检补充规定.md', 's699-设备巡检制度.txt', 's699-设备巡检制度.docx']
+FINAL_DONE False total= 5
+FINAL_PAGES [{"id": "s701-消防演练方案-2c266a98", "title": "消防演练方案", "source": "s701-消防演练方案.pptx", "score": 100}, {"id": "s701-值班安排表-8196d380", "title": "机房运维值班安排", "source": "s701-值班安排表.xlsx", "score": 0}, {"id": "s700-设备巡检补充规定-2c471798", "title": "设备巡检补充规定", "source": "s700-设备巡检补充规定.md", "score": 100}, {"id": "s699-设备巡检制度-30daa93c", "title": "设备巡检制度", "source": "s699-设备巡检制度.txt", "score": 100}, {"id": "s699-设备巡检制度-ffd4b12d", "title": "设备巡检制度", "source": "s699-设备巡检制度.docx", "score": 100}]
+TASK {"ok":true,"reprocess":{},"tasks":{"compile_docs":{"alive":false,"cmd":["C:\\kb60\\\u77e5\u8bc6\u4e2d\u67a2-2.0.60\\runtime\\venv\\Scripts\\python.exe","fast_compile.py","30","30"],"pid":8156,"started":"2026-12-27 12:25:04"},"gen_kpages":{"alive":false,"cmd":["C:\\kb60\\\u77e5\u8bc6\u4e2d\u67a2-2.0.60\\runtime\\venv\\Scripts\\python.exe","knot.py","50"],"pid":148,"started":"2026-12-27 12:25:50"}}}
+
+ERRORS []
+WIN_EXIT=1
+<Objs Version="1.1.0.1" xmlns="http://schemas.microsoft.com/powershell/2004/04"><Obj S="progress" RefId="0"><TN RefId="0"><T>System.Management.Automation.PSCustomObject</T><T>System.Object</T></TN><MS><I64 N="SourceId">1</I64><PR N="Record"><AV>正在准备首次使用模块。</AV><AI>0</AI><Nil /><PI>-1</PI><PC>-1</PC><T>Completed</T><SR>-1</SR><SD> </SD></PR></MS></Obj></Objs>
+== hv 账单 ==
+耗时      : 383s
+退出码    : 0
+峰值内存  : 0.03 GB
+峰值 CPU  : 1%  （macOS 单核算 100%，M4 Pro 共 1200%）
+日志      : /Users/kevin/Library/Logs/heavy/20261227-122536_kb-win2065-s701-kpages.log

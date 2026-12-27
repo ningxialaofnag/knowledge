@@ -1,6 +1,7 @@
 #!/usr/bin/env python3
 """文档处理流水线: PDF/docx/office -> Markdown -> wiki入库"""
 import os, sys, json, shutil, argparse, time, glob, subprocess, tempfile
+import html
 from datetime import datetime
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import config
@@ -132,7 +133,9 @@ def _ooxml_direct_text(path):
     out = '\n'.join(p for p in parts if p.strip())
     out = _re.sub(r'[ \t]{3,}', ' ', out)
     out = _re.sub(r'\n{3,}', '\n\n', out)
-    return out.strip()
+    # S-703：openpyxl sharedStrings.xml 会把中文写成 &#26426; 这样的数字实体。
+    # 去 XML 标签不是反转义；必须再 html.unescape，否则 LLM/质量校验拿到实体乱码。
+    return html.unescape(out).strip()
 
 
 def _salvage_ooxml_text(path):
@@ -182,7 +185,22 @@ def _salvage_ooxml_text(path):
             i = name_start + 1
     out = '\n'.join(c for c in chunks if c.strip())
     out = _re.sub(r'[ \t]{3,}', ' ', out)
-    return _re.sub(r'\n{3,}', '\n\n', out).strip()
+    return html.unescape(_re.sub(r'\n{3,}', '\n\n', out)).strip()
+
+
+def _pdf_direct_text(path):
+    """S-702：数字文本 PDF 先用 PyMuPDF 抽文本层，不依赖 markitdown/OCR。"""
+    try:
+        import pymupdf
+        doc = pymupdf.open(path)
+        try:
+            pages = min(len(doc), 80)
+            return '\n'.join(doc.load_page(i).get_text('text') for i in range(pages))
+        finally:
+            doc.close()
+    except Exception as e:
+        ru.log.info('PDF 文本层抽取失败 %s: %s', os.path.basename(path), str(e)[:120])
+        return ''
 
 
 def ocr_fallback(path):
@@ -216,6 +234,10 @@ def convert_to_md(path, allow_ocr=True):
         text = MarkItDown().convert(path).text_content or ''
     except Exception as e:
         md_err = str(e)[:120]
+    if ext == '.pdf' and len((text or '').strip()) < 100:
+        direct = _pdf_direct_text(path)
+        if len(direct.strip()) > len((text or '').strip()):
+            text = direct
     if ext in ('.doc', '.wps') and len(text.strip()) < 100:
         text = _legacy_doc_text(path) or text
     # 格式与后缀不符 / zip 损坏 / markitdown 崩溃 -> 直读 OOXML 部件

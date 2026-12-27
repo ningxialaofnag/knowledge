@@ -1,0 +1,25 @@
+== hv ==
+名字  : kb-win2065-s701-compile
+命令  : /usr/local/bin/prlctl exec Windows 11 --current-user powershell.exe -NoProfile -EncodedCommand WwBDAG8AbgBzAG8AbABlAF0AOgA6AE8AdQB0AHAAdQB0AEUAbgBjAG8AZABpAG4AZwA9AFsAVABlAHgAdAAuAFUAVABGADgARQBuAGMAbwBkAGkAbgBnAF0AOgA6AG4AZQB3ACgAJABmAGEAbABzAGUAKQA7ACAAJABPAHUAdABwAHUAdABFAG4AYwBvAGQAaQBuAGcAPQBbAFQAZQB4AHQALgBVAFQARgA4AEUAbgBjAG8AZABpAG4AZwBdADoAOgBuAGUAdwAoACQAZgBhAGwAcwBlACkAOwAgACQAZQBuAHYAOgBQAFkAVABIAE8ATgBVAFQARgA4AD0AIgAxACIAOwAgAFMAZQB0AC0ATABvAGMAYQB0AGkAbwBuACAALQBMAGkAdABlAHIAYQBsAFAAYQB0AGgAIAAiAEMAOgBcAGsAYgA2ADAAXADld8aLLU6iZy0AMgAuADAALgA2ADAAIgA7ACAAJgAgACIALgBcAHIAdQBuAHQAaQBtAGUAXABhAGcAZQBuAHQALQB2AGUAbgB2AFwAUwBjAHIAaQBwAHQAcwBcAHAAeQB0AGgAbwBuAC4AZQB4AGUAIgAgACIAXABcAE0AYQBjAFwASABvAG0AZQBcAGsAYgB3AGkAbgAtADIAMAA2ADQALQBnAHUAaQBcAHMANwAwADEAXwBjAG8AbQBwAGkAbABlAC4AcAB5ACIAOwAgACIAVwBJAE4AXwBFAFgASQBUAD0AJABMAEEAUwBUAEUAWABJAFQAQwBPAEQARQAiAA==
+开始  : 2026-12-27 12:14:41
+预检  : 内存空闲 96%  swap 已用 0.00M  超时 900s
+
+#< CLIXML
+BEFORE graph= {} kp= 3 tasks= {'compile_docs': {'alive': False, 'cmd': ['C:\\kb60\\知识中枢-2.0.60\\runtime\\venv\\Scripts\\python.exe', 'fast_compile.py', '30', '30'], 'pid': 2524, 'started': '2026-12-27 11:46:27'}, 'gen_kpages': {'alive': False, 'cmd': ['C:\\kb60\\知识中枢-2.0.60\\runtime\\venv\\Scripts\\python.exe', 'knot.py', '50'], 'pid': 4052, 'started': '2026-12-27 11:47:24'}}
+CLICKED 启动中…
+TOAST 任务已启动：compile_docs
+T+003s counts= {'completed': 8, 'failed': 0, 'pending': 0, 'processing': 0} compiled= 3 graph= {} kp= 3 alive= True
+T+018s counts= {'completed': 8, 'failed': 0, 'pending': 0, 'processing': 0} compiled= 3 graph= {} kp= 3 alive= False
+T+027s counts= {'completed': 8, 'failed': 0, 'pending': 0, 'processing': 0} compiled= 7 graph= {} kp= 3 alive= False
+FINAL_DONE False graph= {} kp= 3
+FINAL_DOCS [{"name": "s701-应急联络页.html", "status": "completed", "compiled": true, "ingested": true, "progress": 100, "status_note": "已解析入库，可检索"}, {"name": "s701-访客登记字段.csv", "status": "completed", "compiled": false, "ingested": true, "progress": 100, "status_note": "已解析入库，可检索"}, {"name": "s701-机房出入管理办法.pdf", "status": "completed", "compiled": true, "ingested": true, "progress": 100, "status_note": "已解析入库，可检索"}, {"name": "s701-消防演练方案.pptx", "status": "completed", "compiled": true, "ingested": true, "progress": 100, "status_note": "已解析入库，可检索"}, {"name": "s701-值班安排表.xlsx", "status": "completed", "compiled": true, "ingested": true, "progress": 100, "status_note": "已解析入库，可检索"}, {"name": "s700-设备巡检补充规定.md", "status": "completed", "compiled": true, "ingested": true, "progress": 100, "status_note": "已解析入库，可检索"}, {"name": "s699-设备巡检制度.docx", "status": "completed", "compiled": true, "ingested": true, "progress": 100, "status_note": "已解析入库，可检索"}, {"name": "s699-设备巡检制度.txt", "status": "completed", "compiled": true, "ingested": true, "progress": 100, "status_note": "已解析入库，可检索"}]
+TASK {"compile_docs": {"alive": false, "cmd": ["C:\\kb60\\知识中枢-2.0.60\\runtime\\venv\\Scripts\\python.exe", "fast_compile.py", "30", "30"], "pid": 6148, "started": "2026-12-27 12:14:43"}, "gen_kpages": {"alive": false, "cmd": ["C:\\kb60\\知识中枢-2.0.60\\runtime\\venv\\Scripts\\python.exe", "knot.py", "50"], "pid": 4052, "started": "2026-12-27 11:47:24"}}
+ERRORS []
+WIN_EXIT=1
+<Objs Version="1.1.0.1" xmlns="http://schemas.microsoft.com/powershell/2004/04"><Obj S="progress" RefId="0"><TN RefId="0"><T>System.Management.Automation.PSCustomObject</T><T>System.Object</T></TN><MS><I64 N="SourceId">1</I64><PR N="Record"><AV>正在准备首次使用模块。</AV><AI>0</AI><Nil /><PI>-1</PI><PC>-1</PC><T>Completed</T><SR>-1</SR><SD> </SD></PR></MS></Obj></Objs>
+== hv 账单 ==
+耗时      : 555s
+退出码    : 0
+峰值内存  : 0.03 GB
+峰值 CPU  : 0%  （macOS 单核算 100%，M4 Pro 共 1200%）
+日志      : /Users/kevin/Library/Logs/heavy/20261227-121441_kb-win2065-s701-compile.log

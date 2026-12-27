@@ -56,8 +56,13 @@ def slug(s):
 
 def to_text(path):
     ext = os.path.splitext(path)[1].lower()
-    if ext in ('.md', '.txt', '.markdown'):
+    if ext in ('.md', '.txt', '.markdown', '.csv'):
         return ru.read_text(path)
+    if ext == '.html':
+        raw = ru.read_text(path)
+        import re as _re
+        raw = _re.sub(r'(?is)<(script|style).*?</\1>', ' ', raw)
+        return _re.sub(r'(?s)<[^>]+>', ' ', raw)
     text = ''
     try:
         from markitdown import MarkItDown
@@ -173,7 +178,10 @@ def main(limit=0):
     for _f in set(state.get('failed') or []):
         attempts.setdefault(_f, MAX_ATTEMPTS)
     done = set(state['done'])
-    exts = ('.docx', '.doc', '.pdf', '.pptx', '.xlsx', '.md', '.txt')
+    # S-701：与 fast_compile/night_worker 的 S-700 文本格式范围一致；
+    # 否则上传的 .markdown/.csv/.html 已入库可检索，却永远不会生成知识页。
+    exts = ('.docx', '.doc', '.pdf', '.pptx', '.xlsx',
+            '.md', '.markdown', '.txt', '.csv', '.html')
     files = []
     # 2026-12-07 审计：网页「下架」只挡入库、不挡这里 —— 用户删掉的知识页会被重新生成出来。
     try:

@@ -1,0 +1,15 @@
+#< CLIXML
+SRC_ROOT C:\kb-root60\原件库\我的文档
+[2026-12-27 12:36:48,876] INFO rag: 知识页解析失败 s701-值班安排表.xlsx: No module named 'markitdown'
+TEXT s701-值班安排表.xlsx len 194 repr 'WIN2065-S701-XLSX 机房运维值班安排 班次\t时间\t值班员\t主要职责\t白班\t08:30-17:30\t张明\t巡检机房并记录温湿度\t夜班\t17:30-次日08:30\t李华\t接听告警电话并登记\t周末\t全天两人值守\t王芳、赵强\t备份检查与应急处置\t交接班\t每天 08:30\t全体值班员\t在运维值班室当面交接未关闭事项\t升级要求\t重要告警 5 分钟内\t值班员\t电话通知值班长并登记时间'
+[2026-12-27 12:36:48,889] INFO rag: 知识页解析失败 s701-机房出入管理办法.pdf: No module named 'markitdown'
+TEXT s701-机房出入管理办法.pdf len 188 repr 'WIN2065-S701-PDF\n核心机房出入管理办法\n第一条 访客进入核心机房，须提前 1 个工作日向信息科提交申请。\n第二条 外部人员进入机房，必须由接待人全程陪同，不得单独停留。\n第三条 临时门禁授权有效期最长 30 天，到期自动失效。\n第四条 离场时应在值班台归还临时门禁卡，并在登记簿签字。\n第五条 紧急联系电话：运维值班室分机 8001，网络故障分机 8002。\n'
+[2026-12-27 12:36:49,130] INFO rag: 知识页解析失败 s701-值班安排表.xlsx: No module named 'markitdown'
+EVID True '巡检机房并记录温湿度' normlen 10
+EVID True '接听告警电话并登记' normlen 9
+EVID True '全天两人值守' normlen 6
+EVID True '在运维值班室当面交接未关闭事项' normlen 15
+EVID True '电话通知值班长并登记时间' normlen 12
+NORM_SRC_HEAD 'WIN2065-S701-XLSX机房运维值班安排班次时间值班员主要职责白班08:30-17:30张明巡检机房并记录温湿度夜班17:30-次日08:30李华接听告警电话并登记周末全天两人值守王芳赵强备份检查与应急处置交接班每天08:30全体值班员在运维值班室当面交接未关闭事项升级要求重要告警5分钟内值班员电话通知值班长并登记时间'
+WIN_EXIT=0
+<Objs Version="1.1.0.1" xmlns="http://schemas.microsoft.com/powershell/2004/04"><Obj S="progress" RefId="0"><TN RefId="0"><T>System.Management.Automation.PSCustomObject</T><T>System.Object</T></TN><MS><I64 N="SourceId">1</I64><PR N="Record"><AV>正在准备首次使用模块。</AV><AI>0</AI><Nil /><PI>-1</PI><PC>-1</PC><T>Completed</T><SR>-1</SR><SD> </SD></PR></MS></Obj></Objs>
