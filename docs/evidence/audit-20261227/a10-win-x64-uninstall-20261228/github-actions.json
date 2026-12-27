@@ -1,0 +1,48 @@
+{
+  "repository": "ningxialaofnag/knowledge",
+  "workflow": "A10 real x86-64 Windows official uninstall verification (admin and standard user)",
+  "run_id": 52156044093,
+  "run_number": 1,
+  "run_url": "https://github.com/ningxialaofnag/knowledge/actions/runs/52156044093",
+  "event": "push",
+  "head_branch": "a10-win-x64-uninstall-2072",
+  "head_sha": "f867a73f02d103975d72ab5ea161bad40f2cbe3d",
+  "status": "completed",
+  "conclusion": "success",
+  "created_at": "2026-12-27T18:57:51Z",
+  "updated_at": "2026-12-27T19:09:24Z",
+  "jobs": [
+    {
+      "id": 161277854450,
+      "name": "uninstall",
+      "status": "completed",
+      "conclusion": "success",
+      "started_at": "2026-12-27T18:57:54Z",
+      "completed_at": "2026-12-27T19:04:15Z",
+      "html_url": "https://github.com/ningxialaofnag/knowledge/actions/runs/52156044093/job/161277854450"
+    },
+    {
+      "id": 161277854819,
+      "name": "standard-user-uninstall",
+      "status": "completed",
+      "conclusion": "success",
+      "started_at": "2026-12-27T18:57:53Z",
+      "completed_at": "2026-12-27T19:09:24Z",
+      "html_url": "https://github.com/ningxialaofnag/knowledge/actions/runs/52156044093/job/161277854819"
+    }
+  ],
+  "artifacts": [
+    {
+      "name": "a10-win-x64-stduser-uninstall-2072-evidence",
+      "size_in_bytes": 13359,
+      "created_at": "2026-12-27T19:09:21Z",
+      "zip_sha256": "1bfd13b14c61a1b931abea1ac3e42d57de7a7b4f50a545594fea59cf3e395f0f"
+    },
+    {
+      "name": "a10-win-x64-uninstall-2072-evidence",
+      "size_in_bytes": 8763,
+      "created_at": "2026-12-27T19:04:12Z",
+      "zip_sha256": "d9936d18706b75c99e75851c8db7c682e4562d0dfc590dfcf48dacda2add384e"
+    }
+  ]
+}

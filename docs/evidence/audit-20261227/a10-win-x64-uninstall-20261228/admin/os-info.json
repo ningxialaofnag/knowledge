@@ -1,0 +1,12 @@
+{
+  "Caption": "Microsoft Windows Server 2022 Datacenter",
+  "Version": "10.0.20348",
+  "Build": "20348",
+  "OSArchitecture": "64-bit",
+  "ProductType": 3,
+  "Processor": "AMD EPYC 9V45 96-Core Processor                ",
+  "Cores": 2,
+  "DisplayVersion": "21H2",
+  "InstallationType": "Server",
+  "EditionID": "ServerDatacenter"
+}

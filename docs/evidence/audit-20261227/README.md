@@ -191,3 +191,17 @@ cd kb-next && .venv/bin/python -m pytest \
   不是 Windows 10、不是 Windows 11 x64 原生客户端桌面；商业杀毒实时防护与 SmartScreen 下载信誉仍未验收，
   **A-10 不关闭**。证据见
   [`a10-win11-arm-stduser-uninstall-20261228/README.md`](a10-win11-arm-stduser-uninstall-20261228/README.md)。
+
+- **A-10 真 x86-64 Windows Server 2022 x64 官方卸载（2026-12-28）**：在 GitHub 托管
+  `windows-2022`（Windows Server 2022 Datacenter x64 10.0.20348/21H2、原生 AMD64、AVX/AVX2、
+  Python 3.12.10 win-amd64）上两个独立作业：管理员 `runneradmin`（`is_admin=true`）与临时标准
+  非管理员用户 `kbci`（只属 Users，`is_admin=false`、`expected_standard_user=true`）各自在自己的
+  空知识根用 2.0.72 正式 ZIP 全新安装（postcheck ok=true、七项全 true），`kbctl start` 四服务全 200 /
+  `/api/about`=2.0.72、`autostart.py --on` 写各自 HKCU Run；放入标记与嵌套文件后运行官方
+  `windows\\卸载知识中枢.cmd --yes --remove-program`：均 rc=0（0.4 s），四服务全停、HKCU Run 值移除、
+  约 8.4 s（管理员）/ 31.4 s（标准用户）后程序目录删除，知识根（前后 12 项一致，含标记与嵌套文件）
+  与根指针保留、四端口全关；标准用户清理 `REMOVED_USER=True`/`REMOVED_PROFILE=True`/`REMOVE_DIR_RC=0`。
+  运行 **52156044093**（success，head `f867a73f0`；管理员 366.2 s、标准用户 618.8 s，errors=[]）。
+  **真 AMD64 原生**，不是 Windows 10/11 客户端桌面；商业杀毒实时防护与 SmartScreen 下载信誉仍未验收，
+  **A-10 不关闭**。证据见
+  [`a10-win-x64-uninstall-20261228/README.md`](a10-win-x64-uninstall-20261228/README.md)。

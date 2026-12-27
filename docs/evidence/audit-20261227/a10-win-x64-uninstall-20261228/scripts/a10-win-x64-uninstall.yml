@@ -1,0 +1,66 @@
+name: A10 real x86-64 Windows official uninstall verification (admin and standard user)
+
+on:
+  push:
+    branches:
+      - a10-win-x64-uninstall-2072
+
+permissions:
+  contents: read
+
+jobs:
+  uninstall:
+    runs-on: windows-2022
+    timeout-minutes: 120
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+          architecture: 'x64'
+      - name: Fresh install + official uninstall as the runner admin on real Windows x64
+        env:
+          PYTHONUTF8: '1'
+          PYTHONIOENCODING: 'utf-8'
+        run: python .github/ci/a10_windows_x64_uninstall.py
+      - name: Append summary
+        if: always()
+        shell: pwsh
+        run: |
+          $p = Join-Path $env:RUNNER_TEMP 'kb-a10-x64-uninstall-out/summary.md'
+          if (Test-Path $p) { Get-Content -Raw -Encoding UTF8 $p | Add-Content -Encoding UTF8 $env:GITHUB_STEP_SUMMARY }
+      - name: Upload evidence
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: a10-win-x64-uninstall-2072-evidence
+          path: ${{ runner.temp }}/kb-a10-x64-uninstall-out
+          if-no-files-found: warn
+
+  standard-user-uninstall:
+    runs-on: windows-2022
+    timeout-minutes: 120
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+          architecture: 'x64'
+      - name: Fresh install + official uninstall as a temporary standard non-admin user
+        env:
+          PYTHONUTF8: '1'
+          PYTHONIOENCODING: 'utf-8'
+        run: python .github/ci/a10_windows_x64_standard_user_uninstall.py
+      - name: Append summary
+        if: always()
+        shell: pwsh
+        run: |
+          $p = Join-Path $env:RUNNER_TEMP 'kb-a10-x64-stduser-uninstall-out/summary.md'
+          if (Test-Path $p) { Get-Content -Raw -Encoding UTF8 $p | Add-Content -Encoding UTF8 $env:GITHUB_STEP_SUMMARY }
+      - name: Upload evidence
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: a10-win-x64-stduser-uninstall-2072-evidence
+          path: ${{ runner.temp }}/kb-a10-x64-stduser-uninstall-out
+          if-no-files-found: warn
