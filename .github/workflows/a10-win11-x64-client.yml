@@ -77,6 +77,9 @@ jobs:
           fi
           echo "OVMF_CODE=$CODE"
           echo "OVMF_VARS=$VARS"
+          sudo chmod 666 /dev/kvm
+          ls -l /dev/kvm
+          id
           cp "$VARS" OVMF_VARS.fd
           mkdir -p tpm shots out
           swtpm socket --tpm2 --tpmstate dir="$D/tpm" --ctrl type=unixio,path="$D/swtpm-sock" --log level=1 --daemon
@@ -158,6 +161,7 @@ jobs:
           tail -30 qemu.log || true
           export MTOOLS_SKIP_CHECK=1
           mcopy -i out.img -s '::*' out/ 2>&1 | tail -5 || true
+          rm -f out/python-3.12.10-amd64.exe out/KnowledgeHub-2.0.72-Windows-x64.zip out/provision.ps1 out/a10_win11_x64_guest.py out/ocr-scan-ci.pdf
           echo '=== out files ==='
           ls -la out || true
           if [ -f out/result.json ]; then
