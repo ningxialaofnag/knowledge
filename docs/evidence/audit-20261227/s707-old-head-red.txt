@@ -1,0 +1,49 @@
+....F.....                                                               [100%]
+=================================== FAILURES ===================================
+___________ test_hybrid_fusion_exact_short_keyword_survives_low_bm25 ___________
+
+monkeypatch = <_pytest.monkeypatch.MonkeyPatch object at 0x105b18830>
+
+    def test_hybrid_fusion_exact_short_keyword_survives_low_bm25(monkeypatch):
+        """S-707：小库中精确短关键词的 BM25 低于全局阈值时不能被过滤掉。"""
+        text = "夜间机房应急演练的唯一口令是蓝鲸七号。"
+    
+        class LowBM25:
+            def __len__(self):
+                return 1
+    
+            def get_scores(self, tokens):
+                return np.array([1.91])
+    
+        monkeypatch.setattr(retrieval.wiki, "search", lambda q, k: [{
+            "source": "win2068-night-drill.docx", "text": text, "score": 1.52,
+        }])
+        monkeypatch.setattr(retrieval, "_current_fingerprint", lambda: "fp-test")
+        monkeypatch.setattr(retrieval, "_in_quiet_window", lambda: False)
+        monkeypatch.setattr(retrieval, "_STATE", {
+            "bm25": LowBM25(),
+            "meta": [{"source": "win2068-night-drill.docx", "text": text}],
+            "fingerprint": "fp-test",
+            "built_at": 0,
+        })
+        res = retrieval.search_hybrid_ex("蓝鲸七号", 3, use_cache=False)
+>       assert len(res["results"]) == 1
+E       assert 0 == 1
+E        +  where 0 = len([])
+
+tests/kb_core/test_retrieval_qa.py:104: AssertionError
+=============================== warnings summary ===============================
+tests/kb_core/test_retrieval_qa.py::test_meta_answer_counts_files_without_retrieval
+tests/kb_core/test_retrieval_qa.py::test_meta_answer_counts_files_without_retrieval
+  /private/tmp/kb-s707-old/kb-next/src/kb_core/wiki_engine.py:314: DeprecationWarning: table_names() is deprecated, iterate list_tables() for all names or use table_exists([name]) to check existence
+    if table_name() not in db.table_names():
+
+tests/kb_core/test_retrieval_qa.py::test_meta_answer_counts_files_without_retrieval
+tests/kb_core/test_retrieval_qa.py::test_meta_answer_counts_files_without_retrieval
+  /Users/kevin/.local/share/uv/python/cpython-3.12.13-macos-aarch64-none/lib/python3.12/asyncio/events.py:88: DeprecationWarning: table_names() is deprecated, iterate list_tables() for all names or use table_exists([name]) to check existence
+    self._context.run(self._callback, *self._args)
+
+-- Docs: https://docs.pytest.org/en/stable/how-to/capture-warnings.html
+=========================== short test summary info ============================
+FAILED tests/kb_core/test_retrieval_qa.py::test_hybrid_fusion_exact_short_keyword_survives_low_bm25
+1 failed, 9 passed, 4 warnings in 1.67s

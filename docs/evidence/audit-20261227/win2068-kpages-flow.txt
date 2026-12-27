@@ -1,0 +1,10 @@
+BEFORE kp= 8 sources= ['s701-访客登记与升级规则.csv', 's701-机房出入管理办法.pdf', 's701-应急联络页.html', 's701-值班安排表.xlsx', 's701-消防演练方案.pptx', 's700-设备巡检补充规定.md', 's699-设备巡检制度.txt', 's699-设备巡检制度.docx']
+CLICKED 启动中…
+TOAST 
+T+002s total= 8 sources= ['s701-访客登记与升级规则.csv', 's701-机房出入管理办法.pdf', 's701-应急联络页.html', 's701-值班安排表.xlsx', 's701-消防演练方案.pptx', 's700-设备巡检补充规定.md', 's699-设备巡检制度.txt', 's699-设备巡检制度.docx']
+T+006s total= 9 sources= ['win2068-night-drill.docx', 's701-访客登记与升级规则.csv', 's701-机房出入管理办法.pdf', 's701-应急联络页.html', 's701-值班安排表.xlsx', 's701-消防演练方案.pptx', 's700-设备巡检补充规定.md', 's699-设备巡检制度.txt', 's699-设备巡检制度.docx']
+NEW_PAGE {"id": "win2068-night-drill-9ea6c1dd", "title": "夜间机房应急演练规定", "source": "win2068-night-drill.docx", "category": "规范"} quality= {'checked_at': '2026-12-27T14:35:56', 'issues': [], 'ok': True, 'score': 100}
+FINAL_DONE True total= 9 task= {"alive": false, "cmd": ["C:\\kb60\\知识中枢-2.0.60\\runtime\\venv\\Scripts\\python.exe", "knot.py", "50"], "pid": 4112, "started": "2026-12-27 14:35:52"}
+FINAL_PAGE {"category": "规范", "chars": 698, "created": "2026-12-27T14:35:56", "id": "win2068-night-drill-9ea6c1dd", "points": [{"evidence": "每月第一个周三 21:30 开始，持续 45 分钟", "text": "演练每月第一个周三21:30开始，持续45分钟。"}, {"evidence": "值班长李晨担任现场负责人，周岚担任备份负责人", "text": "值班长李晨任现场负责人，周岚任备份负责人。"}, {"evidence": "值班员应在 5 分钟内完成确认", "text": "告警后值班员应在5分钟内完成确认。"}, {"evidence": "依次检查数据库连接、文件共享和备份任务", "text": "切换后依次检查数据库连接、文件共享和备份任务。"}, {"evidence": "并在 10 分钟内联系设备厂商", "text": "备用链路无法恢复需在10分钟内联系设备厂商。"}, {"evidence": "唯一口令是“蓝鲸七号”", "text": "本次演练唯一口令为“蓝鲸七号”。"}], "quality": {"checked_at": "2026-12-27T14:35:56", "issues": [], "ok": true, "score": 100}, "source": "win2068-night-drill.docx", "source_name": "win2068-night-drill.docx", "summary": "规定夜间核心机房应急演练的时间、人员、流程、升级与记录要求。", "tags": ["应急演练", "机房运维", "值班管理"], "title": "夜间机房应急演练规定"}
+FINAL_ROW {"name": "win2068-night-drill.docx", "compiled": true, "ingested": true, "kpage": null}
+ERRORS []

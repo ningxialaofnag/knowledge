@@ -1,0 +1,19 @@
+ABOUT {'version': '2.0.68', 'commit': '779c7d15afc31958075e93533aa860f84648a48f', 'ok': True}
+HEALTH {'status': 'ok', 'version': '2.0.68', 'docs': 9, 'chunks': 9, 'nodes': 103, 'edges': 204}
+STATS {'docs': 9, 'chunks': 9, 'nodes': 103, 'edges': 204, 'compiled': 8, 'kpages': 8, 'index_sources': 9}
+META {'nodes': None, 'edges': None}
+TASKS {'compile_docs': {'alive': False, 'pid': 8156, 'started': '2026-12-27 12:25:04', 'finished': None}, 'gen_kpages': {'alive': False, 'pid': 9600, 'started': '2026-12-27 12:34:20', 'finished': None}}
+UPDATE {'state': 'up_to_date', 'current_version': '2.0.68', 'latest_version': '2.0.68', 'can_apply': False}
+DOCS 9 {'completed': 9, 'failed': 0, 'pending': 0, 'processing': 0}
+ DOC {"name": "s701-访客登记与升级规则.csv", "path": "s701-访客登记与升级规则.csv", "status": "completed", "compiled": true, "ingested": true, "progress": 100, "status_note": "已解析入库，可检索", "kpage": {"category": "规范", "id": "s701-访客登记与升级规则-c6ff6c09", "title": "访客事件升级规则"}}
+ DOC {"name": "s701-应急联络页.html", "path": "s701-应急联络页.html", "status": "completed", "compiled": true, "ingested": true, "progress": 100, "status_note": "已解析入库，可检索", "kpage": {"category": "其他", "id": "s701-应急联络页-c1900093", "title": "应急联络页"}}
+ DOC {"name": "s701-访客登记字段.csv", "path": "s701-访客登记字段.csv", "status": "completed", "compiled": false, "ingested": true, "progress": 100, "status_note": "已解析入库，可检索", "kpage": null}
+ DOC {"name": "s701-机房出入管理办法.pdf", "path": "s701-机房出入管理办法.pdf", "status": "completed", "compiled": true, "ingested": true, "progress": 100, "status_note": "已解析入库，可检索", "kpage": {"category": "制度", "id": "s701-机房出入管理办法-75fffdeb", "title": "核心机房出入管理"}}
+ DOC {"name": "s701-消防演练方案.pptx", "path": "s701-消防演练方案.pptx", "status": "completed", "compiled": true, "ingested": true, "progress": 100, "status_note": "已解析入库，可检索", "kpage": {"category": "其他", "id": "s701-消防演练方案-2c266a98", "title": "消防演练方案"}}
+ DOC {"name": "s701-值班安排表.xlsx", "path": "s701-值班安排表.xlsx", "status": "completed", "compiled": true, "ingested": true, "progress": 100, "status_note": "已解析入库，可检索", "kpage": {"category": "制度", "id": "s701-值班安排表-8196d380", "title": "S701机房运维值班安排"}}
+ DOC {"name": "s700-设备巡检补充规定.md", "path": "s700-设备巡检补充规定.md", "status": "completed", "compiled": true, "ingested": true, "progress": 100, "status_note": "已解析入库，可检索", "kpage": {"category": "制度", "id": "s700-设备巡检补充规定-2c471798", "title": "设备巡检补充规定"}}
+ DOC {"name": "s699-设备巡检制度.docx", "path": "s699-设备巡检制度.docx", "status": "completed", "compiled": true, "ingested": true, "progress": 100, "status_note": "已解析入库，可检索", "kpage": {"category": "规范", "id": "s699-设备巡检制度-ffd4b12d", "title": "设备巡检制度"}}
+ DOC {"name": "s699-设备巡检制度.txt", "path": "s699-设备巡检制度.txt", "status": "completed", "compiled": true, "ingested": true, "progress": 100, "status_note": "已解析入库，可检索", "kpage": {"category": "制度", "id": "s699-设备巡检制度-30daa93c", "title": "设备巡检制度"}}
+KPAGES 8
+CONFIG_AI {'model': 'deepseek-flash'}
+CONFIG_KEYS ['ai', 'conversation', 'graph', 'schedule', 'upload']

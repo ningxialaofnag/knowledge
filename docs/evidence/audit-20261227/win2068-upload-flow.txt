@@ -1,0 +1,7 @@
+BEFORE total=9 counts={'completed': 9, 'failed': 0, 'pending': 0, 'processing': 0}
+SUBMITTED win2068-night-drill.docx \\Mac\Home\kbwin-2068-gui\win2068-night-drill.docx
+T+026s ('pending', False, False, 0, '等待编译排期')
+T+056s ('completed', False, True, 100, '已解析入库，可检索')
+AUTO_INGEST_OK total=10
+FINAL {"name": "win2068-night-drill.docx", "status": "completed", "status_note": "已解析入库，可检索", "compiled": false, "ingested": true, "progress": 100, "kpage": null}
+ERRORS ['LOG error Failed to load resource: net::ERR_FILE_NOT_FOUND', 'LOG error Failed to load resource: net::ERR_FILE_NOT_FOUND']

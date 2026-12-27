@@ -1,0 +1,22 @@
+Q 蓝鲸七号 count 1 mode hybrid bm25_ready True reason None
+   win2068-night-drill.docx matched 向量+关键词 vec -0.5183 kw 1.91 exact True score -0.06512880562060891
+Q 蓝鲸 count 0 mode hybrid bm25_ready True reason None
+Q 七号 count 0 mode hybrid bm25_ready True reason None
+Q 6677 count 1 mode hybrid bm25_ready True reason None
+   win2068-night-drill.docx matched 向量+关键词 vec -0.4566 kw 0.96 exact True score -0.06538090646094503
+Q WIN2068-FLOW count 1 mode hybrid bm25_ready True reason None
+   win2068-night-drill.docx matched 向量+关键词 vec -0.1511 kw 4.44 exact True score -0.06512880562060891
+Q 应急演练 count 1 mode hybrid bm25_ready True reason None
+   win2068-night-drill.docx matched 向量+关键词 vec 0.2697 kw 2.91 exact True score -0.06639344262295083
+Q 每周五 count 2 mode hybrid bm25_ready True reason None
+   s699-设备巡检制度.docx matched 向量+关键词 vec -0.2051 kw 1.69 exact True score -0.06623479640401904
+   s699-设备巡检制度.txt matched 向量+关键词 vec -0.2067 kw 1.68 exact True score -0.06597542242703533
+Q 设备巡检 count 3 mode hybrid bm25_ready True reason None
+   s699-设备巡检制度.docx matched 向量+关键词 vec 0.4927 kw 1.34 exact True score -0.06639344262295083
+   s699-设备巡检制度.txt matched 向量+关键词 vec 0.4913 kw 1.34 exact True score -0.06612903225806452
+   s700-设备巡检补充规定.md matched 向量+关键词 vec 0.3882 kw 1.05 exact True score -0.06587301587301587
+Q 机房温度 30 摄氏度 count 0 mode hybrid bm25_ready True reason None
+Q 机房温度达到 30 摄氏度时值班员要做什么？ count 3 mode hybrid bm25_ready True reason None
+   s700-设备巡检补充规定.md matched 向量+关键词 vec 0.2642 kw 7.49 exact False score -0.016393442622950817
+   win2068-night-drill.docx matched 向量+关键词 vec 0.2488 kw 2.36 exact False score -0.01597542242703533
+   s701-值班安排表.xlsx matched 向量+关键词 vec 0.2517 kw 1.15 exact False score -0.015831265508684862

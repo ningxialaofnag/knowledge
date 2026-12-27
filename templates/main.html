@@ -9286,6 +9286,22 @@ function _searchHighlight(text){
   const re=new RegExp('('+terms.map(t=>t.replace(/[.*+?^${}()|[\]\\]/g,'\\$&')).join('|')+')','gi');
   return s.split(re).map((part,i)=>i%2?`<mark class="result-mark">${esc(part)}</mark>`:esc(part)).join('');
 }
+function _searchExcerpt(text, limit){
+  const s=String(text||'');
+  const max=Number(limit)||600;
+  if(s.length<=max)return s;
+  const raw=String(SEARCH_QUERY||'').trim();
+  const probes=[raw].concat(_searchTerms()).filter(Boolean);
+  let at=-1;
+  for(const p of probes){
+    const i=s.toLowerCase().indexOf(String(p).toLowerCase());
+    if(i>=0&&(at<0||i<at))at=i;
+  }
+  if(at<0)return s.slice(0,max);
+  const start=Math.max(0,at-Math.floor(max*0.35));
+  const end=Math.min(s.length,start+max);
+  return (start>0?'…':'')+s.slice(start,end)+(end<s.length?'…':'');
+}
 function _searchModeLabel(mode){
   if(mode==='hybrid')return '混合检索';
   if(mode==='vector')return '向量检索';
@@ -9337,7 +9353,7 @@ function _resultCard(r,i){
     </header>
     <blockquote class="result-ev">
       <span class="result-ev-label">证据摘录</span>
-      <div class="result-text">${_searchHighlight((r.text||'').slice(0,600))}</div>
+      <div class="result-text">${_searchHighlight(_searchExcerpt(r.text||'',600))}</div>
     </blockquote>
     ${_resultActions(r,i)}
   </article>`;

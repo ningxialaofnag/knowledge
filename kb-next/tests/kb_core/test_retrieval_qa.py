@@ -78,6 +78,41 @@ def test_hybrid_fusion_exact_match(monkeypatch):
     assert "关键词" in top["matched"]
 
 
+def test_hybrid_fusion_exact_short_keyword_survives_low_bm25(monkeypatch):
+    """S-707：小库中精确短关键词的 BM25 低于全局阈值时不能被过滤掉。"""
+    text = "夜间机房应急演练的唯一口令是蓝鲸七号。"
+
+    class LowBM25:
+        def __len__(self):
+            return 1
+
+        def get_scores(self, tokens):
+            return np.array([1.91])
+
+    monkeypatch.setattr(retrieval.wiki, "search", lambda q, k: [{
+        "source": "win2068-night-drill.docx", "text": text, "score": 1.52,
+    }])
+    monkeypatch.setattr(retrieval, "_current_fingerprint", lambda: "fp-test")
+    monkeypatch.setattr(retrieval, "_in_quiet_window", lambda: False)
+    monkeypatch.setattr(retrieval, "_STATE", {
+        "bm25": LowBM25(),
+        "meta": [{"source": "win2068-night-drill.docx", "text": text}],
+        "fingerprint": "fp-test",
+        "built_at": 0,
+    })
+    res = retrieval.search_hybrid_ex("蓝鲸七号", 3, use_cache=False)
+    assert len(res["results"]) == 1
+    top = res["results"][0]
+    assert top["exact"] is True
+    assert top["kw_score"] == 1.91
+    assert top["vec_score"] < 0
+    assert top["matched"] == "向量+关键词"
+    for query in ("蓝鲸", "七号"):
+        short = retrieval.search_hybrid_ex(query, 3, use_cache=False)
+        assert len(short["results"]) == 1
+        assert short["results"][0]["exact"] is True
+
+
 def test_meta_answer_counts_files_without_retrieval(monkeypatch, tmp_path):
     # 测试数据根来自 conftest；这里只增加一个工作文档，验证 meta 统计走盘上口径。
     doc = os.path.join(config.KB_WORKDOCS_DIR, "meta统计样本.md")

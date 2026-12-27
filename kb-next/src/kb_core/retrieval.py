@@ -580,7 +580,9 @@ def _search_uncached(query, top_k, vec_weight, kw_weight, min_sim, min_bm25):
             for i in idx:
                 if scores[i] > 0 and i < len(meta):
                     text = meta[i]['text'] or ''
-                    exact = len(q_norm) >= 3 and q_norm in re.sub(r'\s+', '', text)
+                    # 两字中文词（如「蓝鲸」「巡检」）也可能是精确关键词；单字/虚词
+                    # 已由 query_is_meaningful 挡在检索之前，这里不再额外排除两字词。
+                    exact = len(q_norm) >= 2 and q_norm in re.sub(r'\s+', '', text)
                     kw_results.append({'source': meta[i]['source'], 'text': text,
                                        'bm25': float(scores[i]), 'exact': exact})
 
@@ -604,8 +606,12 @@ def _search_uncached(query, top_k, vec_weight, kw_weight, min_sim, min_bm25):
     k = 60
     out = []
     for e in fused.values():
-        # 低相关结果直接丢弃; 全部丢弃时上层得到空结果
-        if not passes_relevance(e['vec_score'], e['kw_score'], min_sim, min_bm25):
+        # 低相关结果直接丢弃; 全部丢弃时上层得到空结果。
+        # 查询原句就在块里时，字面命中本身就是足够强的证据（S-133/S-707）：
+        # 小块/小库的 BM25 绝对值可能低于全局阈值，短关键词的向量分也可能为负；
+        # 不能先按阈值把它丢掉，再在下面加 exact 分（那一步永远不会执行到）。
+        if not (e.get('exact') and e.get('kw_score', 0) > 0) and not passes_relevance(
+                e['vec_score'], e['kw_score'], min_sim, min_bm25):
             continue
         rrf = 0
         if e['vec_rank'] < 999:

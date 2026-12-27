@@ -1,0 +1,8 @@
+IS_AGENT_URL http://127.0.0.1:8766/agent?embed=1
+BEFORE_N 0
+SENT {'val': '', 'dis': True}
+DONE True AFTER_N 2
+FINAL {
+   "t": "智能写作\n是的，WIN2068-FLOW 夜间机房应急演练的唯一口令是“蓝鲸七号”，出自知识库文档 win2068-night-drill.docx《夜间机房应急演练规定》第七条“特别口令”；该条还要求值班员在演练开始时复述该口令，并在演练台账备注栏中记录。"
+HAS_PHRASE True
+ERR []

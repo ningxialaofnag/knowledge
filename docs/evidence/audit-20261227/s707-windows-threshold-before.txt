@@ -1,0 +1,24 @@
+Q 蓝鲸七号 default count 0 reason None
+Q 蓝鲸七号 &min_sim=-1&min_bm25=0 count 10 reason None
+  win2068-night-drill.docx vec -0.5183 kw 1.91 matched 向量+关键词 exact True
+  s701-访客登记字段.csv vec -0.2849 kw 0 matched 向量 exact False
+Q 蓝鲸七号 &min_sim=0&min_bm25=0 count 0 reason None
+Q 蓝鲸七号 &min_sim=-1&min_bm25=0.01 count 10 reason None
+  win2068-night-drill.docx vec -0.5183 kw 1.91 matched 向量+关键词 exact True
+  s701-访客登记字段.csv vec -0.2849 kw 0 matched 向量 exact False
+Q 每周五 default count 0 reason None
+Q 每周五 &min_sim=-1&min_bm25=0 count 10 reason None
+  s699-设备巡检制度.docx vec -0.2051 kw 1.69 matched 向量+关键词 exact True
+  s699-设备巡检制度.txt vec -0.2067 kw 1.68 matched 向量+关键词 exact True
+Q 每周五 &min_sim=0&min_bm25=0 count 0 reason None
+Q 每周五 &min_sim=-1&min_bm25=0.01 count 10 reason None
+  s699-设备巡检制度.docx vec -0.2051 kw 1.69 matched 向量+关键词 exact True
+  s699-设备巡检制度.txt vec -0.2067 kw 1.68 matched 向量+关键词 exact True
+Q 6677 default count 0 reason None
+Q 6677 &min_sim=-1&min_bm25=0 count 10 reason None
+  win2068-night-drill.docx vec -0.4566 kw 0.96 matched 向量+关键词 exact True
+  s701-应急联络页.html vec -0.157 kw 0 matched 向量 exact False
+Q 6677 &min_sim=0&min_bm25=0 count 0 reason None
+Q 6677 &min_sim=-1&min_bm25=0.01 count 10 reason None
+  win2068-night-drill.docx vec -0.4566 kw 0.96 matched 向量+关键词 exact True
+  s701-应急联络页.html vec -0.157 kw 0 matched 向量 exact False

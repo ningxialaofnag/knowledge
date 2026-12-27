@@ -1,0 +1,30 @@
+COPIED hybrid_search.py a74e2919e2f8 -> 072eee651d6d
+SRC_SHA 072eee651d6db08d68fd53499cdd55d1e4ed4aa68511a985f9d62c99e3c5fad4
+COPIED retrieval.py 553e6cbd43fc -> 1018c2dc2f74
+SRC_SHA 1018c2dc2f7461a4d657b8d50011b08f4ae76a015eb7bfb62e1083317f8387c1
+[kbctl] 停止 gateway pid=10196
+[kbctl] 停止 agent pid=5424
+[kbctl] 停止 app pid=668
+[kbctl] 停止 api pid=8928
+[kbctl] api 已拉起 pid=7300，等健康检查…
+[kbctl] app 已拉起 pid=2624，等健康检查…
+[kbctl] agent 已拉起 pid=4476，等健康检查…
+[kbctl] api 就绪 http://127.0.0.1:8767/
+[kbctl] app 就绪 http://127.0.0.1:8770/
+[kbctl] agent 就绪 http://127.0.0.1:8771/
+[kbctl] gateway 已拉起 pid=7928，等健康检查…
+[kbctl] gateway 就绪 http://127.0.0.1:8766/
+RESTART_RC=0
+[kbctl] 知识根：C:\kb-root60
+api      :8767  pid=7300     正常
+app      :8770  pid=2624     正常
+agent    :8771  pid=4476     正常
+gateway  :8766  pid=7928     正常
+STATUS_RC=0
+COPIED hybrid_search.py 6736f2f74c656cad4de6d00fe42f5d4c22260097efb19dae4bf908196db5479c
+COPIED retrieval.py 50a9e51faa6f126969e33ae2624871be0108e669f94923ec9ddf9f4528bc945c
+[kbctl] api 就绪 http://127.0.0.1:8767/
+[kbctl] app 就绪 http://127.0.0.1:8770/
+[kbctl] agent 就绪 http://127.0.0.1:8771/
+[kbctl] gateway 就绪 http://127.0.0.1:8766/
+RESTART_RC=0

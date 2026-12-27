@@ -1,0 +1,13 @@
+F                                                                        [100%]
+=================================== FAILURES ===================================
+_____________________ test_search_excerpt_centers_on_match _____________________
+
+    def test_search_excerpt_centers_on_match():
+        html = (REPO_ROOT / "templates" / "main.html").read_text(encoding="utf-8")
+>       assert "function _searchExcerpt(text, limit)" in html
+E       assert 'function _searchExcerpt(text, limit)' in '<!DOCTYPE html>\n<html lang="zh-CN">\n<head>\n<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns=\'http://www.w3....;\n    }\n  }catch(e){}\n})();\n</script>\n<script src="static/kb-update.js?v=20261216d"></script>\n</body>\n</html>\n'
+
+tests/product/test_search_excerpt_s708.py:10: AssertionError
+=========================== short test summary info ============================
+FAILED tests/product/test_search_excerpt_s708.py::test_search_excerpt_centers_on_match
+1 failed in 0.05s

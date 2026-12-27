@@ -1,0 +1,9 @@
+BEFORE {"name": "win2068-night-drill.docx", "status": "completed", "compiled": false, "ingested": true, "kpage": null} compiled_total= 8 kp= 8
+CLICKED 启动中…
+TOAST 
+T+002s (False, 'completed', '已解析入库，可检索', 8, 8, True) new_kpage= None
+T+016s (False, 'completed', '已解析入库，可检索', 8, 8, False) new_kpage= None
+T+044s (True, 'completed', '已解析入库，可检索', 9, 8, False) new_kpage= None
+FINAL_DONE True compiled_total= 9 kp= 8 task= {"alive": false, "cmd": ["C:\\kb60\\知识中枢-2.0.60\\runtime\\venv\\Scripts\\python.exe", "fast_compile.py", "30", "30"], "pid": 6472, "started": "2026-12-27 14:34:56"}
+FINAL_ROW {"name": "win2068-night-drill.docx", "status": "completed", "compiled": true, "ingested": true, "progress": 100, "status_note": "已解析入库，可检索", "kpage": null}
+ERRORS []
