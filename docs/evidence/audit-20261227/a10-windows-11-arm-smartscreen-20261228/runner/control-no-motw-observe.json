@@ -1,0 +1,13 @@
+{
+  "label": "control-no-motw",
+  "target": "D:\\a\\_temp\\kb-a10-smartscreen-2.0.72\\control\\control-no-motw.cmd",
+  "start_error": null,
+  "shellexecute_returned": true,
+  "dialog": null,
+  "dismissed": null,
+  "screenshot_bytes": 0,
+  "new_windows": [],
+  "spawned_processes_killed": [],
+  "marker_before_dismiss": true,
+  "marker_after_dismiss": true
+}

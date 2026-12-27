@@ -1,0 +1,50 @@
+name: A10 Windows 11 ARM64 SmartScreen and 32-bit refusal probe
+
+on:
+  push:
+    branches:
+      - a10-win11-arm-smartscreen-2072
+
+permissions:
+  contents: read
+
+jobs:
+  probe:
+    runs-on: windows-11-arm
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@v4
+      - name: Install Windows x64 Python 3.12.10 (x64 emulation on ARM64)
+        shell: pwsh
+        run: |
+          $ErrorActionPreference='Stop'
+          $installer="$env:RUNNER_TEMP\python-3.12.10-amd64.exe"
+          Invoke-WebRequest -Uri 'https://www.python.org/ftp/python/3.12.10/python-3.12.10-amd64.exe' -OutFile $installer -UseBasicParsing
+          Write-Host ("PYTHON_INSTALLER_BYTES=" + (Get-Item $installer).Length)
+          Write-Host ("PYTHON_INSTALLER_SHA256=" + (Get-FileHash $installer -Algorithm SHA256).Hash.ToLower())
+          $target='C:\kbpy312x64'
+          $p=Start-Process -FilePath $installer -ArgumentList '/quiet','InstallAllUsers=1','PrependPath=0','Include_launcher=0','Include_test=0',"TargetDir=$target",'Shortcuts=0' -Wait -PassThru
+          Write-Host "PYTHON_INSTALLER_RC=$($p.ExitCode)"
+          if ($p.ExitCode -ne 0) { throw "x64 Python 3.12.10 installer failed rc=$($p.ExitCode)" }
+          & "$target\python.exe" -c "import sys,sysconfig;print('PY',sys.version);print('PLATFORM',sysconfig.get_platform())"
+      - name: Probe MOTW/SmartScreen and 32-bit Python refusal
+        shell: pwsh
+        env:
+          PYTHONUTF8: '1'
+          PYTHONIOENCODING: 'utf-8'
+        run: |
+          & 'C:\kbpy312x64\python.exe' .github/ci/a10_windows_11_arm_smartscreen.py
+          exit $LASTEXITCODE
+      - name: Append summary
+        if: always()
+        shell: pwsh
+        run: |
+          $p = Join-Path $env:RUNNER_TEMP 'kb-a10-smartscreen-out/summary.md'
+          if (Test-Path $p) { Get-Content -Raw -Encoding UTF8 $p | Add-Content -Encoding UTF8 $env:GITHUB_STEP_SUMMARY }
+      - name: Upload evidence
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: a10-win11-arm-smartscreen-2072-evidence
+          path: ${{ runner.temp }}/kb-a10-smartscreen-out
+          if-no-files-found: warn

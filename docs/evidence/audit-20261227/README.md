@@ -107,3 +107,14 @@ cd kb-next && .venv/bin/python -m pytest \
   **仍是 ARM64 主机上的 x64 模拟，不是 Windows 10/11 x64 原生客户端桌面，也不是原生 ARM64 支持**；
   商业杀毒/SmartScreen 与 Windows 10 客户端桌面仍未验收，**A-10 不关闭**。证据见
   [`a10-windows-11-arm-client-20261227/README.md`](a10-windows-11-arm-client-20261227/README.md)。
+- **A-10 Windows 11 ARM64 客户端桌面补验：MOTW 安全警告与 32 位 Python 拒装（2026-12-28）**：在 GitHub
+  托管 `windows-11-arm`（Windows 11 Enterprise 25H2 10.0.26200、ARM64 客户端桌面、交互会话 2）上对
+  2.0.72 正式 ZIP 的两个 `.cmd` 入口写入 `ZoneId=3` 下载标记后经 ShellExecute 打开：均弹
+  `Open File - Security Warning`（Publisher: Unknown Publisher / Type: Windows Command Script；
+  取消/关闭后 `WinError 1223`，无进程启动、安装未开始）；无标记对照不弹并执行，有标记对照弹窗且取消后不执行。
+  官方 32 位 embeddable Python 3.12.10 在 ARM64 上以 32 位运行，`windows\setup.py --check --json`
+  返回 rc=1、ok=false、`python_bits=32`、`python_platform=win32`，提示需要 64 位 Python 3.12。运行
+  **52135782244**（success，head `d5fe103fa`；第一次 52134148169 因 ShellExecute 在安全警告弹窗上阻塞已取消）。
+  **仍是 ARM64 主机上的 x64 模拟，不是 Windows 10 / Windows 11 x64 原生客户端桌面**；商业杀毒实时防护与
+  SmartScreen 下载信誉未验收，**A-10 不关闭**。证据见
+  [`a10-windows-11-arm-smartscreen-20261228/README.md`](a10-windows-11-arm-smartscreen-20261228/README.md)。

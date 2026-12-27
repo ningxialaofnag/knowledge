@@ -1,0 +1,33 @@
+{
+  "repository": "ningxialaofnag/knowledge",
+  "workflow": "A10 Windows 11 ARM64 SmartScreen and 32-bit refusal probe",
+  "run_id": 52135782244,
+  "run_number": 2,
+  "run_url": "https://github.com/ningxialaofnag/knowledge/actions/runs/52135782244",
+  "event": "push",
+  "head_branch": "a10-win11-arm-smartscreen-2072",
+  "head_sha": "d5fe103fa1e10e1b15b597664d62c09a96ae6fc7",
+  "status": "completed",
+  "conclusion": "success",
+  "created_at": "2026-12-27T16:13:01Z",
+  "updated_at": "2026-12-27T16:16:15Z",
+  "jobs": [
+    {
+      "id": 161212920205,
+      "name": "probe",
+      "status": "completed",
+      "conclusion": "success",
+      "started_at": "2026-12-27T16:13:03Z",
+      "completed_at": "2026-12-27T16:16:14Z",
+      "html_url": "https://github.com/ningxialaofnag/knowledge/actions/runs/52135782244/job/161212920205"
+    }
+  ],
+  "artifacts": [
+    {
+      "name": "a10-win11-arm-smartscreen-2072-evidence",
+      "size_in_bytes": 529438,
+      "created_at": "2026-12-27T16:16:08Z"
+    }
+  ],
+  "artifact_sha256": "491a869ddad3c900f286acf7451084d1d1e01cb694b2816234ceb74e3eb5e4cb"
+}

@@ -1,0 +1,8 @@
+{
+  "plain_dialog": false,
+  "plain_ran": true,
+  "motw_dialog": true,
+  "motw_marker_before_dismiss": false,
+  "motw_marker_after_dismiss": false,
+  "motw_ran_after_dismiss": false
+}

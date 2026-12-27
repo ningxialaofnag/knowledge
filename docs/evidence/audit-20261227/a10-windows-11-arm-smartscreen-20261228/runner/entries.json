@@ -1,0 +1,18 @@
+{
+  "安装知识中枢.cmd": {
+    "zone_identifier": "[ZoneTransfer]\nZoneId=3\n",
+    "dialog": "Open File - Security Warning",
+    "dialog_class": "#32770",
+    "dismissed": true,
+    "start_error": "OSError: [WinError 1223] The operation was canceled by the user: 'D:\\\\a\\\\_temp\\\\kb-a10-smartscreen-2.0.72\\\\app\\\\知识中枢-2.0.72\\\\windows\\\\安装知识中枢.cmd'",
+    "spawned_processes_killed": []
+  },
+  "启动知识中枢.cmd": {
+    "zone_identifier": "[ZoneTransfer]\nZoneId=3\n",
+    "dialog": "Open File - Security Warning",
+    "dialog_class": "#32770",
+    "dismissed": true,
+    "start_error": "OSError: [WinError 1223] The operation was canceled by the user: 'D:\\\\a\\\\_temp\\\\kb-a10-smartscreen-2.0.72\\\\app\\\\知识中枢-2.0.72\\\\windows\\\\启动知识中枢.cmd'",
+    "spawned_processes_killed": []
+  }
+}

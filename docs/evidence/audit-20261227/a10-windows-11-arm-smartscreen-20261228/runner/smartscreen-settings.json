@@ -1,0 +1,17 @@
+{
+  "hkcu_apphost": null,
+  "hklm_explorer": {
+    "SmartScreenEnabled": null
+  },
+  "hklm_policy": null,
+  "hkcu_policy": null,
+  "hkcu_attachments": null,
+  "hklm_attachments": {
+    "SaveZoneInformation": null,
+    "HideZoneInfoOnProperties": null
+  },
+  "mp_enable_smartscreen": null,
+  "mp_shell_smartscreen_level": null,
+  "antivirus_enabled": true,
+  "realtime_enabled": true
+}

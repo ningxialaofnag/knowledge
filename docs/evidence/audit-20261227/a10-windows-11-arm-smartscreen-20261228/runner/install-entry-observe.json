@@ -1,0 +1,71 @@
+{
+  "label": "install-entry",
+  "target": "D:\\a\\_temp\\kb-a10-smartscreen-2.0.72\\app\\知识中枢-2.0.72\\windows\\安装知识中枢.cmd",
+  "start_error": "OSError: [WinError 1223] The operation was canceled by the user: 'D:\\\\a\\\\_temp\\\\kb-a10-smartscreen-2.0.72\\\\app\\\\知识中枢-2.0.72\\\\windows\\\\安装知识中枢.cmd'",
+  "shellexecute_returned": true,
+  "dialog": {
+    "hwnd": 721700,
+    "title": "Open File - Security Warning",
+    "class": "#32770",
+    "pid": 4624,
+    "visible": true,
+    "rect": [
+      272,
+      184,
+      752,
+      535
+    ],
+    "child_texts": [
+      "The publisher could not be verified.  Are you sure you want to run this software?",
+      "Name:",
+      "....72\\app\\知识中枢-2.0.72\\windows\\安装知识中枢.cmd",
+      "Publisher:",
+      "Unknown Publisher",
+      "Type:",
+      "Windows Command Script",
+      "From:",
+      "D:\\a\\_temp\\kb-a10-smartscreen-2.0.72\\app\\知识中枢-...",
+      "&Run",
+      "&Save",
+      "Cancel",
+      "Al&ways ask before opening this file",
+      "This file does not have a valid digital signature that verifies its publisher.  You should only run software from publishers you trust.   <A>How can I decide what software to run?</A>"
+    ]
+  },
+  "dismissed": true,
+  "screenshot_bytes": 178551,
+  "new_windows": [
+    {
+      "hwnd": 721700,
+      "title": "Open File - Security Warning",
+      "class": "#32770",
+      "pid": 4624,
+      "visible": true,
+      "rect": [
+        272,
+        184,
+        752,
+        535
+      ],
+      "child_texts": [
+        "The publisher could not be verified.  Are you sure you want to run this software?",
+        "Name:",
+        "....72\\app\\知识中枢-2.0.72\\windows\\安装知识中枢.cmd",
+        "Publisher:",
+        "Unknown Publisher",
+        "Type:",
+        "Windows Command Script",
+        "From:",
+        "D:\\a\\_temp\\kb-a10-smartscreen-2.0.72\\app\\知识中枢-...",
+        "&Run",
+        "&Save",
+        "Cancel",
+        "Al&ways ask before opening this file",
+        "This file does not have a valid digital signature that verifies its publisher.  You should only run software from publishers you trust.   <A>How can I decide what software to run?</A>"
+      ]
+    }
+  ],
+  "spawned_processes_killed": [],
+  "marker_before_dismiss": null,
+  "marker_after_dismiss": null
+}
