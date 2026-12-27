@@ -46,6 +46,8 @@ Windows 11 专业版 10.0.22000.2538，当前用户 `kevinfang4787\kevin`。
   `install()` 在无 AVX 时提前拒绝，`inspect_install()/--check` 把 OCR 计入 ok。
 - 覆盖后同一 `setup.py --check` 退出 **1**、新增一行
   `扫描件 OCR：✗ …不提供 AVX…`（`s686-setup-check-after-overlay.txt`）。
+  再跑安装器 `setup.py --yes --root C:\kb-root60 --no-autostart`：提前退出 1，明确报
+  “当前 Windows 环境的处理器（ARM64）不提供 AVX…”（`s686-install-refusal.txt`）。
 - 覆盖后同一扫描 PDF 上传：**0.4s**返回（未再崩溃），`kbctl status` 退出 **0**、
   `/api/about` 200，日志记下 AVX 原因（`s686-after-guard-upload.log`、
   `s686-after-guard-summary.txt`、`s686-status-after-guard.txt`）。
