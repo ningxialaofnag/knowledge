@@ -118,3 +118,15 @@ cd kb-next && .venv/bin/python -m pytest \
   **仍是 ARM64 主机上的 x64 模拟，不是 Windows 10 / Windows 11 x64 原生客户端桌面**；商业杀毒实时防护与
   SmartScreen 下载信誉未验收，**A-10 不关闭**。证据见
   [`a10-windows-11-arm-smartscreen-20261228/README.md`](a10-windows-11-arm-smartscreen-20261228/README.md)。
+
+- **A-10 Windows 11 ARM64 客户端桌面上的 2.0.72 WebView2 桌面壳（2026-12-28）**：在 GitHub
+  托管 `windows-11-arm`（Windows 11 Enterprise 25H2 10.0.26200、ARM64 客户端桌面、交互会话 2、
+  Prism x64 模拟、WebView2 Runtime 159.0.4402.55）上用 2.0.72 正式 ZIP 全新安装后，以与
+  `启动知识中枢.cmd` 相同的 `pythonw` 入口启动 `windows\kbshell.py`：真实窗口可见（标题
+  「知识中枢」），10 个导航页逐项点击无报错，控制台 0 异常，四服务 200、`/api/about`=2.0.72，
+  第二次启动退出 0 且仍只有 1 个窗口，`WM_CLOSE` 后 shell 退出 0、四端口全部释放。运行
+  **52139834523**（success，head `76e7ca3e6`，731.0 s，`errors=[]`）；第一次运行 52136966038
+  因测试侧 CDP 端口未监听失败（页面已加载，非产品缺陷；证据在 `first-attempt/`）。
+  **仍是 ARM64 主机上的 x64 模拟，不是 Windows 10 / Windows 11 x64 原生客户端桌面**；
+  商业杀毒实时防护与 SmartScreen 下载信誉未验收，**A-10 不关闭**。证据见
+  [`a10-win11-arm-gui-20261228/README.md`](a10-win11-arm-gui-20261228/README.md)。
