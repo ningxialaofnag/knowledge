@@ -25,11 +25,15 @@ LOG=CHANGELOG.md
 # S-713：优先用项目 venv 的解释器。PATH 里的 python3 可能是与当前 macOS 版本不匹配的
 # Homebrew 构建（本机 python@3.15 在 macOS 26.7.5 上 dyld 缺 _dup3 直接中止），命令
 # 明明执行了却拿不到结果。
-if [ -x "$ROOT/venv/bin/python" ]; then
-  PY="$ROOT/venv/bin/python"
-else
-  PY="$(command -v python3 || echo python3)"
-fi
+PY=""
+for cand in "$ROOT/kb-next/.venv/bin/python" "$ROOT/venv/bin/python" \
+            "$(command -v python3 2>/dev/null || true)" /usr/bin/python3; do
+  [ -n "$cand" ] || continue
+  if [ -x "$cand" ] && "$cand" -c 'import sys' >/dev/null 2>&1; then
+    PY="$cand"; break
+  fi
+done
+[ -n "$PY" ] || PY="$(command -v python3 || echo python3)"
 
 cur_version() {
   grep -oE "VERSION = _env\('KB_VERSION', '[0-9]+\.[0-9]+\.[0-9]+'\)" "$CFG" \

@@ -101,4 +101,4 @@
   - 额外修复（测试暴露）：新增提示中 `$target，` 在 macOS 自带 bash 3.2 + UTF-8 locale 下被误解析为变量 `target` 加中文逗号字节而 `unbound variable`；改为 `${target}` 后通过（坏/好 locale 对照确认）。
 - **S-713（`scripts/kb_ver.sh`）**：`PY` 优先 `$ROOT/venv/bin/python`，否则退回 `command -v python3`；新增 1 条回归。默认 PATH（`python3` 仍是坏的 Homebrew 3.15）下 `./scripts/kb_ver.sh --check` rc=0、11 项全 ✓ 2.0.72（`s713-kb-ver-check.log`）。
 - **测试**：`pytest -v kb-next/tests/product/test_sync_all_git_channel.py test_version_script.py test_gh_push_force.py test_gh_push_gitc.py` → 14 passed（`s712-s713-pytest.log`）。
-- **S-714（新登记，只登记未修）**：本地 `.git/hooks/pre-commit` 也取默认 `python3`（坏的 Homebrew 3.15），本次首次提交被误拒；已用 PATH 前置可用解释器绕过并成功提交，钩子文件未改。
+- **S-714（已修）**：本地 `.git/hooks/pre-commit` 与仓库源文件 `scripts/pre-commit` 同源，均改为优先探测项目 venv Python（`kb-next/.venv/bin/python` → `venv/bin/python` → PATH `python3` → `/usr/bin/python3`，需能真正执行 `import sys`），并重装钩子；`scripts/kb_ver.sh` 同步加可用性探测；新增 `test_pre_commit_hook.py` 回归。默认 PATH 下定向 pytest 15 passed，`kb_ver.sh --check` rc=0，普通 `kbc.sh` 提交成功（证据 `s714-hook-and-ver.log`）。

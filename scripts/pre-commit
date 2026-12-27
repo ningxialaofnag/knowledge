@@ -38,9 +38,18 @@ if ! bash scripts/secret_scan.sh --staged >/tmp/.precommit_secret.out 2>&1; then
 fi
 
 # 3. Python 语法
+# 2026-12-27 S-714：优先用项目 venv（与 kb_ver.sh 同源）。默认 PATH 里的 python3
+# 可能是与当前 macOS 不匹配的 Homebrew 构建（例如缺 _dup3 符号），一跑就崩，
+# 会把语法正常的文件误报成「语法检查没通过」。候选要真能运行才用。
 PY="$(echo "$STAGED" | grep -E '\.py$' | head -20)"
 if [ -n "$PY" ]; then
-  PYTHON="$(command -v python3 || echo python3)"
+  PYTHON=""
+  for cand in kb-next/.venv/bin/python venv/bin/python /usr/bin/python3; do
+    if [ -x "$cand" ] && "$cand" -c 'import sys' >/dev/null 2>&1; then
+      PYTHON="$cand"; break
+    fi
+  done
+  [ -n "$PYTHON" ] || PYTHON="$(command -v python3 || echo python3)"
   for f in $PY; do
     [ -f "$f" ] || continue
     if ! "$PYTHON" -m py_compile "$f" 2>/tmp/.precommit_py.err; then
