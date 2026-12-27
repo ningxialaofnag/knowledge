@@ -108,6 +108,7 @@ jobs:
             -enable-kvm -cpu host -smp 4 -m 10G \
             -machine q35,smm=on \
             -global driver=cfi.pflash01,property=secure,value=on \
+            -device ich9-ahci,id=ahci \
             -drive if=pflash,format=raw,readonly=on,file="$CODE" \
             -drive if=pflash,format=raw,file="$D/OVMF_VARS.fd" \
             -chardev socket,id=chrtpm,path="$D/swtpm-sock" \
