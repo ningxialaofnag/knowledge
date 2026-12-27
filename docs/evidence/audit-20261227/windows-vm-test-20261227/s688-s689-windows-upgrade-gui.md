@@ -102,3 +102,18 @@ updating → restarting（期间连接短暂断开，正常）→ **done**，`s6
 知识页、语义检索、聊天）仍未验收；**A-10 不关闭**。本目录的 Windows 11 ARM64
 +x64 模拟层结果只覆盖 2.0.60 首装、2.0.60→2.0.61 官方升级、2.0.61 桌面壳、
 S-688/S-689 候选覆盖和空库上传；NAS/Hnas 未动。
+
+## 5. 最终 2.0.62 正式官方升级（S-690 重建后）
+
+S-690 私有目录排除并重建三包、发布两站后，同一 VM 上运行中的 2.0.61 通过正式
+`/api/update/check` → `/api/update/apply` 再次官方升级：下载 → 预检 → 替换 →
+pycheck → 重启 → **done**，耗时 118s（`s690-final-update-2061-2062.log`）。
+
+- `/api/about` = **2.0.62 / `c63866104e1be5738b810c97140db857976a17a7`**；
+  `/api/nebula/meta` = total_nodes 0 / total_edges 0。
+- 安装目录的 `config.py`、`env_web.py`、`templates/env.html`、kb-next 与旧站
+  `universe.js` 的 SHA-256 与 2.0.62 主线逐字节一致（`s690-final-post-update-check.txt`）。
+- `windows/kbctl.py status` 退出 0（api 8767 / app 8770 / agent 8771 / gateway 8766）；
+  所有 python.exe `MainWindowHandle=0`，只有一个 pythonw 主窗口「知识中枢」。
+- 本 VM 的 2.0.62 zip 下载自公网发行版 `c63866104`（不是候选 overlay）；最终源文件
+  哈希与 §4 已验证的 S-688/S-689 候选完全一致，故沿用 §4 的截图与 GUI 读回。

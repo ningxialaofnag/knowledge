@@ -1,0 +1,9 @@
+2.0.62 远端发行版核对
+Gitee release 1522134 附件:
+  知识中枢-2.0.62-macOS.dmg size=53703837
+  kb-agent_2.0.62_all.fpk size=87574212
+  知识中枢-2.0.62-Windows-x64.zip size=101468731
+GitHub release 499040912 附件:
+  kb-agent_2.0.62_all.fpk size=87574212 state=uploaded
+  KnowledgeHub-2.0.62-macOS.dmg size=53703837 state=uploaded
+  KnowledgeHub-2.0.62-Windows-x64.zip size=101468731 state=uploaded

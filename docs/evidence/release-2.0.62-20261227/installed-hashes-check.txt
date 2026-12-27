@@ -1,0 +1,9 @@
+OK config.py c409ca0d94dcb01cd1858ef9f2c9dabb85d83d52829bcd2904e045f8565261ba
+OK env_web.py c34a0e3b9a0aee92237aa2c931e09a623a25346db5892095321242b964fafa6a
+OK templates/env.html 7448816e4ec71f96c7a666a38aeb95a14f581c0ac166531ddec224f1d76aaff7
+OK kb-next/src/langbot/static_user/universe/universe.js 00fb38eafc3a55bd40a4818a4fbc83b08f9886bd0503be0e266c14f994384035
+OK static/universe/universe.js 2c8570412785da4876aa3397858045a48a87fe6a9f8fdc47ae427f044f4369ae
+--- KBShell ---
+a0a9e1cd707e26cb87a3c02053496c7e77f6475c5fd4f01bd16dab98d19693c0  /Users/kevin/Library/Application Support/知识中枢/mac/KBShell
+a0a9e1cd707e26cb87a3c02053496c7e77f6475c5fd4f01bd16dab98d19693c0  /Applications/知识中枢.app/Contents/MacOS/知识中枢
+a0a9e1cd707e26cb87a3c02053496c7e77f6475c5fd4f01bd16dab98d19693c0  mac/KBShell

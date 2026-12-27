@@ -1,0 +1,61 @@
+== hv ==
+名字  : kb-win2061-to-2062
+命令  : prlctl exec Windows 11 --current-user powershell -NoProfile -ExecutionPolicy Bypass -File \\Mac\Home\kbwin-2061\update_to_2062-bom.ps1
+开始  : 2026-12-27 09:14:13
+预检  : 内存空闲 95%  swap 已用 0.00M  超时 1800s
+
+START 2026-12-27 09:14:14
+CHECK {"ok":true,"started":true}
+READY latest=2.0.62 current=2.0.61
+APPLY {"auto_due_at":0,"auto_grace_seconds":600,"check":{"available_since":1798334057.0718703,"behind_commits":"","blocked_reason":"","can_apply":true,"checked_at":1798334057.0718703,"checked_at_text":"2026-12-27 09:14:17","commit_subject":"","current_version":"2.0.61","dirty":false,"error":"","last_attempt_at":1798334057.0718703,"latest_tag":"v2.0.62","latest_version":"2.0.62","local_branch":"","local_commit":"ba008a6744ce0cd5c62a79939b9d5be1fab88af6","mode":"archive","reason":"","release_notes":"### 修复\n\n- **空库知识图谱把生产快照当全库总数（S-688）**：Windows 2.0.61 空知识根打开「知识图谱 → 关系图谱」，页面显示「图中 0 个节点 / 0 条关系；全库 31,612 个节点 / 163,122 条关系」，而 `/api/nebula/meta` 实际为 `total_nodes=0,total_edges=0`。根因：kb-next 与旧站两份 `universe.js` 用 `total_nodes || 31612` / `total_edges || 163122` 兜底，把合法的 0 当成缺省。修法：桌面+手机共 6 处改为缺失或 0 时显示 0；新增 `test_nebula_empty_totals_s688.py`（旧码 1 failed → 修后 1 passed）。Windows 当前用户覆盖修复文件并清缓存后，图谱显示「全库 0 个节点 / 0 条关系」（`s688-nebula-after.png`）。\n- **Windows 运行环境页把无 AVX 的 PaddleOCR 报成缺包（S-689）**：2.0.61 升级后 `/env` 显示「体检发现异常 / 依赖库 缺 1 个 / 缺：paddle」，实际 paddle 与 paddleocr 已安装、其它 26 个依赖可导入，真正原因是该 Windows 11 ARM64 模拟层不提供 AVX。根因：`env_web._native_check()` 用同一个 import 探针统计全部依赖，没有复用 `paddle_boot.runtime_problem()` 的 AVX 预检。修法：新增 `_paddle_runtime_problem()`；无 AVX 时不计入依赖缺失，输出 `ocr={ok:false,problem}` 并令 `ready=false`；`templates/env.html` 增加「扫描件 OCR」卡片显示真实原因。新增 `test_windows_env_ocr_s689.py` 3 条（既有 S-666 3 条同时通过）。覆盖后 `/env` 显示「依赖库 26 / 26 就绪」「扫描件 OCR 不可用 + 当前 Windows 环境（ARM64）不提供 AVX…」（`s689-env-after.png`）。\n\n- **发行包夹带本机 dsh 运行目录（S-690，发布前拦截）**：核对 2.0.62 载荷时发现 FPK（2.0.61 与候选 2.0.62 均核对）带有开发机 dsh 私有运行目录：规则文件、Wiki 缓存及 3 个入站语音 .amr；DMG 的 rsync 排除清单只覆盖过其中一部分，Windows 的 `git archive` 也带出已跟踪的私有文件。根因：FPK/DMG 的排除模式只针对一个子目录，没有覆盖全部本机 dsh 目录；Windows 构建只检查 `.git` 与 data/venv。修法：FPK/DMG 排除 `.[d]sh*`；根 `.gitattributes` 对本机 dsh 目录设 `export-ignore`；Windows 构建在打包前拒绝此类路径；新增 S-690 回归 2 条。修复前 FPK 含 10 个私有条目（3 个 .amr）、Windows zip 含 6 个隐藏条目；修复后重建三包回读均为 0 个。2.0.62 发布将清理并替换含同样目录的 2.0.61 发行版。\n\n### 工程验证\n\n- 新增 `test_nebula_empty_totals_s688.py` 1 条、`test_windows_env_ocr_s689.py` 3 条、`test_release_packages_no_local_dsh_s690.py` 2 条；完整 `kb-next/scripts/check.sh`（hv `kb-check-2062b`）：**1626 passed + 180 passed**（65.59s + 2.01s；hv 71s / 1.03GB；rc=0，`docs/evidence/audit-20261227/full-check-2062b-raw.log`）。\n- **Windows 11 ARM64 + x64 模拟当前用户实测**：干净 VM 用 2.0.60 发布包（94,173,807 B，SHA-256 `f7155ed8…`）首装退出 0；正式更新接口 2.0.60→2.0.61 用时 204s，`/api/about`=2.0.61 / `ba008a674`，四服务健康且无可见 python 控制台窗；关闭窗口四端口全停，重开恢复。真实 WebView2 壳内访问六个页面，上传 384B 中文名 txt 显示 1/1 完成、`/api/fs/all`（带 `X-KB-Shell:1`）读到 pending（VM 未配置模型，未验证搜索/编译）；覆盖 S-688/S-689 候选文件后复跑同流程，0 个 console/pageerror、图谱 0/0、环境页 OCR 原因正确。证据 `docs/evidence/audit-20261227/windows-vm-test-20261227/s688-s689-windows-upgrade-gui.md`。\n- **边界不变**：Windows 11 ARM64 的 x64 模拟层，不等于真正 x86-64 Windows / Windows 10 / 原生 ARM64 / 32 位；真实 x64 PaddleOCR、完整日常 GUI（配模型、编译、知识页、检索、聊天）仍未验收，**A-10 不关闭**；NAS/Hnas 未动；A-01/A-03/A-06/A-07/A-09/A-12/A-13 仍待用户。","remote":"gitee","remote_commit":"c63866104e1be5738b810c97140db857976a17a7","remote_url":"https://gitee.com/pcmsc/knowledge.git","state":"update_available","supported":true,"update_available":true,"version_relation":"newer"},"check_interval_seconds":86400,"current_commit":"","current_version":"2.0.61","now":1798334059.5244505,"ok":true,"operation":{"error":"","from_version":"2.0.61","id":"20261227-091419-428f9f","launcher":"setsid","log_tail":"","message":"正在准备升级…","phase":"已排队","reason":"manual","started_at":1798334059.5044267,"started_at_text":"2026-12-27 09:14:19","state":"queued","target_commit":"c63866104e1be5738b810c97140db857976a17a7","target_tag":"v2.0.62","target_version":"2.0.62","updated_at":1798334059.5164533},"settings":{"auto_apply":false}}
+POLL 09:14:21 ver=2.0.61 state=fetching phase=正在下载 Gitee 版本 message=正在从 Gitee 下载 v2.0.62 的源码归档… error=
+POLL 09:14:23 ver=2.0.61 state=fetching phase=正在下载 Gitee 版本 message=正在从 Gitee 下载 v2.0.62 的源码归档… error=
+POLL 09:14:25 ver=2.0.61 state=fetching phase=正在下载 Gitee 版本 message=正在从 Gitee 下载 v2.0.62 的源码归档… error=
+POLL 09:14:27 ver=2.0.61 state=fetching phase=正在下载 Gitee 版本 message=正在从 Gitee 下载 v2.0.62 的源码归档… error=
+POLL 09:14:29 ver=2.0.61 state=fetching phase=正在下载 Gitee 版本 message=正在从 Gitee 下载 v2.0.62 的源码归档… error=
+POLL 09:14:31 ver=2.0.61 state=fetching phase=正在下载 Gitee 版本 message=正在从 Gitee 下载 v2.0.62 的源码归档… error=
+POLL 09:14:33 ver=2.0.61 state=fetching phase=正在下载 Gitee 版本 message=正在从 Gitee 下载 v2.0.62 的源码归档… error=
+POLL 09:14:35 ver=2.0.61 state=fetching phase=正在下载 Gitee 版本 message=正在从 Gitee 下载 v2.0.62 的源码归档… error=
+POLL 09:14:37 ver=2.0.61 state=fetching phase=正在下载 Gitee 版本 message=正在从 Gitee 下载 v2.0.62 的源码归档… error=
+POLL 09:14:39 ver=2.0.61 state=fetching phase=正在下载 Gitee 版本 message=正在从 Gitee 下载 v2.0.62 的源码归档… error=
+POLL 09:14:41 ver=2.0.61 state=fetching phase=正在下载 Gitee 版本 message=正在从 Gitee 下载 v2.0.62 的源码归档… error=
+POLL 09:14:43 ver=2.0.61 state=fetching phase=正在下载 Gitee 版本 message=正在从 Gitee 下载 v2.0.62 的源码归档… error=
+POLL 09:14:45 ver=2.0.61 state=fetching phase=正在下载 Gitee 版本 message=正在从 Gitee 下载 v2.0.62 的源码归档… error=
+POLL 09:14:47 ver=2.0.61 state=fetching phase=正在下载 Gitee 版本 message=正在从 Gitee 下载 v2.0.62 的源码归档… error=
+POLL 09:14:49 ver=2.0.61 state=fetching phase=正在下载 Gitee 版本 message=正在从 Gitee 下载 v2.0.62 的源码归档… error=
+POLL 09:14:51 ver=2.0.61 state=fetching phase=正在下载 Gitee 版本 message=正在从 Gitee 下载 v2.0.62 的源码归档… error=
+POLL 09:14:53 ver=2.0.61 state=fetching phase=正在下载 Gitee 版本 message=正在从 Gitee 下载 v2.0.62 的源码归档… error=
+POLL 09:14:55 ver=2.0.61 state=fetching phase=正在下载 Gitee 版本 message=正在从 Gitee 下载 v2.0.62 的源码归档… error=
+POLL 09:14:58 ver=2.0.61 state=fetching phase=正在下载 Gitee 版本 message=正在从 Gitee 下载 v2.0.62 的源码归档… error=
+POLL 09:15:00 ver=2.0.61 state=fetching phase=正在下载 Gitee 版本 message=正在从 Gitee 下载 v2.0.62 的源码归档… error=
+POLL 09:15:02 ver=2.0.61 state=fetching phase=正在下载 Gitee 版本 message=正在从 Gitee 下载 v2.0.62 的源码归档… error=
+POLL 09:15:04 ver=2.0.61 state=fetching phase=正在下载 Gitee 版本 message=正在从 Gitee 下载 v2.0.62 的源码归档… error=
+POLL 09:15:06 ver=2.0.61 state=checking phase=正在预检新版本 message=解压 v2.0.62 并在临时目录跑 pycheck，不触碰线上代码… error=
+POLL 09:15:08 ver=2.0.61 state=checking phase=正在预检新版本 message=解压 v2.0.62 并在临时目录跑 pycheck，不触碰线上代码… error=
+POLL 09:15:10 ver=2.0.61 state=checking phase=正在预检新版本 message=解压 v2.0.62 并在临时目录跑 pycheck，不触碰线上代码… error=
+POLL 09:15:12 ver=2.0.61 state=checking phase=正在预检新版本 message=解压 v2.0.62 并在临时目录跑 pycheck，不触碰线上代码… error=
+POLL 09:15:14 ver=2.0.61 state=checking phase=正在预检新版本 message=解压 v2.0.62 并在临时目录跑 pycheck，不触碰线上代码… error=
+POLL 09:15:16 ver=2.0.61 state=checking phase=正在预检新版本 message=解压 v2.0.62 并在临时目录跑 pycheck，不触碰线上代码… error=
+POLL 09:15:18 ver=2.0.61 state=checking phase=正在预检新版本 message=解压 v2.0.62 并在临时目录跑 pycheck，不触碰线上代码… error=
+POLL 09:15:20 ver=2.0.61 state=checking phase=正在预检新版本 message=解压 v2.0.62 并在临时目录跑 pycheck，不触碰线上代码… error=
+POLL 09:15:22 ver=2.0.61 state=checking phase=正在预检新版本 message=解压 v2.0.62 并在临时目录跑 pycheck，不触碰线上代码… error=
+POLL 09:15:24 ver=2.0.61 state=checking phase=正在预检新版本 message=解压 v2.0.62 并在临时目录跑 pycheck，不触碰线上代码… error=
+POLL 09:15:26 ver=2.0.61 state=checking phase=正在预检新版本 message=解压 v2.0.62 并在临时目录跑 pycheck，不触碰线上代码… error=
+POLL 09:15:28 ver=2.0.61 state=checking phase=正在预检新版本 message=解压 v2.0.62 并在临时目录跑 pycheck，不触碰线上代码… error=
+POLL 09:15:30 ver=2.0.61 state=checking phase=正在预检新版本 message=解压 v2.0.62 并在临时目录跑 pycheck，不触碰线上代码… error=
+POLL 09:15:32 ver=2.0.61 state=updating phase=正在切换代码 message=正在用 v2.0.62 的程序文件替换本机代码（数据、运行时不动）… error=
+POLL 09:15:34 ver=2.0.61 state=updating phase=正在切换代码 message=正在用 v2.0.62 的程序文件替换本机代码（数据、运行时不动）… error=
+POLL 09:15:36 ver=2.0.61 state=updating phase=正在切换代码 message=正在用 v2.0.62 的程序文件替换本机代码（数据、运行时不动）… error=
+POLL 09:15:38 ver=2.0.61 state=updating phase=正在切换代码 message=正在用 v2.0.62 的程序文件替换本机代码（数据、运行时不动）… error=
+POLL 09:15:40 ver=2.0.61 state=checking phase=正在做升级前检查 message=运行 pycheck，确认新代码不会一启动就报错… error=
+POLL_ERR 09:15:46 无法连接到远程服务器
+POLL 09:16:08 ver=2.0.62 state=done phase=升级完成 message=已升级到 2.0.62 error=
+TERMINAL done 
+ABOUT_END 2.0.62 c63866104e1be5738b810c97140db857976a17a7
+
+== hv 账单 ==
+耗时      : 118s
+退出码    : 0
+峰值内存  : 0.02 GB
+峰值 CPU  : 0%  （macOS 单核算 100%，M4 Pro 共 1200%）
+日志      : /Users/kevin/Library/Logs/heavy/20261227-091413_kb-win2061-to-2062.log

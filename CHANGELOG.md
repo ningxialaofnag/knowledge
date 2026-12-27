@@ -26,6 +26,7 @@
 
 - 新增 `test_nebula_empty_totals_s688.py` 1 条、`test_windows_env_ocr_s689.py` 3 条、`test_release_packages_no_local_dsh_s690.py` 2 条；完整 `kb-next/scripts/check.sh`（hv `kb-check-2062b`）：**1626 passed + 180 passed**（65.59s + 2.01s；hv 71s / 1.03GB；rc=0，`docs/evidence/audit-20261227/full-check-2062b-raw.log`）。
 - **Windows 11 ARM64 + x64 模拟当前用户实测**：干净 VM 用 2.0.60 发布包（94,173,807 B，SHA-256 `f7155ed8…`）首装退出 0；正式更新接口 2.0.60→2.0.61 用时 204s，`/api/about`=2.0.61 / `ba008a674`，四服务健康且无可见 python 控制台窗；关闭窗口四端口全停，重开恢复。真实 WebView2 壳内访问六个页面，上传 384B 中文名 txt 显示 1/1 完成、`/api/fs/all`（带 `X-KB-Shell:1`）读到 pending（VM 未配置模型，未验证搜索/编译）；覆盖 S-688/S-689 候选文件后复跑同流程，0 个 console/pageerror、图谱 0/0、环境页 OCR 原因正确。证据 `docs/evidence/audit-20261227/windows-vm-test-20261227/s688-s689-windows-upgrade-gui.md`。
+- **发布与本机/Windows 升级**：Gitee 发行版 1522134 / GitHub 499040912，三包为 FPK 87,574,212 B `b1094880…`、DMG 53,703,837 B `40c5a661…`、Windows zip 101,468,731 B `7fe30295…`；旧 v2.0.61 发行版与 tag 已清理。本机官方自升级 `20261227-091244-fce827` done（2.0.61→2.0.62，09:13:54），`/api/about`=2.0.62 / `c63866104`、health ok、up_to_date；Windows 11 ARM64 VM 2.0.61→2.0.62 官方升级 118s done、安装副本 SHA 与主线一致。生产 quick UI 审计 48 项 FAIL:0（139s / 0.85GB，`ui-audit-20261227/`）；`dist/` 只留 2.0.62 三包，旧包/build/升级备份已清。证据 `release-2.0.62-20261227/README.md`。
 - **边界不变**：Windows 11 ARM64 的 x64 模拟层，不等于真正 x86-64 Windows / Windows 10 / 原生 ARM64 / 32 位；真实 x64 PaddleOCR、完整日常 GUI（配模型、编译、知识页、检索、聊天）仍未验收，**A-10 不关闭**；NAS/Hnas 未动；A-01/A-03/A-06/A-07/A-09/A-12/A-13 仍待用户。
 
 ## [2.0.61] - 2026-12-27

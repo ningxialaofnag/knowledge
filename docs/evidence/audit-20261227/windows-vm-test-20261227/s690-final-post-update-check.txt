@@ -1,0 +1,26 @@
+AT 2026-12-27 09:16:49
+ABOUT 2.0.62 c63866104e1be5738b810c97140db857976a17a7
+NEBULA total_nodes=0 total_edges=0
+SHA config.py c409ca0d94dcb01cd1858ef9f2c9dabb85d83d52829bcd2904e045f8565261ba
+SHA env_web.py c34a0e3b9a0aee92237aa2c931e09a623a25346db5892095321242b964fafa6a
+SHA templates\env.html 7448816e4ec71f96c7a666a38aeb95a14f581c0ac166531ddec224f1d76aaff7
+SHA kb-next\src\langbot\static_user\universe\universe.js 00fb38eafc3a55bd40a4818a4fbc83b08f9886bd0503be0e266c14f994384035
+SHA static\universe\universe.js 2c8570412785da4876aa3397858045a48a87fe6a9f8fdc47ae427f044f4369ae
+[kbctl] 知识根：C:\kb-root60
+api      :8767  pid=2548     正常
+app      :8770  pid=1612     正常
+agent    :8771  pid=1652     正常
+gateway  :8766  pid=7520     正常
+STATUS_EXIT 0
+PROC 1152 python hwnd=0 title=
+PROC 1612 python hwnd=0 title=
+PROC 1652 python hwnd=0 title=
+PROC 2548 python hwnd=0 title=
+PROC 2588 python hwnd=0 title=
+PROC 2900 python hwnd=0 title=
+PROC 3712 python hwnd=0 title=
+PROC 5116 python hwnd=0 title=
+PROC 7520 python hwnd=0 title=
+PROC 10124 python hwnd=0 title=
+PROC 3732 pythonw hwnd=656876 title=知识中枢
+PROC 5664 pythonw hwnd=0 title=
