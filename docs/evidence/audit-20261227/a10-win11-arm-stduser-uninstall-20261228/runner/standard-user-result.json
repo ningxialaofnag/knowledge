@@ -1,0 +1,6 @@
+{
+  "version": "2.0.72",
+  "mode": "official uninstaller (--remove-program) after fresh install as temporary standard non-admin user",
+  "user": "kbci",
+  "output_captured": true
+}

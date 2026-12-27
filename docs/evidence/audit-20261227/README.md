@@ -178,3 +178,16 @@ cd kb-next && .venv/bin/python -m pytest \
   客户端 + Prism x64 模拟，本轮为管理员 `runneradmin`，不是 Windows 10、不是 Windows 11
   x64 原生客户端桌面；商业杀毒实时防护与 SmartScreen 信誉仍未验收，A-10 不关闭。证据见
   [`a10-win11-arm-uninstall-20261228/README.md`](a10-win11-arm-uninstall-20261228/README.md)。
+
+- **A-10 Windows 11 ARM64 客户端桌面标准非管理员用户官方卸载（2026-12-28）**：在 GitHub 托管
+  `windows-11-arm`（Windows 11 Enterprise 25H2 10.0.26200、ARM64 客户端桌面、交互会话 2、Prism x64 模拟、
+  AVX/AVX2）上，管理员建临时本地标准用户 `kbci`（只属 Users，`is_admin=false`）并以受限启动器进入会话 2，
+  `kbci` 用自己的空知识根 `C:\kbci-a10\work\kb-root` 以 2.0.72 正式 ZIP 全新安装（postcheck ok=true、
+  七项全 true），`kbctl start` 四服务全 200 / `/api/about`=2.0.72、`autostart.py --on` 写该用户 HKCU Run；
+  放入标记与嵌套文件后以 `kbci` 运行官方 `windows\\卸载知识中枢.cmd --yes --remove-program`：rc=0（1.0 s），
+  四服务全停、HKCU Run 值移除、约 38.0 s 后程序目录删除，知识根（前后 12 项一致，含标记与嵌套文件）与根指针
+  保留、四端口全关；清理 `REMOVED_USER=True`/`REMOVED_PROFILE=True`/`REMOVE_DIR_RC=0`。运行 **52153185979**
+  （success，head `32c90c7eb`，测试 elapsed 913.8 s，errors=[]）。仍是 ARM64 客户端 + Prism x64 模拟，
+  不是 Windows 10、不是 Windows 11 x64 原生客户端桌面；商业杀毒实时防护与 SmartScreen 下载信誉仍未验收，
+  **A-10 不关闭**。证据见
+  [`a10-win11-arm-stduser-uninstall-20261228/README.md`](a10-win11-arm-stduser-uninstall-20261228/README.md)。
