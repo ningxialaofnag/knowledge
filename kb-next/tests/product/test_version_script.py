@@ -7,8 +7,10 @@
 from __future__ import annotations
 
 import json
+import os
 import shutil
 import subprocess
+import sys
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[3]
@@ -49,12 +51,16 @@ def _make_repo(tmp_path: Path, version: str = '2.0.0', upstream: str = '2.0.0') 
         p.write_text(content, encoding='utf-8')
 
 
-def _run(tmp_path: Path, *args: str) -> subprocess.CompletedProcess:
+def _run(tmp_path: Path, *args: str, env: dict | None = None) -> subprocess.CompletedProcess:
+    run_env = None
+    if env is not None:
+        run_env = {**os.environ, **env}
     return subprocess.run(
         ['bash', str(tmp_path / 'scripts' / 'kb_ver.sh'), *args],
         cwd=tmp_path,
         capture_output=True,
         text=True,
+        env=run_env,
     )
 
 
@@ -94,6 +100,33 @@ def test_kb_ver_check_rejects_builtin_extension_drift(tmp_path):
     result = _run(tmp_path, '--check')
     assert result.returncode == 1
     assert 'extensions.json' in result.stderr
+
+
+def test_kb_ver_prefers_project_venv_over_broken_path_python(tmp_path):
+    """S-713：PATH 里的 python3 崩溃（如 Homebrew 3.15 与 macOS 版本不匹配）时仍能用项目 venv。"""
+    _make_repo(tmp_path)
+    shim = tmp_path / 'venv' / 'bin' / 'python'
+    shim.parent.mkdir(parents=True, exist_ok=True)
+    shim.write_text('#!/bin/sh\nexec "$KB_TEST_REAL_PYTHON" "$@"\n', encoding='utf-8')
+    shim.chmod(0o755)
+    broken_bin = tmp_path / 'broken-bin'
+    broken_bin.mkdir()
+    broken = broken_bin / 'python3'
+    broken.write_text('#!/bin/sh\necho "broken python3 must not be used" >&2\nexit 134\n', encoding='utf-8')
+    broken.chmod(0o755)
+
+    result = _run(
+        tmp_path,
+        '--check',
+        env={
+            'PATH': f'{broken_bin}:{os.environ.get("PATH", "")}',
+            'KB_TEST_REAL_PYTHON': sys.executable,
+        },
+    )
+
+    assert result.returncode == 0, result.stdout + result.stderr
+    assert '版本一致：2.0.0' in result.stdout
+    assert 'broken python3' not in result.stderr
 
 
 def test_kb_ver_check_rejects_upstream_doc_drift(tmp_path):

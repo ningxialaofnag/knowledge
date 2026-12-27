@@ -6,6 +6,8 @@
 #      GitHub 没有「从外部拉」的功能）。自动同步只能发生在这台 Mac 上。
 #   2. 这台机器到 github.com 的 443 是间歇性被挡的：一堆 IP 里通常只有一两个能通，
 #      且隔天会换。所以每次推送前先探一个能通的 IP，用 CURLOPT_RESOLVE 钉住。
+#      2026-12-27 S-712：HTTPS 只适合短探测，git ls-remote / push 会被掐；GitHub
+#      先走 SSH over 443（与 kb_gh_push.sh 同一条通道），不通再退回钉 IP。
 #   3. ~/.gitconfig 里有一条 url.https://github.com/.insteadOf https://github.com/
 #      把 GitHub 地址改写成 gh-proxy.com（第三方加速站）。push 走它会失败，还会把
 #      token 送给第三方。所以脚本把 GitHub 远端统一改写成 https://github.com:443/...
@@ -98,6 +100,31 @@ norm_gh_url() {
   printf 'https://github.com:443/%s' "$rest"
 }
 
+# ---------- GitHub SSH over 443（首选；与 kb_gh_push.sh 同一条通道） ----------
+GH_SSH_KEY="${KB_GH_KEY:-$HOME/.config/knowledgehub/gh_deploy_key}"
+GH_SSH_HOST="${KB_GH_SSH_HOST:-ssh.github.com}"
+GH_SSH_PORT="${KB_GH_SSH_PORT:-443}"
+GH_SSH_PRE=()
+
+# 把任意 GitHub 远端地址（含 gh-proxy/ghfast 前缀、ssh 形式）规范成 SSH over 443 地址
+gh_ssh_url() {
+  local h rest
+  h=$(norm_gh_url "${1:-}")
+  case "$h" in
+    https://github.com:443/*) rest="${h#https://github.com:443/}" ;;
+    *) printf '%s' "${1:-}"; return 0 ;;
+  esac
+  printf 'ssh://git@%s:%s/%s' "$GH_SSH_HOST" "$GH_SSH_PORT" "$rest"
+}
+
+# 只用部署密钥做一次 ls-remote 探测；通了才把 SSH 配置放进 GH_SSH_PRE
+gh_ssh_ready() {
+  local repo="$1" url="$2"
+  [ -f "$GH_SSH_KEY" ] || return 1
+  GH_SSH_PRE=(-c "core.sshCommand=ssh -i $GH_SSH_KEY -o IdentitiesOnly=yes -o BatchMode=yes -o StrictHostKeyChecking=accept-new -o ConnectTimeout=10 -p $GH_SSH_PORT")
+  git "${GH_SSH_PRE[@]}" -C "$repo" ls-remote --heads "$url" >/dev/null 2>&1
+}
+
 # ---------- 推送前的安全闸门 ----------
 # 定时器每 30 分钟把「已提交」的内容公开，一旦某次提交误带密钥，我还没看一眼就出去了。
 # 所以闸门放在推送前而不是提交前：命中就整仓库不推（Gitee 与 GitHub 一起停），日志只记
@@ -171,27 +198,40 @@ sync_repo() {
     esac
     any=1
 
-    local push_url cfg_present=0
+    local push_url target lsha rsha ltags rtags
+    local pre=()
     if [ "$kind" = gitee ]; then
       push_url="$url"
     else
-      push_url=$(norm_gh_url "$url")
-      if ! probe_gh; then
-        say "[$name] ✗ 一个 github.com IP 都连不上，先跳过 GitHub（网络间歇挡，下轮再试）"
-        rc=1; continue
+      push_url=$(gh_ssh_url "$url")
+      if gh_ssh_ready "$repo" "$push_url"; then
+        pre=("${GH_SSH_PRE[@]}")
+        log "[gh] 用 SSH over $GH_SSH_PORT"
+      else
+        push_url=$(norm_gh_url "$url")
+        if ! probe_gh; then
+          say "[$name] ✗ GitHub 两路都不通（SSH over $GH_SSH_PORT / HTTPS 钉 IP），先跳过 GitHub（网络间歇挡，下轮再试）"
+          rc=1; continue
+        fi
+        pre=("${GH_CFG[@]}")
       fi
-      cfg_present=1
     fi
 
-    local pre=() target lsha rsha ltags rtags
-    [ "$cfg_present" = 1 ] && pre=("${GH_CFG[@]}")
-
-    target=$(git "${pre[@]+"${pre[@]}"}" -C "$repo" ls-remote --symref "$push_url" HEAD 2>/dev/null \
-             | awk '/^ref:/{sub("refs/heads/","",$2); print $2; exit}')
+    local heads_out heads_actual
+    if ! heads_out=$(git "${pre[@]+"${pre[@]}"}" -C "$repo" ls-remote --symref "$push_url" HEAD "refs/heads/*" 2>/dev/null); then
+      say "[$name] ✗ $kind 读不到远端引用，无法确定安全闸门范围，本轮跳过（下轮再试）"
+      rc=1; continue
+    fi
+    heads_actual=$(printf '%s\n' "$heads_out" | grep -v '^ref:')
+    target=$(printf '%s\n' "$heads_out" | awk '/^ref:/{sub("refs/heads/","",$2); print $2; exit}')
     [ -n "$target" ] || target=main
 
     lsha=$(git -C "$repo" rev-parse HEAD)
-    rsha=$(git "${pre[@]+"${pre[@]}"}" -C "$repo" ls-remote "$push_url" "refs/heads/$target" 2>/dev/null | cut -f1)
+    rsha=$(printf '%s\n' "$heads_actual" | awk -v ref="refs/heads/$target" '$2==ref{print $1}')
+    if [ -z "$rsha" ] && [ -n "$heads_actual" ]; then
+      say "[$name] ✗ $kind 远端没有分支 ${target}，无法确定安全闸门范围，本轮跳过"
+      rc=1; continue
+    fi
     ltags=$(git -C "$repo" tag | wc -l | tr -d ' ')
     rtags=$(git "${pre[@]+"${pre[@]}"}" -C "$repo" ls-remote --tags "$push_url" 2>/dev/null | grep -vc '\^{}')
 

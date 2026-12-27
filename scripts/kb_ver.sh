@@ -22,7 +22,14 @@ cd "$(dirname "$0")/.." || exit 2
 ROOT="$(pwd)"
 CFG=config.py
 LOG=CHANGELOG.md
-PY="$(command -v python3 || echo python3)"
+# S-713：优先用项目 venv 的解释器。PATH 里的 python3 可能是与当前 macOS 版本不匹配的
+# Homebrew 构建（本机 python@3.15 在 macOS 26.7.5 上 dyld 缺 _dup3 直接中止），命令
+# 明明执行了却拿不到结果。
+if [ -x "$ROOT/venv/bin/python" ]; then
+  PY="$ROOT/venv/bin/python"
+else
+  PY="$(command -v python3 || echo python3)"
+fi
 
 cur_version() {
   grep -oE "VERSION = _env\('KB_VERSION', '[0-9]+\.[0-9]+\.[0-9]+'\)" "$CFG" \
