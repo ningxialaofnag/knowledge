@@ -1,0 +1,35 @@
+--- python_problem under ARM64 ---
+--- setup --check --json ---
+SETUP_RC=1
+{
+  "ok": false,
+  "python": "3.12.10",
+  "python_bits": 64,
+  "python_problem": "",
+  "onnxruntime_problem": "",
+  "ocr_problem": "当前 Windows 环境的处理器（ARM64）不提供 AVX，PaddlePaddle/PaddleOCR 无法加载，扫描件 OCR 不可用。这常见于 Windows ARM64 上运行 x64 Python 的模拟层；请改用支持 AVX 的 Windows x64，或暂不使用扫描件 OCR。",
+  "root": "C:\\kb-root60",
+  "pointer": "C:\\Users\\kevin\\AppData\\Roaming\\知识中枢\\知识存储位置.txt",
+  "venv": "C:\\kb60\\知识中枢-2.0.60\\runtime\\venv",
+  "agent_venv": "C:\\kb60\\知识中枢-2.0.60\\runtime\\agent-venv",
+  "model_root": "C:\\kb60\\知识中枢-2.0.60\\runtime\\models",
+  "steps": {
+    "root": true,
+    "venv": true,
+    "agent_venv": true,
+    "base_deps": true,
+    "ocr": false,
+    "agent_deps": true,
+    "models": true
+  },
+  "missing_modules": [],
+  "missing_agent_modules": [],
+  "model": {
+    "onnx": "C:\\kb60\\知识中枢-2.0.60\\runtime\\models\\onnx\\bge-small-zh-v1.5.onnx",
+    "tokenizer": "C:\\kb60\\知识中枢-2.0.60\\runtime\\models\\models\\AI-ModelScope--bge-small-zh-v1.5\\snapshots\\master\\tokenizer.json",
+    "onnx_ok": true,
+    "tokenizer_ok": true,
+    "ok": true
+  }
+}
+

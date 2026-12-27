@@ -1,0 +1,35 @@
+FFF                                                                      [100%]
+=================================== FAILURES ===================================
+_______________ test_python_problem_accepts_windows_amd64_build ________________
+
+    def test_python_problem_accepts_windows_amd64_build():
+>       assert setup.python_problem((3, 12), 64, 'win-amd64') == ''
+               ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+E       TypeError: python_problem() takes from 0 to 2 positional arguments but 3 were given
+
+tests/product/test_windows_setup_python_arch_s711.py:15: TypeError
+________________ test_python_problem_rejects_native_arm64_build ________________
+
+    def test_python_problem_rejects_native_arm64_build():
+>       problem = setup.python_problem((3, 12), 64, 'win-arm64')
+                  ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+E       TypeError: python_problem() takes from 0 to 2 positional arguments but 3 were given
+
+tests/product/test_windows_setup_python_arch_s711.py:19: TypeError
+___________ test_python_problem_uses_build_platform_not_host_machine ___________
+
+monkeypatch = <_pytest.monkeypatch.MonkeyPatch object at 0x10333af00>
+
+    def test_python_problem_uses_build_platform_not_host_machine(monkeypatch):
+        # Windows ARM64 的 x64 模拟层里 platform.machine() 仍返回 ARM64，
+        # 但 AMD64 Python 的 sysconfig 构建平台是 win-amd64，依赖轮子可用。
+>       monkeypatch.setattr(setup.sysconfig, 'get_platform', lambda: 'win-amd64')
+                            ^^^^^^^^^^^^^^^
+E       AttributeError: module 'windows.setup' has no attribute 'sysconfig'
+
+tests/product/test_windows_setup_python_arch_s711.py:31: AttributeError
+=========================== short test summary info ============================
+FAILED tests/product/test_windows_setup_python_arch_s711.py::test_python_problem_accepts_windows_amd64_build
+FAILED tests/product/test_windows_setup_python_arch_s711.py::test_python_problem_rejects_native_arm64_build
+FAILED tests/product/test_windows_setup_python_arch_s711.py::test_python_problem_uses_build_platform_not_host_machine
+3 failed in 0.06s

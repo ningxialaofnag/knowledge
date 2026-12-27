@@ -23,6 +23,7 @@ import os
 import struct
 import subprocess
 import sys
+import sysconfig
 import urllib.error
 import urllib.parse
 import urllib.request
@@ -224,16 +225,23 @@ def agent_deps_missing(layout, env) -> list[str]:
 
 
 SUPPORTED_PYTHON = (3, 12)
+SUPPORTED_PYTHON_PLATFORM = 'win-amd64'
 
 
-def python_problem(version_info=None, bits=None) -> str:
+def python_problem(version_info=None, bits=None, platform_tag=None) -> str:
     """返回当前解释器不满足 Windows 安装要求的原因；满足时返回空串。
 
     版本和 64 位必须一起判断：32 位 Python 3.12 也能通过版本判断，却装不了
     依赖清单里的 win_amd64 轮子。`--check` 与真正安装使用同一判断（S-667）。
+
+    原生 ARM64 Python 也是 64 位，但只能加载 win_arm64 轮子，不能加载本项目
+    依赖清单里的 win_amd64 二进制。这里检查 Python 的**构建平台**而不是
+    ``platform.machine()``：Windows ARM64 的 x64 模拟层里后者仍返回 ARM64，
+    会把可运行的 AMD64 Python 误判。S-711。
     """
     vi = sys.version_info if version_info is None else version_info
     bits = struct.calcsize('P') * 8 if bits is None else int(bits)
+    platform_tag = sysconfig.get_platform() if platform_tag is None else str(platform_tag)
     if tuple(vi[:2]) != SUPPORTED_PYTHON:
         return ('Windows 安装器需要 64 位 Python 3.12（当前 %s，%d 位）。'
                 '请从 https://www.python.org/downloads/windows/ 安装 Python 3.12 x64 后重开。'
@@ -241,6 +249,11 @@ def python_problem(version_info=None, bits=None) -> str:
     if bits != 64:
         return ('Windows 安装器需要 64 位 Python 3.12（当前是 %d 位）。'
                 '请安装 64 位（x64）版本后重开。' % bits)
+    if platform_tag != SUPPORTED_PYTHON_PLATFORM:
+        return ('Windows 安装器需要 Windows x64（AMD64）的 Python 3.12，'
+                '当前 Python 的构建平台是 %s。原生 ARM64 Python 不能加载本项目的 '
+                'win_amd64 依赖轮子；请安装 python.org 的 Windows installer (64-bit) '
+                'x64 版本（不要选 ARM64 版本）后重开。' % platform_tag)
     return ''
 
 
@@ -590,6 +603,7 @@ def inspect_install(base, env) -> dict:
         'ok': all(steps.values()) and not py_problem and not ort_problem and not ocr_problem,
         'python': '%d.%d.%d' % sys.version_info[:3],
         'python_bits': struct.calcsize('P') * 8,
+        'python_platform': sysconfig.get_platform(),
         'python_problem': py_problem,
         'onnxruntime_problem': ort_problem,
         'ocr_problem': ocr_problem,

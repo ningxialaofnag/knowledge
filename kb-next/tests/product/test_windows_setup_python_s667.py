@@ -14,12 +14,12 @@ from windows import setup  # noqa: E402
 
 
 def test_python_problem_requires_312_and_64bit():
-    assert setup.python_problem((3, 12), 64) == ''
+    assert setup.python_problem((3, 12), 64, 'win-amd64') == ''
 
-    old_version = setup.python_problem((3, 11), 64)
+    old_version = setup.python_problem((3, 11), 64, 'win-amd64')
     assert '3.12' in old_version and '3.11' in old_version
 
-    wrong_bits = setup.python_problem((3, 12), 32)
+    wrong_bits = setup.python_problem((3, 12), 32, 'win32')
     assert '64 位' in wrong_bits and '32 位' in wrong_bits
 
 
