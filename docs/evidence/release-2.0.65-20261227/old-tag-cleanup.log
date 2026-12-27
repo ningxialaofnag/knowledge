@@ -1,0 +1,18 @@
+== Gitee delete old tag ==
+remote: Powered by GITEE.COM [1.1.23]
+remote: Set trace flag 3a44d9a8
+To https://gitee.com/pcmsc/knowledge.git
+ - [deleted]             v2.0.64
+== GitHub delete old tag ==
+To ssh://ssh.github.com:443/ningxialaofnag/knowledge.git
+ - [deleted]             v2.0.64
+== local delete ==
+Deleted tag 'v2.0.64' (was 32ecc97c7)
+== local remaining ==
+v2.0.65
+== Gitee remaining ==
+cfd7da1fba7fc4700dd3dd5fc42951f75460ab51	refs/tags/v2.0.65
+0e3d1b4f9f4a14a8e505ae6ced4986e2d57adf51	refs/tags/v2.0.65^{}
+== GitHub remaining ==
+cfd7da1fba7fc4700dd3dd5fc42951f75460ab51	refs/tags/v2.0.65
+0e3d1b4f9f4a14a8e505ae6ced4986e2d57adf51	refs/tags/v2.0.65^{}

@@ -1,0 +1,15 @@
+== hv ==
+名字  : kb-build-2065-win
+命令  : ./venv/bin/python windows/build_zip.py
+开始  : 2026-12-27 11:53:59
+预检  : 内存空闲 95%  swap 已用 0.00M  超时 1800s
+
+/Users/kevin/知识中枢/dist/知识中枢-2.0.65-Windows-x64.zip  104336480 字节
+SHA-256 9cd82e2e50ac9359962d0598433e1c9416fb22d04956589fb362ad6a46c5ec24
+
+== hv 账单 ==
+耗时      : 3s
+退出码    : 0
+峰值内存  : 0.02 GB
+峰值 CPU  : 0%  （macOS 单核算 100%，M4 Pro 共 1200%）
+日志      : /Users/kevin/Library/Logs/heavy/20261227-115359_kb-build-2065-win.log

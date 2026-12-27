@@ -1,0 +1,30 @@
+remove old package /Users/kevin/知识中枢/dist/kb-agent_2.0.64_all.fpk
+remove old package /Users/kevin/知识中枢/dist/知识中枢-2.0.64-Windows-x64.zip
+remove old package /Users/kevin/知识中枢/dist/知识中枢-2.0.64-Windows-x64.zip.sha256
+remove old package /Users/kevin/知识中枢/dist/知识中枢-2.0.64-macOS.dmg
+remove build dir /Users/kevin/知识中枢/deploy/.build
+remove build dir /Users/kevin/知识中枢/mac/installer/.build
+remove mac update backup /Users/kevin/知识中枢资料/系统数据/update/backups/20261227-120114-bb7978
+remove temp Windows test dir /Users/kevin/kbwin-2065
+remove temp file /tmp/kb_mac_update_2065.py
+remove temp file /tmp/kb_verify_2065.py
+remove temp file /tmp/kb-build-2065-fpk.out
+remove temp file /tmp/kb-build-2065-dmg.out
+remove temp file /tmp/kb-build-2065-win.out
+remove temp file /tmp/kb-build-shell-2065.out
+remove temp file /tmp/kb-mac-update-2065.hv
+remove temp file /tmp/kb-win-update-2065.hv
+remove temp file /tmp/kb-win-hash-2065.hv
+remove temp file /tmp/kb2065-ver.txt
+remove temp file /tmp/kb2065-docs.txt
+remove temp file /tmp/kb2065-diffcheck.txt
+remove temp file /tmp/kb2065-integrity.txt
+remove temp file /tmp/kb2065-secret.txt
+remove temp file /tmp/kb2065-dmg-attach.txt
+---dist after---
+kb-agent_2.0.65_all.fpk 87594214
+用户手册.pdf 2720269
+知识中枢-2.0.65-Windows-x64.zip 104336480
+知识中枢-2.0.65-Windows-x64.zip.sha256 102
+知识中枢-2.0.65-macOS.dmg 53547719
+---backups after---

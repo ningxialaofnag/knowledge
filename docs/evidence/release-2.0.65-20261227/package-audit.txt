@@ -1,0 +1,81 @@
+version 2.0.65
+source_hashes:
+  5b5d5dabbb1d1155a13c1efcf5eafd7ccada22555f152aedb3bc3a84881d9f74 app.py
+  50e6eab549c49394e536082976d138d69d3a2029e02dd951d9a4184597e02113 upload_handler.py
+  a5e667bce2c6e9e530e3f029b08fecc1b02ae7b6c8b444a81b59c4fe6dc19481 fast_compile.py
+  df19d1fd36e27878973d5b9257083821cd2737603b37da10f577a1084c40c675 night_worker.py
+  ef1ef1973790e6682b6a356be2df48ee889976afac80e262a06dbd72efeb23e0 config.py
+  0858d6040d514f5e773cce72515d9537e424d106de93ed6c757278cc2db8ed56 CHANGELOG.md
+  b49e52d021c53ff7af4f6005823dae4c8f3ae2a9f57da90f9e806ee48c8b97e8 README.md
+  eaa82879e30113156d6c104ae7cbc185d12bd29b8fcec503ea7f5f0410cc5668 README.en.md
+  15c932f407fea860df3827a9df3e06c3fa9c3b220b222aef6ae894c5e26f91f1 docs/安装-Windows.md
+  74e8343d20d8e352b8cfc375e865f6f9ecd9de759733139cbb09bf13fa035b0a kb-next/builtin/extensions.json
+  ddabd44244f899914d44dbc74cb68630fd2a3dc0d28f877f810bb4e72c8c41d0 kb-next/pyproject.toml
+  29143401f643265d971afe0c9cd8570eac6e12d08fa154d53adcca782d318119 kb-next/src/kb_core/__init__.py
+  4e3ff1d332bfe439e632f75de31c3bafb676a653b3984625b2f48083e1770867 kb-next/src/langbot/__init__.py
+  9ccfec80ad91c67dae3d37efb6c0e4326db7dee3dad6a4f3f616418c550b63a2 kb-next/src/langbot/pkg/product/version.py
+  6443d0ed5aa7e17fc1071a105ff3cffce1b039995cead43edd4bbf77223b8dd3 kb-next/src/kb_core/knowledge/docupload.py
+  bd2573bb72b4f95f21519ef1b563aef37ef7a8c57327a0bc8dea70b64bbeecb7 mac/KBShell
+  0f94b408f120ae51aa77de5eae82219f3da0b697c6e1139a6f22d06895e6f205 kb-next/tests/product/test_windows_ingest_s699.py
+  b0ee14d9696ed12d85ecbf5fa2e2829690be12395b7765e8e51660ca2880dc35 kb-next/tests/product/test_compile_text_formats_s700.py
+fpk outer entries= 38
+app.tgz bytes= 87552273 sha256= 67d91b6100d4d67a5bdc5d9c96ce567df8750777e2026a2f1e55b6b3dada274f
+fpk-app entries= 3327 files= 2926
+fpk private= 0
+fpk app.py present= True sha_match= True
+fpk upload_handler.py present= True sha_match= True
+fpk fast_compile.py present= True sha_match= True
+fpk night_worker.py present= True sha_match= True
+fpk config.py present= True sha_match= True
+fpk CHANGELOG.md present= True sha_match= True
+fpk README.md present= True sha_match= True
+fpk README.en.md present= True sha_match= True
+fpk docs/安装-Windows.md present= True sha_match= True
+fpk kb-next/builtin/extensions.json present= True sha_match= True
+fpk kb-next/pyproject.toml present= True sha_match= True
+fpk kb-next/src/kb_core/__init__.py present= True sha_match= True
+fpk kb-next/src/langbot/__init__.py present= True sha_match= True
+fpk kb-next/src/langbot/pkg/product/version.py present= True sha_match= True
+fpk kb-next/src/kb_core/knowledge/docupload.py present= True sha_match= True
+fpk mac/KBShell present= True sha_match= True
+winzip entries= 8387
+winzip private= 0
+winzip app.py present= True sha_match= True
+winzip upload_handler.py present= True sha_match= True
+winzip fast_compile.py present= True sha_match= True
+winzip night_worker.py present= True sha_match= True
+winzip config.py present= True sha_match= True
+winzip CHANGELOG.md present= True sha_match= True
+winzip README.md present= True sha_match= True
+winzip README.en.md present= True sha_match= True
+winzip docs/安装-Windows.md present= True sha_match= True
+winzip kb-next/builtin/extensions.json present= True sha_match= True
+winzip kb-next/pyproject.toml present= True sha_match= True
+winzip kb-next/src/kb_core/__init__.py present= True sha_match= True
+winzip kb-next/src/langbot/__init__.py present= True sha_match= True
+winzip kb-next/src/langbot/pkg/product/version.py present= True sha_match= True
+winzip kb-next/src/kb_core/knowledge/docupload.py present= True sha_match= True
+winzip mac/KBShell present= True sha_match= True
+winzip kb-next/tests/product/test_windows_ingest_s699.py present= True sha_match= True
+winzip kb-next/tests/product/test_compile_text_formats_s700.py present= True sha_match= True
+dmg files= 2975
+dmg private= 0
+payload= 知识中枢 安装器.app/Contents/Resources/payload
+dmg app.py present=True sha_match= True
+dmg upload_handler.py present=True sha_match= True
+dmg fast_compile.py present=True sha_match= True
+dmg night_worker.py present=True sha_match= True
+dmg config.py present=True sha_match= True
+dmg CHANGELOG.md present=True sha_match= True
+dmg README.md present=True sha_match= True
+dmg README.en.md present=True sha_match= True
+dmg docs/安装-Windows.md present=True sha_match= True
+dmg kb-next/builtin/extensions.json present=True sha_match= True
+dmg kb-next/pyproject.toml present=True sha_match= True
+dmg kb-next/src/kb_core/__init__.py present=True sha_match= True
+dmg kb-next/src/langbot/__init__.py present=True sha_match= True
+dmg kb-next/src/langbot/pkg/product/version.py present=True sha_match= True
+dmg kb-next/src/kb_core/knowledge/docupload.py present=True sha_match= True
+dmg mac/KBShell present=True sha_match= True
+private_entries= []
+ALL_KEY_MATCH= True failures= []

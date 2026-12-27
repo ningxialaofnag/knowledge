@@ -1,0 +1,33 @@
+== hv ==
+名字  : kb-mac-update-2065
+命令  : ./venv/bin/python /tmp/kb_mac_update_2065.py
+开始  : 2026-12-27 12:01:10
+预检  : 内存空闲 96%  swap 已用 0.00M  超时 600s
+
+PRE v=2.0.64 check=up_to_date latest=2.0.64 can_apply=False op=done phase=升级完成 msg=已升级到 2.0.64 err=
+PRE_ABOUT 2.0.64 92ffc33c7e36f77a6daccf44b957d3ebc0811304
+CHECK_POST {"ok": true, "started": true}
+AFTER_CHECK v=2.0.64 check=update_available latest=2.0.65 can_apply=True op=done phase=升级完成 msg=已升级到 2.0.64 err=
+APPLY_RESPONSE {"auto_due_at": 0, "auto_grace_seconds": 600, "check": {"available_since": 1798344073.2233732, "behind_commits": "", "blocked_reason": "", "can_apply": true, "checked_at": 1798344073.2233732, "checked_at_text": "2026-12-27 12:01:13", "commit_subject": "", "current_version": "2.0.64", "dirty": false,
+12:01:16 v=2.0.64 check=update_available latest=2.0.65 can_apply=True op=fetching phase=正在下载 Gitee 版本 msg=正在从 Gitee 下载 v2.0.65 的源码归档… err=
+12:02:02 v=2.0.64 check=update_available latest=2.0.65 can_apply=True op=checking phase=正在预检新版本 msg=解压 v2.0.65 并在临时目录跑 pycheck，不触碰线上代码… err=
+12:02:04 v=2.0.64 check=update_available latest=2.0.65 can_apply=True op=updating phase=正在切换代码 msg=正在用 v2.0.65 的程序文件替换本机代码（数据、运行时不动）… err=
+12:02:08 connection: URLError
+12:02:10 connection: URLError
+12:02:12 connection: URLError
+12:02:14 connection: URLError
+12:02:16 connection: URLError
+12:02:18 connection: URLError
+12:02:20 v=2.0.65 check=update_available latest=2.0.65 can_apply=True op=restarting phase=正在重启服务 msg=代码已就位，正在重启知识中枢（第 1/2 次，约 10–60 秒）… err=
+12:02:22 v=2.0.65 check=up_to_date latest=2.0.65 can_apply=False op=done phase=升级完成 msg=已升级到 2.0.65 err=
+POST_ABOUT {"commit": "0e3d1b4f9f4a14a8e505ae6ced4986e2d57adf51", "contact": "", "copyright": "© 2026 方志宁 · 知识中枢", "copyright_line": "© 2026 方志宁 · 知识中枢 v2.0.65", "endpoints": ["/api/health", "/api/version", "/api/about", "/api/update/status"], "license": "MIT 许可；可自由使用、修改、分发，保留版权声明即可（见仓库 LICENSE）。", "mobile": "", "ok": true, "org": "", "owner": "方志宁", "product": "知识中枢", "version": "2.0.65", "wechat": ""}
+POST_HEALTH {"chunks": 28610, "copyright": "© 2026 方志宁 · 知识中枢", "docs": 239, "edges": 6354, "index_sources": 1712, "mobile": "", "nodes": 1443, "owner": "方志宁", "rss_mb": null, "service": "rag-stack", "stats_age_s": 7.9, "status": "ok", "time": "2026-12-27 12:02:22", "uptime_s": 9.1, "version": "2.0.65", "wechat
+POST_STATS {"chunks": 28610, "compiled": 237, "conv_days": 417, "conv_msgs": 28061, "doc_status": {"completed": 237, "failed": 0, "pending": 0, "processing": 2}, "docs": 239, "edges": 6354, "index_sources": 1712, "kpage_covered": 238, "kpages": 299, "nightly": {"compiled": 237, "failed": 0, "total": 237}, "nodes": 1443, "types": {"concept": 637, "entity": 640, "source": 166}, "uptime_s": 9.1, "workdocs": 239}
+POST_UPDATE v=2.0.65 check=up_to_date latest=2.0.65 can_apply=False op=done phase=升级完成 msg=已升级到 2.0.65 err=
+
+== hv 账单 ==
+耗时      : 73s
+退出码    : 0
+峰值内存  : 0.04 GB
+峰值 CPU  : 1%  （macOS 单核算 100%，M4 Pro 共 1200%）
+日志      : /Users/kevin/Library/Logs/heavy/20261227-120110_kb-mac-update-2065.log

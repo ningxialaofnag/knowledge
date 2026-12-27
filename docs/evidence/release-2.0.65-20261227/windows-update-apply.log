@@ -1,0 +1,20 @@
+12:02:41 PRE 2.0.64 check=up_to_date latest=2.0.64 can_apply=False op=done phase=升级完成 msg=已升级到 2.0.64 err= about=2.0.64 commit=92ffc33c7e36f77a6daccf44b957d3ebc0811304 port=8766
+12:02:41 CHECK_POST {"ok":true,"started":true}
+12:02:44 AFTER_CHECK 2.0.64 check=update_available latest=2.0.65 can_apply=True op=done phase=升级完成 msg=已升级到 2.0.64 err=
+12:02:44 APPLY_RESPONSE state=queued id=20261227-120244-a772e0
+12:02:46 2.0.64 check=update_available latest=2.0.65 can_apply=True op=fetching phase=正在下载 Gitee 版本 msg=正在从 Gitee 下载 v2.0.65 的源码归档… err=
+12:03:32 2.0.64 check=update_available latest=2.0.65 can_apply=True op=checking phase=正在预检新版本 msg=解压 v2.0.65 并在临时目录跑 pycheck，不触碰线上代码… err=
+12:04:02 2.0.64 check=update_available latest=2.0.65 can_apply=True op=updating phase=正在切换代码 msg=正在用 v2.0.65 的程序文件替换本机代码（数据、运行时不动）… err=
+12:04:15 2.0.64 check=update_available latest=2.0.65 can_apply=True op=checking phase=正在做升级前检查 msg=运行 pycheck，确认新代码不会一启动就报错… err=
+12:04:17 2.0.64 check=update_available latest=2.0.65 can_apply=True op=restarting phase=正在重启服务 msg=代码已就位，正在重启知识中枢（第 1/2 次，约 10–60 秒）… err=
+12:04:23 connection WebException
+12:04:27 connection WebException
+12:04:31 connection WebException
+12:04:35 connection WebException
+12:04:39 connection WebException
+12:04:43 connection WebException
+12:04:46 2.0.65 check=update_available latest=2.0.65 can_apply=True op=restarting phase=正在重启服务 msg=代码已就位，正在重启知识中枢（第 1/2 次，约 10–60 秒）… err=
+12:04:48 2.0.65 check=up_to_date latest=2.0.65 can_apply=False op=done phase=升级完成 msg=已升级到 2.0.65 err=
+12:04:48 POST_ABOUT version=2.0.65 commit=0e3d1b4f9f4a14a8e505ae6ced4986e2d57adf51
+12:04:48 POST_HEALTH status=ok version=2.0.65
+12:04:48 POST_UPDATE 2.0.65 check=up_to_date latest=2.0.65 can_apply=False op=done phase=升级完成 msg=已升级到 2.0.65 err=

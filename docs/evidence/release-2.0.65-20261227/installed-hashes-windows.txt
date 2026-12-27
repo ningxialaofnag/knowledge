@@ -1,0 +1,100 @@
+2026-12-27 CST Windows installed vs repo SHA-256
+META= {  "version": "2.0.65",  "tag": "v2.0.65",  "commit": "0e3d1b4f9f4a14a8e505ae6ced4986e2d57adf51",  "installed_at": 1798344254.51503 }
+ABOUT= 2.0.65|0e3d1b4f9f4a14a8e505ae6ced4986e2d57adf51
+GUI 1304|python|0
+GUI 1328|python|0
+GUI 2136|python|0
+GUI 2280|python|0
+GUI 5208|python|0
+GUI 7188|python|0
+GUI 7868|python|0
+GUI 8148|python|0
+GUI 9928|python|0
+GUI 10052|python|0
+GUI 5356|pythonw|0
+GUI 10192|pythonw|395546
+app.py
+  installed 5b5d5dabbb1d1155a13c1efcf5eafd7ccada22555f152aedb3bc3a84881d9f74
+  repo      5b5d5dabbb1d1155a13c1efcf5eafd7ccada22555f152aedb3bc3a84881d9f74
+  match= True
+upload_handler.py
+  installed 50e6eab549c49394e536082976d138d69d3a2029e02dd951d9a4184597e02113
+  repo      50e6eab549c49394e536082976d138d69d3a2029e02dd951d9a4184597e02113
+  match= True
+fast_compile.py
+  installed a5e667bce2c6e9e530e3f029b08fecc1b02ae7b6c8b444a81b59c4fe6dc19481
+  repo      a5e667bce2c6e9e530e3f029b08fecc1b02ae7b6c8b444a81b59c4fe6dc19481
+  match= True
+night_worker.py
+  installed df19d1fd36e27878973d5b9257083821cd2737603b37da10f577a1084c40c675
+  repo      df19d1fd36e27878973d5b9257083821cd2737603b37da10f577a1084c40c675
+  match= True
+kb-next/src/kb_core/knowledge/docupload.py
+  installed 6443d0ed5aa7e17fc1071a105ff3cffce1b039995cead43edd4bbf77223b8dd3
+  repo      6443d0ed5aa7e17fc1071a105ff3cffce1b039995cead43edd4bbf77223b8dd3
+  match= True
+config.py
+  installed ef1ef1973790e6682b6a356be2df48ee889976afac80e262a06dbd72efeb23e0
+  repo      ef1ef1973790e6682b6a356be2df48ee889976afac80e262a06dbd72efeb23e0
+  match= True
+deploy/self_update.py
+  installed c0340bc22b559ed717885414e5aaf18acfd8a2298594de1b89b38052613df4ea
+  repo      c0340bc22b559ed717885414e5aaf18acfd8a2298594de1b89b38052613df4ea
+  match= True
+README.md
+  installed b49e52d021c53ff7af4f6005823dae4c8f3ae2a9f57da90f9e806ee48c8b97e8
+  repo      b49e52d021c53ff7af4f6005823dae4c8f3ae2a9f57da90f9e806ee48c8b97e8
+  match= True
+README.en.md
+  installed eaa82879e30113156d6c104ae7cbc185d12bd29b8fcec503ea7f5f0410cc5668
+  repo      eaa82879e30113156d6c104ae7cbc185d12bd29b8fcec503ea7f5f0410cc5668
+  match= True
+CHANGELOG.md
+  installed 0858d6040d514f5e773cce72515d9537e424d106de93ed6c757278cc2db8ed56
+  repo      0858d6040d514f5e773cce72515d9537e424d106de93ed6c757278cc2db8ed56
+  match= True
+docs/安装-Windows.md
+  installed 15c932f407fea860df3827a9df3e06c3fa9c3b220b222aef6ae894c5e26f91f1
+  repo      15c932f407fea860df3827a9df3e06c3fa9c3b220b222aef6ae894c5e26f91f1
+  match= True
+kb-next/builtin/extensions.json
+  installed 74e8343d20d8e352b8cfc375e865f6f9ecd9de759733139cbb09bf13fa035b0a
+  repo      74e8343d20d8e352b8cfc375e865f6f9ecd9de759733139cbb09bf13fa035b0a
+  match= True
+kb-next/docs/UPSTREAM.md
+  installed 5beb4d4ffd32905b240c4f7ee92c46e6d312c8859663d8b15c5954a1d7f73e25
+  repo      5beb4d4ffd32905b240c4f7ee92c46e6d312c8859663d8b15c5954a1d7f73e25
+  match= True
+kb-next/pyproject.toml
+  installed ddabd44244f899914d44dbc74cb68630fd2a3dc0d28f877f810bb4e72c8c41d0
+  repo      ddabd44244f899914d44dbc74cb68630fd2a3dc0d28f877f810bb4e72c8c41d0
+  match= True
+kb-next/uv.lock
+  installed 3330c15fa25faab724f9d91e186b16b25048aae37861b733add4facc3512815c
+  repo      3330c15fa25faab724f9d91e186b16b25048aae37861b733add4facc3512815c
+  match= True
+kb-next/src/kb_core/__init__.py
+  installed 29143401f643265d971afe0c9cd8570eac6e12d08fa154d53adcca782d318119
+  repo      29143401f643265d971afe0c9cd8570eac6e12d08fa154d53adcca782d318119
+  match= True
+kb-next/src/langbot/__init__.py
+  installed 4e3ff1d332bfe439e632f75de31c3bafb676a653b3984625b2f48083e1770867
+  repo      4e3ff1d332bfe439e632f75de31c3bafb676a653b3984625b2f48083e1770867
+  match= True
+kb-next/src/langbot/pkg/product/version.py
+  installed 9ccfec80ad91c67dae3d37efb6c0e4326db7dee3dad6a4f3f616418c550b63a2
+  repo      9ccfec80ad91c67dae3d37efb6c0e4326db7dee3dad6a4f3f616418c550b63a2
+  match= True
+kb-next/tests/product/test_windows_ingest_s699.py
+  installed 0f94b408f120ae51aa77de5eae82219f3da0b697c6e1139a6f22d06895e6f205
+  repo      0f94b408f120ae51aa77de5eae82219f3da0b697c6e1139a6f22d06895e6f205
+  match= True
+kb-next/tests/product/test_compile_text_formats_s700.py
+  installed b0ee14d9696ed12d85ecbf5fa2e2829690be12395b7765e8e51660ca2880dc35
+  repo      b0ee14d9696ed12d85ecbf5fa2e2829690be12395b7765e8e51660ca2880dc35
+  match= True
+mac/KBShell
+  installed bd2573bb72b4f95f21519ef1b563aef37ef7a8c57327a0bc8dea70b64bbeecb7
+  repo      bd2573bb72b4f95f21519ef1b563aef37ef7a8c57327a0bc8dea70b64bbeecb7
+  match= True
+WIN_ALL_MATCH= True

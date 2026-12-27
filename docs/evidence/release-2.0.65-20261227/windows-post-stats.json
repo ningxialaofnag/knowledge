@@ -1,0 +1,30 @@
+{
+    "chunks":  3,
+    "compiled":  3,
+    "conv_days":  0,
+    "conv_msgs":  0,
+    "doc_status":  {
+                       "completed":  3,
+                       "failed":  0,
+                       "pending":  0,
+                       "processing":  0
+                   },
+    "docs":  3,
+    "edges":  84,
+    "index_sources":  3,
+    "kpage_covered":  3,
+    "kpages":  3,
+    "nightly":  {
+                    "compiled":  3,
+                    "failed":  0,
+                    "total":  3
+                },
+    "nodes":  36,
+    "types":  {
+                  "concept":  16,
+                  "entity":  17,
+                  "source":  3
+              },
+    "uptime_s":  26.6,
+    "workdocs":  3
+}
