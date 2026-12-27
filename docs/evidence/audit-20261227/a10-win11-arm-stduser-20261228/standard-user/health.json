@@ -1,0 +1,53 @@
+{
+  "api": {
+    "backend": "lancedb",
+    "chunks": 0,
+    "model": "bge-small-zh-v1.5",
+    "sources": 0,
+    "status": "ok"
+  },
+  "app": {
+    "chunks": 0,
+    "copyright": "© 2026 方志宁 · 知识中枢",
+    "docs": 0,
+    "edges": 0,
+    "index_sources": 0,
+    "mobile": "",
+    "nodes": 0,
+    "owner": "方志宁",
+    "rss_mb": null,
+    "service": "rag-stack",
+    "stats_age_s": 1.2,
+    "status": "ok",
+    "time": "2026-12-27 09:21:43",
+    "uptime_s": 36.3,
+    "version": "2.0.72",
+    "wechat": ""
+  },
+  "agent": {
+    "service": "kb-next",
+    "status": "ok",
+    "time": "2026-12-27 09:21:43",
+    "version": "2.0.72"
+  },
+  "gateway": {
+    "commit": "",
+    "contact": "",
+    "copyright": "© 2026 方志宁 · 知识中枢",
+    "copyright_line": "© 2026 方志宁 · 知识中枢 v2.0.72",
+    "endpoints": [
+      "/api/health",
+      "/api/version",
+      "/api/about",
+      "/api/update/status"
+    ],
+    "license": "MIT 许可；可自由使用、修改、分发，保留版权声明即可（见仓库 LICENSE）。",
+    "mobile": "",
+    "ok": true,
+    "org": "",
+    "owner": "方志宁",
+    "product": "知识中枢",
+    "version": "2.0.72",
+    "wechat": ""
+  }
+}

@@ -1,0 +1,13 @@
+{
+  "Caption": "Microsoft Windows 11 Enterprise",
+  "Version": "10.0.26200",
+  "Build": "26200",
+  "OSArchitecture": "ARM 64-bit Processor",
+  "ProductType": 1,
+  "Processor": "Cobalt 200",
+  "Cores": 4,
+  "ProductName": "Windows 10 Enterprise",
+  "DisplayVersion": "25H2",
+  "InstallationType": "Client",
+  "EditionID": "Enterprise"
+}

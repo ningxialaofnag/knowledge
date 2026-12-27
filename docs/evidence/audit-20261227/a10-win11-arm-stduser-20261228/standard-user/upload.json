@@ -1,0 +1,24 @@
+{
+  "ok": true,
+  "processed": {
+    "deferred": false,
+    "details": [
+      {
+        "chunks": 1,
+        "error": null,
+        "file": "ocr-scan-ci.pdf",
+        "ok": true
+      }
+    ],
+    "ingested": 1,
+    "moved": 1
+  },
+  "rejected": [],
+  "saved": [
+    {
+      "folder": "",
+      "name": "ocr-scan-ci.pdf",
+      "size": 64126
+    }
+  ]
+}

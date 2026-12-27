@@ -1,0 +1,39 @@
+{
+  "os": "Windows-11-10.0.26200-SP0",
+  "win32_ver": [
+    "11",
+    "10.0.26200",
+    "SP0",
+    "Multiprocessor Free"
+  ],
+  "windows": {
+    "Caption": "Microsoft Windows 11 Enterprise",
+    "Version": "10.0.26200",
+    "Build": "26200",
+    "OSArchitecture": "ARM 64-bit Processor",
+    "ProductType": 1,
+    "Processor": "Cobalt 200",
+    "Cores": 4,
+    "ProductName": "Windows 10 Enterprise",
+    "DisplayVersion": "25H2",
+    "InstallationType": "Client",
+    "EditionID": "Enterprise"
+  },
+  "wow64": {},
+  "session_id": 2,
+  "machine": "ARM64",
+  "processor_architecture": "AMD64",
+  "processor_architecture_wow64": "",
+  "processor_identifier": "ARMv8 (64-bit) Family 8 Model D84 Revision   1, MICROSOFT CORPORATION",
+  "python": "3.12.10 (tags/v3.12.10:0cc8128, Apr  8 2025, 12:21:36) [MSC v.1943 64 bit (AMD64)]",
+  "python_platform": "win-amd64",
+  "python_bits": 64,
+  "cpu_count": 4,
+  "user": "kbci",
+  "is_admin": false,
+  "avx": true,
+  "avx2": true,
+  "runner_os": "Windows",
+  "runner_arch": "ARM64",
+  "runner_name": "GitHub Actions 1000000525"
+}

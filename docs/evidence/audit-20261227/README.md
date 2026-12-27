@@ -130,3 +130,17 @@ cd kb-next && .venv/bin/python -m pytest \
   **仍是 ARM64 主机上的 x64 模拟，不是 Windows 10 / Windows 11 x64 原生客户端桌面**；
   商业杀毒实时防护与 SmartScreen 下载信誉未验收，**A-10 不关闭**。证据见
   [`a10-win11-arm-gui-20261228/README.md`](a10-win11-arm-gui-20261228/README.md)。
+
+- **A-10 Windows 11 ARM64 客户端桌面标准非管理员用户 2.0.72 全新安装、真实 PaddleOCR 与四服务（2026-12-28）**：
+  在 GitHub 托管 `windows-11-arm`（Windows 11 Enterprise 25H2 10.0.26200、ARM64 客户端桌面、
+  Cobalt 200 4 核、Prism x64 模拟、AVX/AVX2）上，管理员侧创建临时本地用户 `kbci`（只属 Users），
+  以 `Start-Process -Credential -LoadUserProfile` 启动子流程；ZIP 下载/解压、两个 venv、依赖与模型、
+  全部自检、启停四服务、真实 PaddleOCR 与检索都在 `kbci` 身份下执行：`is_admin=false`、
+  `expected_standard_user=true`；`--check --json` 七项全 true；纯图像 PDF（0 字 1 图）OCR 识别为
+  1 块（97.7 s 入库），检索 `20261227` 命中 1 条 `exact=true`；四服务 200、`/api/about`=2.0.72。
+  运行 **52142383429**（`run_number=1`，job `161234110402`，success，head `03980022a`）；清理
+  `REMOVED_USER=True`、`REMOVED_PROFILE=True`、`CLEANUP_RC=0`、`REMOVE_DIR_RC=0`。测试把 runner 的
+  x64 CPython 3.12.10 复制到用户可写目录使用（不是运行 Python 安装器）；未验标准用户下的 GUI 壳。
+  **仍是 ARM64 主机上的 x64 模拟，不是 Windows 10 / Windows 11 x64 原生客户端桌面**；
+  商业杀毒实时防护与 SmartScreen 下载信誉未验收，**A-10 不关闭**。证据见
+  [`a10-win11-arm-stduser-20261228/README.md`](a10-win11-arm-stduser-20261228/README.md)。

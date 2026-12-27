@@ -1,0 +1,9 @@
+{
+  "count": 1,
+  "mode": "hybrid",
+  "source": "ocr-scan-ci.pdf",
+  "matched": "向量+关键词",
+  "exact": true,
+  "text_contains_serial": true,
+  "text_excerpt": "KnowledgeHub OCR\nWindows x64 verification\nSerial 20261227"
+}

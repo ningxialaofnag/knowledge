@@ -1,0 +1,33 @@
+{
+  "repository": "ningxialaofnag/knowledge",
+  "workflow": "A10 Windows 11 ARM64 client desktop standard-user fresh install verification",
+  "run_id": 52142383429,
+  "run_number": 1,
+  "run_url": "https://github.com/ningxialaofnag/knowledge/actions/runs/52142383429",
+  "event": "push",
+  "head_branch": "a10-win11-arm-stduser-2072",
+  "head_sha": "03980022a44dd22f1b3b6fe76d97720a0e0e06e6",
+  "status": "completed",
+  "conclusion": "success",
+  "created_at": "2026-12-27T17:06:23Z",
+  "updated_at": "2026-12-27T17:23:56Z",
+  "jobs": [
+    {
+      "id": 161234110402,
+      "name": "standard-user",
+      "status": "completed",
+      "conclusion": "success",
+      "started_at": "2026-12-27T17:06:25Z",
+      "completed_at": "2026-12-27T17:23:55Z",
+      "html_url": "https://github.com/ningxialaofnag/knowledge/actions/runs/52142383429/job/161234110402"
+    }
+  ],
+  "artifacts": [
+    {
+      "name": "a10-win11-arm-stduser-2072-evidence",
+      "size_in_bytes": 77755,
+      "created_at": "2026-12-27T17:23:50Z"
+    }
+  ],
+  "artifact_sha256": "99c6f1bc3512ce5f48195eed49a6bf0d8b81842d281257da851b5fd4ac7f91d9"
+}
