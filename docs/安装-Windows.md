@@ -63,6 +63,8 @@
   `HKCU\Software\Microsoft\Windows\CurrentVersion\Run` 的「知识中枢」值，
   不需要管理员；用 `runtime\venv\Scripts\pythonw.exe` 直接调用
   `windows\kbctl.py start`。`--no-autostart` 关闭它，不动其它启动项。
+  **登录启动只拉起四个后台服务，不会自动弹出桌面窗口**；登录后双击
+  `windows\启动知识中枢.cmd` 打开窗口（服务已在运行时桌面壳会直接接入）。
 - **卸载**：双击 `windows\卸载知识中枢.cmd`。默认停止四个服务、移除登录启动项并
   删除 `runtime\`（两个 venv、模型、缓存）；**知识存储根、其中的知识数据以及应用级
   指针 `%APPDATA%\知识中枢\知识存储位置.txt` 始终保留**。`--keep-runtime` 只停服务

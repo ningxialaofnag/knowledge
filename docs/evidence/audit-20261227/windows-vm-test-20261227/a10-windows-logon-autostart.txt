@@ -1,0 +1,94 @@
+# A-10 续验：Windows 登录自启动实测（Windows 11 ARM64 + x64 模拟层，测试知识根 C:\kb-root60）
+时间：2026-12-27 13:20:29
+
+[1] 初始状态
+rc=0
+ABOUT=2.0.67 4c63ef252f35e4af1038d026e5b3efe92fd3df2a
+WIN 5356 hwnd=0 title=
+WIN 10192 hwnd=395546 title=知识中枢
+
+
+[2] 启用登录启动（安装目录 runtime\venv 的 python.exe windows\autostart.py --on）
+rc=0
+已开启登录后自动启动："C:\kb60\知识中枢-2.0.60\runtime\venv\Scripts\pythonw.exe" "C:\kb60\知识中枢-2.0.60\windows\kbctl.py" start
+AUTOSTART_RC=0
+RUN_VALUE="C:\kb60\知识中枢-2.0.60\runtime\venv\Scripts\pythonw.exe" "C:\kb60\知识中枢-2.0.60\windows\kbctl.py" start
+
+
+[3] 优雅关闭当前 WebView2 窗口（应停四服务）
+rc=0
+OLD_WINDOW_COUNT=1
+CLOSE_SENT pid=10192
+WINDOW_STILL=0
+PORT 8766 DOWN
+PORT 8767 DOWN
+PORT 8770 DOWN
+PORT 8771 DOWN
+
+
+[4] 重启 Windows 11（shutdown /r /t 0）
+rc=255
+SHUTDOWN_RC=0
+
+[5] 等待重启完成并等待登录后 HKCU Run 自动拉起四服务
+（CLIXML 进度噪声已去除；下面保留首次约 50 秒探测与随后 13:22:20 复测）
+（首次探测说明：脚本把空响应误标成 ready=True；实际读取为空。约 50 秒时仅 8770=200，其余服务尚在启动；不作为成功依据。）
+
+[6] 登录自启后的状态（无需手动启动）
+rc=0
+PORTS={"version":1,"ports":{"http":8766,"legacy":8770,"api":8767,"agent":8771}}
+HTTP 8766 ERR
+HTTP 8767 ERR
+HTTP 8770 200
+HTTP 8771 ERR
+PROC 8820 python hwnd=0 title=
+PROC 9520 python hwnd=0 title=
+PROC 9852 python hwnd=0 title=
+PROC 9912 python hwnd=0 title=
+PROC 10020 python hwnd=0 title=
+PROC 10048 python hwnd=0 title=
+PROC 10184 pythonw hwnd=0 title=
+PROC 10204 pythonw hwnd=0 title=
+RUN_VALUE="C:\kb60\知识中枢-2.0.60\runtime\venv\Scripts\pythonw.exe" "C:\kb60\知识中枢-2.0.60\windows\kbctl.py" start
+
+
+END 2026-12-27 13:21:55
+
+--- 登录后等待服务全部就绪（13:22:20 左右）复测 ---
+
+ABOUT=2.0.67 4c63ef252f35e4af1038d026e5b3efe92fd3df2a
+HEALTH=ok
+STATS docs=9 compiled=8 kpages=8
+PROC 5788 python hwnd=0 title=
+PROC 7688 python hwnd=0 title=
+PROC 8820 python hwnd=0 title=
+PROC 9520 python hwnd=0 title=
+PROC 9736 python hwnd=0 title=
+PROC 9852 python hwnd=0 title=
+PROC 9912 python hwnd=0 title=
+PROC 10020 python hwnd=0 title=
+PROC 10048 python hwnd=0 title=
+PROC 10072 python hwnd=0 title=
+RUN_VALUE="C:\kb60\知识中枢-2.0.60\runtime\venv\Scripts\pythonw.exe" "C:\kb60\知识中枢-2.0.60\windows\kbctl.py" start
+
+--- 登录自启只拉起后台；现在按日常入口重开桌面窗口（同 windows/kbshell.py）---
+
+rc=0
+NO_EXISTING_SHELL_WINDOW
+SHELL_STARTED pid=7408
+ABOUT version=2.0.67 commit=4c63ef252f35e4af1038d026e5b3efe92fd3df2a
+SHELL_READY pid=7408 window=
+CDP_PAGE title=知识中枢 url=http://127.0.0.1:8766/?page=agent ws=ws://127.0.0.1:9222/devtools/page/B713BF1D0A0174B5445664FB4A11292F
+
+
+[7] 恢复测试前状态：关闭登录自启动、关闭窗口停服务、关机
+已关闭登录后自动启动。
+OFF_RC=0
+RUN_AFTER_OFF=
+WINDOWS=1
+CLOSE_SENT=4472
+PORT 8766 DOWN
+PORT 8767 DOWN
+PORT 8770 DOWN
+PORT 8771 DOWN
+SHUTDOWN_RC=0
