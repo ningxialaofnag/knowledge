@@ -1,0 +1,167 @@
+{
+ "base": "C:\\kb60\\知识中枢-2.0.60",
+ "files": {
+  "app.py": {
+   "exists": true,
+   "sha256": "5b5d5dabbb1d1155a13c1efcf5eafd7ccada22555f152aedb3bc3a84881d9f74",
+   "size": 119340
+  },
+  "upload_handler.py": {
+   "exists": true,
+   "sha256": "50e6eab549c49394e536082976d138d69d3a2029e02dd951d9a4184597e02113",
+   "size": 25849
+  },
+  "fast_compile.py": {
+   "exists": true,
+   "sha256": "a5e667bce2c6e9e530e3f029b08fecc1b02ae7b6c8b444a81b59c4fe6dc19481",
+   "size": 9640
+  },
+  "night_worker.py": {
+   "exists": true,
+   "sha256": "df19d1fd36e27878973d5b9257083821cd2737603b37da10f577a1084c40c675",
+   "size": 43550
+  },
+  "knot.py": {
+   "exists": true,
+   "sha256": "e94f91b8e0b59b16de5a0016aa9346805e3b5b6e179f9dd41046612a663f36c0",
+   "size": 9215
+  },
+  "doc_pipeline.py": {
+   "exists": true,
+   "sha256": "ce71b94775078c430b746b94f91eceffeeeff461288a74d3cdbbd374fe5e54cb",
+   "size": 13942
+  },
+  "config.py": {
+   "exists": true,
+   "sha256": "0e27b5bb6fa9326d4dba10f255951ab8645cf0951ab30f7edfb2e70baeb53754",
+   "size": 16386
+  },
+  "CHANGELOG.md": {
+   "exists": true,
+   "sha256": "fff62984193f5f90e1cda370df54d1943428cff853f23aa6abb2fa9efce6521c",
+   "size": 245044
+  },
+  "README.md": {
+   "exists": true,
+   "sha256": "fec9ed0da286303aaef4b94bec8cd3d0fdb65123ca041676fef0e7083f108b7e",
+   "size": 54781
+  },
+  "README.en.md": {
+   "exists": true,
+   "sha256": "0ccc0b74bf7056725c69ab16fa8eefea3403fd88b5e736d1667ab3bd49e0c761",
+   "size": 23902
+  },
+  "docs/安装-Windows.md": {
+   "exists": true,
+   "sha256": "361c98dabd96337ec583af189ff70489da59450b46f04adbdd829a4e3328e394",
+   "size": 10732
+  },
+  "kb-next/builtin/extensions.json": {
+   "exists": true,
+   "sha256": "d50a5356844493f4136a2fc153c51b2759dbf3e4882dc61976ae9613d02696df",
+   "size": 4536
+  },
+  "kb-next/pyproject.toml": {
+   "exists": true,
+   "sha256": "8c24c95383e6c98ad3d558e8114c09f8ae1a89be99637b95942432c44c59af07",
+   "size": 7253
+  },
+  "kb-next/src/kb_core/__init__.py": {
+   "exists": true,
+   "sha256": "ef547c3d6566de27ba2cb5fe04be1ec2a0f33be36f3887a19ba9c6e43d536494",
+   "size": 173
+  },
+  "kb-next/src/langbot/__init__.py": {
+   "exists": true,
+   "sha256": "03c33dbb0e80611766b532e9d0143eb17592e99a6bd4970279110e0932273996",
+   "size": 284
+  },
+  "kb-next/src/langbot/pkg/product/version.py": {
+   "exists": true,
+   "sha256": "c788ba1cdba85d075dcc5a8d3aac069d03918d138cc81de144e998fb0fcbed5d",
+   "size": 358
+  },
+  "kb-next/src/langbot/pkg/product/settings/legacy_projection.py": {
+   "exists": true,
+   "sha256": "58ed0946fa5ef1b8f0fac4939be175bc6a1d0d74f8d89e4ce3369a0e5bcf3c91",
+   "size": 15394
+  },
+  "mac/KBShell": {
+   "exists": true,
+   "sha256": "63c4679158468cb2aa7b6b7f46e90dedbe35371db14d346b580011150600ad20",
+   "size": 410192
+  },
+  "paddle_boot.py": {
+   "exists": true,
+   "sha256": "4d86ff9b00df4c23143d8eadedfc5273aec46ffdcb63cadf1f405cecf92a5ca2",
+   "size": 5887
+  },
+  "windows/install_paths.py": {
+   "exists": true,
+   "sha256": "3b0f3b838fbb311757cd887e4b1cea64a76a1c74ba623ef3724f45dd24068219",
+   "size": 3282
+  },
+  "windows/setup.py": {
+   "exists": true,
+   "sha256": "8714485831952347d492c40394df93ae1cee9a14b5d85b7d0d30c11c624f0be7",
+   "size": 30243
+  },
+  "windows/uninstall.py": {
+   "exists": true,
+   "sha256": "ef4f54ad35bed9d40eb24c1c13f68abec13e12a6e39450a01df8ab035c89e9b4",
+   "size": 13943
+  },
+  "windows/autostart.py": {
+   "exists": true,
+   "sha256": "4c4d23d53279de6d56c2bd8804e97ff6072de811b64f5c9898b030cb6b9bd131",
+   "size": 6260
+  },
+  "windows/build_zip.py": {
+   "exists": true,
+   "sha256": "63392f1e3d88174392e262319d289398f8f6a9c4eb6c3a0d1542aae17c3cd3d8",
+   "size": 4204
+  },
+  "kb-next/tests/product/test_step12b_projection_data_root.py": {
+   "exists": true,
+   "sha256": "abe5eb55a65cc2b4254fb3e404e5945d6846ffb55c57c6b96e5c772ad08eac16",
+   "size": 3140
+  },
+  "kb-next/tests/product/test_windows_uninstall_no_setup_s706.py": {
+   "exists": true,
+   "sha256": "e70b683c58d7d5b01f28bbc448ec155a6b3d74111068df36c4e838c3b8fb2b6f",
+   "size": 2432
+  },
+  "hybrid_search.py": {
+   "exists": true,
+   "sha256": "6736f2f74c656cad4de6d00fe42f5d4c22260097efb19dae4bf908196db5479c",
+   "size": 28140
+  },
+  "kb-next/src/kb_core/retrieval.py": {
+   "exists": true,
+   "sha256": "50a9e51faa6f126969e33ae2624871be0108e669f94923ec9ddf9f4528bc945c",
+   "size": 28372
+  },
+  "templates/main.html": {
+   "exists": true,
+   "sha256": "4dab334b8fcb65b4c48d14c44014274da26f6c393ad3c2ec8ffb34913554fdac",
+   "size": 663450
+  },
+  "kb-next/tests/kb_core/test_retrieval_qa.py": {
+   "exists": true,
+   "sha256": "0d0376b63444c3a6adc35f5ffe5cdf983475b48620cab9d3e538b840ee9424e1",
+   "size": 5552
+  },
+  "kb-next/tests/product/test_search_excerpt_s708.py": {
+   "exists": true,
+   "sha256": "4a1b4f3d34aef9ad8dcf34ba937de250659103236ef4192c71202b0dbce28659",
+   "size": 695
+  }
+ },
+ "release_meta": {
+  "version": "2.0.69",
+  "tag": "v2.0.69",
+  "commit": "032c9d4a22390bc19e5697f8b3f3a749e38b4f3d",
+  "installed_at": 1798355027.513788
+ },
+ "root_pointer": "C:\\kb-root60"
+}

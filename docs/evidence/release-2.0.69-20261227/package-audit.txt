@@ -1,0 +1,127 @@
+version 2.0.69
+source_hashes:
+  5b5d5dabbb1d1155a13c1efcf5eafd7ccada22555f152aedb3bc3a84881d9f74 app.py
+  50e6eab549c49394e536082976d138d69d3a2029e02dd951d9a4184597e02113 upload_handler.py
+  a5e667bce2c6e9e530e3f029b08fecc1b02ae7b6c8b444a81b59c4fe6dc19481 fast_compile.py
+  df19d1fd36e27878973d5b9257083821cd2737603b37da10f577a1084c40c675 night_worker.py
+  e94f91b8e0b59b16de5a0016aa9346805e3b5b6e179f9dd41046612a663f36c0 knot.py
+  ce71b94775078c430b746b94f91eceffeeeff461288a74d3cdbbd374fe5e54cb doc_pipeline.py
+  0e27b5bb6fa9326d4dba10f255951ab8645cf0951ab30f7edfb2e70baeb53754 config.py
+  fff62984193f5f90e1cda370df54d1943428cff853f23aa6abb2fa9efce6521c CHANGELOG.md
+  fec9ed0da286303aaef4b94bec8cd3d0fdb65123ca041676fef0e7083f108b7e README.md
+  0ccc0b74bf7056725c69ab16fa8eefea3403fd88b5e736d1667ab3bd49e0c761 README.en.md
+  361c98dabd96337ec583af189ff70489da59450b46f04adbdd829a4e3328e394 docs/安装-Windows.md
+  d50a5356844493f4136a2fc153c51b2759dbf3e4882dc61976ae9613d02696df kb-next/builtin/extensions.json
+  8c24c95383e6c98ad3d558e8114c09f8ae1a89be99637b95942432c44c59af07 kb-next/pyproject.toml
+  ef547c3d6566de27ba2cb5fe04be1ec2a0f33be36f3887a19ba9c6e43d536494 kb-next/src/kb_core/__init__.py
+  03c33dbb0e80611766b532e9d0143eb17592e99a6bd4970279110e0932273996 kb-next/src/langbot/__init__.py
+  c788ba1cdba85d075dcc5a8d3aac069d03918d138cc81de144e998fb0fcbed5d kb-next/src/langbot/pkg/product/version.py
+  63c4679158468cb2aa7b6b7f46e90dedbe35371db14d346b580011150600ad20 mac/KBShell
+  4d86ff9b00df4c23143d8eadedfc5273aec46ffdcb63cadf1f405cecf92a5ca2 paddle_boot.py
+  3b0f3b838fbb311757cd887e4b1cea64a76a1c74ba623ef3724f45dd24068219 windows/install_paths.py
+  8714485831952347d492c40394df93ae1cee9a14b5d85b7d0d30c11c624f0be7 windows/setup.py
+  ef4f54ad35bed9d40eb24c1c13f68abec13e12a6e39450a01df8ab035c89e9b4 windows/uninstall.py
+  4c4d23d53279de6d56c2bd8804e97ff6072de811b64f5c9898b030cb6b9bd131 windows/autostart.py
+  63392f1e3d88174392e262319d289398f8f6a9c4eb6c3a0d1542aae17c3cd3d8 windows/build_zip.py
+  58ed0946fa5ef1b8f0fac4939be175bc6a1d0d74f8d89e4ce3369a0e5bcf3c91 kb-next/src/langbot/pkg/product/settings/legacy_projection.py
+  6736f2f74c656cad4de6d00fe42f5d4c22260097efb19dae4bf908196db5479c hybrid_search.py
+  50a9e51faa6f126969e33ae2624871be0108e669f94923ec9ddf9f4528bc945c kb-next/src/kb_core/retrieval.py
+  4dab334b8fcb65b4c48d14c44014274da26f6c393ad3c2ec8ffb34913554fdac templates/main.html
+  abe5eb55a65cc2b4254fb3e404e5945d6846ffb55c57c6b96e5c772ad08eac16 kb-next/tests/product/test_step12b_projection_data_root.py
+  e70b683c58d7d5b01f28bbc448ec155a6b3d74111068df36c4e838c3b8fb2b6f kb-next/tests/product/test_windows_uninstall_no_setup_s706.py
+  0d0376b63444c3a6adc35f5ffe5cdf983475b48620cab9d3e538b840ee9424e1 kb-next/tests/kb_core/test_retrieval_qa.py
+  4a1b4f3d34aef9ad8dcf34ba937de250659103236ef4192c71202b0dbce28659 kb-next/tests/product/test_search_excerpt_s708.py
+fpk outer entries= 38
+fpk-app entries= 3328 files= 2927
+fpk entries=2927 files=2927 private=0
+fpk app.py present=True sha_match=True
+fpk upload_handler.py present=True sha_match=True
+fpk fast_compile.py present=True sha_match=True
+fpk night_worker.py present=True sha_match=True
+fpk knot.py present=True sha_match=True
+fpk doc_pipeline.py present=True sha_match=True
+fpk config.py present=True sha_match=True
+fpk CHANGELOG.md present=True sha_match=True
+fpk README.md present=True sha_match=True
+fpk README.en.md present=True sha_match=True
+fpk docs/安装-Windows.md present=True sha_match=True
+fpk kb-next/builtin/extensions.json present=True sha_match=True
+fpk kb-next/pyproject.toml present=True sha_match=True
+fpk kb-next/src/kb_core/__init__.py present=True sha_match=True
+fpk kb-next/src/langbot/__init__.py present=True sha_match=True
+fpk kb-next/src/langbot/pkg/product/version.py present=True sha_match=True
+fpk mac/KBShell present=True sha_match=True
+fpk paddle_boot.py present=True sha_match=True
+fpk windows/install_paths.py present=True sha_match=True
+fpk windows/setup.py present=True sha_match=True
+fpk windows/uninstall.py present=True sha_match=True
+fpk windows/autostart.py present=True sha_match=True
+fpk windows/build_zip.py present=True sha_match=True
+fpk kb-next/src/langbot/pkg/product/settings/legacy_projection.py present=True sha_match=True
+fpk hybrid_search.py present=True sha_match=True
+fpk kb-next/src/kb_core/retrieval.py present=True sha_match=True
+fpk templates/main.html present=True sha_match=True
+winzip entries= 4476 files= 3988
+winzip entries=4476 files=3988 private=0
+winzip app.py present=True sha_match=True
+winzip upload_handler.py present=True sha_match=True
+winzip fast_compile.py present=True sha_match=True
+winzip night_worker.py present=True sha_match=True
+winzip knot.py present=True sha_match=True
+winzip doc_pipeline.py present=True sha_match=True
+winzip config.py present=True sha_match=True
+winzip CHANGELOG.md present=True sha_match=True
+winzip README.md present=True sha_match=True
+winzip README.en.md present=True sha_match=True
+winzip docs/安装-Windows.md present=True sha_match=True
+winzip kb-next/builtin/extensions.json present=True sha_match=True
+winzip kb-next/pyproject.toml present=True sha_match=True
+winzip kb-next/src/kb_core/__init__.py present=True sha_match=True
+winzip kb-next/src/langbot/__init__.py present=True sha_match=True
+winzip kb-next/src/langbot/pkg/product/version.py present=True sha_match=True
+winzip mac/KBShell present=True sha_match=True
+winzip paddle_boot.py present=True sha_match=True
+winzip windows/install_paths.py present=True sha_match=True
+winzip windows/setup.py present=True sha_match=True
+winzip windows/uninstall.py present=True sha_match=True
+winzip windows/autostart.py present=True sha_match=True
+winzip windows/build_zip.py present=True sha_match=True
+winzip kb-next/src/langbot/pkg/product/settings/legacy_projection.py present=True sha_match=True
+winzip hybrid_search.py present=True sha_match=True
+winzip kb-next/src/kb_core/retrieval.py present=True sha_match=True
+winzip templates/main.html present=True sha_match=True
+winzip kb-next/tests/product/test_step12b_projection_data_root.py present=True sha_match=True
+winzip kb-next/tests/product/test_windows_uninstall_no_setup_s706.py present=True sha_match=True
+winzip kb-next/tests/kb_core/test_retrieval_qa.py present=True sha_match=True
+winzip kb-next/tests/product/test_search_excerpt_s708.py present=True sha_match=True
+dmg files= 2968
+dmg entries=2968 files=2968 private=0
+dmg app.py present=True sha_match=True
+dmg upload_handler.py present=True sha_match=True
+dmg fast_compile.py present=True sha_match=True
+dmg night_worker.py present=True sha_match=True
+dmg knot.py present=True sha_match=True
+dmg doc_pipeline.py present=True sha_match=True
+dmg config.py present=True sha_match=True
+dmg CHANGELOG.md present=True sha_match=True
+dmg README.md present=True sha_match=True
+dmg README.en.md present=True sha_match=True
+dmg docs/安装-Windows.md present=True sha_match=True
+dmg kb-next/builtin/extensions.json present=True sha_match=True
+dmg kb-next/pyproject.toml present=True sha_match=True
+dmg kb-next/src/kb_core/__init__.py present=True sha_match=True
+dmg kb-next/src/langbot/__init__.py present=True sha_match=True
+dmg kb-next/src/langbot/pkg/product/version.py present=True sha_match=True
+dmg mac/KBShell present=True sha_match=True
+dmg paddle_boot.py present=True sha_match=True
+dmg windows/install_paths.py present=True sha_match=True
+dmg windows/setup.py present=True sha_match=True
+dmg windows/uninstall.py present=True sha_match=True
+dmg windows/autostart.py present=True sha_match=True
+dmg windows/build_zip.py present=True sha_match=True
+dmg kb-next/src/langbot/pkg/product/settings/legacy_projection.py present=True sha_match=True
+dmg hybrid_search.py present=True sha_match=True
+dmg kb-next/src/kb_core/retrieval.py present=True sha_match=True
+dmg templates/main.html present=True sha_match=True
+private_entries= []
+ALL_KEY_MATCH= True failures= []

@@ -1,0 +1,30 @@
+== hv ==
+名字  : kb-release-verify-2069
+命令  : ./venv/bin/python docs/evidence/release-2.0.69-20261227/verify_remote.py
+开始  : 2026-12-27 14:56:00
+预检  : 内存空闲 95%  swap 已用 0.00M  超时 1200s
+
+LOCAL kb-agent_2.0.69_all.fpk 87606070 78541271b77129ce131741cabe44f1d0723bc40ea3dc61ef4351018241440c47
+LOCAL 知识中枢-2.0.69-macOS.dmg 52945346 67b1037b5b62da6712862206e22a13fd3b85a02e88aaa3bc5a3933fb42f8ebb3
+LOCAL 知识中枢-2.0.69-Windows-x64.zip 54203164 38b914e3e785dd164a34d2556a3b68685a805551824884a1ff867b2bb55e2804
+--- GitHub ---
+HTTP 200 release_id 499266917 tag v2.0.69 prerelease False draft False
+ASSET kb-agent_2.0.69_all.fpk 87606070 78541271b77129ce131741cabe44f1d0723bc40ea3dc61ef4351018241440c47 MATCH True
+ASSET KnowledgeHub-2.0.69-macOS.dmg 52945346 67b1037b5b62da6712862206e22a13fd3b85a02e88aaa3bc5a3933fb42f8ebb3 MATCH True
+ASSET KnowledgeHub-2.0.69-Windows-x64.zip 54203164 38b914e3e785dd164a34d2556a3b68685a805551824884a1ff867b2bb55e2804 MATCH True
+GH_ALL_MATCH True
+GH_RELEASES [('v2.0.69', 499266917)]
+--- Gitee ---
+release_id 1523589 tag v2.0.69 prerelease False
+DOWNLOAD kb-agent_2.0.69_all.fpk bytes 87606070 expected 87606070 sha256 78541271b77129ce131741cabe44f1d0723bc40ea3dc61ef4351018241440c47 HTTP 200 HTTP_OK True MATCH True
+DOWNLOAD 知识中枢-2.0.69-macOS.dmg bytes 52945346 expected 52945346 sha256 67b1037b5b62da6712862206e22a13fd3b85a02e88aaa3bc5a3933fb42f8ebb3 HTTP 200 HTTP_OK True MATCH True
+DOWNLOAD 知识中枢-2.0.69-Windows-x64.zip bytes 54203164 expected 54203164 sha256 38b914e3e785dd164a34d2556a3b68685a805551824884a1ff867b2bb55e2804 HTTP 200 HTTP_OK True MATCH True
+GT_ALL_MATCH True
+GT_RELEASES [('v2.0.69', 1523589)]
+
+== hv 账单 ==
+耗时      : 123s
+退出码    : 0
+峰值内存  : 0.03 GB
+峰值 CPU  : 8%  （macOS 单核算 100%，M4 Pro 共 1200%）
+日志      : /Users/kevin/Library/Logs/heavy/20261227-145600_kb-release-verify-2069.log
