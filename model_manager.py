@@ -21,7 +21,10 @@ import config
 import rag_utils as ru
 
 BASE = os.path.dirname(os.path.abspath(__file__))
-CFG = os.path.join(config.DATA_DIR, 'config/models.json')
+# 与 config.LLM_CONFIG 共用同一个值：此前两处分别用「config, models.json」
+# 和字符串 'config/models.json' 拼接，Windows 下会得到两个写法不同的路径；
+# 若设置了 RAG_LLM_CONFIG，种子读取和 load()/save() 甚至会读写不同文件。
+CFG = config.LLM_CONFIG
 SECRET_FILE = os.path.join(config.DATA_DIR, 'config/.models_secret')
 MASK = '••••••••'
 TEST_TIMEOUT = int(os.environ.get('RAG_MODEL_TEST_TIMEOUT', '15'))
