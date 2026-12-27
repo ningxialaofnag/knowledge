@@ -50,6 +50,12 @@ peeled **`032c9d4a22390bc19e5697f8b3f3a749e38b4f3d`**）。
   `ALL_KEY_MATCH=True failures=[]`。三包中 `hybrid_search.py`、`kb_core/retrieval.py`、
   `templates/main.html`、两套新回归、版本文件与 KBShell 均与主线 SHA-256 一致。
   **真实 API Key、加密密钥、`.models_secret` 与知识根运行配置均不在任何公开包内。**
+- **补跑统一界面审计**（2.0.69 改了 `templates/main.html`，按 AGENTS 必须补）：
+  2.0.69 已升级的真实生产 8765，`hv kb-ui-audit-2069-quick ./venv/bin/python
+  tools/ui/audit.py --quick`；**8 页 × 6 档 = 48 项全部 ok，`== FAIL: 0 ==`**，
+  142s，峰值内存 0.85GB / 单核 CPU 89%，rc0（`ui-audit-quick-2069.log`、
+  `ui-audit-quick-2069.json`）。审计后 `/api/about` 仍为 2.0.69 /
+  `032c9d4a2239…`，`/api/health` ok、nodes 1,443 / edges 6,354。
 
 ## 四、三平台包（2.0.69）
 

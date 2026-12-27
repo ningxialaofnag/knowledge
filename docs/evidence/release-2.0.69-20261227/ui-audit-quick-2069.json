@@ -1,0 +1,1267 @@
+{
+ "profiles": [
+  "320x568",
+  "375x667",
+  "390x844",
+  "768x1024",
+  "1024x768",
+  "1440x900"
+ ],
+ "fails": [],
+ "report": {
+  "320x568": {
+   "label": "最窄手机",
+   "pages": {
+    "dash": {
+     "off": [],
+     "docOverflow": 0,
+     "vOverflow": 0
+    },
+    "agent": {
+     "off": [],
+     "W": 320,
+     "H": 514,
+     "chatW": 248,
+     "gut": [
+      "none",
+      "none"
+     ],
+     "rail": false,
+     "shell": {
+      "view": "v-agent",
+      "body": "agent-page",
+      "title": "智能写作",
+      "groups": 3,
+      "items": 9,
+      "frame": true
+     },
+     "mat": {
+      "open": true,
+      "left": 0,
+      "right": 320,
+      "top": 93,
+      "bottom": 514,
+      "w": 320,
+      "h": 421,
+      "over": 0,
+      "missing": [],
+      "canScroll": true,
+      "items": 0
+     },
+     "side": {
+      "drawer": {
+       "on": true,
+       "left": 0,
+       "mask": true
+      },
+      "closed": true,
+      "topbar": {
+       "h": 46,
+       "menu": "flex",
+       "newBtn": "flex",
+       "label": "\"最近对话\""
+      },
+      "newChat": {
+       "title": "新对话",
+       "msgs": 0
+      }
+     }
+    },
+    "search": {
+     "off": [],
+     "docOverflow": 0,
+     "vOverflow": 0
+    },
+    "docs": {
+     "off": [],
+     "docOverflow": 0,
+     "vOverflow": 0
+    },
+    "wiki": {
+     "off": [],
+     "docOverflow": 0,
+     "vOverflow": 0
+    },
+    "nebula": {
+     "off": [],
+     "docOverflow": 0,
+     "vOverflow": 0
+    },
+    "eval": {
+     "off": [],
+     "docOverflow": 0,
+     "vOverflow": 0
+    },
+    "settings": {
+     "off": [],
+     "docOverflow": 0,
+     "vOverflow": 0
+    }
+   },
+   "nebulaFrame": {
+    "frame": true,
+    "w": 320,
+    "h": 514,
+    "side": "flex",
+    "src": "nebula/universe/?embed=1",
+    "universe": true,
+    "live": true,
+    "rel": {
+     "loaded": true,
+     "loading": false,
+     "error": "",
+     "nodes": 835,
+     "links": 2202,
+     "shownNodes": 835,
+     "shownLinks": 2202,
+     "selected": null,
+     "hover": null,
+     "typeFocus": null,
+     "edgeFocus": null,
+     "routeCluster": null,
+     "note": "",
+     "search": {
+      "q": "",
+      "done": false,
+      "loading": false,
+      "total": 0,
+      "items": 0,
+      "error": ""
+     },
+     "outside": null,
+     "docs": 0,
+     "mobileLimit": 200,
+     "sig": "c860f1768ac7",
+     "lastSync": 1798355503829,
+     "zoom": 1,
+     "cam": {
+      "cx": 20.5,
+      "cy": -47.54999999999998,
+      "zoom": 1
+     },
+     "cruise": false,
+     "growth": null,
+     "overview": [
+      {
+       "id": "documents",
+       "nodes": 16,
+       "edges": 9
+      },
+      {
+       "id": "conversations",
+       "nodes": 0,
+       "edges": 0
+      },
+      {
+       "id": "knowledge",
+       "nodes": 9,
+       "edges": 13
+      },
+      {
+       "id": "sources",
+       "nodes": 20,
+       "edges": 48
+      },
+      {
+       "id": "topics",
+       "nodes": 20,
+       "edges": 48
+      }
+     ]
+    },
+    "docs": 239,
+    "nodes": 1443,
+    "edges": 6354,
+    "docStats": {
+     "source": 3,
+     "sourceTotal": 239,
+     "limit": 6,
+     "nodes": 3,
+     "aggregated": 3
+    },
+    "metrics": {
+     "nodes": "1,443",
+     "edges": "6,354",
+     "clusters": "5",
+     "topics": "20",
+     "docs": "239",
+     "kpages": "299",
+     "conversations": "28,138",
+     "sources": "166"
+    },
+    "innerW": 320,
+    "stage": "none",
+    "mobile": "block",
+    "mobileGraph": {
+     "shown": true,
+     "w": 294,
+     "h": 409,
+     "view": "focus",
+     "selected": "topics",
+     "drawn": 2,
+     "labels": 5,
+     "labelText": "国电电力发展股份…科技信息部按需调度单一来源采购数字化转型",
+     "clusters": 1
+    },
+    "stageBox": {
+     "w": 0,
+     "h": 0
+    },
+    "mobileTabs": {
+     "focus": {
+      "view": "focus",
+      "selected": "topics",
+      "labels": 5,
+      "labelText": "国电电力发展股份…科技信息部按需调度单一来源采购数字化转型"
+     },
+     "library": {
+      "view": "library",
+      "selected": "documents",
+      "labels": 4,
+      "labelText": "项目管理178 篇总结计划54 篇SynologyDr7 篇文档库239 篇"
+     }
+    }
+   },
+   "consoleErrors": []
+  },
+  "375x667": {
+   "label": "iPhone 8",
+   "pages": {
+    "dash": {
+     "off": [],
+     "docOverflow": 0,
+     "vOverflow": 0
+    },
+    "agent": {
+     "off": [],
+     "W": 375,
+     "H": 613,
+     "chatW": 303,
+     "gut": [
+      "none",
+      "none"
+     ],
+     "rail": false,
+     "shell": {
+      "view": "v-agent",
+      "body": "agent-page",
+      "title": "智能写作",
+      "groups": 3,
+      "items": 9,
+      "frame": true
+     },
+     "mat": {
+      "open": true,
+      "left": 0,
+      "right": 375,
+      "top": 191,
+      "bottom": 613,
+      "w": 375,
+      "h": 422,
+      "over": 0,
+      "missing": [],
+      "canScroll": true,
+      "items": 0
+     },
+     "side": {
+      "drawer": {
+       "on": true,
+       "left": 0,
+       "mask": true
+      },
+      "closed": true,
+      "topbar": {
+       "h": 46,
+       "menu": "flex",
+       "newBtn": "flex",
+       "label": "\"最近对话\""
+      },
+      "newChat": {
+       "title": "新对话",
+       "msgs": 0
+      }
+     }
+    },
+    "search": {
+     "off": [],
+     "docOverflow": 0,
+     "vOverflow": 0
+    },
+    "docs": {
+     "off": [],
+     "docOverflow": 0,
+     "vOverflow": 0
+    },
+    "wiki": {
+     "off": [],
+     "docOverflow": 0,
+     "vOverflow": 0
+    },
+    "nebula": {
+     "off": [],
+     "docOverflow": 0,
+     "vOverflow": 0
+    },
+    "eval": {
+     "off": [],
+     "docOverflow": 0,
+     "vOverflow": 0
+    },
+    "settings": {
+     "off": [],
+     "docOverflow": 0,
+     "vOverflow": 0
+    }
+   },
+   "nebulaFrame": {
+    "frame": true,
+    "w": 375,
+    "h": 613,
+    "side": "flex",
+    "src": "nebula/universe/?embed=1",
+    "universe": true,
+    "live": true,
+    "rel": {
+     "loaded": true,
+     "loading": false,
+     "error": "",
+     "nodes": 835,
+     "links": 2202,
+     "shownNodes": 835,
+     "shownLinks": 2202,
+     "selected": null,
+     "hover": null,
+     "typeFocus": null,
+     "edgeFocus": null,
+     "routeCluster": null,
+     "note": "",
+     "search": {
+      "q": "",
+      "done": false,
+      "loading": false,
+      "total": 0,
+      "items": 0,
+      "error": ""
+     },
+     "outside": null,
+     "docs": 0,
+     "mobileLimit": 200,
+     "sig": "c860f1768ac7",
+     "lastSync": 1798355526222,
+     "zoom": 1,
+     "cam": {
+      "cx": 20.5,
+      "cy": -47.54999999999998,
+      "zoom": 1
+     },
+     "cruise": false,
+     "growth": null,
+     "overview": [
+      {
+       "id": "documents",
+       "nodes": 16,
+       "edges": 9
+      },
+      {
+       "id": "conversations",
+       "nodes": 0,
+       "edges": 0
+      },
+      {
+       "id": "knowledge",
+       "nodes": 9,
+       "edges": 13
+      },
+      {
+       "id": "sources",
+       "nodes": 20,
+       "edges": 48
+      },
+      {
+       "id": "topics",
+       "nodes": 20,
+       "edges": 48
+      }
+     ]
+    },
+    "docs": 239,
+    "nodes": 1443,
+    "edges": 6354,
+    "docStats": {
+     "source": 3,
+     "sourceTotal": 239,
+     "limit": 6,
+     "nodes": 3,
+     "aggregated": 3
+    },
+    "metrics": {
+     "nodes": "1,443",
+     "edges": "6,354",
+     "clusters": "5",
+     "topics": "20",
+     "docs": "239",
+     "kpages": "299",
+     "conversations": "28,138",
+     "sources": "166"
+    },
+    "innerW": 375,
+    "stage": "none",
+    "mobile": "block",
+    "mobileGraph": {
+     "shown": true,
+     "w": 349,
+     "h": 486,
+     "view": "focus",
+     "selected": "topics",
+     "drawn": 2,
+     "labels": 5,
+     "labelText": "国电电力发展股份…科技信息部按需调度单一来源采购数字化转型",
+     "clusters": 1
+    },
+    "stageBox": {
+     "w": 0,
+     "h": 0
+    },
+    "mobileTabs": {
+     "focus": {
+      "view": "focus",
+      "selected": "topics",
+      "labels": 5,
+      "labelText": "国电电力发展股份…科技信息部按需调度单一来源采购数字化转型"
+     },
+     "library": {
+      "view": "library",
+      "selected": "documents",
+      "labels": 4,
+      "labelText": "项目管理178 篇总结计划54 篇SynologyDr7 篇文档库239 篇"
+     }
+    }
+   },
+   "consoleErrors": []
+  },
+  "390x844": {
+   "label": "iPhone 13/14",
+   "pages": {
+    "dash": {
+     "off": [],
+     "docOverflow": 0,
+     "vOverflow": 0
+    },
+    "agent": {
+     "off": [],
+     "W": 390,
+     "H": 790,
+     "chatW": 318,
+     "gut": [
+      "none",
+      "none"
+     ],
+     "rail": false,
+     "shell": {
+      "view": "v-agent",
+      "body": "agent-page",
+      "title": "智能写作",
+      "groups": 3,
+      "items": 9,
+      "frame": true
+     },
+     "mat": {
+      "open": true,
+      "left": 0,
+      "right": 390,
+      "top": 388,
+      "bottom": 790,
+      "w": 390,
+      "h": 402,
+      "over": 0,
+      "missing": [],
+      "canScroll": true,
+      "items": 0
+     },
+     "side": {
+      "drawer": {
+       "on": true,
+       "left": 0,
+       "mask": true
+      },
+      "closed": true,
+      "topbar": {
+       "h": 46,
+       "menu": "flex",
+       "newBtn": "flex",
+       "label": "\"最近对话\""
+      },
+      "newChat": {
+       "title": "新对话",
+       "msgs": 0
+      }
+     }
+    },
+    "search": {
+     "off": [],
+     "docOverflow": 0,
+     "vOverflow": 0
+    },
+    "docs": {
+     "off": [],
+     "docOverflow": 0,
+     "vOverflow": 0
+    },
+    "wiki": {
+     "off": [],
+     "docOverflow": 0,
+     "vOverflow": 0
+    },
+    "nebula": {
+     "off": [],
+     "docOverflow": 0,
+     "vOverflow": 0
+    },
+    "eval": {
+     "off": [],
+     "docOverflow": 0,
+     "vOverflow": 0
+    },
+    "settings": {
+     "off": [],
+     "docOverflow": 0,
+     "vOverflow": 0
+    }
+   },
+   "nebulaFrame": {
+    "frame": true,
+    "w": 390,
+    "h": 790,
+    "side": "flex",
+    "src": "nebula/universe/?embed=1",
+    "universe": true,
+    "live": true,
+    "rel": {
+     "loaded": true,
+     "loading": false,
+     "error": "",
+     "nodes": 835,
+     "links": 2202,
+     "shownNodes": 835,
+     "shownLinks": 2202,
+     "selected": null,
+     "hover": null,
+     "typeFocus": null,
+     "edgeFocus": null,
+     "routeCluster": null,
+     "note": "",
+     "search": {
+      "q": "",
+      "done": false,
+      "loading": false,
+      "total": 0,
+      "items": 0,
+      "error": ""
+     },
+     "outside": null,
+     "docs": 0,
+     "mobileLimit": 200,
+     "sig": "c860f1768ac7",
+     "lastSync": 1798355549665,
+     "zoom": 1,
+     "cam": {
+      "cx": 20.5,
+      "cy": -47.54999999999998,
+      "zoom": 1
+     },
+     "cruise": false,
+     "growth": null,
+     "overview": [
+      {
+       "id": "documents",
+       "nodes": 16,
+       "edges": 9
+      },
+      {
+       "id": "conversations",
+       "nodes": 0,
+       "edges": 0
+      },
+      {
+       "id": "knowledge",
+       "nodes": 9,
+       "edges": 13
+      },
+      {
+       "id": "sources",
+       "nodes": 20,
+       "edges": 48
+      },
+      {
+       "id": "topics",
+       "nodes": 20,
+       "edges": 48
+      }
+     ]
+    },
+    "docs": 239,
+    "nodes": 1443,
+    "edges": 6354,
+    "docStats": {
+     "source": 3,
+     "sourceTotal": 239,
+     "limit": 6,
+     "nodes": 3,
+     "aggregated": 3
+    },
+    "metrics": {
+     "nodes": "1,443",
+     "edges": "6,354",
+     "clusters": "5",
+     "topics": "20",
+     "docs": "239",
+     "kpages": "299",
+     "conversations": "28,138",
+     "sources": "166"
+    },
+    "innerW": 390,
+    "stage": "none",
+    "mobile": "block",
+    "mobileGraph": {
+     "shown": true,
+     "w": 364,
+     "h": 506,
+     "view": "focus",
+     "selected": "topics",
+     "drawn": 2,
+     "labels": 5,
+     "labelText": "国电电力发展股份…科技信息部按需调度单一来源采购数字化转型",
+     "clusters": 1
+    },
+    "stageBox": {
+     "w": 0,
+     "h": 0
+    },
+    "mobileTabs": {
+     "focus": {
+      "view": "focus",
+      "selected": "topics",
+      "labels": 5,
+      "labelText": "国电电力发展股份…科技信息部按需调度单一来源采购数字化转型"
+     },
+     "library": {
+      "view": "library",
+      "selected": "documents",
+      "labels": 4,
+      "labelText": "项目管理178 篇总结计划54 篇SynologyDr7 篇文档库239 篇"
+     }
+    }
+   },
+   "consoleErrors": []
+  },
+  "768x1024": {
+   "label": "iPad 竖",
+   "pages": {
+    "dash": {
+     "off": [],
+     "docOverflow": 0,
+     "vOverflow": 0
+    },
+    "agent": {
+     "off": [],
+     "W": 768,
+     "H": 970,
+     "chatW": 696,
+     "gut": [
+      "none",
+      "none"
+     ],
+     "rail": false,
+     "shell": {
+      "view": "v-agent",
+      "body": "agent-page",
+      "title": "智能写作",
+      "groups": 3,
+      "items": 9,
+      "frame": true
+     },
+     "mat": {
+      "open": true,
+      "left": 0,
+      "right": 768,
+      "top": 568,
+      "bottom": 970,
+      "w": 768,
+      "h": 402,
+      "over": 0,
+      "missing": [],
+      "canScroll": true,
+      "items": 0
+     },
+     "side": {
+      "drawer": {
+       "on": true,
+       "left": 0,
+       "mask": true
+      },
+      "closed": true,
+      "topbar": {
+       "h": 46,
+       "menu": "flex",
+       "newBtn": "flex",
+       "label": "\"最近对话\""
+      },
+      "newChat": {
+       "title": "新对话",
+       "msgs": 0
+      }
+     }
+    },
+    "search": {
+     "off": [],
+     "docOverflow": 0,
+     "vOverflow": 0
+    },
+    "docs": {
+     "off": [],
+     "docOverflow": 0,
+     "vOverflow": 0
+    },
+    "wiki": {
+     "off": [],
+     "docOverflow": 0,
+     "vOverflow": 0
+    },
+    "nebula": {
+     "off": [],
+     "docOverflow": 0,
+     "vOverflow": 0
+    },
+    "eval": {
+     "off": [],
+     "docOverflow": 0,
+     "vOverflow": 0
+    },
+    "settings": {
+     "off": [],
+     "docOverflow": 0,
+     "vOverflow": 0
+    }
+   },
+   "nebulaFrame": {
+    "frame": true,
+    "w": 768,
+    "h": 970,
+    "side": "flex",
+    "src": "nebula/universe/?embed=1",
+    "universe": true,
+    "live": true,
+    "rel": {
+     "loaded": true,
+     "loading": false,
+     "error": "",
+     "nodes": 835,
+     "links": 2202,
+     "shownNodes": 835,
+     "shownLinks": 2202,
+     "selected": null,
+     "hover": null,
+     "typeFocus": null,
+     "edgeFocus": null,
+     "routeCluster": null,
+     "note": "",
+     "search": {
+      "q": "",
+      "done": false,
+      "loading": false,
+      "total": 0,
+      "items": 0,
+      "error": ""
+     },
+     "outside": null,
+     "docs": 0,
+     "mobileLimit": 200,
+     "sig": "c860f1768ac7",
+     "lastSync": 1798355573274,
+     "zoom": 1,
+     "cam": {
+      "cx": 20.5,
+      "cy": -47.54999999999998,
+      "zoom": 1
+     },
+     "cruise": false,
+     "growth": null,
+     "overview": [
+      {
+       "id": "documents",
+       "nodes": 16,
+       "edges": 9
+      },
+      {
+       "id": "conversations",
+       "nodes": 0,
+       "edges": 0
+      },
+      {
+       "id": "knowledge",
+       "nodes": 9,
+       "edges": 13
+      },
+      {
+       "id": "sources",
+       "nodes": 20,
+       "edges": 48
+      },
+      {
+       "id": "topics",
+       "nodes": 20,
+       "edges": 48
+      }
+     ]
+    },
+    "docs": 239,
+    "nodes": 1443,
+    "edges": 6354,
+    "docStats": {
+     "source": 3,
+     "sourceTotal": 239,
+     "limit": 6,
+     "nodes": 3,
+     "aggregated": 3
+    },
+    "metrics": {
+     "nodes": "1,443",
+     "edges": "6,354",
+     "clusters": "5",
+     "topics": "20",
+     "docs": "239",
+     "kpages": "299",
+     "conversations": "28,138",
+     "sources": "166"
+    },
+    "innerW": 768,
+    "stage": "none",
+    "mobile": "block",
+    "mobileGraph": {
+     "shown": true,
+     "w": 428,
+     "h": 595,
+     "view": "focus",
+     "selected": "topics",
+     "drawn": 2,
+     "labels": 5,
+     "labelText": "国电电力发展股份…科技信息部按需调度单一来源采购数字化转型",
+     "clusters": 1
+    },
+    "stageBox": {
+     "w": 0,
+     "h": 0
+    },
+    "mobileTabs": {
+     "focus": {
+      "view": "focus",
+      "selected": "topics",
+      "labels": 5,
+      "labelText": "国电电力发展股份…科技信息部按需调度单一来源采购数字化转型"
+     },
+     "library": {
+      "view": "library",
+      "selected": "documents",
+      "labels": 4,
+      "labelText": "项目管理178 篇总结计划54 篇SynologyDr7 篇文档库239 篇"
+     }
+    }
+   },
+   "consoleErrors": []
+  },
+  "1024x768": {
+   "label": "iPad 横",
+   "pages": {
+    "dash": {
+     "off": [],
+     "docOverflow": 0,
+     "vOverflow": 0
+    },
+    "agent": {
+     "off": [],
+     "W": 948,
+     "H": 706,
+     "chatW": 628,
+     "gut": [
+      "block",
+      "block"
+     ],
+     "rail": false,
+     "shell": {
+      "view": "v-agent",
+      "body": "agent-page side-rail",
+      "title": "智能写作",
+      "groups": 0,
+      "items": 9,
+      "frame": true
+     },
+     "mat": {
+      "open": true,
+      "left": 321,
+      "right": 781,
+      "top": 257,
+      "bottom": 599,
+      "w": 460,
+      "h": 343,
+      "over": 0,
+      "missing": [],
+      "canScroll": true,
+      "items": 0
+     },
+     "side": {
+      "desktop": {
+       "sw": 248,
+       "disp": "flex",
+       "top": "none",
+       "head": "none",
+       "foot": "none"
+      },
+      "newChat": {
+       "title": "新对话",
+       "msgs": 0,
+       "input": true
+      }
+     }
+    },
+    "search": {
+     "off": [],
+     "docOverflow": 0,
+     "vOverflow": 0
+    },
+    "docs": {
+     "off": [],
+     "docOverflow": 0,
+     "vOverflow": 0
+    },
+    "wiki": {
+     "off": [],
+     "docOverflow": 0,
+     "vOverflow": 0
+    },
+    "nebula": {
+     "off": [],
+     "docOverflow": 0,
+     "vOverflow": 0
+    },
+    "eval": {
+     "off": [],
+     "docOverflow": 0,
+     "vOverflow": 0
+    },
+    "settings": {
+     "off": [],
+     "docOverflow": 0,
+     "vOverflow": 0
+    }
+   },
+   "nebulaFrame": {
+    "frame": true,
+    "w": 940,
+    "h": 706,
+    "side": "flex",
+    "src": "nebula/universe/?embed=1",
+    "universe": true,
+    "live": true,
+    "rel": {
+     "loaded": true,
+     "loading": false,
+     "error": "",
+     "nodes": 835,
+     "links": 2202,
+     "shownNodes": 835,
+     "shownLinks": 2202,
+     "selected": null,
+     "hover": null,
+     "typeFocus": null,
+     "edgeFocus": null,
+     "routeCluster": null,
+     "note": "",
+     "search": {
+      "q": "",
+      "done": false,
+      "loading": false,
+      "total": 0,
+      "items": 0,
+      "error": ""
+     },
+     "outside": null,
+     "docs": 0,
+     "mobileLimit": 200,
+     "sig": "c860f1768ac7",
+     "lastSync": 1798355596024,
+     "zoom": 1,
+     "cam": {
+      "cx": 5.800000000000011,
+      "cy": -16.600000000000023,
+      "zoom": 1
+     },
+     "cruise": false,
+     "growth": null,
+     "overview": [
+      {
+       "id": "documents",
+       "nodes": 16,
+       "edges": 9
+      },
+      {
+       "id": "conversations",
+       "nodes": 0,
+       "edges": 0
+      },
+      {
+       "id": "knowledge",
+       "nodes": 9,
+       "edges": 13
+      },
+      {
+       "id": "sources",
+       "nodes": 20,
+       "edges": 48
+      },
+      {
+       "id": "topics",
+       "nodes": 20,
+       "edges": 48
+      }
+     ]
+    },
+    "docs": 239,
+    "nodes": 1443,
+    "edges": 6354,
+    "docStats": {
+     "source": 3,
+     "sourceTotal": 239,
+     "limit": 6,
+     "nodes": 3,
+     "aggregated": 3
+    },
+    "metrics": {
+     "nodes": "1,443",
+     "edges": "6,354",
+     "clusters": "5",
+     "topics": "20",
+     "docs": "239",
+     "kpages": "299",
+     "conversations": "28,138",
+     "sources": "166"
+    },
+    "innerW": 940,
+    "stage": "block",
+    "mobile": "none",
+    "mobileGraph": {
+     "shown": false,
+     "w": 0,
+     "h": 0,
+     "view": "focus",
+     "selected": "topics",
+     "drawn": 0,
+     "labels": 5,
+     "labelText": "国电电力发展股份…科技信息部按需调度单一来源采购数字化转型",
+     "clusters": 1
+    },
+    "stageBox": {
+     "w": 940,
+     "h": 588
+    }
+   },
+   "consoleErrors": []
+  },
+  "1440x900": {
+   "label": "桌面",
+   "pages": {
+    "dash": {
+     "off": [],
+     "docOverflow": 0,
+     "vOverflow": 0
+    },
+    "agent": {
+     "off": [],
+     "W": 1208,
+     "H": 838,
+     "chatW": 760,
+     "gut": [
+      "block",
+      "block"
+     ],
+     "rail": false,
+     "shell": {
+      "view": "v-agent",
+      "body": "agent-page",
+      "title": "智能写作",
+      "groups": 3,
+      "items": 9,
+      "frame": true
+     },
+     "mat": {
+      "open": true,
+      "left": 385,
+      "right": 845,
+      "top": 387,
+      "bottom": 729,
+      "w": 460,
+      "h": 343,
+      "over": 0,
+      "missing": [],
+      "canScroll": true,
+      "items": 0
+     },
+     "side": {
+      "desktop": {
+       "sw": 248,
+       "disp": "flex",
+       "top": "none",
+       "head": "none",
+       "foot": "none"
+      },
+      "newChat": {
+       "title": "新对话",
+       "msgs": 0,
+       "input": true
+      }
+     }
+    },
+    "search": {
+     "off": [],
+     "docOverflow": 0,
+     "vOverflow": 0
+    },
+    "docs": {
+     "off": [],
+     "docOverflow": 0,
+     "vOverflow": 0
+    },
+    "wiki": {
+     "off": [],
+     "docOverflow": 0,
+     "vOverflow": 0
+    },
+    "nebula": {
+     "off": [],
+     "docOverflow": 0,
+     "vOverflow": 0
+    },
+    "eval": {
+     "off": [],
+     "docOverflow": 0,
+     "vOverflow": 0
+    },
+    "settings": {
+     "off": [],
+     "docOverflow": 0,
+     "vOverflow": 0
+    }
+   },
+   "nebulaFrame": {
+    "frame": true,
+    "w": 1200,
+    "h": 838,
+    "side": "flex",
+    "src": "nebula/universe/?embed=1",
+    "universe": true,
+    "live": true,
+    "rel": {
+     "loaded": true,
+     "loading": false,
+     "error": "",
+     "nodes": 835,
+     "links": 2202,
+     "shownNodes": 835,
+     "shownLinks": 2202,
+     "selected": null,
+     "hover": null,
+     "typeFocus": null,
+     "edgeFocus": null,
+     "routeCluster": null,
+     "note": "",
+     "search": {
+      "q": "",
+      "done": false,
+      "loading": false,
+      "total": 0,
+      "items": 0,
+      "error": ""
+     },
+     "outside": null,
+     "docs": 0,
+     "mobileLimit": 200,
+     "sig": "c860f1768ac7",
+     "lastSync": 1798355617904,
+     "zoom": 1,
+     "cam": {
+      "cx": 5.800000000000011,
+      "cy": -16.600000000000023,
+      "zoom": 1
+     },
+     "cruise": false,
+     "growth": null,
+     "overview": [
+      {
+       "id": "documents",
+       "nodes": 16,
+       "edges": 9
+      },
+      {
+       "id": "conversations",
+       "nodes": 0,
+       "edges": 0
+      },
+      {
+       "id": "knowledge",
+       "nodes": 9,
+       "edges": 13
+      },
+      {
+       "id": "sources",
+       "nodes": 20,
+       "edges": 48
+      },
+      {
+       "id": "topics",
+       "nodes": 20,
+       "edges": 48
+      }
+     ]
+    },
+    "docs": 239,
+    "nodes": 1443,
+    "edges": 6354,
+    "docStats": {
+     "source": 3,
+     "sourceTotal": 239,
+     "limit": 6,
+     "nodes": 3,
+     "aggregated": 3
+    },
+    "metrics": {
+     "nodes": "1,443",
+     "edges": "6,354",
+     "clusters": "5",
+     "topics": "20",
+     "docs": "239",
+     "kpages": "299",
+     "conversations": "28,138",
+     "sources": "166"
+    },
+    "innerW": 1200,
+    "stage": "block",
+    "mobile": "none",
+    "mobileGraph": {
+     "shown": false,
+     "w": 0,
+     "h": 0,
+     "view": "focus",
+     "selected": "topics",
+     "drawn": 0,
+     "labels": 5,
+     "labelText": "国电电力发展股份…科技信息部按需调度单一来源采购数字化转型",
+     "clusters": 1
+    },
+    "stageBox": {
+     "w": 1200,
+     "h": 750
+    }
+   },
+   "consoleErrors": []
+  }
+ }
+}
