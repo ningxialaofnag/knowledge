@@ -53,4 +53,12 @@
 - **系统 Vision OCR 可用**：`runtime/venv` 与 `runtime/agent-venv` 均 `import Vision, Quartz` 成功；用 `ocr_engine.ocr_image()` 对仓库内证据截图 `docs/evidence/audit-fix-S511-S560/FINAL-RECHECK-20261226-B/1440x900_agent.png` 实测识别出 **285 字、0.75s**（含「知识中枢」「服务正常」「知识概览」等），证明补装的 pyobjc 13.1 生效。
 - 写入落点：应用运行目录 `~/Library/Application Support/知识中枢/data` 不存在，21:45 后的新写入全部落在知识根 `~/知识中枢资料`（`系统数据/*`、`系统数据/product/langbot.db` 等）。
 
+## 漏迁补齐：镜像自动同步 launchd（2026-12-27 21:50 CST）
+
+- 扫描备份卷 `~/Library/LaunchAgents` 共 23 个 plist，唯一指向知识中枢的是 `com.kevin.kbsync.plist`：`/bin/bash /Users/kevin/知识中枢/scripts/kb_sync_all.sh`，`StartInterval=1800`、`RunAtLoad=true`，日志 `~/Library/Logs/kbsync.{log,out.log,err.log}`。新机 `~/Library/LaunchAgents` 原本只有 `sh.brew.colima.plist`，该代理未随迁。
+- 清单 `~/.config/knowledgehub/sync-repos.conf` 里只有 `/Users/kevin/知识中枢` 一个仓库。脚本无强制推送，推送前先过 `secret_scan.sh` 与通用密钥/内网地址闸门。
+- 已从备份卷原样复制 plist 到 `~/Library/LaunchAgents/com.kevin.kbsync.plist`（644），按 HANDOFF「自动同步」章节的重新安装方法 `launchctl bootout` + `launchctl bootstrap gui/$(id -u)` 加载。
+- 加载后首轮实测：`launchctl print` 显示 `runs = 1`、`last exit code = 0`、`state = not running`（正常退出）、`run interval = 1800 seconds`；日志 21:50:03–21:50:23 记录 GitHub/Gitee 均「已同步（bc6365a / 1 tag）」、「本轮结束：1 个仓库，失败 0 个」；`kbsync.err.log` 为 0 字节。
+- 说明：首轮因两端本来就同点，没有真正执行 push；下一次有新提交时由该代理自然推送，届时再核对两端远端 hash。
+
 注：不带 App 环境直接 `mac/kbctl start` 会用默认 `8770/8771` 起旧站/智能体；打开 App 后 AppShell 会按自己的 `8765-8768` 选择重新接管，与搬家前 17:01 的运行形态一致。后续重启请直接打开 App，避免两次起服务。
