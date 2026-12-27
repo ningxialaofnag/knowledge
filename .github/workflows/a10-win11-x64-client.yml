@@ -40,8 +40,8 @@ jobs:
           curl -fL --retry 4 --retry-delay 5 -m 600 -o KnowledgeHub-2.0.72-Windows-x64.zip \
             'https://github.com/ningxialaofnag/knowledge/releases/download/v2.0.72/KnowledgeHub-2.0.72-Windows-x64.zip'
           echo 'a26118305c15ce072cb841c2bd0542af8db4fe97b087c1c0f3fbbaab8f63e9f2  KnowledgeHub-2.0.72-Windows-x64.zip' | sha256sum -c -
-          cp .github/ci/a10_win11_x64_guest.py .github/ci/provision.ps1 .github/ci/autounattend.xml "$D/"
-          cp docs/evidence/audit-20261227/a10-windows-x64-ci-20261227/verify/ocr-scan-ci.pdf "$D/"
+          cp "$GITHUB_WORKSPACE/.github/ci/a10_win11_x64_guest.py" "$GITHUB_WORKSPACE/.github/ci/provision.ps1" "$GITHUB_WORKSPACE/.github/ci/autounattend.xml" "$D/"
+          cp "$GITHUB_WORKSPACE/docs/evidence/audit-20261227/a10-windows-x64-ci-20261227/verify/ocr-scan-ci.pdf" "$D/"
           ls -l win11.iso python-3.12.10-amd64.exe KnowledgeHub-2.0.72-Windows-x64.zip ocr-scan-ci.pdf
           sha256sum win11.iso python-3.12.10-amd64.exe ocr-scan-ci.pdf | tee "$D/downloads.sha256"
 
