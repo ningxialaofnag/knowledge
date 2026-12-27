@@ -6,3 +6,7 @@ remote: Powered by GITEE.COM [1.1.23]
 remote: Set trace flag 434975ac
 To https://gitee.com/pcmsc/knowledge.git
  * [new tag]             v2.0.65 -> v2.0.65
+remote: Powered by [01;33mGITEE.COM [0m[1.1.23]        
+remote: Set trace flag 36436b97        
+To https://gitee.com/pcmsc/knowledge.git
+   0e3d1b4f9..4ee30b015  sync-055 -> main
