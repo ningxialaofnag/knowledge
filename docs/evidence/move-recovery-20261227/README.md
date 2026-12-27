@@ -62,3 +62,13 @@
 - 说明：首轮因两端本来就同点，没有真正执行 push；下一次有新提交时由该代理自然推送，届时再核对两端远端 hash。
 
 注：不带 App 环境直接 `mac/kbctl start` 会用默认 `8770/8771` 起旧站/智能体；打开 App 后 AppShell 会按自己的 `8765-8768` 选择重新接管，与搬家前 17:01 的运行形态一致。后续重启请直接打开 App，避免两次起服务。
+
+## 补充实测：含新提交后的真实推送（2026-12-27 22:10 CST）
+
+- 提交 `9ab213d0f` 后 `com.kevin.kbsync` 定时轮（21:56、22:02）实测：Gitee 自动推成功（`bc6365af9..9ab213d0f`），GitHub 自动推失败两次。`~/Library/Logs/kbsync.err.log` 原文：`unable to access 'https://github.com:443/ningxialaofnag/knowledge.git/': Empty reply from server` 与 `Recv failure: Can't assign requested address`。
+- 根因：`scripts/kb_sync_all.sh` 的 GitHub 分支推送仍走 HTTPS + 钉 IP（`norm_gh_url` 得 `https://github.com:443/...`，`GH_CFG` 加 `curloptResolve`），而 `scripts/kb_gh_push.sh` 注释已写明该通道对持续传输会被掐、传输应走 SSH over 443；`kb_sync_all.sh` 没有调用 `kb_gh_push.sh`。
+- 手工补推：`bash scripts/kb_gh_push.sh` 显示「通道：SSH over 443 → ssh.github.com」，`bc6365af9..9ab213d0f sync-055 -> main`，退出码 0，回显「远端 main = 9ab213d0f627af9e7fc444722192019636a1c74e（与本地 HEAD 一致）」。
+- 补推后核对：本地 HEAD `9ab213d0f`；`git ls-remote gitee refs/heads/main` = `9ab213d0f627af9e7fc444722192019636a1c74e`；`kb_gh_push.sh --dry-run` 补推前 GitHub 远端为 `bc6365a`，手工补推后两端一致。
+- `launchctl print gui/$(id -u)/com.kevin.kbsync`：`state = not running`、`runs = 1`、`last exit code = 1`（对应 22:02 那轮 GitHub 失败）、`run interval = 1800 seconds`。
+- 按 AGENTS.md 铁律，未改 `scripts/kb_sync_all.sh`，问题已登记 `docs/ISSUES.md` S-712（待批准后改走 SSH over 443 并复验）。
+- 搬家范围说明：本轮仅同步 DSH 自己的数据（`~/.dsh`、`知识中枢资料`、应用运行数据、`bin`、`Documents/deepseek-harness` 等）；未再碰任何其他项目目录。
