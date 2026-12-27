@@ -174,10 +174,12 @@ def _requirements_rel():
 def _requirements_path(base):
     """代码切换后实际存在的依赖清单；旧版 Windows 若没有专用清单则回退 server。"""
     rel = _requirements_rel()
-    path = os.path.join(base, rel)
+    # rel 用正斜杠写入仓库/日志；交给 pip 或比较前统一成当前平台的原生路径，
+    # 避免 Windows 上出现 ``app\deploy/requirements-windows.txt`` 这种混合写法。
+    path = os.path.normpath(os.path.join(base, rel))
     if os.path.isfile(path):
         return path
-    return os.path.join(base, 'deploy', 'requirements-server.txt')
+    return os.path.normpath(os.path.join(base, 'deploy', 'requirements-server.txt'))
 
 
 # S-588：macOS 安装包版的自升级原来只比对/安装 requirements-server.txt（旧站），
