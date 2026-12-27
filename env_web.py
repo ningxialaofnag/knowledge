@@ -110,6 +110,15 @@ def _native_python() -> str:
     return py if os.path.exists(py) else sys.executable
 
 
+def _paddle_runtime_problem() -> str:
+    """Windows 上先用和安装器/OCR 相同的 AVX 预检，避免把 DLL 初始化失败说成缺包。"""
+    try:
+        import paddle_boot  # noqa: PLC0415
+        return paddle_boot.runtime_problem() or ''
+    except Exception:  # noqa: BLE001 探针异常不能把环境页打挂
+        return ''
+
+
 def _native_check() -> dict:
     """非 macOS 的只读体检：不下载、不写盘，只回答"现在这几样到底能不能用"。
 
@@ -122,8 +131,10 @@ def _native_check() -> dict:
     plat = platform_key()
     is_windows = plat == 'windows'
     mods = list(NATIVE_MODS)
-    if is_windows:
+    ocr_problem = _paddle_runtime_problem() if is_windows else ''
+    if is_windows and not ocr_problem:
         # Windows 没有系统 Vision，OCR 由 PaddleOCR 承担（S-662 安装清单）。
+        # S-689：无 AVX 的模拟层先记成 OCR 不可用，不再把装好的 paddle 报成“缺 1 个”。
         mods += ['paddle', 'paddleocr']
     # "venv 在不在"要看两处：代码目录（源码/开发部署）与**当前进程是否就跑在 venv 里**
     # （fpk 安装：代码在 kb/，venv 在 var/venv；Windows 是 runtime/venv）。只看
@@ -180,7 +191,17 @@ def _native_check() -> dict:
         except Exception as e:  # noqa: BLE001
             out['deps'] = {'ok': False, 'missing': [], 'size': 235,
                            'total': len(NATIVE_MODS), 'error': '依赖探针失败：%s' % str(e)[:160]}
-    out['ready'] = bool(out['deps']['ok'] and out['model']['ok'])
+    if is_windows:
+        if ocr_problem:
+            out['ocr'] = {'ok': False, 'problem': ocr_problem}
+        else:
+            missing_ocr = [m for m in ('paddle', 'paddleocr')
+                           if m in (out['deps'].get('missing') or [])]
+            out['ocr'] = {'ok': not missing_ocr,
+                          'problem': ('PaddleOCR 依赖无法导入（' + '、'.join(missing_ocr) + '）'
+                                      if missing_ocr else '')}
+    out['ready'] = bool(out['deps']['ok'] and out['model']['ok']
+                        and out.get('ocr', {'ok': True}).get('ok', True))
     return out
 
 
