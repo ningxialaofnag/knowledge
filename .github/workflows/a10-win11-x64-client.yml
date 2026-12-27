@@ -1,0 +1,210 @@
+name: A10 Windows 11 x64 client desktop (KVM guest) official 2.0.72 verification
+
+on:
+  push:
+    branches:
+      - a10-win11-x64-client-20261228
+
+permissions:
+  contents: read
+
+jobs:
+  win11-x64-client:
+    runs-on: ubuntu-latest
+    timeout-minutes: 330
+    env:
+      KBVM: ${{ runner.temp }}/kbvm
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Install QEMU, OVMF, swtpm and helpers
+        run: |
+          set -euo pipefail
+          sudo apt-get update -qq
+          sudo apt-get install -y -qq qemu-system-x86 ovmf swtpm genisoimage mtools dosfstools python3-pil
+          qemu-system-x86_64 --version | head -1
+          ls -l /usr/share/OVMF | head -20 || true
+          ls -l /usr/share/ovmf | head -20 || true
+
+      - name: Download public Windows 11 x64 evaluation ISO and release assets
+        run: |
+          set -euo pipefail
+          D="$KBVM"
+          mkdir -p "$D"
+          cd "$D"
+          echo '=== ISO (Microsoft Evaluation Center, en-US, Windows 11 Enterprise 26H2 x64) ==='
+          curl -fL --retry 4 --retry-delay 5 -m 2400 -o win11.iso \
+            'https://software-static.download.prss.microsoft.com/dbazure/26300.9457.260913-1737.26h2_ge_release_svc_refresh_CLIENTENTERPRISEEVAL_OEMRET_x64FRE_en-us.iso'
+          echo '=== python.org x64 Python 3.12.10 ==='
+          curl -fL --retry 4 --retry-delay 5 -m 600 -o python-3.12.10-amd64.exe \
+            'https://www.python.org/ftp/python/3.12.10/python-3.12.10-amd64.exe'
+          echo '=== public 2.0.72 Windows ZIP ==='
+          curl -fL --retry 4 --retry-delay 5 -m 600 -o KnowledgeHub-2.0.72-Windows-x64.zip \
+            'https://github.com/ningxialaofnag/knowledge/releases/download/v2.0.72/KnowledgeHub-2.0.72-Windows-x64.zip'
+          echo 'a26118305c15ce072cb841c2bd0542af8db4fe97b087c1c0f3fbbaab8f63e9f2  KnowledgeHub-2.0.72-Windows-x64.zip' | sha256sum -c -
+          cp .github/ci/a10_win11_x64_guest.py .github/ci/provision.ps1 .github/ci/autounattend.xml "$D/"
+          cp docs/evidence/audit-20261227/a10-windows-x64-ci-20261227/verify/ocr-scan-ci.pdf "$D/"
+          ls -l win11.iso python-3.12.10-amd64.exe KnowledgeHub-2.0.72-Windows-x64.zip ocr-scan-ci.pdf
+          sha256sum win11.iso python-3.12.10-amd64.exe ocr-scan-ci.pdf | tee "$D/downloads.sha256"
+
+      - name: Build unattend seed ISO and KBOUT exchange disk
+        run: |
+          set -euo pipefail
+          D="$KBVM"
+          cd "$D"
+          PW="Kb$(openssl rand -hex 8)a1"
+          sed "s/__KB_PASSWORD__/${PW}/g" autounattend.xml > seed-autounattend.xml
+          mkdir -p seed
+          cp seed-autounattend.xml seed/autounattend.xml
+          genisoimage -quiet -o seed.iso -J -R -V KBSEED seed
+          printf 'SEED_ISO_BYTES=%s\n' "$(stat -c %s seed.iso)"
+          truncate -s 2400M out.img
+          mkfs.vfat -F 32 -n KBOUT out.img > /dev/null
+          export MTOOLS_SKIP_CHECK=1
+          mcopy -i out.img provision.ps1 a10_win11_x64_guest.py python-3.12.10-amd64.exe KnowledgeHub-2.0.72-Windows-x64.zip ocr-scan-ci.pdf ::/
+          mdir -i out.img ::/
+          # Never print the temporary guest password.
+          unset PW
+
+      - name: Boot Windows 11 x64 client VM, install unattended, run verification
+        run: |
+          set -euo pipefail
+          D="$KBVM"
+          cd "$D"
+          CODE=/usr/share/OVMF/OVMF_CODE_4M.ms.fd
+          VARS=/usr/share/OVMF/OVMF_VARS_4M.ms.fd
+          if [ ! -f "$CODE" ] || [ ! -f "$VARS" ]; then
+            CODE=/usr/share/OVMF/OVMF_CODE_4M.fd
+            VARS=/usr/share/OVMF/OVMF_VARS_4M.fd
+          fi
+          echo "OVMF_CODE=$CODE"
+          echo "OVMF_VARS=$VARS"
+          cp "$VARS" OVMF_VARS.fd
+          mkdir -p tpm shots out
+          swtpm socket --tpm2 --tpmstate dir="$D/tpm" --ctrl type=unixio,path="$D/swtpm-sock" --log level=1 --daemon
+          qemu-img create -f qcow2 win11.qcow2 70G
+          cat > shot.py <<'PY'
+          import socket
+          import sys
+          import time
+          s = socket.socket(socket.AF_UNIX, socket.SOCK_STREAM)
+          s.settimeout(15)
+          s.connect(sys.argv[1])
+          try:
+              s.recv(65536)
+          except Exception:
+              pass
+          s.sendall(("screendump %s\n" % sys.argv[2]).encode())
+          time.sleep(2)
+          try:
+              s.recv(65536)
+          except Exception:
+              pass
+          s.close()
+          PY
+          qemu-system-x86_64 \
+            -name kb-a10-win11-x64 \
+            -enable-kvm -cpu host -smp 4 -m 10G \
+            -machine q35,smm=on \
+            -global driver=cfi.pflash01,property=secure,value=on \
+            -drive if=pflash,format=raw,readonly=on,file="$CODE" \
+            -drive if=pflash,format=raw,file="$D/OVMF_VARS.fd" \
+            -chardev socket,id=chrtpm,path="$D/swtpm-sock" \
+            -tpmdev emulator,id=tpm0,chardev=chrtpm \
+            -device tpm-crb,tpmdev=tpm0 \
+            -drive file="$D/win11.qcow2",format=qcow2,if=none,id=disk0 \
+            -device ide-hd,drive=disk0,bus=ahci.0 \
+            -drive file="$D/win11.iso",media=cdrom,readonly=on,if=none,id=cd0 \
+            -device ide-cd,drive=cd0,bus=ahci.1 \
+            -drive file="$D/seed.iso",media=cdrom,readonly=on,if=none,id=cd1 \
+            -device ide-cd,drive=cd1,bus=ahci.2 \
+            -drive file="$D/out.img",format=raw,if=none,id=out0 \
+            -device ide-hd,drive=out0,bus=ahci.3 \
+            -netdev user,id=net0 -device e1000,netdev=net0 \
+            -vga std -display none -vnc 127.0.0.1:0 \
+            -monitor unix:"$D/monitor.sock",server=on,wait=off \
+            -boot order=dc \
+            -serial none \
+            > "$D/qemu.log" 2>&1 &
+          QPID=$!
+          echo "QEMU_PID=$QPID"
+          START=$(date +%s)
+          for i in $(seq 1 360); do
+            if ! kill -0 "$QPID" 2>/dev/null; then
+              echo "QEMU_EXITED after $(( $(date +%s) - START ))s"
+              break
+            fi
+            if [ $(( i % 3 )) -eq 0 ]; then
+              PPM="$D/shots/shot-$(printf '%04d' $i).ppm"
+              python3 shot.py "$D/monitor.sock" "$PPM" 2>/dev/null || true
+              if [ -s "$PPM" ]; then
+                python3 - "$PPM" "${PPM%.ppm}.png" <<'PY'
+          import sys
+          from PIL import Image
+          Image.open(sys.argv[1]).save(sys.argv[2])
+          PY
+                rm -f "$PPM"
+              fi
+              echo "$(date '+%T') still running ($(( $(date +%s) - START ))s)"
+            fi
+            sleep 30
+          done
+          if kill -0 "$QPID" 2>/dev/null; then
+            echo "QEMU_TIMEOUT after 180 minutes"
+            kill "$QPID" 2>/dev/null || true
+            sleep 10
+            kill -9 "$QPID" 2>/dev/null || true
+          fi
+          wait "$QPID" 2>/dev/null || true
+          echo '=== qemu.log tail ==='
+          tail -30 qemu.log || true
+          export MTOOLS_SKIP_CHECK=1
+          mcopy -i out.img -s '::*' out/ 2>&1 | tail -5 || true
+          echo '=== out files ==='
+          ls -la out || true
+          if [ -f out/result.json ]; then
+            echo '=== result.json ==='
+            head -c 7000 out/result.json
+            echo
+          fi
+          if [ -f out/summary.md ]; then
+            echo '=== summary.md tail ==='
+            tail -40 out/summary.md
+          fi
+          exit 0
+
+      - name: Judge guest result
+        run: |
+          set -euo pipefail
+          D="$KBVM"
+          if [ -f "$D/out/result.json" ] && grep -q '"success": true' "$D/out/result.json"; then
+            echo "RESULT=PASS"
+            exit 0
+          fi
+          echo "RESULT=FAIL"
+          echo '--- provision.log tail ---'
+          tail -60 "$D/out/provision.log" 2>/dev/null || true
+          echo '--- driver-console.log tail ---'
+          tail -60 "$D/out/driver-console.log" 2>/dev/null || true
+          echo '--- qemu.log tail ---'
+          tail -30 "$D/qemu.log" 2>/dev/null || true
+          exit 1
+
+      - name: Append summary
+        if: always()
+        run: |
+          if [ -f "$KBVM/out/summary.md" ]; then
+            cat "$KBVM/out/summary.md" >> "$GITHUB_STEP_SUMMARY"
+          fi
+
+      - name: Upload evidence
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: a10-win11-x64-client-guest-2072-evidence
+          path: |
+            ${{ runner.temp }}/kbvm/out
+            ${{ runner.temp }}/kbvm/shots
+            ${{ runner.temp }}/kbvm/qemu.log
+            ${{ runner.temp }}/kbvm/downloads.sha256
+          if-no-files-found: warn
