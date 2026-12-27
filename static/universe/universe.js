@@ -1004,8 +1004,8 @@
     if (!REL.loaded) { el.textContent = '正在读取知识图谱…'; return; }
     var m = REL.meta || {};
     el.innerHTML = '图中 <b>' + fmtN(REL.nodes.length) + '</b> 个节点 / <b>' + fmtN(REL.links.length) +
-      '</b> 条关系；全库 <b>' + fmtN(m.total_nodes || 31612) + '</b> 个节点 / <b>' +
-      fmtN(m.total_edges || 163122) + '</b> 条关系。<br>点 = 一个知识节点，线 = 两个节点之间的真实知识关系（提到/共现/属于/负责/支撑…），越粗权重越高。';
+      '</b> 条关系；全库 <b>' + fmtN(m.total_nodes || 0) + '</b> 个节点 / <b>' +
+      fmtN(m.total_edges || 0) + '</b> 条关系。<br>点 = 一个知识节点，线 = 两个节点之间的真实知识关系（提到/共现/属于/负责/支撑…），越粗权重越高。';
   }
   function relEnsureDocs(id) {
     if (!id || REL.docs[id]) return;
@@ -1309,8 +1309,8 @@
     var h = '';
     if (mobile) {
       h += '<div class="m-rel-card"><div class="m-rel-count">图中 ' + fmtN(REL.nodes.length) + ' 个节点 / ' + fmtN(REL.links.length) +
-        ' 条关系<br>全库 ' + fmtN((REL.meta || {}).total_nodes || 31612) + ' 个节点 / ' +
-        fmtN((REL.meta || {}).total_edges || 163122) + ' 条关系</div>' +
+        ' 条关系<br>全库 ' + fmtN((REL.meta || {}).total_nodes || 0) + ' 个节点 / ' +
+        fmtN((REL.meta || {}).total_edges || 0) + ' 条关系</div>' +
         '<div class="m-rel-note"><b>点 = 一个知识节点</b>（实体 / 概念 / 文档 / 对话 / 决策 / 想法）。<br>' +
         '<b>线 = 两个节点之间的真实知识关系</b>（提到 / 共现 / 属于 / 负责 / 支撑…）；越粗，权重越高。</div>' +
         '<div class="m-rel-sec">类型高亮</div><div class="m-rel-chips">' + relTypeChips(true) + '</div>' +

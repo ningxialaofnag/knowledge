@@ -1580,11 +1580,11 @@
         : fmtN(showAdj) + ' 条直接关系';
       el.innerHTML = '聚焦 <b>' + escHtml(sel.label) + '</b>：' + scope +
         '。箭头 = 有向关系；没有箭头的线为双向关系；点邻居可继续走，点「全图」回到整张网络。<br>全库 <b>' +
-        fmtN(m.total_nodes || 31612) + '</b> 个节点 / <b>' + fmtN(m.total_edges || 163122) + '</b> 条关系。';
+        fmtN(m.total_nodes || 0) + '</b> 个节点 / <b>' + fmtN(m.total_edges || 0) + '</b> 条关系。';
     } else {
       el.innerHTML = '图中 <b>' + fmtN(nodes.length) + '</b> 个节点 / <b>' + fmtN(links.length) +
-        '</b> 条关系' + filt + '；全库 <b>' + fmtN(m.total_nodes || 31612) + '</b> 个节点 / <b>' +
-        fmtN(m.total_edges || 163122) + '</b> 条关系。<br>箭头 = 有向关系，没有箭头的线是双向关系；越粗权重越高；点节点进入它的关联网络。';
+        '</b> 条关系' + filt + '；全库 <b>' + fmtN(m.total_nodes || 0) + '</b> 个节点 / <b>' +
+        fmtN(m.total_edges || 0) + '</b> 条关系。<br>箭头 = 有向关系，没有箭头的线是双向关系；越粗权重越高；点节点进入它的关联网络。';
     }
     placeLeftControls();
   }
@@ -1963,8 +1963,8 @@
     if (mobile) {
       h += '<div class="m-rel-card"><div class="m-rel-count">图中 ' + fmtN(relDisplayNodes(true).length) +
         ' 个节点 / ' + fmtN(relDisplayLinks(true).length) +
-        ' 条关系<br>全库 ' + fmtN((REL.meta || {}).total_nodes || 31612) + ' 个节点 / ' +
-        fmtN((REL.meta || {}).total_edges || 163122) + ' 条关系</div>' +
+        ' 条关系<br>全库 ' + fmtN((REL.meta || {}).total_nodes || 0) + ' 个节点 / ' +
+        fmtN((REL.meta || {}).total_edges || 0) + ' 条关系</div>' +
         '<div class="m-rel-note"><b>点 = 一个知识节点</b>（实体 / 概念 / 文档 / 对话 / 决策 / 想法）。<br>' +
         '<b>线 = 两个节点之间的真实知识关系</b>（提到 / 共现 / 属于 / 负责 / 支撑…）；越粗，权重越高。箭头 = 方向，无箭头的线是双向关系。</div>' +
         '<div class="m-rel-sec">类型高亮</div><div class="m-rel-chips">' + relTypeChips(true) + '</div>' +
