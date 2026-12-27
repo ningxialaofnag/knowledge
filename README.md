@@ -8,9 +8,9 @@
 **把散落各处的知识汇进一个库：自动整理、检索、编译成知识页，再让任何智能体调用它写东西。**
 文件在硬盘、文章在公众号、对话在豆包 / WorkBuddy / DSH、WPS 云文档里的文字都能收进来；知识数据与检索默认在本机完成，模型只用你自己配的端点。2.0 保留可选的 LangBot 原生 Space / 市场 / 遥测接线，不需要时请自行关闭。
 
-> **当前版本：2.0.64（个人版，2026-12-27）。** 2.0.64 修旧站模型配置在 Windows 与 `RAG_LLM_CONFIG` 下路径分叉（`CFG` 与 `config.LLM_CONFIG` 统一，S-695）、Windows 自更新依赖清单的混合路径分隔符（S-696）；并把 28 个 Windows 平台回归在真实 Windows 11 ARM64 + x64 模拟环境跑通（S-697，基线 12 failed，修复后 119 passed / 1 skipped，另补 S-695 新回归）。2.0.63 的 Windows BM25 mmap 修复与 2.0.62 的空库图谱、无 AVX OCR、三包私有目录排除修复保留；真实 Windows x64 OCR、Windows 10、原生 ARM64/32 位仍未验收，A-10 未关闭。
+> **当前版本：2.0.65（个人版，2026-12-27）。** 2.0.65 补齐 Windows 新壳上传后的自动向量入库（S-699），并把 md、txt、csv、html 纳入快速/夜间编译（S-700）；在 Windows 11 ARM64 + x64 模拟层用真实模型跑通上传 → 自动入库 → 编译 → 知识页 → 检索。该模拟层仍无 AVX，真正 x64 OCR 与完整日常流程未验收，A-10 未关闭。
 >
-> 2.0.64 工程记录见 CHANGELOG 与 `docs/evidence/`（`release-2.0.64-20261227/`、`audit-20261227/windows-vm-test-20261227/s695-s696-real-windows-tests.md`）。
+> 2.0.65 工程记录见 CHANGELOG 与 `docs/evidence/`（`release-2.0.65-20261227/`、`audit-20261227/windows-vm-test-20261227/s699-s700-windows-daily-gui.md`）。
 
 | 项 | 现状 |
 |---|---|

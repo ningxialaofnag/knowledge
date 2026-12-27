@@ -1,0 +1,8 @@
+# S-699 Windows test root model status (2026-12-27 11:51:28 CST)
+ABOUT version=2.0.64 commit=92ffc33c7e36f77a6daccf44b957d3ebc0811304
+SYSTEM_MODEL active=deepseek config=..\..\kb-root60\系统数据\config\models.json
+SYSTEM_PROVIDER id=deepseek base=https://api.deepseek.com keySet=True source=local status=connected testResult=ok latencyMs=154 tested=deepseek-flash,deepseek-v4-pro
+AGENT_PROVIDER uuid=225d6a0d-6b32-474c-8d66-a9eab256e0ca name=DeepSeek requester=deepseek-chat-completions base=https://api.deepseek.com keysSet=True
+AGENT_DEFAULT model_uuid=b57d4798-e839-42cb-af8c-e311cd28faef
+AGENT_MODEL uuid=b57d4798-e839-42cb-af8c-e311cd28faef name=deepseek-flash enabled=
+AGENT_MODEL uuid=86121788-6c30-4b10-a057-3e4f74c897b7 name=deepseek-v4-pro enabled=

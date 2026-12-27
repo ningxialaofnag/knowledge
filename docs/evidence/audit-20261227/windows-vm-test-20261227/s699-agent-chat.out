@@ -1,0 +1,33 @@
+IS_AGENT_URL http://127.0.0.1:8766/agent?embed=1
+BEFORE_TEXT 
+SENT {'val': '', 'dis': True}
+FINAL {
+ "disabled": false,
+ "n": 2,
+ "ms": [
+  {
+   "cls": "msg user",
+   "t": "请只回复这一句，不要调用任何工具：WIN2064-S699 GUI 对话链路正常。"
+  },
+  {
+   "cls": "msg ai",
+   "t": "智能写作\nWIN2064-S699 GUI 对话链路正常。"
+  }
+ ],
+ "text": "☰\n＋ 新对话\n请只回复这一句，不要调用任何工具：WIN2064-S699 GUI 对话链路正常。\n智能写作\nWIN2064-S699 GUI 对话链路正常。\n技能：自动（推荐）\n素材\n技能\n模型\n默认（继承系统设置）\ndeepseek-flash\ndeepseek-v4-pro\n模型设置\n© 2026 方志宁 · 知识中枢 v2.0.64"
+}
+PREP_UI ☰
+＋ 新对话
+请只回复这一句，不要调用任何工具：WIN2064-S699 GUI 对话链路正常。
+智能写作
+WIN2064-S699 GUI 对话链路正常。
+技能：自动（推荐）
+素材
+技能
+模型
+默认（继承系统设置）
+deepseek-flash
+deepseek-v4-pro
+模型设置
+© 2026 方志宁 · 知识中枢 v2.0.64
+ERR []

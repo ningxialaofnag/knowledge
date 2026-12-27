@@ -17,9 +17,9 @@
 
 `MIT licensed` · `macOS 13+` · `fnOS NAS` · `Linux` · `Windows: x64 source installer (Python 3.12 required; Windows 11 ARM64 + x64 emulation tested; true x64 Windows not yet accepted; Edge WebView2 desktop window added in 2.0.60)`
 
-> **Current version: 2.0.64 (Personal Edition, 2026-12-27).** 2.0.64 removes a divergent old-station model-configuration path on Windows and under `RAG_LLM_CONFIG` (`CFG` now equals `config.LLM_CONFIG`, S-695), and normalizes the Windows self-update requirements path (S-696). It also makes the 28 Windows platform regression files runnable on real Windows 11 ARM64 + x64 emulation (S-697): the 2.0.63 baseline had 12 failures; after the fix there are 119 passed / 1 skipped including the new S-695 regression. The 2.0.63 Windows BM25 mmap fix and the 2.0.62 empty-graph, AVX-less OCR and package-privacy fixes remain. Real Windows x64 OCR, Windows 10 and native ARM64/32-bit systems remain unaccepted; A-10 stays open.
+> **Current version: 2.0.65 (Personal Edition, 2026-12-27).** 2.0.65 makes Windows uploads automatically enter vector ingestion (S-699) and includes md/txt/csv/html in fast and nightly compilation (S-700). On Windows 11 ARM64 + x64 emulation, a real model completed upload → automatic ingestion → compilation → knowledge page → search. The emulation layer still has no AVX; real x64 OCR and the full daily workflow remain unaccepted, and A-10 stays open.
 >
-> 2.0.64 engineering record: the real-Windows baseline/fix run, module import smoke and full gate are recorded in CHANGELOG and `docs/evidence/` (`release-2.0.64-20261227/`, `audit-20261227/windows-vm-test-20261227/s695-s696-real-windows-tests.md`).
+> 2.0.65 engineering record: see CHANGELOG and `docs/evidence/` (`release-2.0.65-20261227/`, `audit-20261227/windows-vm-test-20261227/s699-s700-windows-daily-gui.md`).
 
 ---
 

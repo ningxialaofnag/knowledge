@@ -1,0 +1,7 @@
+BEFORE 2 [('s699-设备巡检制度.docx', 'completed'), ('s699-设备巡检制度.txt', 'completed')]
+T+30s ('completed', False, True, False, '已解析入库，可检索')
+AUTO_INGEST_OK total=3
+FINAL {"name": "s700-设备巡检补充规定.md", "status": "completed", "status_note": "已解析入库，可检索", "compiled": false, "ingested": true, "kpage": null, "progress": 100}
+INGEST_STATUS {"gate_mb":7000,"pending":0,"rss_mb":null,"running":false}
+
+ERR []

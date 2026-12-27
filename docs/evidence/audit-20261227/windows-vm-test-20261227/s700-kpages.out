@@ -1,0 +1,10 @@
+BEFORE_KP 2
+CLICKED 启动中…
+TOAST 
+T+2s total= 2 sources= ['s699-设备巡检制度.txt', 's699-设备巡检制度.docx']
+T+6s total= 3 sources= ['s700-设备巡检补充规定.md', 's699-设备巡检制度.txt', 's699-设备巡检制度.docx']
+KPAGE_NEW_OK 3
+FINAL [{"id": "s700-设备巡检补充规定-2c471798", "title": "设备巡检补充规定", "source": "s700-设备巡检补充规定.md", "score": 100}, {"id": "s699-设备巡检制度-30daa93c", "title": "设备巡检制度", "source": "s699-设备巡检制度.txt", "score": 100}, {"id": "s699-设备巡检制度-ffd4b12d", "title": "设备巡检制度", "source": "s699-设备巡检制度.docx", "score": 100}]
+TASK {"ok":true,"reprocess":{},"tasks":{"compile_docs":{"alive":false,"cmd":["C:\\kb60\\\u77e5\u8bc6\u4e2d\u67a2-2.0.60\\runtime\\venv\\Scripts\\python.exe","fast_compile.py","30","30"],"pid":2524,"started":"2026-12-27 11:46:27"},"gen_kpages":{"alive":false,"cmd":["C:\\kb60\\\u77e5\u8bc6\u4e2d\u67a2-2.0.60\\runtime\\venv\\Scripts\\python.exe","knot.py","50"],"pid":4052,"started":"2026-12-27 11:47:24"}}}
+
+ERR []

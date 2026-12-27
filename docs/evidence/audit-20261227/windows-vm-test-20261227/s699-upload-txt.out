@@ -1,0 +1,57 @@
+BEFORE {"title":"正在上传","pct":"0%","eta":"","count":"0 / 0 个文件","log":"","files":0}
+OBJ True
+SET {}
+AFTER_SET {"title":"上传完成","pct":"100%","eta":"1 个已上传，等待后台入库","count":"1 / 1 个文件","log":"","files":0}
+FINAL_UP {"title":"上传完成","pct":"100%","eta":"1 个已上传，等待后台入库","count":"1 / 1 个文件","log":"","files":0}
+TEXT 整理库：浏览 · 重试 · 改分类
+文章管理
+查找 · 改名 · 移动 · 删除
+1 篇
+目录管理
+新建 · 重命名 · 移动 · 删除空目录
+0 个
+WPS文档
+WPS 云文档同步 · 查看同步文档
+已启用
+上传文章
+选文件 · 指定目录 · 上传
+文档库
+上传到
+文档库
+更改上传文件夹…
+上传文章到文档库
+
+先选好目标文件夹，再选文件或整个文件夹；也可以把文件、文件夹直接拖进这个区域。
+
+选择文件
+上传整个文件夹
+
+支持多选；上传后去「文章管理」查找、改名或删除。
+
+入库进度与资料目录
+看后台入库进度；一个入口添加资料目录，可选「复制入库」或「只读引用」。本机、移动硬盘、U盘、网络盘都可以。
+入库进度
+0 / 0 已完成 · 0.0%
+后台入库空闲
+目录
+资料目录
+还没有
+刷新
+添加资料目录
+还没有添加资料目录。点右上角「添加资料目录」，选任意能访问的文件夹（本机、移动硬盘、U盘、网络盘都可以）：
+· 复制入库：先复制到工作目录，再解析、切块、建索引，完成后才能检索；
+· 只读引用：不复制、不改原文件，只给对话助手直接读取。
+「复制入库」会把新增或改过的文档先复制到工作目录，再解析、切块、建索引；全部完成后才能检索，页面会显示复制数量、大小、预计剩余时间与入库进度。「只读引用」不复制、不改原文件，只给对话助手直接读取。移动硬盘/U盘请保持连接；中途拔掉会自动暂停，不会把文件当成“已删除”。
+上传完成
+100%
+×
+写入 文档库→C:\kb-root60\原件库\我的文档
+1 / 1 个文件
+696 B / 696 B
+—
+1 个已上传，等待后台入库
+查看目录
+STATUS {"config_saved_at":null,"effects":{"ai.max_tokens":{"consumer":"knot.py:gen_page / night_worker.py:compile_one","level":"effective","note":"\u4e0b\u6b21\u751f\u6210\u65f6\u4f5c\u4e3a max_tokens \u4f20\u5165","value":4000},"ai.model":{"consumer":"llm_client._provider \u2192 data/config/models.json","level":"effective","note":"\u4e0b\u4e00\u6b21\u751f\u6210/\u95ee\u7b54\u7acb\u5373\u4f7f\u7528\u65b0\u6a21\u578b","value":"deepseek-flash"},"ai.points_per_page":{"consumer":"knot.py:gen_page","level":"effective","note":"\u4e0b\u6b21\u751f\u6210\u77e5\u8bc6\u9875\u65f6\u622a\u53d6\u8981\u70b9\u6570\u91cf","value":6},"ai.temperature":{"consumer":"knot.py:gen_page / night_worker.py:compile_one","level":"effective","note":"\u4e0b\u6b21\u751f\u6210\u77e5\u8bc6\u9875/\u7f16\u8bd1\u6587\u6863\u65f6\u8bfb\u53d6","value":0.2},"conversation.auto_sync":{"consumer":"dsh_conv_sync._auto_gate / auto_worker._main","level":"effective","note":"\u5173\u95ed\u540e\u81ea\u52a8\u4efb\u52a1\u4e0d\u518d\u540c\u6b65\u5bf9\u8bdd","value":true},"conversation.extract_decisions":{"consumer":"conv_graph:kind filter","level":"effective","note":"\u5173\u95ed\u540e\u5bf9\u8bdd\u56fe\u8c31\u4e0d\u751f\u6210\u51b3\u7b56\u8282\u70b9","value":true},"conversation.extract_ideas":{"consumer":"conv_graph:kind filter","level":"effective","note":"\u5173\u95ed\u540e\u5bf9\u8bdd\u56fe\u8c31\u4e0d\u751f\u6210\u60f3\u6cd5\u8282\u70b9","value":true},"conversation.sync_interval_min":{"consumer":"dsh_conv_sync._auto_gate / auto_w
+DOCS {"by_domain":[["\u5236\u5ea6\u89c4\u8303",1]],"by_type":{"TXT":1},"counts":{"completed":0,"failed":0,"pending":1,"processing":0},"filtered":1,"generated_at":"2026-12-27 11:26:57","kpage_covered":0,"list":[{"compiled":false,"domain":"\u5236\u5ea6\u89c4\u8303","ext":"txt","folder":"","ingested":false,"kpage":null,"mtime":1798342012.4226346,"name":"s699-\u8bbe\u5907\u5de1\u68c0\u5236\u5ea6.txt","path":"s699-\u8bbe\u5907\u5de1\u68c0\u5236\u5ea6.txt","progress":0,"size":696,"size_text":"696 B","status":"pending","status_color":"#7d93ad","status_label":"\u5f85\u5904\u7406","status_note":"\u7b49\u5f85\u7f16\u8bd1\u6392\u671f","type":"TXT","updated":"2026-12-27 11:26"}],"page":1,"page_size":10,"pages":1,"running_tasks":{},"total":1}
+
+ERR []

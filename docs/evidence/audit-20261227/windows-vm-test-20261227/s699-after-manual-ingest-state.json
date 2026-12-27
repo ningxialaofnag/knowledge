@@ -1,0 +1,79 @@
+{
+ "inv": {
+  "counts": {
+   "completed": 2,
+   "failed": 0,
+   "pending": 0,
+   "processing": 0
+  },
+  "kpage_covered": 2,
+  "kpage_total": 2,
+  "size": "37 KB",
+  "total": 2
+ },
+ "meta": {
+  "docs": 2,
+  "layout": "server",
+  "shown_links": 30,
+  "shown_nodes": 19,
+  "sig": "7796356ed0c5",
+  "total_edges": 30,
+  "total_nodes": 19,
+  "ts": 1798342550
+ },
+ "kp": {
+  "total": 2,
+  "pages": [
+   {
+    "id": "s699-设备巡检制度-30daa93c",
+    "title": "设备巡检制度",
+    "source": "s699-设备巡检制度.txt",
+    "quality": {
+     "checked_at": "2026-12-27T11:33:19",
+     "issues": [],
+     "ok": true,
+     "score": 100
+    }
+   },
+   {
+    "id": "s699-设备巡检制度-ffd4b12d",
+    "title": "设备巡检制度",
+    "source": "s699-设备巡检制度.docx",
+    "quality": {
+     "checked_at": "2026-12-27T11:33:18",
+     "issues": [],
+     "ok": true,
+     "score": 100
+    }
+   }
+  ]
+ },
+ "docs": [
+  {
+   "name": "s699-设备巡检制度.docx",
+   "status": "completed",
+   "status_note": "已解析入库，可检索",
+   "compiled": true,
+   "ingested": true,
+   "kpage": {
+    "category": "规范",
+    "id": "s699-设备巡检制度-ffd4b12d",
+    "title": "设备巡检制度"
+   },
+   "progress": 100
+  },
+  {
+   "name": "s699-设备巡检制度.txt",
+   "status": "completed",
+   "status_note": "已解析入库，可检索",
+   "compiled": false,
+   "ingested": true,
+   "kpage": {
+    "category": "制度",
+    "id": "s699-设备巡检制度-30daa93c",
+    "title": "设备巡检制度"
+   },
+   "progress": 100
+  }
+ ]
+}

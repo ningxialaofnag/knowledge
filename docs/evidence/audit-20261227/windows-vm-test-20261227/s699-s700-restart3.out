@@ -1,0 +1,6 @@
+CLOSE_SENT pid=1600
+OLD_SHELL_EXITED
+SHELL_STARTED pid=5356
+ABOUT version=2.0.64 commit=92ffc33c7e36f77a6daccf44b957d3ebc0811304
+SHELL_READY pid=5356 window=
+CDP_PAGE title=知识中枢 url=http://127.0.0.1:8766/?page=agent ws=ws://127.0.0.1:9222/devtools/page/FA62A1C0F5D2D9DE7A9CD51EC4A0774F

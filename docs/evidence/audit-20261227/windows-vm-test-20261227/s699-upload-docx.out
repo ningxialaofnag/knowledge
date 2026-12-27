@@ -1,0 +1,6 @@
+BEFORE 1 [('s699-设备巡检制度.txt', 'pending')]
+SET {}
+AFTER 2 [('s699-设备巡检制度.docx', 'pending'), ('s699-设备巡检制度.txt', 'pending')]
+SEEN True
+UI {"title":"上传完成","eta":"1 个已上传，等待后台入库","log":""}
+ERR []

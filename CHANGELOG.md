@@ -13,6 +13,19 @@
 - 从目录清单里移除某个来源后，它已入库的文档怎么处理（现在只是标记“来源不存在”）
 - 安装器配置页的多目录交互，需要真机再点一遍
 
+## [2.0.65] - 2026-12-27
+
+### 修复
+
+- **Windows 新壳上传后没有自动向量入库（S-699）**：2.0.64 在 Windows 11 ARM64 + x64 模拟环境实测，文档管理上传后清单停在「待处理」；手动编译后变成「已抽取知识，待补向量索引」（`compiled=true`、`ingested=false`），语义检索永远查不到。根因：新壳 `/api/fs/upload` 直接写 workdocs，只写 `.compile_kick`；Mac/Linux 有 cron 的 `kb_ingest_daemon → bulk_ingest.py`，Windows 没有 cron，四服务里没有替代者。修法：`docupload.trigger_compile()` 同时写 `.ingest_kick`；`app.py` 在 Windows 启动进程内监视线程，用既有 `bulk_ingest.py` 入库（单线程、CPU 水位 65；无 AVX 时 `--no-ocr` 保留扫描件队列），成功且无新上传时清信号，失败/运行中有新上传则保留。实测新上传 `.md` 自动变成 `completed` / `ingested=true`，随后搜索命中。
+- **md、txt、csv、html 不进快速/夜间编译（S-700）**：上传 `.txt` 后清单为 `pending`，系统设置「编译文档」日志却是「待处理=0」；手动 `bulk_ingest` 后仍 `compiled=false`。根因：`fast_compile.EXTS` 与 `night_worker.collect_docs()` 的扩展名列表都漏掉 `.md/.markdown/.txt/.csv/.html`（`compile_one` 其实已有 md/txt 分支），且 `fast_compile.read_text` 对文本依赖未安装的 markitdown。修法：两个候选收集器纳入这些文本格式；`fast_compile.read_text` 与 `night_worker.compile_one` 用 UTF-8 直读 md/markdown/txt/csv，html 去掉 script/style 与标签。实测 `fast_compile` 将 `待处理=2` 的 `.txt` + `.md` 经真实模型抽取成功 2 篇，图谱节点 19→36、边 30→84。
+
+### 工程验证
+
+- 候选修复先覆盖到 Windows 11 ARM64 + x64 模拟层（Python 3.12.10 AMD64，无 AVX）的 2.0.64 安装副本，再在同一 VM 用真实 WebView2 GUI 验证：配置真实 DeepSeek 模型并对话；真实上传 docx/txt/md；修复前后对比快编与自动入库；真实模型生成 3 张知识页（质量 100）；语义检索命中新文档；无 console/page 错误。原始记录与截图见 `docs/evidence/audit-20261227/windows-vm-test-20261227/s699-s700-windows-daily-gui.md`。
+- 新回归 6 条：旧 HEAD 临时 worktree **6 failed**，修复后 **6 passed**；相关定向回归 **26 passed**；`ruff` 通过；完整 `kb-next/scripts/check.sh`（hv `kb-check-2065-pre`）**1638 passed + 180 passed**（61.09s + 1.82s；hv 68s / 1.03GB / rc=0，`docs/evidence/audit-20261227/full-check-2065-pre-raw.log`）。
+- 本轮仍是 Windows 11 ARM64 上的 x64 模拟环境；真正 x86-64、Windows 10、原生 ARM64/32 位、真实 PaddleOCR 与完整日常 GUI 未验收，**A-10 仍未关闭**；S-698 旧 `doctor.py` 仍只登记。NAS/Hnas 未动；A-01/A-03/A-06/A-07/A-09/A-12/A-13 仍待用户。
+
 ## [2.0.64] - 2026-12-27
 
 ### 修复

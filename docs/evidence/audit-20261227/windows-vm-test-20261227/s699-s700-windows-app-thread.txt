@@ -1,0 +1,3 @@
+[2026-12-27 11:45:08,235] INFO rag: 编译信号监视线程已启动（Windows Python worker）
+[2026-12-27 11:45:08,235] INFO rag: Windows 向量入库监视线程已启动（.ingest_kick）
+[app] ready 2.4s

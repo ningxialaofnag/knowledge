@@ -1,0 +1,147 @@
+FFFFFF                                                                   [100%]
+=================================== FAILURES ===================================
+_____ test_windows_ingest_tick_runs_existing_bulk_ingest_and_clears_marker _____
+
+tmp_path = PosixPath('/private/var/folders/8l/jr8q7d6d1_d_s703l_rs3hx40000gn/T/pytest-of-kevin/pytest-271/test_windows_ingest_tick_runs_0')
+monkeypatch = <_pytest.monkeypatch.MonkeyPatch object at 0x1054b6480>
+
+    def test_windows_ingest_tick_runs_existing_bulk_ingest_and_clears_marker(
+            tmp_path, monkeypatch):
+>       marker, _lock, log = _setup(tmp_path, monkeypatch)
+                             ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+kb-next/tests/product/test_windows_ingest_s699.py:41: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+tmp_path = PosixPath('/private/var/folders/8l/jr8q7d6d1_d_s703l_rs3hx40000gn/T/pytest-of-kevin/pytest-271/test_windows_ingest_tick_runs_0')
+monkeypatch = <_pytest.monkeypatch.MonkeyPatch object at 0x1054b6480>
+
+    def _setup(tmp_path, monkeypatch):
+        marker = tmp_path / ".ingest_kick"
+        lock = tmp_path / ".windows_ingest.lock"
+        log = tmp_path / "windows_ingest.log"
+>       monkeypatch.setattr(uh, "INGEST_KICK", str(marker))
+E       AttributeError: <module 'upload_handler' from '/private/tmp/kb-head-s699/upload_handler.py'> has no attribute 'INGEST_KICK'
+
+kb-next/tests/product/test_windows_ingest_s699.py:31: AttributeError
+______ test_windows_ingest_tick_skips_without_signal_or_on_other_platform ______
+
+tmp_path = PosixPath('/private/var/folders/8l/jr8q7d6d1_d_s703l_rs3hx40000gn/T/pytest-of-kevin/pytest-271/test_windows_ingest_tick_skips0')
+monkeypatch = <_pytest.monkeypatch.MonkeyPatch object at 0x1054dfd10>
+
+    def test_windows_ingest_tick_skips_without_signal_or_on_other_platform(
+            tmp_path, monkeypatch):
+>       marker, _lock, _log = _setup(tmp_path, monkeypatch)
+                              ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+kb-next/tests/product/test_windows_ingest_s699.py:67: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+tmp_path = PosixPath('/private/var/folders/8l/jr8q7d6d1_d_s703l_rs3hx40000gn/T/pytest-of-kevin/pytest-271/test_windows_ingest_tick_skips0')
+monkeypatch = <_pytest.monkeypatch.MonkeyPatch object at 0x1054dfd10>
+
+    def _setup(tmp_path, monkeypatch):
+        marker = tmp_path / ".ingest_kick"
+        lock = tmp_path / ".windows_ingest.lock"
+        log = tmp_path / "windows_ingest.log"
+>       monkeypatch.setattr(uh, "INGEST_KICK", str(marker))
+E       AttributeError: <module 'upload_handler' from '/private/tmp/kb-head-s699/upload_handler.py'> has no attribute 'INGEST_KICK'
+
+kb-next/tests/product/test_windows_ingest_s699.py:31: AttributeError
+_______ test_windows_ingest_tick_keeps_marker_on_failure_and_new_upload ________
+
+tmp_path = PosixPath('/private/var/folders/8l/jr8q7d6d1_d_s703l_rs3hx40000gn/T/pytest-of-kevin/pytest-271/test_windows_ingest_tick_keeps0')
+monkeypatch = <_pytest.monkeypatch.MonkeyPatch object at 0x1054dd370>
+
+    def test_windows_ingest_tick_keeps_marker_on_failure_and_new_upload(
+            tmp_path, monkeypatch):
+>       marker, _lock, _log = _setup(tmp_path, monkeypatch)
+                              ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+kb-next/tests/product/test_windows_ingest_s699.py:79: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+tmp_path = PosixPath('/private/var/folders/8l/jr8q7d6d1_d_s703l_rs3hx40000gn/T/pytest-of-kevin/pytest-271/test_windows_ingest_tick_keeps0')
+monkeypatch = <_pytest.monkeypatch.MonkeyPatch object at 0x1054dd370>
+
+    def _setup(tmp_path, monkeypatch):
+        marker = tmp_path / ".ingest_kick"
+        lock = tmp_path / ".windows_ingest.lock"
+        log = tmp_path / "windows_ingest.log"
+>       monkeypatch.setattr(uh, "INGEST_KICK", str(marker))
+E       AttributeError: <module 'upload_handler' from '/private/tmp/kb-head-s699/upload_handler.py'> has no attribute 'INGEST_KICK'
+
+kb-next/tests/product/test_windows_ingest_s699.py:31: AttributeError
+__________ test_docupload_trigger_compile_writes_both_content_signals __________
+
+tmp_path = PosixPath('/private/var/folders/8l/jr8q7d6d1_d_s703l_rs3hx40000gn/T/pytest-of-kevin/pytest-271/test_docupload_trigger_compile0')
+monkeypatch = <_pytest.monkeypatch.MonkeyPatch object at 0x1054dddc0>
+
+    def test_docupload_trigger_compile_writes_both_content_signals(tmp_path, monkeypatch):
+        from kb_core.knowledge import docupload
+    
+        monkeypatch.setattr(docupload.config, "KB_DATA_ROOT", str(tmp_path))
+        assert docupload.trigger_compile("s699-test") is True
+        assert (tmp_path / ".compile_kick").exists()
+>       assert (tmp_path / ".ingest_kick").exists()
+E       AssertionError: assert False
+E        +  where False = exists()
+E        +    where exists = (PosixPath('/private/var/folders/8l/jr8q7d6d1_d_s703l_rs3hx40000gn/T/pytest-of-kevin/pytest-271/test_docupload_trigger_compile0') / '.ingest_kick').exists
+
+kb-next/tests/product/test_windows_ingest_s699.py:101: AssertionError
+_____ test_fast_compile_collects_and_reads_text_formats_without_markitdown _____
+
+tmp_path = PosixPath('/private/var/folders/8l/jr8q7d6d1_d_s703l_rs3hx40000gn/T/pytest-of-kevin/pytest-271/test_fast_compile_collects_and0')
+monkeypatch = <_pytest.monkeypatch.MonkeyPatch object at 0x10553fbc0>
+
+    def test_fast_compile_collects_and_reads_text_formats_without_markitdown(
+            tmp_path, monkeypatch):
+        import fast_compile as fc
+    
+        content, names = _write_fixture(tmp_path)
+        files = [tmp_path / name for name in names]
+        monkeypatch.setattr(fc.docroots, "walk", lambda: [(str(p), p.name) for p in files])
+        got = fc.candidates({"compiled": [], "failed_attempts": {}})
+>       assert {Path(p).name for p in got} == set(names)
+E       AssertionError: assert set() == {'巡检.csv', '巡...md', '巡检.txt'}
+E         
+E         Extra items in the right set:
+E         '巡检.markdown'
+E         '巡检.md'
+E         '巡检.txt'
+E         '巡检.csv'
+E         '巡检.html'
+E         Use -v to get more diff
+
+kb-next/tests/product/test_compile_text_formats_s700.py:45: AssertionError
+_______________ test_night_worker_collects_the_same_text_formats _______________
+
+tmp_path = PosixPath('/private/var/folders/8l/jr8q7d6d1_d_s703l_rs3hx40000gn/T/pytest-of-kevin/pytest-271/test_night_worker_collects_the0')
+monkeypatch = <_pytest.monkeypatch.MonkeyPatch object at 0x1055a88f0>
+
+    def test_night_worker_collects_the_same_text_formats(tmp_path, monkeypatch):
+        import night_worker as nw
+    
+        _content, names = _write_fixture(tmp_path)
+        monkeypatch.setattr(nw.config, "WORKDOCS_DIR", str(tmp_path))
+        monkeypatch.setattr(nw, "_unlisted", lambda: set())
+        got = {Path(p).name for p in nw.collect_docs(0)}
+>       assert set(names) <= got
+E       AssertionError: assert {'巡检.csv', '巡...md', '巡检.txt'} <= set()
+E         
+E         Extra items in the left set:
+E         '巡检.markdown'
+E         '巡检.md'
+E         '巡检.txt'
+E         '巡检.csv'
+E         '巡检.html'
+
+kb-next/tests/product/test_compile_text_formats_s700.py:64: AssertionError
+=========================== short test summary info ============================
+FAILED kb-next/tests/product/test_windows_ingest_s699.py::test_windows_ingest_tick_runs_existing_bulk_ingest_and_clears_marker
+FAILED kb-next/tests/product/test_windows_ingest_s699.py::test_windows_ingest_tick_skips_without_signal_or_on_other_platform
+FAILED kb-next/tests/product/test_windows_ingest_s699.py::test_windows_ingest_tick_keeps_marker_on_failure_and_new_upload
+FAILED kb-next/tests/product/test_windows_ingest_s699.py::test_docupload_trigger_compile_writes_both_content_signals
+FAILED kb-next/tests/product/test_compile_text_formats_s700.py::test_fast_compile_collects_and_reads_text_formats_without_markitdown
+FAILED kb-next/tests/product/test_compile_text_formats_s700.py::test_night_worker_collects_the_same_text_formats
+6 failed in 0.06s
