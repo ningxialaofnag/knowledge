@@ -17,6 +17,7 @@
 发行版只保留当前主线版本：当前版本的两个安装包都上传成功并核对大小后，
 才删除同一站点的旧发行版。Git 标签与 CHANGELOG 保留。当前版本不齐时保留旧版，不清理。
 """
+import argparse
 import json
 import os
 import re
@@ -276,8 +277,19 @@ def check_docs(ver):
     return stale
 
 
-def main():
-    if "--check-docs" in sys.argv:
+def main(argv=None):
+    parser = argparse.ArgumentParser(
+        prog="kb_release.py",
+        description="把 dist/ 里的安装包挂到 Gitee / GitHub 的发行版上。",
+    )
+    parser.add_argument("--check-docs", action="store_true",
+                        help="只检查 README/下载页有没有写死旧版本号")
+    parser.add_argument("--dry-run", action="store_true",
+                        help="只列出当前版本要上传的包，不发请求")
+    parser.add_argument("--site", choices=("both", "github", "gitee"), default="both",
+                        help="发布到哪一个站（默认 both）")
+    args = parser.parse_args(argv)
+    if args.check_docs:
         ver = version()
         stale = check_docs(ver)
         if stale:
@@ -287,14 +299,12 @@ def main():
             sys.exit(1)
         print(f"✓ 文档里没有陈旧的版本下载链接（当前 {ver}）")
         return
-    if "--dry-run" in sys.argv:
+    if args.dry_run:
         print(f"版本 {version()}，要传：")
         for nm, path, size in artifacts(version()):
             print(f"  {nm}  {size/1048576:.1f} MB")
         return
-    site = "both"
-    if "--site" in sys.argv:
-        site = sys.argv[sys.argv.index("--site") + 1]
+    site = args.site
     ver = version()
     files = artifacts(ver)
     if not files:

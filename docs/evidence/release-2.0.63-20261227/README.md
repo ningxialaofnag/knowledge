@@ -77,7 +77,7 @@ peeled **`64d7eab766f7c8ffc99e9e9caa0b5787e00c05d9`**）。
 发布前误执行 `kb_release.py --help`，脚本不识别该参数，按无 `--site` 执行发布；
 当时远端 main/tag 尚未包含 2.0.63 提交，误建了指向旧 main 的发行版。发现后立即中止，
 核对并删除误建的 GitHub 499060750 / Gitee 1522208 与旧远端 tag，推送 main/tag 后重发得到
-上列最终发行版；误建项未保留。该脚本缺 `--help` 参数校验的问题登记为 S-692。
+上列最终发行版；误建项未保留。同轮修复 S-692：改用 `argparse`，`--help` 只打印用法退出 0，`--site` 限定 both/github/gitee，未知参数或缺值退出 2 且不调用发布；新增 `test_kb_release_cli_s692.py` 4 条，完整门禁 `kb-check-2063c` **1631+180 passed**（80s / 1.03GB，`../audit-20261227/full-check-2063c-raw.log`）。
 
 ## 清理
 
