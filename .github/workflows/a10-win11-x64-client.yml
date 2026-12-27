@@ -12,8 +12,6 @@ jobs:
   win11-x64-client:
     runs-on: ubuntu-latest
     timeout-minutes: 330
-    env:
-      KBVM: ${{ runner.temp }}/kbvm
     steps:
       - uses: actions/checkout@v4
 
@@ -29,7 +27,7 @@ jobs:
       - name: Download public Windows 11 x64 evaluation ISO and release assets
         run: |
           set -euo pipefail
-          D="$KBVM"
+          D="$RUNNER_TEMP/kbvm"
           mkdir -p "$D"
           cd "$D"
           echo '=== ISO (Microsoft Evaluation Center, en-US, Windows 11 Enterprise 26H2 x64) ==='
@@ -50,7 +48,7 @@ jobs:
       - name: Build unattend seed ISO and KBOUT exchange disk
         run: |
           set -euo pipefail
-          D="$KBVM"
+          D="$RUNNER_TEMP/kbvm"
           cd "$D"
           PW="Kb$(openssl rand -hex 8)a1"
           sed "s/__KB_PASSWORD__/${PW}/g" autounattend.xml > seed-autounattend.xml
@@ -69,7 +67,7 @@ jobs:
       - name: Boot Windows 11 x64 client VM, install unattended, run verification
         run: |
           set -euo pipefail
-          D="$KBVM"
+          D="$RUNNER_TEMP/kbvm"
           cd "$D"
           CODE=/usr/share/OVMF/OVMF_CODE_4M.ms.fd
           VARS=/usr/share/OVMF/OVMF_VARS_4M.ms.fd
@@ -176,7 +174,7 @@ jobs:
       - name: Judge guest result
         run: |
           set -euo pipefail
-          D="$KBVM"
+          D="$RUNNER_TEMP/kbvm"
           if [ -f "$D/out/result.json" ] && grep -q '"success": true' "$D/out/result.json"; then
             echo "RESULT=PASS"
             exit 0
@@ -193,8 +191,8 @@ jobs:
       - name: Append summary
         if: always()
         run: |
-          if [ -f "$KBVM/out/summary.md" ]; then
-            cat "$KBVM/out/summary.md" >> "$GITHUB_STEP_SUMMARY"
+          if [ -f "$RUNNER_TEMP/kbvm/out/summary.md" ]; then
+            cat "$RUNNER_TEMP/kbvm/out/summary.md" >> "$GITHUB_STEP_SUMMARY"
           fi
 
       - name: Upload evidence
