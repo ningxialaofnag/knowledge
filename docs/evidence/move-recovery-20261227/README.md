@@ -19,6 +19,8 @@
 5. 运行 `mac/install.sh --check`：Python、两套 venv、向量模型 ✓；缺 `Vision`/`Quartz`。按 `deploy/requirements-agent.txt` 的版本 `13.1` 给 `agent-venv` 补装 `pyobjc-core / pyobjc-framework-cocoa / coreml / quartz / vision`，再检全部 ✓（`check_rc=0`）。
 6. 打开 `/Applications/知识中枢.app`；桌面壳 `AppShell.swift` 用 `KB_HTTP_PORT=8765 / RAG_API_PORT=8766 / KB_LEGACY_PORT=8767 / KB_AGENT_PORT=8768` 调 `mac/kbctl start`。四个服务全部就绪。
 7. 用 macOS System Events 加入登录项：`知识中枢 | /Applications/知识中枢.app | hidden=false`。未做真实重启/重新登录验证。
+8. 发现搬家同样漏了 `~/.config/knowledgehub`（备份卷 `/Volumes/备份/Home/dotfiles/.config/knowledgehub` 有、新机不存在，内含 `git-credentials`、`gitee-token`、`github_pat`、`gh_deploy_key` 等）。整目录 `cp -Rp` 回 `~/.config/knowledgehub`，目录 700、密钥文件 600；未打印任何内容。
+9. 凭据补回后重推：Gitee 用 git 自带 store helper 指定恢复出的 `git-credentials`，`a93ba5d77..53f1b0464 sync-055 -> main`；GitHub 用 `scripts/kb_gh_push.sh` 的 SSH over 443 通道，`a93ba5d77..53f1b0464 sync-055 -> main`，tag 已是最新。
 
 ## 验收（2026-12-27 21:43 CST）
 
@@ -32,5 +34,16 @@
 | 首页 `/` | HTTP 200（663,450 字节） |
 | App 启动后 `app.log` | 21:42 起 ERROR/Traceback = 0 |
 | 登录项 | 知识中枢 → `/Applications/知识中枢.app` |
+| 两端镜像 | Gitee `main` = `53f1b0464`；GitHub `main` = `53f1b0464`（`kb_gh_push.sh` 自检：远端 main 与本地 HEAD 一致） |
+
+## 冷启动复验（2026-12-27 21:45 CST）
+
+- 先 `osascript` 让 App 正常退出：桌面壳 `applicationWillTerminate` 调 `stopOwnService()`，App 进程与四个服务全部退出，8765–8768 均无监听、无残留进程。
+- 再 `open -na /Applications/知识中枢.app` 从零冷启动：**8 秒**四服务全部就绪（8765 网关、8766 API、8767 旧站、8768 智能体）。
+- `/api/about`：`version=2.0.72`、`ok=true`；`/api/stats`：docs=239、chunks=28629、nodes=1443、edges=6354。
+- `/api/search?q=国电电力北京分公司&k=3`：hybrid，count=3，bm25_ready=true。
+- 冷启动后 `app.log`：ERROR/Traceback = 0；`agent.log` 仅有旧 LangBot 子进程退出时的一条「标准输出流已关闭」（进程退出噪声，非功能报错）。
+- 登录项仍为 `知识中枢, 豆包`；真实重启/重新登录后的自动拉起未验证（避免中断当前会话，不做真实重启）。
+- 说明：普通 `git ls-remote gh`（HTTPS）仍受本机 `http.https://github.com:443.proxy=127.0.0.1:8899` 影响（该代理未运行），GitHub 同步以 `scripts/kb_gh_push.sh` 的 SSH 通道为准。
 
 注：不带 App 环境直接 `mac/kbctl start` 会用默认 `8770/8771` 起旧站/智能体；打开 App 后 AppShell 会按自己的 `8765-8768` 选择重新接管，与搬家前 17:01 的运行形态一致。后续重启请直接打开 App，避免两次起服务。
