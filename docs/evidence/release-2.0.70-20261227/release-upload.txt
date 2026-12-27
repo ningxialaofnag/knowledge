@@ -1,0 +1,29 @@
+== hv ==
+名字  : kb-release-2070
+命令  : ./scripts/kb_release.py
+开始  : 2026-12-27 15:47:21
+预检  : 内存空闲 95%  swap 已用 0.00M  超时 3600s
+
+发布 2.0.70：3 个包
+  GitHub 发行版 v2.0.70 id=499302621（已有附件 0 个）
+    ↑ KnowledgeHub-2.0.70-macOS.dmg（50.4 MB）… ✓
+    ↑ kb-agent_2.0.70_all.fpk（83.6 MB）… ✓
+    ↑ KnowledgeHub-2.0.70-Windows-x64.zip（51.7 MB）… ✓
+    - 已清理旧发行版 v2.0.69（id=499266917）
+  GitHub 保留当前版本 v2.0.70，清理旧发行版 1 个
+  Gitee 发行版 v2.0.70 id=1523883（已有附件 2 个）
+    ↑ 知识中枢-2.0.70-macOS.dmg（50.4 MB）… ✓
+    ↑ kb-agent_2.0.70_all.fpk（83.6 MB）… ✓
+    ↑ 知识中枢-2.0.70-Windows-x64.zip（51.7 MB）… ✓
+    - 已清理旧发行版 v2.0.69（id=1523589）
+  Gitee 保留当前版本 v2.0.70，清理旧发行版 1 个
+已更新 docs/下载.md（记得提交）
+✓ 下载页与发行版一致（最新 2.0.70）
+结果：GitHub=✓，Gitee=✓，下载页=✓
+
+== hv 账单 ==
+耗时      : 110s
+退出码    : 0
+峰值内存  : 0.10 GB
+峰值 CPU  : 18%  （macOS 单核算 100%，M4 Pro 共 1200%）
+日志      : /Users/kevin/Library/Logs/heavy/20261227-154721_kb-release-2070.log

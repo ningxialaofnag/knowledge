@@ -1,0 +1,19 @@
+ROOT_BACKUPS:
+PROGRAM_DATA:
+C:\kb60\知识中枢-2.0.60\data\config 1
+C:\kb60\知识中枢-2.0.60\data\home 1
+C:\kb60\知识中枢-2.0.60\data\paddle-cache 1
+C:\kb60\知识中枢-2.0.60\data\config\.models_secret 64
+C:\kb60\知识中枢-2.0.60\data\config\models.json 464
+C:\kb60\知识中枢-2.0.60\data\config\system.json 53
+CUR: {
+ "version": "2.0.70",
+ "tag": "v2.0.70",
+ "commit": "dec077375f4af83767b207b48b73e1ebc4372891",
+ "installed_at": 1798358063.585106
+}
+
+STDERR:
+#< CLIXML
+<Objs Version="1.1.0.1" xmlns="http://schemas.microsoft.com/powershell/2004/04"><Obj S="progress" RefId="0"><TN RefId="0"><T>System.Management.Automation.PSCustomObject</T><T>System.Object</T></TN><MS><I64 N="SourceId">1</I64><PR N="Record"><AV>正在准备首次使用模块。</AV><AI>0</AI><Nil /><PI>-1</PI><PC>-1</PC><T>Completed</T><SR>-1</SR><SD> </SD></PR></MS></Obj></Objs>
+RC=0

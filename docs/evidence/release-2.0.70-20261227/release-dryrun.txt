@@ -1,0 +1,4 @@
+版本 2.0.70，要传：
+  知识中枢-2.0.70-macOS.dmg  50.4 MB
+  kb-agent_2.0.70_all.fpk  83.6 MB
+  知识中枢-2.0.70-Windows-x64.zip  51.7 MB

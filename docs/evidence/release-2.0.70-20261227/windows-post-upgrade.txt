@@ -1,0 +1,44 @@
+Q 蓝鲸七号 count 1 mode hybrid bm25_ready True reason None
+   win2068-night-drill.docx matched 向量+关键词 vec -0.5183 kw 1.91 exact True score -0.06512880562060891
+Q 蓝鲸 count 1 mode hybrid bm25_ready True reason None
+   win2068-night-drill.docx matched 向量+关键词 vec -0.656 kw 0.96 exact True score -0.06512880562060891
+Q 七号 count 1 mode hybrid bm25_ready True reason None
+   win2068-night-drill.docx matched 向量+关键词 vec -0.3277 kw 0.96 exact True score -0.06564828614008941
+Q 6677 count 1 mode hybrid bm25_ready True reason None
+   win2068-night-drill.docx matched 向量+关键词 vec -0.4566 kw 0.96 exact True score -0.06538090646094503
+Q WIN2068-FLOW count 1 mode hybrid bm25_ready True reason None
+   win2068-night-drill.docx matched 向量+关键词 vec -0.1511 kw 4.44 exact True score -0.06512880562060891
+Q 应急演练 count 1 mode hybrid bm25_ready True reason None
+   win2068-night-drill.docx matched 向量+关键词 vec 0.2697 kw 2.91 exact True score -0.06639344262295083
+Q 每周五 count 2 mode hybrid bm25_ready True reason None
+   s699-设备巡检制度.docx matched 向量+关键词 vec -0.2051 kw 1.69 exact True score -0.06623479640401904
+   s699-设备巡检制度.txt matched 向量+关键词 vec -0.2067 kw 1.68 exact True score -0.06597542242703533
+Q 设备巡检 count 3 mode hybrid bm25_ready True reason None
+   s699-设备巡检制度.docx matched 向量+关键词 vec 0.4927 kw 1.34 exact True score -0.06639344262295083
+   s699-设备巡检制度.txt matched 向量+关键词 vec 0.4913 kw 1.34 exact True score -0.06612903225806452
+   s700-设备巡检补充规定.md matched 向量+关键词 vec 0.3882 kw 1.05 exact True score -0.06587301587301587
+Q 机房温度 30 摄氏度 count 0 mode hybrid bm25_ready True reason None
+Q 机房温度达到 30 摄氏度时值班员要做什么？ count 3 mode hybrid bm25_ready True reason None
+   s700-设备巡检补充规定.md matched 向量+关键词 vec 0.2642 kw 7.49 exact False score -0.016393442622950817
+   win2068-night-drill.docx matched 向量+关键词 vec 0.2488 kw 2.36 exact False score -0.01597542242703533
+   s701-值班安排表.xlsx matched 向量+关键词 vec 0.2517 kw 1.15 exact False score -0.015831265508684862
+--- ABOUT ---
+{"version":"2.0.70","commit":"dec077375f4af83767b207b48b73e1ebc4372891","ok":true}
+--- HEALTH ---
+{"status":"ok","version":"2.0.70","docs":10,"chunks":10,"nodes":111,"edges":212}
+--- STATS ---
+{"docs":10,"chunks":10,"nodes":111,"edges":212,"compiled":9,"kpages":9,"index_sources":10}
+--- UPDATE ---
+{"state":"up_to_date","current_version":"2.0.70","latest_version":"2.0.70","can_apply":false}
+--- PORTS ---
+PORT_8766=200
+PORT_8767=200
+PORT_8770=200
+PORT_8771=200
+--- PYTHONW ---
+[{"Id":468,"MainWindowTitle":"","SessionId":1},{"Id":5288,"MainWindowTitle":"知识中枢","SessionId":1}]
+
+STDERR:
+#< CLIXML
+<Objs Version="1.1.0.1" xmlns="http://schemas.microsoft.com/powershell/2004/04"><Obj S="progress" RefId="0"><TN RefId="0"><T>System.Management.Automation.PSCustomObject</T><T>System.Object</T></TN><MS><I64 N="SourceId">1</I64><PR N="Record"><AV>正在准备首次使用模块。</AV><AI>0</AI><Nil /><PI>-1</PI><PC>-1</PC><T>Completed</T><SR>-1</SR><SD> </SD></PR></MS></Obj><Obj S="progress" RefId="1"><TNRef RefId="0" /><MS><I64 N="SourceId">1</I64><PR N="Record"><AV>正在准备首次使用模块。</AV><AI>0</AI><Nil /><PI>-1</PI><PC>-1</PC><T>Completed</T><SR>-1</SR><SD> </SD></PR></MS></Obj><Obj S="progress" RefId="2"><TNRef RefId="0" /><MS><I64 N="SourceId">2</I64><PR N="Record"><AV>正在读取 Web 响应</AV><AI>174593042</AI><Nil /><PI>-1</PI><PC>-1</PC><T>Processing</T><SR>-1</SR><SD>正在读取响应流... (读取的字节数: 0)</SD></PR></MS></Obj><Obj S="progress" RefId="3"><TNRef RefId="0" /><MS><I64 N="SourceId">2</I64><PR N="Record"><AV>正在读取 Web 响应</AV><AI>174593042</AI><Nil /><PI>-1</PI><PC>-1</PC><T>Processing</T><SR>-1</SR><SD>正在读取响应流... (读取的字节数: 329)</SD></PR></MS></Obj><Obj S="progress" RefId="4"><TNRef RefId="0" /><MS><I64 N="SourceId">2</I64><PR N="Record"><AV>正在读取 Web 响应</AV><AI>174593042</AI><Nil /><PI>-1</PI><PC>-1</PC><T>Completed</T><SR>-1</SR><SD>已完成 Web 响应读取。(读取的字节数: 329)</SD></PR></MS></Obj><Obj S="progress" RefId="5"><TNRef RefId="0" /><MS><I64 N="SourceId">3</I64><PR N="Record"><AV>正在读取 Web 响应</AV><AI>174593042</AI><Nil /><PI>-1</PI><PC>-1</PC><T>Processing</T><SR>-1</SR><SD>正在读取响应流... (读取的字节数: 0)</SD></PR></MS></Obj><Obj S="progress" RefId="6"><TNRef RefId="0" /><MS><I64 N="SourceId">3</I64><PR N="Record"><AV>正在读取 Web 响应</AV><AI>174593042</AI><Nil /><PI>-1</PI><PC>-1</PC><T>Processing</T><SR>-1</SR><SD>正在读取响应流... (读取的字节数: 89)</SD></PR></MS></Obj><Obj S="progress" RefId="7"><TNRef RefId="0" /><MS><I64 N="SourceId">3</I64><PR N="Record"><AV>正在读取 Web 响应</AV><AI>174593042</AI><Nil /><PI>-1</PI><PC>-1</PC><T>Completed</T><SR>-1</SR><SD>已完成 Web 响应读取。(读取的字节数: 89)</SD></PR></MS></Obj><Obj S="progress" RefId="8"><TNRef RefId="0" /><MS><I64 N="SourceId">4</I64><PR N="Record"><AV>正在读取 Web 响应</AV><AI>174593042</AI><Nil /><PI>-1</PI><PC>-1</PC><T>Processing</T><SR>-1</SR><SD>正在读取响应流... (读取的字节数: 0)</SD></PR></MS></Obj><Obj S="progress" RefId="9"><TNRef RefId="0" /><MS><I64 N="SourceId">4</I64><PR N="Record"><AV>正在读取 Web 响应</AV><AI>174593042</AI><Nil /><PI>-1</PI><PC>-1</PC><T>Processing</T><SR>-1</SR><SD>正在读取响应流... (读取的字节数: 329)</SD></PR></MS></Obj><Obj S="progress" RefId="10"><TNRef RefId="0" /><MS><I64 N="SourceId">4</I64><PR N="Record"><AV>正在读取 Web 响应</AV><AI>174593042</AI><Nil /><PI>-1</PI><PC>-1</PC><T>Completed</T><SR>-1</SR><SD>已完成 Web 响应读取。(读取的字节数: 329)</SD></PR></MS></Obj><Obj S="progress" RefId="11"><TNRef RefId="0" /><MS><I64 N="SourceId">5</I64><PR N="Record"><AV>正在读取 Web 响应</AV><AI>174593042</AI><Nil /><PI>-1</PI><PC>-1</PC><T>Processing</T><SR>-1</SR><SD>正在读取响应流... (读取的字节数: 0)</SD></PR></MS></Obj><Obj S="progress" RefId="12"><TNRef RefId="0" /><MS><I64 N="SourceId">5</I64><PR N="Record"><AV>正在读取 Web 响应</AV><AI>174593042</AI><Nil /><PI>-1</PI><PC>-1</PC><T>Processing</T><SR>-1</SR><SD>正在读取响应流... (读取的字节数: 84)</SD></PR></MS></Obj><Obj S="progress" RefId="13"><TNRef RefId="0" /><MS><I64 N="SourceId">5</I64><PR N="Record"><AV>正在读取 Web 响应</AV><AI>174593042</AI><Nil /><PI>-1</PI><PC>-1</PC><T>Completed</T><SR>-1</SR><SD>已完成 Web 响应读取。(读取的字节数: 84)</SD></PR></MS></Obj></Objs>
+RC=0

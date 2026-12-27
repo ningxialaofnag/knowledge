@@ -49,7 +49,11 @@ cd kb-next && .venv/bin/python -m pytest \
 
 - 只改本机主线；未动 NAS；未批量编译剩余 222 篇；未改用户数据（只读复算）。
 - 本段原记录的 Windows 仅是「代码层 + 模拟验证」；后续 2026-12-27 的 Windows 11
-  ARM64 + x64 模拟层验收见 [`windows-vm-test-20261227/`](windows-vm-test-20261227/)
-  与 [`a10-win-defender-20261227/README.md`](a10-win-defender-20261227/README.md)，
+  ARM64 + x64 模拟层验收见 [`windows-vm-test-20261227/`](windows-vm-test-20261227/)、
+  [`a10-win-defender-20261227/README.md`](a10-win-defender-20261227/README.md) 与
+  [`a10-win-standard-user-20261227/README.md`](a10-win-standard-user-20261227/README.md)，
   仍不等于真正 x64/Windows 10/真实 PaddleOCR 验收。
+- 标准非管理员用户独立空根首用发现 **S-709**（单块知识库精确关键词被负 BM25 过滤）；
+  修复与回归见 [`s709-standard-user-single-chunk-exact/`](s709-standard-user-single-chunk-exact/)，
+  2.0.70 发布与双端升级见 [`../release-2.0.70-20261227/README.md`](../release-2.0.70-20261227/README.md)。
 - 生产 8765 仍是旧 2.0.43 代码直到发布升级；上面的 after 结果是直接调用新代码对生产数据只读复算。

@@ -1,0 +1,3 @@
+87619203 dist/kb-agent_2.0.70_all.fpk
+52882012 dist/知识中枢-2.0.70-macOS.dmg
+54212121 dist/知识中枢-2.0.70-Windows-x64.zip
