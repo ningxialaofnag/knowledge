@@ -307,8 +307,13 @@ def compile_one(path, graph):
     ext = os.path.splitext(path)[1].lower()
     allow_ocr = os.environ.get('RAG_DISABLE_OCR', '0') != '1'
     try:
-        if ext in ('.md', '.txt'):
+        if ext in ('.md', '.markdown', '.txt', '.csv'):
             content = ru.read_text(path)
+        elif ext == '.html':
+            raw = ru.read_text(path)
+            import re as _re
+            raw = _re.sub(r'(?is)<(script|style).*?</\1>', ' ', raw)
+            content = _re.sub(r'(?s)<[^>]+>', ' ', raw)
         else:
             content = doc_pipeline.convert_to_md(path, allow_ocr=allow_ocr)
     except Exception as e:
@@ -434,7 +439,10 @@ def _unlisted():
 
 def collect_docs(limit):
     root = config.WORKDOCS_DIR
-    exts = ('.docx', '.doc', '.pdf', '.xlsx', '.pptx', '.wps')
+    # S-700：与上传白名单/compile_one 的支持范围对齐；此前 md/txt/csv/html
+    # 已能上传也能被 bulk_ingest 入库，却永远进不了编译候选。
+    exts = ('.docx', '.doc', '.pdf', '.xlsx', '.pptx', '.wps',
+            '.md', '.markdown', '.txt', '.csv', '.html')
     out = []
     # 2026-12-07 审计：下架名单以前只挡入库、不挡编译 —— 网页上删掉的文档，夜里又会被编回图谱。
     skip = _unlisted()

@@ -27,7 +27,8 @@ BASE = os.path.dirname(os.path.abspath(__file__))
 STATE = os.path.join(config.DATA_DIR, 'night_state.json')
 LOCK = os.path.join(config.DATA_DIR, '.night_worker.lock')
 LOG = os.path.join(config.LOG_DIR, 'fast_compile.log')
-EXTS = ('.docx', '.pdf', '.xlsx', '.pptx')
+EXTS = ('.docx', '.pdf', '.xlsx', '.pptx',
+        '.md', '.markdown', '.txt', '.csv', '.html')
 WORKERS = int(os.environ.get('RAG_COMPILE_WORKERS', '3'))
 MAX_ATTEMPTS = 3
 
@@ -48,6 +49,23 @@ def log(msg):
 
 def read_text(path):
     ext = os.path.splitext(path)[1].lower()
+    # S-700：上传白名单/批量入库支持这些文本格式；此前只走 doc_pipeline 的
+    # markitdown（最小依赖里没有），txt/md 又不在候选里，导致快编任务报 0 篇。
+    if ext in ('.md', '.markdown', '.txt', '.csv'):
+        try:
+            with open(path, 'r', encoding='utf-8', errors='replace') as f:
+                return f.read()
+        except OSError:
+            return ''
+    if ext == '.html':
+        try:
+            with open(path, 'r', encoding='utf-8', errors='replace') as f:
+                raw = f.read()
+            import re as _re
+            raw = _re.sub(r'(?is)<(script|style).*?</\1>', ' ', raw)
+            return _re.sub(r'(?s)<[^>]+>', ' ', raw)
+        except OSError:
+            return ''
     if ext == '.pdf':
         try:
             import pymupdf
