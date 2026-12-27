@@ -47,8 +47,9 @@
 
 - 本机 21H2 VM 上只做了“环境事实核对 + 安装器拒绝行为验证”，**不是** Windows 10、Windows 11 x64
   原生、25H2 ARM64 或商业杀毒/SmartScreen 信誉验收；不支持环境下的拒绝不等于支持环境的通过。
-- 为便于实查，**仅改了该 VM 的 `config.pvs`：`PauseIdleVM` 1→0**（原配置备份
-  `/tmp/config.pvs.before-autopause-off.1798392990.bak`）；其余 VM 配置、宿主系统配置未动。
+- 为便于实查，操作期间临时把该 VM 的 `config.pvs` **`PauseIdleVM` 1→0**（原配置备份
+  `/tmp/config.pvs.before-autopause-off.1798392990.bak`）；实测结束后已**还原为 1 并正常关机**（`prlctl list -a` 显示 stopped、config XML 校验通过）。
+  其余 VM 配置、宿主系统配置未动。
 - VM 内只新增 `C:\kb-test\`（Python 3.12.10、2.0.72 ZIP 与解压副本、日志）并用共享目录
   `\\Mac\Home\kb-vm-share` 传脚本/取回日志；未动 kevin 的个人文件与程序。
 - 未改产品代码、配置、服务、版本（仍 2.0.72）；未动生产/NAS。
