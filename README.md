@@ -8,9 +8,9 @@
 **把散落各处的知识汇进一个库：自动整理、检索、编译成知识页，再让任何智能体调用它写东西。**
 文件在硬盘、文章在公众号、对话在豆包 / WorkBuddy / DSH、WPS 云文档里的文字都能收进来；知识数据与检索默认在本机完成，模型只用你自己配的端点。2.0 保留可选的 LangBot 原生 Space / 市场 / 遥测接线，不需要时请自行关闭。
 
-> **当前版本：2.0.65（个人版，2026-12-27）。** 2.0.65 补齐 Windows 新壳上传后的自动向量入库（S-699），并把 md、txt、csv、html 纳入快速/夜间编译（S-700）；在 Windows 11 ARM64 + x64 模拟层用真实模型跑通上传 → 自动入库 → 编译 → 知识页 → 检索。该模拟层仍无 AVX，真正 x64 OCR 与完整日常流程未验收，A-10 未关闭。
+> **当前版本：2.0.66（个人版，2026-12-27）。** 2.0.66 补齐 Windows 多格式知识页链路（S-701–S-703）：csv/html/markdown 进入知识页候选与读取，数字文本 PDF 先用 PyMuPDF 抽文本层再按需 OCR，OOXML 直读反转义 XML 实体。在 Windows 11 ARM64 + x64 模拟层真实上传 5 类格式后，自动入库、8 张知识页质量 100、检索 5/5。该模拟层仍无 AVX，真正 x64 OCR 与完整日常流程未验收，A-10 未关闭。
 >
-> 2.0.65 工程记录见 CHANGELOG 与 `docs/evidence/`（`release-2.0.65-20261227/`、`audit-20261227/windows-vm-test-20261227/s699-s700-windows-daily-gui.md`）。
+> 2.0.66 工程记录见 CHANGELOG 与 `docs/evidence/audit-20261227/windows-vm-test-20261227/s701-windows-multiformat-kpages.md`。
 
 | 项 | 现状 |
 |---|---|

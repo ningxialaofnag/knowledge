@@ -1,6 +1,6 @@
 # 在 Windows 10 / 11 上安装知识中枢
 
-> **当前状态（2.0.65）**：2.0.65 补齐 Windows 新壳上传后的自动向量入库（S-699）：上传后由 app 进程内的 Windows 监视线程调用既有 `bulk_ingest.py`，实测新上传的 `.md` 自动变成「已完成」且可检索；同时把 md、txt、csv、html 纳入快速/夜间编译（S-700），实测 `.txt` + `.md` 经真实模型成功抽取并进入图谱。本轮在 Windows 11 ARM64 + x64 模拟层验证（Python 3.12.10 AMD64，无 AVX）；安装器仍会明确提示扫描件 OCR 不可用，真正 x64 Windows、Windows 10、原生 ARM64/32 位、真实 PaddleOCR 与完整日常 GUI 仍未验收，A-10 未关闭。2.0.64 的 Windows 路径与平台回归修复保留；记录见 `docs/evidence/audit-20261227/windows-vm-test-20261227/s699-s700-windows-daily-gui.md` 与 `docs/evidence/release-2.0.65-20261227/`。
+> **当前状态（2.0.66）**：2.0.66 补齐 Windows 多格式知识页链路（S-701–S-703）。真实 WebView2 上传 xlsx、pptx、数字文本 PDF、csv、html 后，全部自动向量入库；修复 csv/html/markdown 不进知识页候选、数字 PDF 被送去不可用 OCR、xlsx 直读文本残留 `&#...;` XML 实体三个问题。复测生成 8 张知识页全部 quality 100，搜索 5/5，Wiki 显示 8 页。仍在 Windows 11 ARM64 + x64 模拟层验证（Python 3.12.10 AMD64，无 AVX）；真正 x64 Windows、Windows 10、原生 ARM64/32 位、真实 PaddleOCR 与完整日常 GUI 仍未验收，A-10 未关闭。记录见 `docs/evidence/audit-20261227/windows-vm-test-20261227/s701-windows-multiformat-kpages.md`。
 > macOS 请看 [安装-macOS.md](安装-macOS.md)，飞牛 NAS 请看 [安装-飞牛NAS.md](安装-飞牛NAS.md)。
 
 ## 你需要准备

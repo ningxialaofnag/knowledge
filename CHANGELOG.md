@@ -13,6 +13,21 @@
 - 从目录清单里移除某个来源后，它已入库的文档怎么处理（现在只是标记“来源不存在”）
 - 安装器配置页的多目录交互，需要真机再点一遍
 
+## [2.0.66] - 2026-12-27
+
+### 修复
+
+- **csv/html 已入库可检索却不生成知识页（S-701）**：Windows 2.0.65 真实 GUI 上传 `csv`、`html` 自动向量入库成功，点「生成知识页 50」却只新增 xlsx/pptx 两页。根因：`knot.py` 的候选扩展名仍漏 `.markdown/.csv/.html`，`to_text` 也没有 csv/html 直读分支（S-700 只修了 fast_compile/night_worker）。修法：候选扩展名补齐；`.markdown/.csv` 直接读，html 去 script/style 与标签。修复后真实 Windows 知识页 4→8，CSV/HTML 均生成页面且质量 100。
+- **数字文本 PDF 在无 markitdown 时被送去 OCR（S-702）**：Windows 2.0.65 的数字文本 PDF 已入库可检索并 `compiled=true`，但「生成知识页 50」因 `No module named 'markitdown'` 落到无 AVX 不可用的 PaddleOCR，最终内容不足。根因：`doc_pipeline.convert_to_md` 对 PDF 只先试 MinerU/markitdown，缺失时直接 OCR，没有先用已装的 PyMuPDF 抽文本层。修法：新增 `_pdf_direct_text` 并在 OCR 前使用；真实 Windows 上同一 PDF 文本 0→188 字符，生成页面质量 100。
+- **xlsx 直读文本残留 XML 数字实体，知识页证据质量 0（S-703）**：Windows 实测 `knot.to_text(xlsx)` 返回 `&#26426;...` 实体串，页面 quality 0、5 条证据全部原文未找到。根因：`doc_pipeline._ooxml_direct_text` / `_salvage_ooxml_text` 去掉标签后未 `html.unescape`，openpyxl 的 sharedStrings.xml 用数字实体写中文。修法：两条 OOXML 直读路径统一反转义；同一文件读回 1041→194 字符正常中文，重新生成的页面质量 100。
+
+### 工程验证
+
+- 真实 Windows 11 ARM64 + x64 模拟层（无 AVX）2.0.65 安装副本：通过真实 WebView2 GUI 上传 xlsx、pptx、数字 PDF、csv、html（另有 1 个 73 字短 CSV 按设计内容过短），全部自动入库成功（12–34s），编译后 `compiled=true` 8/9、9 篇均 `ingested=true`；真实模型生成知识页后 8 页全部 quality 100，真实搜索页 5/5，Wiki 8 页；无 console/page 错误。
+- 新增回归 3 条：修复前 **3 failed** → 修复后 **3 passed**；完整 `kb-next/scripts/check.sh`（hv `kb-check-2066-pre`）**1641 passed + 180 passed**（66.95s + 2.17s；hv 71s / 0.87GB / rc=0，`docs/evidence/audit-20261227/full-check-2066-pre-raw.log`）。`ruff`、`py_compile`、`git diff --check` 通过。
+- 证据：`docs/evidence/audit-20261227/windows-vm-test-20261227/s701-windows-multiformat-kpages.md` 及同目录 `scripts/`、`s701-*` 日志/截图/样本。
+- 边界不变：仍是 Windows 11 ARM64 上的 x64 模拟环境，真正 x86-64/Windows 10、原生 ARM64/32 位、真实 PaddleOCR 与普通交互用户完整流程未验收，**A-10 不关闭**；S-698 仅登记；NAS/Hnas 未动，A-01/A-03/A-06/A-07/A-09/A-12/A-13 仍待用户。
+
 ## [2.0.65] - 2026-12-27
 
 ### 修复
