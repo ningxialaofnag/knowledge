@@ -46,4 +46,11 @@
 - 登录项仍为 `知识中枢, 豆包`；真实重启/重新登录后的自动拉起未验证（避免中断当前会话，不做真实重启）。
 - 说明：普通 `git ls-remote gh`（HTTPS）仍受本机 `http.https://github.com:443.proxy=127.0.0.1:8899` 影响（该代理未运行），GitHub 同步以 `scripts/kb_gh_push.sh` 的 SSH 通道为准。
 
+## 补验：界面与 OCR（2026-12-27 21:47–21:49 CST）
+
+- **桌面 App 界面已真实渲染**：只读无障碍树（窗口 1280×872，WebArea `http://127.0.0.1:8765/?page=agent`）显示「智能写作」「服务正常」「已是最新，v2.0.72」、最近对话与全部导航入口。本机未授予 CUA 截屏所需「屏幕录制」权限，因此未截屏，未改任何权限。
+- **只读接口抽查**：`/`、`/api/health`、`/api/version`、`/api/stats`、`/api/docs`、`/api/kpages`、`/api/graph`、`/api/ingest/progress`、`/api/workdir` 均 HTTP 200；`/api/health` 为 `status=ok`。（同时猜测的 `/api/settings`、`/api/agent/health`、`/api/tasks` 为 404，仅为路径不存在，非故障。）
+- **系统 Vision OCR 可用**：`runtime/venv` 与 `runtime/agent-venv` 均 `import Vision, Quartz` 成功；用 `ocr_engine.ocr_image()` 对仓库内证据截图 `docs/evidence/audit-fix-S511-S560/FINAL-RECHECK-20261226-B/1440x900_agent.png` 实测识别出 **285 字、0.75s**（含「知识中枢」「服务正常」「知识概览」等），证明补装的 pyobjc 13.1 生效。
+- 写入落点：应用运行目录 `~/Library/Application Support/知识中枢/data` 不存在，21:45 后的新写入全部落在知识根 `~/知识中枢资料`（`系统数据/*`、`系统数据/product/langbot.db` 等）。
+
 注：不带 App 环境直接 `mac/kbctl start` 会用默认 `8770/8771` 起旧站/智能体；打开 App 后 AppShell 会按自己的 `8765-8768` 选择重新接管，与搬家前 17:01 的运行形态一致。后续重启请直接打开 App，避免两次起服务。
