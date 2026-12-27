@@ -1,0 +1,20 @@
+BEFORE_RELOAD {'disabled': False, 'n': 2, 'ms': [{'cls': 'msg user', 't': '请根据知识库回答：WIN2070-USR-FLOW 演练的唯一口令是什么？夜间值守每天几点交接、在哪里交接？值班分机是多少？请逐条回答并说明来源。'}, {'cls': 'msg ai', 't': '智能写作\n<｜｜DSML｜｜ calls>\n<｜｜DSML｜｜ invoke name="kb_search">\n<｜｜DSML｜｜ parameter name="query" string="true">WIN2070-USR-FLOW 演练 口令</｜｜DSML｜｜ parameter>\n</｜｜DSML｜｜ invoke>\n<｜｜DSML｜｜ invoke name="kb_search">\n<｜｜DSML｜｜ parameter name="query" string="true">夜间值守 交接 值班分机</｜｜DSML｜｜ parameter>\n</｜｜DSML｜｜ invoke>\n</｜｜DSML｜｜ calls>'}]}
+AFTER_NEW_BTN 0
+SENT emitted True
+DONE True AFTER_N 2
+FINAL {
+ "disabled": false,
+ "n": 2,
+ "ms": [
+  {
+   "cls": "msg user",
+   "t": "请根据知识库回答：WIN2070-USR-FLOW 演练的唯一口令是什么？夜间值守每天几点交接、在哪里交接？值班分机是多少？请逐条回答并说明来源。"
+  },
+  {
+   "cls": "msg ai",
+   "t": "智能写作\n三条都能在知识库中找到出处，来源均为 kbqa-fullflow-2070.txt（《知识中枢标准用户全流程演练记录》，演练标识 WIN2070-USR-FLOW）。\n问题\t答案\t出处\n演练唯一口令\t松风八号\tkbqa-fullflow-2070.txt 正文首段：“演练标识：WIN2070-USR-FLOW。唯一口令：松风八号。”\n夜间值守交接时间\t每天 22:30\t同文件“一、交接时间”\n交接地点\t二号楼三层值班室\t同文件“一、交接时间”\n值班分机\t603\t同文件“四、应急联络”\n补充两点同一来源中的配套要求，供你执行时参照：\n交接时，交班人须把未关闭的告警、待复核设备和应急钥匙逐项列入交接单，接班人核对后双方签字（“一、交接时间”）。\n该文件在“二、口令保管”里明确要求：口令只在执行应急处置时拆封，不得写进聊天群、截图或普通便签；发现泄露须在十分钟内报告值班主管，并在当天更换口令。所以上面口令虽已按你的要求给出，但请只在处置范围内使用，不要转贴到群里。\n另外，若主值班电话连续两次无人接听，可改用备份联络人周宁，并在值班日志中写明时间和原因（“四、应急联络”）。"
+  }
+ ]
+}
+HAS_PHRASE True HAS_TIME True HAS_PLACE True HAS_PHONE True
+ERR []

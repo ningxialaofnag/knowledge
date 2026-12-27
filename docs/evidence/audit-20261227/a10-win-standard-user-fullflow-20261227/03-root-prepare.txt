@@ -1,0 +1,7 @@
+USER=KEVINFANG4787\kbqa
+ROOT=C:\Users\kbqa\kb-root-fullflow
+POINTER=C:\Users\kbqa\AppData\Roaming\知识中枢\知识存储位置.txt
+POINTER_TEXT=C:\Users\kbqa\kb-root-fullflow
+ADMIN_GROUP=False
+CONFIG_FILES=.models_secret,models.json,system.json
+SECRET_LEN=64

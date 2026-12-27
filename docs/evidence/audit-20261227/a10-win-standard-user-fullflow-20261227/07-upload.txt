@@ -1,0 +1,7 @@
+BEFORE total=0 counts={'completed': 0, 'failed': 0, 'pending': 0, 'processing': 0}
+SUBMITTED kbqa-fullflow-2070.txt
+T+016s ('pending', False, False, 0, '等待编译排期')
+T+046s ('completed', False, True, 100, '已解析入库，可检索')
+AUTO_INGEST_OK total=1
+FINAL {"name": "kbqa-fullflow-2070.txt", "status": "completed", "status_note": "已解析入库，可检索", "compiled": false, "ingested": true, "progress": 100, "kpage": null}
+ERRORS ['EXC {"timestamp": 1798358764077.778, "exceptionDetails": {"exceptionId": 1, "text": "Uncaught", "lineNumber": 359, "columnNumber": 185, "scriptId": "26", "url": "http://127.0.0.1:8768/agent-settings?embed=1&page=docs", "stackTrace": {"callFrames": [{"functionName": "onclick", "scriptId": "26", "url": "http://127.0.0.1:8768/agent-settings?embed=1&page=docs", "lineNumber": 359, "columnNumber": 185}, {"functionName": "", "scriptId": "25", "url": "", "lineNumber": 0, "columnNumber": 85}]}, "exception": ']

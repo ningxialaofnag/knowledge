@@ -1,0 +1,80 @@
+--- ports files ---
+C:\Users\kbqa\AppData\Roaming\知识中枢\服务端口.json
+{
+  "version": 1,
+  "ports": {
+    "http": 8768,
+    "legacy": 8772,
+    "api": 8769,
+    "agent": 8773
+  }
+}
+C:\Users\kevin\AppData\Roaming\知识中枢\服务端口.json
+{
+  "version": 1,
+  "ports": {
+    "http": 8766,
+    "legacy": 8770,
+    "api": 8767,
+    "agent": 8771
+  }
+}
+--- listeners 8764-8775 ---
+0.0.0.0:8765 pid=9064 owner=kevin name=baidupinyin.exe
+127.0.0.1:8766 pid=5236 owner=kevin name=python.exe
+127.0.0.1:8767 pid=4516 owner=kevin name=python.exe
+127.0.0.1:8768 pid=4488 owner=kbqa name=python.exe
+127.0.0.1:8769 pid=8852 owner=kbqa name=python.exe
+127.0.0.1:8770 pid=3780 owner=kevin name=python.exe
+127.0.0.1:8771 pid=5412 owner=kevin name=python.exe
+127.0.0.1:8772 pid=7356 owner=kbqa name=python.exe
+127.0.0.1:8773 pid=1840 owner=kbqa name=python.exe
+--- about for 8766,8768,8769,8772,8773 ---
+8766 200 {"commit":"dec077375f4af83767b207b48b73e1ebc4372891","contact":"","copyright":"\u00a9 2026 \u65b9\u5fd7\u5b81 \u00b7 \u77e5\u8bc6\u4e2d\u67a2","copyright_line":"\u00a9 2026 \u65b9\u5fd7\u5b81 \u00b7 \u77e5\u8bc6\u4e2d\u67a2 v2.0.70","endpoints":["/api/health","/api/version","/api/about","/api/update/status"],"license":"MIT \u8bb8\u53ef\uff1b\u53ef\u81ea\u7531\u4f7f\u7528\u3001\u4fee\u6539\u3001\u5206\u53d1\uff0c\u4fdd\u7559\u7248\u6743\u58f0\u660e\u5373\u53ef\uff08\u89c1\u4ed3\u5e93 LICENSE\uff09\u3002","mobile":"","ok":true,"org":"","owner":"\u65b9\u5fd7\u5b81","product":"\u77e5\u8bc6\u4e2d\u67a2","version":"2.0.70","wechat":""}
+
+8768 200 {"commit":"dec077375f4af83767b207b48b73e1ebc4372891","contact":"","copyright":"\u00a9 2026 \u65b9\u5fd7\u5b81 \u00b7 \u77e5\u8bc6\u4e2d\u67a2","copyright_line":"\u00a9 2026 \u65b9\u5fd7\u5b81 \u00b7 \u77e5\u8bc6\u4e2d\u67a2 v2.0.70","endpoints":["/api/health","/api/version","/api/about","/api/update/status"],"license":"MIT \u8bb8\u53ef\uff1b\u53ef\u81ea\u7531\u4f7f\u7528\u3001\u4fee\u6539\u3001\u5206\u53d1\uff0c\u4fdd\u7559\u7248\u6743\u58f0\u660e\u5373\u53ef\uff08\u89c1\u4ed3\u5e93 LICENSE\uff09\u3002","mobile":"","ok":true,"org":"","owner":"\u65b9\u5fd7\u5b81","product":"\u77e5\u8bc6\u4e2d\u67a2","version":"2.0.70","wechat":""}
+
+8769 ERR 远程服务器返回错误: (404) 未找到。
+8772 200 {"commit":"dec077375f4af83767b207b48b73e1ebc4372891","contact":"","copyright":"\u00a9 2026 \u65b9\u5fd7\u5b81 \u00b7 \u77e5\u8bc6\u4e2d\u67a2","copyright_line":"\u00a9 2026 \u65b9\u5fd7\u5b81 \u00b7 \u77e5\u8bc6\u4e2d\u67a2 v2.0.70","endpoints":["/api/health","/api/version","/api/about","/api/update/status"],"license":"MIT \u8bb8\u53ef\uff1b\u53ef\u81ea\u7531\u4f7f\u7528\u3001\u4fee\u6539\u3001\u5206\u53d1\uff0c\u4fdd\u7559\u7248\u6743\u58f0\u660e\u5373\u53ef\uff08\u89c1\u4ed3\u5e93 LICENSE\uff09\u3002","mobile":"","ok":true,"org":"","owner":"\u65b9\u5fd7\u5b81","product":"\u77e5\u8bc6\u4e2d\u67a2","version":"2.0.70","wechat":""}
+
+8773 200 {"commit":"unknown","copyright":"\u00a9 2026 \u65b9\u5fd7\u5b81","copyright_line":"\u00a9 2026 \u65b9\u5fd7\u5b81 \u00b7 \u77e5\u8bc6\u4e2d\u67a2","edition":"kb-next","endpoints":["/healthz","/api/health","/api/version","/api/about","/api/product/status","/api/knowledge/overview"],"license":"MIT","ok":true,"org":"\u77e5\u8bc6\u4e2d\u67a2","owner":"\u65b9\u5fd7\u5b81","product":"\u77e5\u8bc6\u4e2d\u67a2","third_party":[{"commit":"df40f3d9e209f8bd3f2ad08bc26d296103fa6da8","license":"Apache-2.0","name":"LangBot","notice":"THIRD-PARTY-NOTICES.md / LICENSES/LangBot-Apache-2.0.txt","version":"v4.12.3"}],"version":"2.0.70"}
+
+--- kbqa processes ---
+8688 pythonw.exe "C:\kb60\知识中枢-2.0.60\runtime\venv\Scripts\pythonw.exe" windows\kbshell.py 
+3280 pythonw.exe "C:\Program Files\Python312\pythonw.exe" windows\kbshell.py 
+7972 python.exe C:\kb60\知识中枢-2.0.60\runtime\venv\Scripts\python.exe C:\kb60\知识中枢-2.0.60\api_server.py
+8852 python.exe "C:\Program Files\Python312\python.exe" C:\kb60\知识中枢-2.0.60\api_server.py
+8772 python.exe C:\kb60\知识中枢-2.0.60\runtime\venv\Scripts\python.exe C:\kb60\知识中枢-2.0.60\app.py
+7356 python.exe "C:\Program Files\Python312\python.exe" C:\kb60\知识中枢-2.0.60\app.py
+5436 python.exe C:\kb60\知识中枢-2.0.60\runtime\agent-venv\Scripts\python.exe C:\kb60\知识中枢-2.0.60\kb-next\main.py --host 127.0.0.1 --port 8773 --profile prod
+1840 python.exe "C:\Program Files\Python312\python.exe" C:\kb60\知识中枢-2.0.60\kb-next\main.py --host 127.0.0.1 --port 8773 --profile prod
+4280 python.exe C:\kb60\知识中枢-2.0.60\runtime\agent-venv\Scripts\python.exe C:\kb60\知识中枢-2.0.60\kb-next\gateway\kb_gateway.py --prefix=/app/kb-agent
+4488 python.exe "C:\Program Files\Python312\python.exe" C:\kb60\知识中枢-2.0.60\kb-next\gateway\kb_gateway.py --prefix=/app/kb-agent
+8024 msedgewebview2.exe "C:\Program Files (x86)\Microsoft\EdgeWebView\Application\159.0.4402.78\msedgewebview2.exe" --embedded-browser-webview=1 --webview-exe-name=pythonw.exe --webview-exe-version=3.12.10 --user-data-dir="C:\Users\kbqa\AppData\Roaming\知识中枢\WebView2\EBWebView" --noerrdialogs --embedded-browser-webview-dpi-awareness=1 --allow-file-access-from-files --disable-features=ElasticOverscroll --remote-allow-origins=* --remote-debugging-port=9223 --mojo-named-platform-channel-pipe=3280.10852.15416952991447215694
+6692 msedgewebview2.exe "C:\Program Files (x86)\Microsoft\EdgeWebView\Application\159.0.4402.78\msedgewebview2.exe" --type=crashpad-handler --user-data-dir=C:\Users\kbqa\AppData\Roaming\知识中枢\WebView2\EBWebView /prefetch:4 --monitor-self-annotation=ptype=crashpad-handler --user-stream-region=300,65568 --database=C:\Users\kbqa\AppData\Roaming\知识中枢\WebView2\EBWebView\Crashpad --annotation=IsOfficialBuild=1 --annotation=channel= --annotation=chromium-version=159.0.8154.113 "--annotation=exe=C:\Program Files (x86)\Microsoft\EdgeWebView\Application\159.0.4402.78\msedgewebview2.exe" "--annotation=prod=Edge WebView2" --annotation=ver=159.0.4402.78 --initial-client-data=0x170,0x174,0x178,0x114,0x180,0x7ffe7f620af0,0x7ffe7f620b00,0x7ffe7f620b10
+7200 msedgewebview2.exe "C:\Program Files (x86)\Microsoft\EdgeWebView\Application\159.0.4402.78\msedgewebview2.exe" --type=gpu-process --gpu-recent-crash-count=0 --noerrdialogs --user-data-dir="C:\Users\kbqa\AppData\Roaming\知识中枢\WebView2\EBWebView" --webview-exe-name=pythonw.exe --webview-exe-version=3.12.10 --embedded-browser-webview=1 --embedded-browser-webview-dpi-awareness=1 --gpu-preferences=WAAAAAAAAABgAACBAAAAAAAAAAAAAGAAQAAAAAAAAAADAAAAAAAAADgAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAKAAAAAAAAAAoAAAAAAAAAAgAAAAAAAAAEAAAAAIAAAABAAAAAAAAAAgAAAAAAAAACAAAAAAAAAA= --ssd-skip-read-main-dll --metrics-shmem-handle=1940,i,10522338707895355994,12541321472883549610,262144 --field-trial-handle=2156,i,11065948667184613127,17996472438475378635,262144 --disable-features=ElasticOverscroll --variations-seed-version --pseudonymization-salt-handle=2308,i,7227166377716137214,5589772031174269805,4 --trace-process-track-uuid=3190708988185955192 --mojo-platform-channel-handle=2320 /prefetch:2
+8956 msedgewebview2.exe "C:\Program Files (x86)\Microsoft\EdgeWebView\Application\159.0.4402.78\msedgewebview2.exe" --type=utility --utility-sub-type=network.mojom.NetworkService --lang=zh-CN --service-sandbox-type=none --noerrdialogs --user-data-dir="C:\Users\kbqa\AppData\Roaming\知识中枢\WebView2\EBWebView" --webview-exe-name=pythonw.exe --webview-exe-version=3.12.10 --embedded-browser-webview=1 --embedded-browser-webview-dpi-awareness=1 --ssd-skip-read-main-dll --metrics-shmem-handle=2180,i,12983898001842723572,15088840047350590268,524288 --field-trial-handle=2156,i,11065948667184613127,17996472438475378635,262144 --disable-features=ElasticOverscroll --variations-seed-version --pseudonymization-salt-handle=2308,i,7227166377716137214,5589772031174269805,4 --trace-process-track-uuid=3190708989122997041 --mojo-platform-channel-handle=2384 /prefetch:11
+10368 msedgewebview2.exe "C:\Program Files (x86)\Microsoft\EdgeWebView\Application\159.0.4402.78\msedgewebview2.exe" --type=utility --utility-sub-type=storage.mojom.StorageService --lang=zh-CN --service-sandbox-type=service --noerrdialogs --user-data-dir="C:\Users\kbqa\AppData\Roaming\知识中枢\WebView2\EBWebView" --webview-exe-name=pythonw.exe --webview-exe-version=3.12.10 --embedded-browser-webview=1 --embedded-browser-webview-dpi-awareness=1 --ssd-skip-read-main-dll --metrics-shmem-handle=2560,i,14378071610767585804,4107234512363277522,524288 --field-trial-handle=2156,i,11065948667184613127,17996472438475378635,262144 --disable-features=ElasticOverscroll --variations-seed-version --pseudonymization-salt-handle=2308,i,7227166377716137214,5589772031174269805,4 --trace-process-track-uuid=3190708990060038890 --mojo-platform-channel-handle=3284 /prefetch:13
+10644 msedgewebview2.exe "C:\Program Files (x86)\Microsoft\EdgeWebView\Application\159.0.4402.78\msedgewebview2.exe" --type=renderer --noerrdialogs --user-data-dir="C:\Users\kbqa\AppData\Roaming\知识中枢\WebView2\EBWebView" --webview-exe-name=pythonw.exe --webview-exe-version=3.12.10 --embedded-browser-webview=1 --embedded-browser-webview-dpi-awareness=1 --allow-file-access-from-files --remote-debugging-port=9223 --video-capture-use-gpu-memory-buffer --lang=zh-CN --device-scale-factor=2 --num-raster-threads=2 --enable-main-frame-before-activation --renderer-client-id=5 --ssd-skip-read-main-dll --launch-time-ticks=3851330071 --metrics-shmem-handle=4280,i,12279987304128134424,18103645202996136738,1048576 --field-trial-handle=2156,i,11065948667184613127,17996472438475378635,262144 --disable-features=ElasticOverscroll --variations-seed-version --pseudonymization-salt-handle=2308,i,7227166377716137214,5589772031174269805,4 --trace-process-track-uuid=3190708990997080739 --mojo-platform-channel-handle=4296 /prefetch:1
+2688 python.exe C:\kb60\知识中枢-2.0.60\runtime\venv\Scripts\python.exe -c "import importlib, json
+mods = ['flask', 'flask_cors', 'lancedb', 'pyarrow', 'numpy', 'scipy', 'pandas', 'onnxruntime', 'tokenizers', 'jieba', 'rank_bm25', 'requests', 'psutil', 'fitz', 'docx', 'openpyxl', 'pptx', 'mammoth', 'qrcode', 'olefile', 'xlrd', 'markdown', 'pdfplumber', 'pypdf', 'reportlab', 'PIL']
+miss, why = [], []
+for m in mods:
+    try:
+        importlib.import_module(m)
+    except Exception as e:
+        miss.append(m); why.append(m + \": \" + type(e).__name__)
+print(json.dumps({\"missing\": miss, \"detail\": why}))
+"
+364 python.exe "C:\Program Files\Python312\python.exe" -c "import importlib, json
+mods = ['flask', 'flask_cors', 'lancedb', 'pyarrow', 'numpy', 'scipy', 'pandas', 'onnxruntime', 'tokenizers', 'jieba', 'rank_bm25', 'requests', 'psutil', 'fitz', 'docx', 'openpyxl', 'pptx', 'mammoth', 'qrcode', 'olefile', 'xlrd', 'markdown', 'pdfplumber', 'pypdf', 'reportlab', 'PIL']
+miss, why = [], []
+for m in mods:
+    try:
+        importlib.import_module(m)
+    except Exception as e:
+        miss.append(m); why.append(m + \": \" + type(e).__name__)
+print(json.dumps({\"missing\": miss, \"detail\": why}))
+"
+5244 python.exe C:\kb60\知识中枢-2.0.60\runtime\agent-venv\Scripts\python.exe -m langbot_plugin.cli.__init__ rt -s --ws-debug-port 5401
+11048 python.exe "C:\Program Files\Python312\python.exe" -m langbot_plugin.cli.__init__ rt -s --ws-debug-port 5401

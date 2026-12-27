@@ -11,6 +11,7 @@ import datetime
 import hashlib
 import json
 import math
+import socket
 import time
 import uuid
 import weakref
@@ -1659,12 +1660,60 @@ class PluginRuntimeConnector(ManagedRuntimeConnector):
         ports; this helper only affects the stdio launch path, where LangBot
         starts Runtime itself. The debug port follows
         ``plugin.display_plugin_debug_url`` so a second Core instance can avoid
-        ``Address already in use`` on the default 5401 without editing CLI
-        flags by hand.
+        ``Address already in use`` on the default 5401.  Windows can run two
+        Core instances for different signed-in users at the same time without
+        anyone editing this setting, so fall back to the next free port when
+        the configured one is already bound.
         """
         plugin_config = self.ap.instance_config.data.get('plugin') or {}
+        if not isinstance(plugin_config, dict):
+            plugin_config = {}
+            self.ap.instance_config.data['plugin'] = plugin_config
         debug_url = plugin_config.get('display_plugin_debug_url') or 'ws://localhost:5401/plugin/debug/ws'
-        return self._runtime_debug_port_from_url(str(debug_url))
+        configured = self._runtime_debug_port_from_url(str(debug_url))
+        selected = self._next_runtime_debug_port(configured)
+        if selected != configured:
+            parsed = urlparse(str(debug_url) if '://' in str(debug_url) else '//' + str(debug_url))
+            host = parsed.hostname or 'localhost'
+            if ':' in host and not host.startswith('['):
+                host = '[' + host + ']'
+            path = parsed.path or '/plugin/debug/ws'
+            plugin_config['display_plugin_debug_url'] = (
+                f'{parsed.scheme or "ws"}://{host}:{selected}{path}'
+            )
+            self.ap.logger.warning(
+                'Plugin runtime debug port %s is already in use; using %s for this process',
+                configured,
+                selected,
+            )
+        return selected
+
+    @staticmethod
+    def _runtime_debug_port_available(port: int) -> bool:
+        """Whether Runtime can bind its debug server on *port*.
+
+        Runtime binds ``0.0.0.0``.  Windows permits a simultaneous bind on
+        ``127.0.0.1`` in that situation, so probing loopback gives a false
+        positive and the child then exits with an address-in-use error.
+        """
+        try:
+            with socket.socket(socket.AF_INET, socket.SOCK_STREAM) as sock:
+                sock.bind(('0.0.0.0', int(port)))
+            return True
+        except (OSError, ValueError):
+            return False
+
+    @classmethod
+    def _next_runtime_debug_port(cls, preferred: int) -> int:
+        """Find a usable debug port near *preferred*, wrapping around 5401."""
+        preferred = preferred if 1 <= preferred <= 65535 else 5401
+        for port in range(preferred, 65536):
+            if cls._runtime_debug_port_available(port):
+                return port
+        for port in range(5401, preferred):
+            if cls._runtime_debug_port_available(port):
+                return port
+        raise RuntimeError('没有可用的 Plugin Runtime 调试端口')
 
     async def initialize_plugins(self):
         pass

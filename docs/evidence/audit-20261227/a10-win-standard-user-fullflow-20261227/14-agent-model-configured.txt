@@ -1,0 +1,7 @@
+BEFORE_PROVIDERS 0
+PROVIDER_CREATED deepseek deepseek-chat-completions uuid_set True key_set True
+MODEL_CREATED deepseek-flash uuid_set True
+MODEL_CREATED deepseek-v4-pro uuid_set True
+DEFAULT_SET deepseek-flash
+AFTER_PROVIDERS [{"name": "DeepSeek", "requester": "deepseek-chat-completions", "base_url": "https://api.deepseek.com", "api_keys_set": true}]
+AFTER_MODELS [{"name": "deepseek-flash", "is_default": true, "abilities": ["func_call", "reasoning", "vision"]}, {"name": "deepseek-v4-pro", "is_default": false, "abilities": ["func_call", "reasoning"]}] default= fb1e2e6c-9ad1-4ae5-ad08-8a6611b3bf97

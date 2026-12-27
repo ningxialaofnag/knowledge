@@ -1,0 +1,10 @@
+BEFORE kp= 0 sources= []
+CLICKED 启动中…
+TOAST 
+T+002s total= 0 sources= []
+T+008s total= 1 sources= ['kbqa-fullflow-2070.txt']
+NEW_PAGE {"id": "kbqa-fullflow-2070-f113c72e", "title": "标准用户全流程演练", "source": "kbqa-fullflow-2070.txt", "category": "规范"} quality= {'checked_at': '2026-12-27T16:09:47', 'issues': [], 'ok': True, 'score': 100}
+FINAL_DONE True total= 1 task= {"alive": true, "cmd": ["C:\\kb60\\知识中枢-2.0.60\\runtime\\venv\\Scripts\\python.exe", "knot.py", "50"], "pid": 8428, "started": "2026-12-27 16:09:38"}
+FINAL_PAGE {"category": "规范", "chars": 528, "created": "2026-12-27T16:09:47", "id": "kbqa-fullflow-2070-f113c72e", "points": [{"evidence": "唯一口令：松风八号。", "text": "演练唯一口令为松风八号"}, {"evidence": "每天 22:30 进行交接，交接地点为二号楼三层值班室", "text": "夜间值守每天22:30交接，地点为二号楼三层值班室"}, {"evidence": "接班人要在 23:00 前完成", "text": "接班人须在23:00前完成巡检"}, {"evidence": "立即通知设备管理员并记录处置时间", "text": "发现异常时立即通知设备管理员并记录处置时间"}, {"evidence": "应在十分钟内报告值班主管，并在当天更换口令", "text": "口令泄露应十分钟内报告值班主管并当天更换口令"}, {"evidence": "记录至少保存三年，便于后续审计和质量复核", "text": "演练记录至少保存三年，便于审计和质量复核"}], "quality": {"checked_at": "2026-12-27T16:09:47", "issues": [], "ok": true, "score": 100}, "source": "kbqa-fullflow-2070.txt", "source_name": "kbqa-fullflow-2070.txt", "summary": "记录标准非管理员用户在2.0.70版本完成知识全流程演练及值班规范。", "tags": ["值班交接", "口令管理", "设备巡检", "资料归档"], "title": "标准用户全流程演练"}
+FINAL_ROW {"name": "kbqa-fullflow-2070.txt", "compiled": true, "ingested": true, "kpage": null}
+ERRORS []

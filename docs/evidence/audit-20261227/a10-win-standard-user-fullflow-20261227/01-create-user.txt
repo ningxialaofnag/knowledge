@@ -1,0 +1,4 @@
+CREATED=1
+NAME=kbqa
+ENABLED=True
+GROUPS=Users

@@ -1,0 +1,23 @@
+LISTEN 5401 pid=1456 owner=kevin cmd="C:\Program Files\Python312\python.exe" -m langbot_plugin.cli.__init__ rt -s --ws-debug-port 5401
+LISTEN 5402 pid=10816 owner=kbqa cmd="C:\Program Files\Python312\python.exe" -m langbot_plugin.cli.__init__ rt -s --ws-debug-port 5402
+--- new kbqa plugin log ---
+[2026-12-27 16:17:04.889907+08:00] INFO  [CORE.PLUGIN] initialize (connector.py:1539) [1840][MainThread/Task-239][ws=-][-] use stdio to connect to plugin runtime
+[2026-12-27 16:17:15.115553+08:00] ERROR [CORE.ASYNCIO] loop_error (log.py:152) [1840][MainThread/-][ws=-][-] Exception in callback SubprocessStreamProtocol.pipe_connection_lost(0, None) InvalidStateError: invalid state
+	asyncio.exceptions.InvalidStateError: invalid state
+[2026-12-27 16:17:15.780969+08:00] WARN  [CORE.PLUGIN] _reconnect_loop (connector.py:1586) [1840][MainThread/Task-239][ws=-][-] Plugin runtime reconnection failed: Plugin runtime connection failed: Action __ping call timed out; retrying in 60s
+[2026-12-27 16:18:15.789094+08:00] INFO  [CORE.PLUGIN] initialize (connector.py:1539) [1840][MainThread/Task-239][ws=-][-] use stdio to connect to plugin runtime
+[2026-12-27 16:18:24.045216+08:00] ERROR [CORE.RUNTIME] receive (stdio.py:311) [1840][MainThread/Task-1922][ws=-][-] Error receiving message: 标准输出流意外关闭。
+[2026-12-27 16:18:24.048850+08:00] WARN  [CORE.PLUGIN] _reconnect_loop (connector.py:1586) [1840][MainThread/Task-239][ws=-][-] Plugin runtime reconnection failed: Plugin runtime connection failed: Connection closed; retrying in 60s
+[2026-12-27 16:19:24.061259+08:00] INFO  [CORE.PLUGIN] initialize (connector.py:1539) [1840][MainThread/Task-239][ws=-][-] use stdio to connect to plugin runtime
+[2026-12-27 16:19:29.630525+08:00] ERROR [CORE.RUNTIME] receive (stdio.py:311) [1840][MainThread/Task-1942][ws=-][-] Error receiving message: 标准输出流意外关闭。
+[2026-12-27 16:19:29.631596+08:00] WARN  [CORE.PLUGIN] _reconnect_loop (connector.py:1586) [1840][MainThread/Task-239][ws=-][-] Plugin runtime reconnection failed: Plugin runtime connection failed: Connection closed; retrying in 60s
+[2026-12-27 16:20:29.636999+08:00] INFO  [CORE.PLUGIN] initialize (connector.py:1539) [1840][MainThread/Task-239][ws=-][-] use stdio to connect to plugin runtime
+[2026-12-27 16:20:36.501780+08:00] ERROR [CORE.RUNTIME] receive (stdio.py:311) [1840][MainThread/Task-1959][ws=-][-] Error receiving message: 标准输出流意外关闭。
+[2026-12-27 16:20:36.501780+08:00] WARN  [CORE.PLUGIN] _reconnect_loop (connector.py:1586) [1840][MainThread/Task-239][ws=-][-] Plugin runtime reconnection failed: Plugin runtime connection failed: Connection closed; retrying in 60s
+[2026-12-27 16:21:51.119911+08:00] WARN  [CORE.PROVIDER] initialize (native.py:83) [3036][MainThread/Task-1][ws=-][-] Native sandbox tools (exec/read/write/edit/glob/grep) are NOT available. No sandbox backend (Docker/nsjail/E2B) is ready. Trusted local development may explicitly select box.backend=host. The LLM will not have access to code execution or file operation tools.
+[2026-12-27 16:21:56.329692+08:00] WARN  [CORE.APP] print_web_access_info (app.py:966) [3036][MainThread/Task-176][ws=-][-] 知识中枢不提供旧 LangBot WebUI；请使用产品入口访问。
+[2026-12-27 16:21:56.334664+08:00] INFO  [CORE.PLUGIN] initialize (connector.py:1540) [3036][MainThread/plugin-runtime-initialization][ws=-][-] use stdio to connect to plugin runtime
+[2026-12-27 16:21:56.334664+08:00] WARN  [CORE.PLUGIN] _managed_runtime_debug_port (connector.py:1684) [3036][MainThread/plugin-runtime-initialization][ws=-][-] Plugin runtime debug port 5401 is already in use; using 5402 for this process
+[2026-12-27 16:21:58.078697+08:00] INFO  [CORE.PLUGIN] new_connection_callback (connector.py:1495) [3036][MainThread/Task-182][ws=-][-] Pushed marketplace URL to plugin runtime: https://space.langbot.app
+[2026-12-27 16:21:58.110646+08:00] INFO  [CORE.PLUGIN] new_connection_callback (connector.py:1500) [3036][MainThread/Task-182][ws=-][-] Connected to instance-scoped plugin runtime.
+[2026-12-27 16:21:58.110646+08:00] INFO  [CORE.STARTUP_TIMING] _emit (startup_timing.py:72) [3036][MainThread/plugin-runtime-initialization][ws=-][-] Startup milestone plugin_runtime_ready at t+18.9s

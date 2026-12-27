@@ -15,6 +15,23 @@
 - 从目录清单里移除某个来源后，它已入库的文档怎么处理（现在只是标记“来源不存在”）
 - 安装器配置页的多目录交互，需要真机再点一遍
 
+## [2.0.71] - 2026-12-27
+
+### 修复
+
+- **同机两个实例并发时，第二个 Plugin Runtime 调试端口冲突（S-710，高）**：Windows 上主用户 `kevin` 与临时标准非管理员用户 `kbqa` 同时运行，服务端口由 `windows/kbctl.py` 自动错开为 8766/8767/8770/8771 与 8768/8769/8772/8773；但 `kbqa` 的 Plugin Runtime 子进程仍默认监听 `0.0.0.0:5401`，与主用户冲突后反复退出（日志「标准输出流意外关闭」），Host 工具全部不可见（`tools=0`）。智能写作先报无可用模型，配置模型后又把模型输出的 DSML 工具调用标记当正文显示。根因：`kb-next/src/langbot/pkg/plugin/connector.py::_managed_runtime_debug_port()` 只读取 `display_plugin_debug_url` 的端口，不检查同机另一 Core 是否占用；而且 Windows 在 `0.0.0.0:5401` 被占用时仍可能允许绑定 `127.0.0.1:5401`，不能用回环探测判断。修法：按 Runtime 实际监听的 `0.0.0.0` 探测配置端口，被占时向后（到 65535 后回绕）找空闲端口，更新内存中的调试 URL 并 warning；只影响 Core 管理的 stdio Runtime 启动路径，不持久改配置、不改 876x 服务端口、不另起服务。
+
+### 验证
+
+- 新增 `kb-next/tests/product/test_plugin_runtime_debug_port_s710.py` **4 条**：修复前 HEAD `aea6230f2` 的临时 worktree **4 failed**，修复后 **4 passed**（覆盖回退、首选空闲不改、按 `0.0.0.0` 检测绑定占用、传递通配地址）。
+- 真实 Windows 11 ARM64 + x64 模拟层（无 AVX）的标准非管理员临时用户 `kbqa`（`ELEVATED=False`、独立知识根 `C:\Users\kbqa\kb-root-fullflow`，不接触 kevin 的 `C:\kb-root60`）走通：真实 WebView2 上传 1,438 B 文本 → 约 46s 内 1 篇/1 块自动入库 → 网页/API 精确与语义检索 → 页面点击编译（19 节点/30 边）→ 质量 100 的知识页（6 条原文证据）→ Wiki → 模型问答。主用户 5401 被占时，覆盖候选 connector 并只重启 kbqa 四服务，日志显示 **using 5402**、Runtime 监听 5402 归属 kbqa、`count_tokens … tools=33`；问答正确给出松风八号、22:30、二号楼三层值班室、603，来源 `kbqa-fullflow-2070.txt`，页面错误 `[]`。证据 `docs/evidence/audit-20261227/a10-win-standard-user-fullflow-20261227/`。
+- 完整门禁 `kb-next/scripts/check.sh` **1649 + 182 passed**（hv `kb-check-2071-s710`，85s / 0.90GB / rc0，`28-full-check-2071-raw.txt`）；`kb_ver.sh --check` ✓ 2.0.71。
+- 临时账号、隔离知识根、任务和临时口令已删除；主用户 5401 与 8766/8767/8770/8771 四服务仍健康，`/api/about`=2.0.70（升级前）。
+
+### 发布说明
+
+- 2.0.71 修复同一台 Windows 上多个 Core 实例并发时第二个实例的 Plugin Runtime 端口冲突；2.0.70 的 S-709 修复保留。仍是 Windows 11 ARM64 的 x64 模拟层（无 AVX）且标准用户验收是已安装程序+本地测试配置，不是标准用户全新安装；真正 x86-64/Windows 10、原生 ARM64/32 位、真实 PaddleOCR 与第三方杀毒未验收。
+
 ## [2.0.70] - 2026-12-27
 
 ### 修复

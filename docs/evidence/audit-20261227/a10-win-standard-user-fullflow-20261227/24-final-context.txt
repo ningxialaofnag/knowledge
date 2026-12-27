@@ -1,0 +1,25 @@
+USER_EXISTS=True ENABLED=True
+GROUPS=Users
+POINTER_EXISTS=True
+POINTER_TEXT=C:\Users\kbqa\kb-root-fullflow
+ROOT_FILES=208 ROOT_BYTES=14876841
+--- listeners ---
+LISTEN 5401 pid=1456 owner=kevin name=python.exe
+LISTEN 5402 pid=10816 owner=kbqa name=python.exe
+LISTEN 8766 pid=5236 owner=kevin name=python.exe
+LISTEN 8767 pid=4516 owner=kevin name=python.exe
+LISTEN 8768 pid=11188 owner=kbqa name=python.exe
+LISTEN 8769 pid=9736 owner=kbqa name=python.exe
+LISTEN 8770 pid=3780 owner=kevin name=python.exe
+LISTEN 8771 pid=5412 owner=kevin name=python.exe
+LISTEN 8772 pid=1684 owner=kbqa name=python.exe
+LISTEN 8773 pid=3036 owner=kbqa name=python.exe
+--- primary /health ---
+PRIMARY 8766 200 {"chunks":10,"copyright":"\u00a9 2026 \u65b9\u5fd7\u5b81 \u00b7 \u77e5\u8bc6\u4e2d\u67a2","docs":10,"edges":212,"index_sources":10,"mobile":"","nodes":111,"owner":"\u65b9\u5fd7\u5b81","rss_mb":null,"service":"rag-stack",
+PRIMARY 8767 200 {"backend":"lancedb","chunks":10,"model":"bge-small-zh-v1.5","sources":10,"status":"ok"}
+
+PRIMARY 8770 200 {"chunks":10,"copyright":"\u00a9 2026 \u65b9\u5fd7\u5b81 \u00b7 \u77e5\u8bc6\u4e2d\u67a2","docs":10,"edges":212,"index_sources":10,"mobile":"","nodes":111,"owner":"\u65b9\u5fd7\u5b81","rss_mb":null,"service":"rag-stack",
+PRIMARY 8771 200 {"service":"kb-next","status":"ok","time":"2026-12-27 16:26:04","version":"2.0.70"}
+
+--- primary about ---
+PRIMARY_ABOUT version=2.0.70 commit=dec077375f4af83767b207b48b73e1ebc4372891

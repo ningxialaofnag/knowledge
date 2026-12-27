@@ -1,0 +1,13 @@
+[kbctl] 停止 gateway pid=4280
+[kbctl] 停止 agent pid=5436
+[kbctl] 停止 app pid=8772
+[kbctl] 停止 api pid=7972
+[kbctl] api 已拉起 pid=9000，等健康检查…
+[kbctl] app 已拉起 pid=2448，等健康检查…
+[kbctl] agent 已拉起 pid=7196，等健康检查…
+[kbctl] app 就绪 http://127.0.0.1:8772/
+[kbctl] api 就绪 http://127.0.0.1:8769/
+[kbctl] agent 就绪 http://127.0.0.1:8773/
+[kbctl] gateway 已拉起 pid=9828，等健康检查…
+[kbctl] gateway 就绪 http://127.0.0.1:8768/
+EXIT=0

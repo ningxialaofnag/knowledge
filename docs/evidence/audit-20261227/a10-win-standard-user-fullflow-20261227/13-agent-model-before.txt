@@ -1,0 +1,6 @@
+PORT 8766
+ PROVIDERS [{"uuid": "225d6a0d-6b32-474c-8d66-a9eab256e0ca", "name": "DeepSeek", "requester": "deepseek-chat-completions", "base_url": "https://api.deepseek.com", "api_keys_set": true}]
+ MODELS [{"uuid": "b57d4798-e839-42cb-af8c-e311cd28faef", "provider_uuid": "225d6a0d-6b32-474c-8d66-a9eab256e0ca", "name": "deepseek-flash", "is_default": true, "abilities": ["func_call", "vision", "reasoning"]}, {"uuid": "86121788-6c30-4b10-a057-3e4f74c897b7", "provider_uuid": "225d6a0d-6b32-474c-8d66-a9eab256e0ca", "name": "deepseek-v4-pro", "is_default": false, "abilities": ["func_call", "reasoning"]}] default= b57d4798-e839-42cb-af8c-e311cd28faef
+PORT 8768
+ PROVIDERS []
+ MODELS [] default= 

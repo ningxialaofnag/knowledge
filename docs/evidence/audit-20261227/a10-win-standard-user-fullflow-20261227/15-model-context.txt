@@ -1,0 +1,3 @@
+UPDATED deepseek-flash context_length= 1048576
+UPDATED deepseek-v4-pro context_length= 1048576
+FINAL [{"name": "deepseek-flash", "context_length": 1048576, "abilities": ["func_call", "reasoning", "vision"], "is_default": true}, {"name": "deepseek-v4-pro", "context_length": 1048576, "abilities": ["func_call", "reasoning"], "is_default": false}]

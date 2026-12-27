@@ -1,0 +1,4 @@
+LISTEN 5401 pid=1456 owner=kevin name=python.exe cmd="C:\Program Files\Python312\python.exe" -m langbot_plugin.cli.__init__ rt -s --ws-debug-port 5401
+--- plugin runtime processes ---
+pid=3352 owner=kevin session=1 cmd=C:\kb60\知识中枢-2.0.60\runtime\agent-venv\Scripts\python.exe -m langbot_plugin.cli.__init__ rt -s --ws-debug-port 5401
+pid=1456 owner=kevin session=1 cmd="C:\Program Files\Python312\python.exe" -m langbot_plugin.cli.__init__ rt -s --ws-debug-port 5401

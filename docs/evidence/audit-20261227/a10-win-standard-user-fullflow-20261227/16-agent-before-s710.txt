@@ -1,0 +1,20 @@
+BEFORE_RELOAD {'disabled': False, 'n': 4, 'ms': [{'cls': 'msg user', 't': '请根据知识库回答：WIN2070-USR-FLOW 演练的唯一口令是什么？另外夜间值守每天几点交接、交接地点在哪里？值班分机是多少？？请用一句中文回答并说明来源。'}, {'cls': 'msg err', 't': "出错\nNo available model for local-agent: the configured model is missing, deleted or temporarily unavailable. Check the model selection in this pipeline's Agent settings."}, {'cls': 'msg user', 't': '请根据知识库回答：WIN2070-USR-FLOW 演练的唯一口令是什么？另外夜间值守每天几点交接、交接地点在哪里？值班分机是多少？？请用一句中文回答并说明来源。'}, {'cls': 'msg ai', 't': '智能写作\n<｜｜DSML｜｜ calls>\n<｜｜DSML｜｜ invoke name="kb_search">\n<｜｜DSML｜｜ parameter name="query" string="true">WIN2070-USR-FLOW 演练 口令</｜｜DSML｜｜ parameter>\n</｜｜DSML｜｜ invoke>\n<｜｜DSML｜｜ invoke name="kb_search">\n<｜｜DSML｜｜ parameter name="query" string="true">夜间值守 交接 时间 地点 值班分机</｜｜DSML｜｜ parameter>\n</｜｜DSML｜｜ invoke>\n</｜｜DSML｜｜ calls>'}]}
+AFTER_NEW_BTN 0
+SENT emitted True
+DONE True AFTER_N 2
+FINAL {
+ "disabled": false,
+ "n": 2,
+ "ms": [
+  {
+   "cls": "msg user",
+   "t": "请根据知识库回答：WIN2070-USR-FLOW 演练的唯一口令是什么？夜间值守每天几点交接、在哪里交接？值班分机是多少？请逐条回答并说明来源。"
+  },
+  {
+   "cls": "msg ai",
+   "t": "智能写作\n<｜｜DSML｜｜ calls>\n<｜｜DSML｜｜ invoke name=\"kb_search\">\n<｜｜DSML｜｜ parameter name=\"query\" string=\"true\">WIN2070-USR-FLOW 演练 口令</｜｜DSML｜｜ parameter>\n</｜｜DSML｜｜ invoke>\n<｜｜DSML｜｜ invoke name=\"kb_search\">\n<｜｜DSML｜｜ parameter name=\"query\" string=\"true\">夜间值守 交接 值班分机</｜｜DSML｜｜ parameter>\n</｜｜DSML｜｜ invoke>\n</｜｜DSML｜｜ calls>"
+  }
+ ]
+}
+HAS_PHRASE False HAS_TIME False HAS_PLACE False HAS_PHONE False
+ERR []
