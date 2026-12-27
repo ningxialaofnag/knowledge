@@ -1,0 +1,24 @@
+2.0.63 安装副本与主线 SHA-256 对照
+bm25_fast.py
+  installed 55629478d8e68d03a2b2e2be4b775dbf06f526e8b9c484d3267d947bd66f12bc
+  repo      55629478d8e68d03a2b2e2be4b775dbf06f526e8b9c484d3267d947bd66f12bc
+  match=True
+kb-next/src/kb_core/bm25.py
+  installed 6028c08fee871c12c280d065716a3d6e22312d4aed057191a4773ed27afe2bc7
+  repo      6028c08fee871c12c280d065716a3d6e22312d4aed057191a4773ed27afe2bc7
+  match=True
+config.py
+  installed fbe797822b4fee76ab9e19b1afd85b9e26aaca9979c55e7836421009a62ec840
+  repo      fbe797822b4fee76ab9e19b1afd85b9e26aaca9979c55e7836421009a62ec840
+  match=True
+README.md
+  installed ffe527dce2adbf0fb2e92eba0ce052afac0068b2a6dcecfe6164b15d24c29755
+  repo      ffe527dce2adbf0fb2e92eba0ce052afac0068b2a6dcecfe6164b15d24c29755
+  match=True
+CHANGELOG.md
+  installed 5d0a3f853ef00cfa151e67fe9e7dbc5801057cc67cd0a90b0838c2fd9bf2a022
+  repo      5d0a3f853ef00cfa151e67fe9e7dbc5801057cc67cd0a90b0838c2fd9bf2a022
+  match=True
+app binary: 28a575ce62bb5b62f033bb974defc464a20359f20de012d2f957ddcb0960af7b (410192 B)
+support KBShell: 28a575ce62bb5b62f033bb974defc464a20359f20de012d2f957ddcb0960af7b (410192 B)
+repo KBShell: 28a575ce62bb5b62f033bb974defc464a20359f20de012d2f957ddcb0960af7b (410192 B)

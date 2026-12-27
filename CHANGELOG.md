@@ -19,6 +19,18 @@
 
 - **Windows 上 BM25 索引重建失败（S-691）**：Windows 用 mmap 加载旧索引后会继续占用 `.npy`；后台定时重建或子进程 `bm25_build.py` 调 `save()` 时，`os.replace()` 覆盖旧文件被 Windows 拒绝（`PermissionError: [WinError 5] 拒绝访问` / `PermissionError(13)`），搜索只能停在使用旧索引。根因：`bm25_fast.load()` 无条件 `np.load(..., mmap_mode='r')`，而 Windows 不允许替换仍被内存映射的文件（POSIX 允许）。修法：新增 `_load_mmap_mode()`，Windows 索引数组整块读入内存并释放文件句柄，POSIX 保持 mmap；根 `bm25_fast.py` 与 `kb-next/src/kb_core/bm25.py` 同步。Windows 11 ARM64 + x64 模拟环境、Python 3.12.10 AMD64、numpy 2.3.5 实测：旧码 `load_type=memmap`、`REBUILD_SAVE=FAIL PermissionError(13)`；修复版 `load_type=ndarray`、`REBUILD_SAVE=OK`（`docs/evidence/audit-20261227/s691-bm25-windows-mmap-raw.txt`）。新增 `test_bm25_windows_mmap_s691.py`；完整门禁 **1627 + 180 passed**（74s / 1.04GB，`docs/evidence/audit-20261227/full-check-2063-s691-raw.log`）。
 
+### 工程验证
+
+- 完整 `kb-next/scripts/check.sh`（hv `kb-check-2063b`）：**1627 passed + 180 passed**（70.96s + 2.96s；hv 77s / 0.95GB / rc=0，`docs/evidence/audit-20261227/full-check-2063b-raw.log`）。`kb_ver.sh --check` ✓ 2.0.63；`kb_release.py --check-docs` ✓；`deploy/check_release_integrity.sh . source` OK；`secret_scan.sh` 阻断 0 / 提示 2。
+- Windows 11 ARM64 + x64 模拟环境（Python 3.12.10 AMD64，numpy 2.3.5）实际文件锁对照：HEAD 旧码加载为 `memmap`，同目录重存 `PermissionError(13)`；修复版加载为 `ndarray`，`REBUILD_SAVE=OK`。这是库级真机验证，不是 Windows 完整应用/GUI 复验。
+- 三包回读：FPK app 3327 条目 private=0、amr=0；Windows zip 8261 条目 private=0；DMG payload 2975 文件 private=0。三包内 `bm25_fast.py` 与 `kb-next/src/kb_core/bm25.py` SHA-256 均与主线一致（`docs/evidence/release-2.0.63-20261227/package-audit.txt`）。
+
+### 发布与本机升级
+
+- 发布 tag `v2.0.63`（annotated `31f96d76…`，peeled `64d7eab76`）；Gitee 发行版 **1522213** / GitHub **499062636**，三包：FPK 87,575,718 B `3d8600ec…`、DMG 51,967,343 B `92622d6e…`、Windows zip 101,507,690 B `bc73a76c…`；两站/本地均只留 v2.0.63，旧 v2.0.62 发行版与 tag 已清。
+- 本机官方自升级操作 **`20261227-094131-b5bb8c`** done（2.0.62→2.0.63，09:41:31–09:42:41），`/api/about`=2.0.63 / `64d7eab76`、health ok、up_to_date/can_apply=false、nodes 1443 / edges 6354 / docs 239 / compiled 237 / kpages 299；安装副本 `bm25_fast.py`、`kb-next/src/kb_core/bm25.py` 与主线 SHA 一致，三处 KBShell 均 `28a575ce…`。`dist/` 只留 2.0.63 三包，旧包、两个构建 `.build` 与升级备份已清。证据 `docs/evidence/release-2.0.63-20261227/README.md`。
+- 边界不变：本轮 Windows 只验证索引库级文件锁与加载，未重新完成 2.0.63 Windows 全套安装/GUI；真正 x86-64 Windows、Windows 10、原生 ARM64/32 位、真实 x64 PaddleOCR 与完整日常 GUI 仍未验收，**A-10 不关闭**；NAS/Hnas 未动。
+
 ## [2.0.62] - 2026-12-27
 
 ### 修复

@@ -1,0 +1,21 @@
+expected {'bm25_fast.py': '55629478d8e68d03a2b2e2be4b775dbf06f526e8b9c484d3267d947bd66f12bc', 'kb-next/src/kb_core/bm25.py': '6028c08fee871c12c280d065716a3d6e22312d4aed057191a4773ed27afe2bc7'}
+fpk outer entries= 38
+app.tgz sha256= e7832076c7af36301f8f4929f6fcfe74df2162bc23eb0a00b4228eb75c994c2b
+fpk-app entries= 3327 private= 0 amr= 0
+fpk bm25_fast.py matches= ['./kb/bm25_fast.py']
+fpk bm25_fast.py sha256= 55629478d8e68d03a2b2e2be4b775dbf06f526e8b9c484d3267d947bd66f12bc
+fpk kb-next/src/kb_core/bm25.py matches= ['./kb/kb-next/src/kb_core/bm25.py']
+fpk kb-next/src/kb_core/bm25.py sha256= 6028c08fee871c12c280d065716a3d6e22312d4aed057191a4773ed27afe2bc7
+winzip entries= 8261 private= 0 amr= 0
+winzip bm25_fast.py matches= ['知识中枢-2.0.63/bm25_fast.py']
+winzip bm25_fast.py sha256= 55629478d8e68d03a2b2e2be4b775dbf06f526e8b9c484d3267d947bd66f12bc
+winzip kb-next/src/kb_core/bm25.py matches= ['知识中枢-2.0.63/kb-next/src/kb_core/bm25.py']
+winzip kb-next/src/kb_core/bm25.py sha256= 6028c08fee871c12c280d065716a3d6e22312d4aed057191a4773ed27afe2bc7
+source bm25_fast.py sha256= 55629478d8e68d03a2b2e2be4b775dbf06f526e8b9c484d3267d947bd66f12bc
+source kb-next/src/kb_core/bm25.py sha256= 6028c08fee871c12c280d065716a3d6e22312d4aed057191a4773ed27afe2bc7
+dmg files= 2975 private= 0 amr= 0
+dmg bm25_fast.py matches= ['知识中枢 安装器.app/Contents/Resources/payload/bm25_fast.py']
+dmg bm25_fast.py sha256= 55629478d8e68d03a2b2e2be4b775dbf06f526e8b9c484d3267d947bd66f12bc
+dmg kb-next/src/kb_core/bm25.py matches= ['知识中枢 安装器.app/Contents/Resources/payload/kb-next/src/kb_core/bm25.py']
+dmg kb-next/src/kb_core/bm25.py sha256= 6028c08fee871c12c280d065716a3d6e22312d4aed057191a4773ed27afe2bc7
+dmg KBShell 知识中枢 安装器.app/Contents/Resources/payload/mac/KBShell 410192 28a575ce62bb5b62f033bb974defc464a20359f20de012d2f957ddcb0960af7b

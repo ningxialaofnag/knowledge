@@ -1,0 +1,12 @@
+2.0.63 远端发行版核对
+Gitee release 1522213 tag=v2.0.63 target=64d7eab766f7c8ffc99e9e9caa0b5787e00c05d9
+  知识中枢-2.0.63-macOS.dmg size=51967343
+  kb-agent_2.0.63_all.fpk size=87575718
+  知识中枢-2.0.63-Windows-x64.zip size=101507690
+GitHub release 499062636 tag=v2.0.63 target=main
+  kb-agent_2.0.63_all.fpk size=87575718 state=uploaded
+  KnowledgeHub-2.0.63-macOS.dmg size=51967343 state=uploaded
+  KnowledgeHub-2.0.63-Windows-x64.zip size=101507690 state=uploaded
+GitHub releases: v2.0.63
+Gitee releases: v2.0.63
+Tags: Gitee/GitHub/local only v2.0.63; annotated object 31f96d7649b790fa271d2091dc19f38dbe8227c5, peeled 64d7eab766f7c8ffc99e9e9caa0b5787e00c05d9
