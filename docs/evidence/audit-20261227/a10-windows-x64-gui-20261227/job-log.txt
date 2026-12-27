@@ -1,0 +1,591 @@
+﻿2026-12-27T11:24:42.2156692Z Current runner version: '2.338.2'
+2026-12-27T11:24:42.2183861Z ##[group]Runner Image Provisioner
+2026-12-27T11:24:42.2184668Z Hosted Compute Agent
+2026-12-27T11:24:42.2185294Z Version: 20261207.648
+2026-12-27T11:24:42.2185918Z Commit: 28fb6ac5947595b6550f32bd231881ac121b6eb5
+2026-12-27T11:24:42.2186649Z Build Date: 2026-12-07T12:11:09Z
+2026-12-27T11:24:42.2187337Z Worker ID: {616988bb-7103-411c-9e19-37d80c58f08e}
+2026-12-27T11:24:42.2187992Z Region: eastus
+2026-12-27T11:24:42.2188468Z Cloud: Azure
+2026-12-27T11:24:42.2188955Z ##[endgroup]
+2026-12-27T11:24:42.2190372Z ##[group]Operating System
+2026-12-27T11:24:42.2191123Z Microsoft Windows Server 2022
+2026-12-27T11:24:42.2191691Z 10.0.20348
+2026-12-27T11:24:42.2192159Z Datacenter
+2026-12-27T11:24:42.2192616Z ##[endgroup]
+2026-12-27T11:24:42.2193106Z ##[group]Runner Image
+2026-12-27T11:24:42.2193648Z Image: windows-2022
+2026-12-27T11:24:42.2194151Z Version: 20261213.394.1
+2026-12-27T11:24:42.2196487Z Included Software: https://github.com/actions/runner-images/blob/win22/20261213.394/images/windows/Windows2022-Readme.md
+2026-12-27T11:24:42.2198051Z Image Release: https://github.com/actions/runner-images/releases/tag/win22%2F20261213.394
+2026-12-27T11:24:42.2199280Z ##[endgroup]
+2026-12-27T11:24:42.2200993Z ##[group]GITHUB_TOKEN Permissions
+2026-12-27T11:24:42.2203766Z Contents: read
+2026-12-27T11:24:42.2204662Z Metadata: read
+2026-12-27T11:24:42.2205257Z ##[endgroup]
+2026-12-27T11:24:42.2207772Z Secret source: Actions
+2026-12-27T11:24:42.2208767Z Cache mode: write
+2026-12-27T11:24:42.2209462Z Prepare workflow directory
+2026-12-27T11:24:42.2567372Z Prepare all required actions
+2026-12-27T11:24:42.2614412Z Getting action download info
+2026-12-27T11:24:42.5464718Z Download action repository 'actions/checkout@v4' (SHA:11d5960a326750d5838078e36cf38b85af677262)
+2026-12-27T11:24:42.6699997Z Download action repository 'actions/setup-python@v5' (SHA:a26af69be951a213d495a4c3e4e4022e16d87065)
+2026-12-27T11:24:42.8019980Z Download action repository 'actions/upload-artifact@v4' (SHA:ea165f8d65b6e75b540449e92b4886f43607fa02)
+2026-12-27T11:24:43.1610892Z Complete job name: gui-shell
+2026-12-27T11:24:43.3417051Z ##[group]Run actions/checkout@v4
+2026-12-27T11:24:43.3418240Z with:
+2026-12-27T11:24:43.3418721Z   repository: ningxialaofnag/knowledge
+2026-12-27T11:24:43.3423072Z   token: ***
+2026-12-27T11:24:43.3423525Z   ssh-strict: true
+2026-12-27T11:24:43.3423975Z   ssh-user: git
+2026-12-27T11:24:43.3424438Z   persist-credentials: true
+2026-12-27T11:24:43.3424935Z   clean: true
+2026-12-27T11:24:43.3425388Z   sparse-checkout-cone-mode: true
+2026-12-27T11:24:43.3425936Z   fetch-depth: 1
+2026-12-27T11:24:43.3426389Z   fetch-tags: false
+2026-12-27T11:24:43.3426858Z   show-progress: true
+2026-12-27T11:24:43.3427318Z   lfs: false
+2026-12-27T11:24:43.3427748Z   submodules: false
+2026-12-27T11:24:43.3428219Z   set-safe-directory: true
+2026-12-27T11:24:43.3428739Z   allow-unsafe-pr-checkout: false
+2026-12-27T11:24:43.3429533Z ##[endgroup]
+2026-12-27T11:24:43.4840165Z Syncing repository: ningxialaofnag/knowledge
+2026-12-27T11:24:43.4842219Z ##[group]Getting Git version info
+2026-12-27T11:24:43.4843001Z Working directory is 'D:\a\knowledge\knowledge'
+2026-12-27T11:24:43.5875124Z [command]"C:\Program Files\Git\bin\git.exe" version
+2026-12-27T11:24:43.8925924Z git version 2.56.1.windows.2
+2026-12-27T11:24:43.8966645Z ##[endgroup]
+2026-12-27T11:24:43.8986354Z Temporarily overriding HOME='D:\a\_temp\b10abcfa-7a0b-4906-b23d-6628e49b5817' before making global git config changes
+2026-12-27T11:24:43.8989653Z Adding repository directory to the temporary git global config as a safe directory
+2026-12-27T11:24:43.8998314Z [command]"C:\Program Files\Git\bin\git.exe" config --global --add safe.directory D:\a\knowledge\knowledge
+2026-12-27T11:24:43.9542233Z Deleting the contents of 'D:\a\knowledge\knowledge'
+2026-12-27T11:24:43.9547784Z ##[group]Initializing the repository
+2026-12-27T11:24:43.9556958Z [command]"C:\Program Files\Git\bin\git.exe" init D:\a\knowledge\knowledge
+2026-12-27T11:24:44.0245460Z Initialized empty Git repository in D:/a/knowledge/knowledge/.git/
+2026-12-27T11:24:44.0283148Z [command]"C:\Program Files\Git\bin\git.exe" remote add origin https://github.com/ningxialaofnag/knowledge
+2026-12-27T11:24:44.0897123Z ##[endgroup]
+2026-12-27T11:24:44.0898017Z ##[group]Disabling automatic garbage collection
+2026-12-27T11:24:44.0906067Z [command]"C:\Program Files\Git\bin\git.exe" config --local gc.auto 0
+2026-12-27T11:24:44.1194355Z ##[endgroup]
+2026-12-27T11:24:44.1195783Z ##[group]Setting up auth
+2026-12-27T11:24:44.1207873Z [command]"C:\Program Files\Git\bin\git.exe" config --local --name-only --get-regexp core\.sshCommand
+2026-12-27T11:24:44.1522838Z [command]"C:\Program Files\Git\bin\git.exe" submodule foreach --recursive "sh -c \"git config --local --name-only --get-regexp 'core\.sshCommand' && git config --local --unset-all 'core.sshCommand' || :\""
+2026-12-27T11:24:45.5447708Z [command]"C:\Program Files\Git\bin\git.exe" config --local --name-only --get-regexp http\.https\:\/\/github\.com\/\.extraheader
+2026-12-27T11:24:45.5743852Z [command]"C:\Program Files\Git\bin\git.exe" submodule foreach --recursive "sh -c \"git config --local --name-only --get-regexp 'http\.https\:\/\/github\.com\/\.extraheader' && git config --local --unset-all 'http.https://github.com/.extraheader' || :\""
+2026-12-27T11:24:46.0560392Z [command]"C:\Program Files\Git\bin\git.exe" config --local --name-only --get-regexp ^includeIf\.gitdir:
+2026-12-27T11:24:46.0849091Z [command]"C:\Program Files\Git\bin\git.exe" submodule foreach --recursive "git config --local --show-origin --name-only --get-regexp remote.origin.url"
+2026-12-27T11:24:46.5539991Z [command]"C:\Program Files\Git\bin\git.exe" config --local http.https://github.com/.extraheader "AUTHORIZATION: basic ***"
+2026-12-27T11:24:46.5834553Z ##[endgroup]
+2026-12-27T11:24:46.5835103Z ##[group]Fetching the repository
+2026-12-27T11:24:46.5855938Z [command]"C:\Program Files\Git\bin\git.exe" -c protocol.version=2 fetch --no-tags --prune --no-recurse-submodules --depth=1 origin +a6b984ebdf142b99d81d2246ec58eff343f33a9f:refs/remotes/origin/a10-win-x64-gui-2072
+2026-12-27T11:24:49.8008038Z From https://github.com/ningxialaofnag/knowledge
+2026-12-27T11:24:49.8009824Z  * [new ref]         a6b984ebdf142b99d81d2246ec58eff343f33a9f -> origin/a10-win-x64-gui-2072
+2026-12-27T11:24:49.8040260Z ##[endgroup]
+2026-12-27T11:24:49.8040657Z ##[group]Determining the checkout info
+2026-12-27T11:24:49.8043424Z ##[endgroup]
+2026-12-27T11:24:49.8057798Z [command]"C:\Program Files\Git\bin\git.exe" sparse-checkout disable
+2026-12-27T11:24:49.8481097Z [command]"C:\Program Files\Git\bin\git.exe" config --local --unset-all extensions.worktreeConfig
+2026-12-27T11:24:49.8761096Z ##[group]Checking out the ref
+2026-12-27T11:24:49.8770083Z [command]"C:\Program Files\Git\bin\git.exe" checkout --progress --force -B a10-win-x64-gui-2072 refs/remotes/origin/a10-win-x64-gui-2072
+2026-12-27T11:24:50.9147011Z Updating files:  35% (2887/8097)
+2026-12-27T11:24:50.9277761Z Updating files:  36% (2915/8097)
+2026-12-27T11:24:50.9421724Z Updating files:  37% (2996/8097)
+2026-12-27T11:24:50.9616031Z Updating files:  38% (3077/8097)
+2026-12-27T11:24:50.9794968Z Updating files:  39% (3158/8097)
+2026-12-27T11:24:50.9920566Z Updating files:  40% (3239/8097)
+2026-12-27T11:24:51.0041650Z Updating files:  41% (3320/8097)
+2026-12-27T11:24:51.0149350Z Updating files:  42% (3401/8097)
+2026-12-27T11:24:51.0268118Z Updating files:  43% (3482/8097)
+2026-12-27T11:24:51.0390613Z Updating files:  44% (3563/8097)
+2026-12-27T11:24:51.0511180Z Updating files:  45% (3644/8097)
+2026-12-27T11:24:51.0632262Z Updating files:  46% (3725/8097)
+2026-12-27T11:24:51.0780841Z Updating files:  47% (3806/8097)
+2026-12-27T11:24:51.0911960Z Updating files:  48% (3887/8097)
+2026-12-27T11:24:51.1066137Z Updating files:  49% (3968/8097)
+2026-12-27T11:24:51.1200228Z Updating files:  50% (4049/8097)
+2026-12-27T11:24:51.1356085Z Updating files:  51% (4130/8097)
+2026-12-27T11:24:51.1724091Z Updating files:  52% (4211/8097)
+2026-12-27T11:24:51.2312701Z Updating files:  53% (4292/8097)
+2026-12-27T11:24:51.2538162Z Updating files:  54% (4373/8097)
+2026-12-27T11:24:51.2717620Z Updating files:  55% (4454/8097)
+2026-12-27T11:24:51.2891426Z Updating files:  56% (4535/8097)
+2026-12-27T11:24:51.3060941Z Updating files:  57% (4616/8097)
+2026-12-27T11:24:51.3311541Z Updating files:  58% (4697/8097)
+2026-12-27T11:24:51.3846339Z Updating files:  59% (4778/8097)
+2026-12-27T11:24:51.4173382Z Updating files:  60% (4859/8097)
+2026-12-27T11:24:51.4789797Z Updating files:  61% (4940/8097)
+2026-12-27T11:24:51.4938102Z Updating files:  62% (5021/8097)
+2026-12-27T11:24:51.5082949Z Updating files:  63% (5102/8097)
+2026-12-27T11:24:51.5248782Z Updating files:  64% (5183/8097)
+2026-12-27T11:24:51.5423745Z Updating files:  65% (5264/8097)
+2026-12-27T11:24:51.5577907Z Updating files:  66% (5345/8097)
+2026-12-27T11:24:51.5724193Z Updating files:  67% (5425/8097)
+2026-12-27T11:24:51.6024047Z Updating files:  68% (5506/8097)
+2026-12-27T11:24:51.6208011Z Updating files:  69% (5587/8097)
+2026-12-27T11:24:51.6377476Z Updating files:  70% (5668/8097)
+2026-12-27T11:24:51.6579855Z Updating files:  71% (5749/8097)
+2026-12-27T11:24:51.6752182Z Updating files:  72% (5830/8097)
+2026-12-27T11:24:51.7179157Z Updating files:  73% (5911/8097)
+2026-12-27T11:24:51.7374126Z Updating files:  74% (5992/8097)
+2026-12-27T11:24:51.7543256Z Updating files:  75% (6073/8097)
+2026-12-27T11:24:51.7735944Z Updating files:  76% (6154/8097)
+2026-12-27T11:24:51.7920306Z Updating files:  77% (6235/8097)
+2026-12-27T11:24:51.8069826Z Updating files:  78% (6316/8097)
+2026-12-27T11:24:51.8281113Z Updating files:  79% (6397/8097)
+2026-12-27T11:24:51.8465491Z Updating files:  80% (6478/8097)
+2026-12-27T11:24:51.8624565Z Updating files:  81% (6559/8097)
+2026-12-27T11:24:51.8814146Z Updating files:  82% (6640/8097)
+2026-12-27T11:24:51.8974646Z Updating files:  83% (6721/8097)
+2026-12-27T11:24:51.9105081Z Updating files:  84% (6802/8097)
+2026-12-27T11:24:51.9130986Z Updating files:  84% (6875/8097)
+2026-12-27T11:24:51.9301483Z Updating files:  85% (6883/8097)
+2026-12-27T11:24:51.9495086Z Updating files:  86% (6964/8097)
+2026-12-27T11:24:51.9815422Z Updating files:  87% (7045/8097)
+2026-12-27T11:24:52.0028071Z Updating files:  88% (7126/8097)
+2026-12-27T11:24:52.0253441Z Updating files:  89% (7207/8097)
+2026-12-27T11:24:52.0405286Z Updating files:  90% (7288/8097)
+2026-12-27T11:24:52.0574002Z Updating files:  91% (7369/8097)
+2026-12-27T11:24:52.0812152Z Updating files:  92% (7450/8097)
+2026-12-27T11:24:52.0970660Z Updating files:  93% (7531/8097)
+2026-12-27T11:24:52.1144837Z Updating files:  94% (7612/8097)
+2026-12-27T11:24:52.1315301Z Updating files:  95% (7693/8097)
+2026-12-27T11:24:52.1630577Z Updating files:  96% (7774/8097)
+2026-12-27T11:24:52.1915141Z Updating files:  97% (7855/8097)
+2026-12-27T11:24:52.2173477Z Updating files:  98% (7936/8097)
+2026-12-27T11:24:52.2342011Z Updating files:  99% (8017/8097)
+2026-12-27T11:24:52.2342551Z Updating files: 100% (8097/8097)
+2026-12-27T11:24:52.2342995Z Updating files: 100% (8097/8097), done.
+2026-12-27T11:24:52.2553967Z Switched to a new branch 'a10-win-x64-gui-2072'
+2026-12-27T11:24:52.2612917Z branch 'a10-win-x64-gui-2072' set up to track 'origin/a10-win-x64-gui-2072'.
+2026-12-27T11:24:52.2749934Z ##[endgroup]
+2026-12-27T11:24:52.3128389Z [command]"C:\Program Files\Git\bin\git.exe" log -1 --format=%H
+2026-12-27T11:24:52.3376707Z a6b984ebdf142b99d81d2246ec58eff343f33a9f
+2026-12-27T11:24:52.3866714Z ##[group]Run actions/setup-python@v5
+2026-12-27T11:24:52.3867057Z with:
+2026-12-27T11:24:52.3867265Z   python-version: 3.12
+2026-12-27T11:24:52.3867485Z   architecture: x64
+2026-12-27T11:24:52.3867687Z   check-latest: false
+2026-12-27T11:24:52.3870411Z   token: ***
+2026-12-27T11:24:52.3870635Z   update-environment: true
+2026-12-27T11:24:52.3870874Z   allow-prereleases: false
+2026-12-27T11:24:52.3871100Z   freethreaded: false
+2026-12-27T11:24:52.3871298Z ##[endgroup]
+2026-12-27T11:24:52.5376383Z ##[group]Installed versions
+2026-12-27T11:24:52.5572162Z (node:4992) [DEP0040] DeprecationWarning: The `punycode` module is deprecated. Please use a userland alternative instead.
+2026-12-27T11:24:52.5572871Z (Use `node --trace-deprecation ...` to show where the warning was created)
+2026-12-27T11:24:52.5574213Z Successfully set up CPython (3.12.10)
+2026-12-27T11:24:52.5574820Z ##[endgroup]
+2026-12-27T11:24:52.5807282Z ##[group]Run python -m pip install --disable-pip-version-check websocket-client
+2026-12-27T11:24:52.5807948Z [36;1mpython -m pip install --disable-pip-version-check websocket-client[0m
+2026-12-27T11:24:52.5943669Z shell: C:\Program Files\PowerShell\7\pwsh.EXE -command ". '{0}'"
+2026-12-27T11:24:52.5944028Z env:
+2026-12-27T11:24:52.5944301Z   pythonLocation: C:\hostedtoolcache\windows\Python\3.12.10\x64
+2026-12-27T11:24:52.5944787Z   PKG_CONFIG_PATH: C:\hostedtoolcache\windows\Python\3.12.10\x64/lib/pkgconfig
+2026-12-27T11:24:52.5945257Z   Python_ROOT_DIR: C:\hostedtoolcache\windows\Python\3.12.10\x64
+2026-12-27T11:24:52.5945686Z   Python2_ROOT_DIR: C:\hostedtoolcache\windows\Python\3.12.10\x64
+2026-12-27T11:24:52.5946108Z   Python3_ROOT_DIR: C:\hostedtoolcache\windows\Python\3.12.10\x64
+2026-12-27T11:24:52.5946452Z ##[endgroup]
+2026-12-27T11:24:57.3131980Z Collecting websocket-client
+2026-12-27T11:24:57.4777471Z   Downloading websocket_client-1.9.2-py3-none-any.whl.metadata (8.3 kB)
+2026-12-27T11:24:57.5080247Z Downloading websocket_client-1.9.2-py3-none-any.whl (95 kB)
+2026-12-27T11:24:57.8754173Z Installing collected packages: websocket-client
+2026-12-27T11:24:58.0310802Z Successfully installed websocket-client-1.9.2
+2026-12-27T11:24:58.2097677Z ##[group]Run python .github/ci/a10_windows_x64_gui.py
+2026-12-27T11:24:58.2098129Z [36;1mpython .github/ci/a10_windows_x64_gui.py[0m
+2026-12-27T11:24:58.2139556Z shell: C:\Program Files\PowerShell\7\pwsh.EXE -command ". '{0}'"
+2026-12-27T11:24:58.2139911Z env:
+2026-12-27T11:24:58.2140197Z   pythonLocation: C:\hostedtoolcache\windows\Python\3.12.10\x64
+2026-12-27T11:24:58.2140680Z   PKG_CONFIG_PATH: C:\hostedtoolcache\windows\Python\3.12.10\x64/lib/pkgconfig
+2026-12-27T11:24:58.2141129Z   Python_ROOT_DIR: C:\hostedtoolcache\windows\Python\3.12.10\x64
+2026-12-27T11:24:58.2141526Z   Python2_ROOT_DIR: C:\hostedtoolcache\windows\Python\3.12.10\x64
+2026-12-27T11:24:58.2141924Z   Python3_ROOT_DIR: C:\hostedtoolcache\windows\Python\3.12.10\x64
+2026-12-27T11:24:58.2142238Z   PYTHONUTF8: 1
+2026-12-27T11:24:58.2142447Z   PYTHONIOENCODING: utf-8
+2026-12-27T11:24:58.2142659Z ##[endgroup]
+2026-12-27T11:24:58.6200365Z ENVIRONMENT {"os": "Windows-2022Server-10.0.20348-SP0", "win32_ver": ["2022Server", "10.0.20348", "SP0", "Multiprocessor Free"], "machine": "AMD64", "processor_architecture": "AMD64", "processor_architecture_wow64": "", "processor_identifier": "AMD64 Family 25 Model 1 Stepping 1, AuthenticAMD", "python": "3.12.10 (tags/v3.12.10:0cc8128, Apr  8 2025, 12:21:36) [MSC v.1943 64 bit (AMD64)]", "python_platform": "win-amd64", "python_bits": 64, "cpu_count": 4, "user": "runneradmin", "is_admin": true, "avx": true, "avx2": true, "runner_os": "Windows", "runner_arch": "X64", "runner_name": "GitHub Actions 1000000511"}
+2026-12-27T11:24:58.6202469Z CHECK user: runneradmin
+2026-12-27T11:24:58.6202690Z CHECK is_admin: True
+2026-12-27T11:25:03.2898507Z CHECK desktop: {"user": "runnervm4wwbs\\runneradmin", "user_interactive": true, "powershell_session": 2, "explorer": "6300/s2", "screen": "1024x768", "qwinsta": "SESSIONNAME       USERNAME                 ID  STATE   TYPE        DEVICE \r\n services                                    0  Disc                        \r\n>console           runneradmin               2  Active                      \r\n 31c5ce94259d4...                        65536  Listen                      \r\n rdp-tcp                                 65537  Listen", "webview2": "131.0.2903.86,SetupMetrics"}
+2026-12-27T11:25:03.2900455Z DOWNLOAD https://github.com/ningxialaofnag/knowledge/releases/download/v2.0.72/KnowledgeHub-2.0.72-Windows-x64.zip
+2026-12-27T11:25:03.6678753Z   downloaded 8.0 MB / 51.7 MB
+2026-12-27T11:25:03.6909745Z   downloaded 16.0 MB / 51.7 MB
+2026-12-27T11:25:03.7088727Z   downloaded 24.0 MB / 51.7 MB
+2026-12-27T11:25:03.7262048Z   downloaded 32.0 MB / 51.7 MB
+2026-12-27T11:25:03.7457637Z   downloaded 40.0 MB / 51.7 MB
+2026-12-27T11:25:03.7700278Z   downloaded 48.0 MB / 51.7 MB
+2026-12-27T11:25:03.8245625Z CHECK zip_sha256: a26118305c15ce072cb841c2bd0542af8db4fe97b087c1c0f3fbbaab8f63e9f2
+2026-12-27T11:25:03.8246154Z CHECK zip_bytes: 54223182
+2026-12-27T11:25:03.8246447Z EXTRACT KnowledgeHub-2.0.72-Windows-x64.zip
+2026-12-27T11:25:05.7388136Z CHECK release_root: 知识中枢-2.0.72
+2026-12-27T11:25:05.7388738Z RUN precheck: C:\hostedtoolcache\windows\Python\3.12.10\x64\python.exe ...
+2026-12-27T11:25:05.8953379Z END precheck: rc=1 elapsed=0.2s log=precheck.log
+2026-12-27T11:25:05.8954097Z {
+2026-12-27T11:25:05.8954282Z 
+2026-12-27T11:25:05.8954403Z   "ok": false,
+2026-12-27T11:25:05.8954633Z 
+2026-12-27T11:25:05.8954766Z   "python": "3.12.10",
+2026-12-27T11:25:05.8955001Z 
+2026-12-27T11:25:05.8955146Z   "python_bits": 64,
+2026-12-27T11:25:05.8955347Z 
+2026-12-27T11:25:05.8955498Z   "python_platform": "win-amd64",
+2026-12-27T11:25:05.8955739Z 
+2026-12-27T11:25:05.8955859Z   "python_problem": "",
+2026-12-27T11:25:05.8956069Z 
+2026-12-27T11:25:05.8956217Z   "onnxruntime_problem": "",
+2026-12-27T11:25:05.8956835Z 
+2026-12-27T11:25:05.8956982Z   "ocr_problem": "",
+2026-12-27T11:25:05.8957202Z 
+2026-12-27T11:25:05.8957480Z   "root": "",
+2026-12-27T11:25:05.8957695Z 
+2026-12-27T11:25:05.8960535Z   "pointer": "C:\\Users\\runneradmin\\AppData\\Roaming\\知识中枢\\知识存储位置.txt",
+2026-12-27T11:25:05.8960915Z 
+2026-12-27T11:25:05.8961510Z   "venv": "D:\\a\\_temp\\kb-a10-x64-gui-2.0.72\\app\\知识中枢-2.0.72\\runtime\\venv",
+2026-12-27T11:25:05.8961847Z 
+2026-12-27T11:25:05.8962186Z   "agent_venv": "D:\\a\\_temp\\kb-a10-x64-gui-2.0.72\\app\\知识中枢-2.0.72\\runtime\\agent-venv",
+2026-12-27T11:25:05.8962533Z 
+2026-12-27T11:25:05.8962870Z   "model_root": "D:\\a\\_temp\\kb-a10-x64-gui-2.0.72\\app\\知识中枢-2.0.72\\runtime\\models",
+2026-12-27T11:25:05.8963191Z 
+2026-12-27T11:25:05.8963264Z   "steps": {
+2026-12-27T11:25:05.8963374Z 
+2026-12-27T11:25:05.8963446Z     "root": false,
+2026-12-27T11:25:05.8963563Z 
+2026-12-27T11:25:05.8963631Z     "venv": false,
+2026-12-27T11:25:05.8963744Z 
+2026-12-27T11:25:05.8963822Z     "agent_venv": false,
+2026-12-27T11:25:05.8963960Z 
+2026-12-27T11:25:05.8964041Z     "base_deps": false,
+2026-12-27T11:25:05.8964164Z 
+2026-12-27T11:25:05.8964237Z     "ocr": false,
+2026-12-27T11:25:05.8964347Z 
+2026-12-27T11:25:05.8964442Z     "agent_deps": false,
+2026-12-27T11:25:05.8964577Z 
+2026-12-27T11:25:05.8964653Z     "models": false
+2026-12-27T11:25:05.8964769Z 
+2026-12-27T11:25:05.8964831Z   },
+2026-12-27T11:25:05.8964922Z 
+2026-12-27T11:25:05.8964997Z   "missing_modules": [
+2026-12-27T11:25:05.8965127Z 
+2026-12-27T11:25:05.8965191Z     "flask",
+2026-12-27T11:25:05.8965303Z 
+2026-12-27T11:25:05.8965379Z     "flask_cors",
+2026-12-27T11:25:05.8965487Z 
+2026-12-27T11:25:05.8965562Z     "lancedb",
+2026-12-27T11:25:05.8965662Z 
+2026-12-27T11:25:05.8965736Z     "pyarrow",
+2026-12-27T11:25:05.8965834Z 
+2026-12-27T11:25:05.8965904Z     "numpy",
+2026-12-27T11:25:05.8965997Z 
+2026-12-27T11:25:05.8966069Z     "scipy",
+2026-12-27T11:25:05.8966165Z 
+2026-12-27T11:25:05.8966233Z     "pandas",
+2026-12-27T11:25:05.8966396Z 
+2026-12-27T11:25:05.8966468Z     "onnxruntime",
+2026-12-27T11:25:05.8966610Z 
+2026-12-27T11:25:05.8966683Z     "tokenizers",
+2026-12-27T11:25:05.8966788Z 
+2026-12-27T11:25:05.8966859Z     "jieba",
+2026-12-27T11:25:05.8966959Z 
+2026-12-27T11:25:05.8967031Z     "rank_bm25",
+2026-12-27T11:25:05.8967136Z 
+2026-12-27T11:25:05.8967210Z     "requests",
+2026-12-27T11:25:05.8967319Z 
+2026-12-27T11:25:05.8967385Z     "psutil",
+2026-12-27T11:25:05.8967489Z 
+2026-12-27T11:25:05.8967555Z     "webview",
+2026-12-27T11:25:05.8968511Z 
+2026-12-27T11:25:05.8968707Z     "docx",
+2026-12-27T11:25:05.8968904Z 
+2026-12-27T11:25:05.8969081Z     "openpyxl",
+2026-12-27T11:25:05.8969251Z 
+2026-12-27T11:25:05.8969330Z     "pptx",
+2026-12-27T11:25:05.8969430Z 
+2026-12-27T11:25:05.8969504Z     "mammoth",
+2026-12-27T11:25:05.8969617Z 
+2026-12-27T11:25:05.8969703Z     "fitz",
+2026-12-27T11:25:05.8969798Z 
+2026-12-27T11:25:05.8969869Z     "qrcode",
+2026-12-27T11:25:05.8969976Z 
+2026-12-27T11:25:05.8970042Z     "olefile",
+2026-12-27T11:25:05.8970149Z 
+2026-12-27T11:25:05.8970212Z     "xlrd",
+2026-12-27T11:25:05.8970327Z 
+2026-12-27T11:25:05.8970393Z     "markdown",
+2026-12-27T11:25:05.8970501Z 
+2026-12-27T11:25:05.8970584Z     "pdfplumber",
+2026-12-27T11:25:05.8970698Z 
+2026-12-27T11:25:05.8970769Z     "pypdf",
+2026-12-27T11:25:05.8970866Z 
+2026-12-27T11:25:05.8970939Z     "reportlab",
+2026-12-27T11:25:05.8971045Z 
+2026-12-27T11:25:05.8971117Z     "PIL",
+2026-12-27T11:25:05.8971209Z 
+2026-12-27T11:25:05.8971281Z     "paddle",
+2026-12-27T11:25:05.8971393Z 
+2026-12-27T11:25:05.8971461Z     "paddleocr"
+2026-12-27T11:25:05.8971568Z 
+2026-12-27T11:25:05.8971628Z   ],
+2026-12-27T11:25:05.8971722Z 
+2026-12-27T11:25:05.8971807Z   "missing_agent_modules": [
+2026-12-27T11:25:05.8971957Z 
+2026-12-27T11:25:05.8972024Z     "quart",
+2026-12-27T11:25:05.8972122Z 
+2026-12-27T11:25:05.8972195Z     "hypercorn",
+2026-12-27T11:25:05.8972300Z 
+2026-12-27T11:25:05.8972370Z     "litellm",
+2026-12-27T11:25:05.8972470Z 
+2026-12-27T11:25:05.8972544Z     "aiocqhttp",
+2026-12-27T11:25:05.8972650Z 
+2026-12-27T11:25:05.8972716Z     "pydantic",
+2026-12-27T11:25:05.8972821Z 
+2026-12-27T11:25:05.8972891Z     "sqlalchemy",
+2026-12-27T11:25:05.8973874Z 
+2026-12-27T11:25:05.8974034Z     "sqlmodel",
+2026-12-27T11:25:05.8974246Z 
+2026-12-27T11:25:05.8974364Z     "alembic",
+2026-12-27T11:25:05.8974555Z 
+2026-12-27T11:25:05.8974690Z     "cryptography",
+2026-12-27T11:25:05.8974889Z 
+2026-12-27T11:25:05.8975006Z     "httpx",
+2026-12-27T11:25:05.8975184Z 
+2026-12-27T11:25:05.8975296Z     "aiohttp",
+2026-12-27T11:25:05.8975476Z 
+2026-12-27T11:25:05.8975594Z     "tiktoken"
+2026-12-27T11:25:05.8975770Z 
+2026-12-27T11:25:05.8975875Z   ],
+2026-12-27T11:25:05.8976027Z 
+2026-12-27T11:25:05.8976135Z   "model": {
+2026-12-27T11:25:05.8976306Z 
+2026-12-27T11:25:05.8976995Z     "onnx": "D:\\a\\_temp\\kb-a10-x64-gui-2.0.72\\app\\知识中枢-2.0.72\\runtime\\models\\onnx\\bge-small-zh-v1.5.onnx",
+2026-12-27T11:25:05.8977719Z 
+2026-12-27T11:25:05.8978831Z     "tokenizer": "D:\\a\\_temp\\kb-a10-x64-gui-2.0.72\\app\\知识中枢-2.0.72\\runtime\\models\\models\\AI-ModelScope--bge-small-zh-v1.5\\snapshots\\master\\tokenizer.json",
+2026-12-27T11:25:05.8979909Z 
+2026-12-27T11:25:05.8980060Z     "onnx_ok": false,
+2026-12-27T11:25:05.8980288Z 
+2026-12-27T11:25:05.8980435Z     "tokenizer_ok": false,
+2026-12-27T11:25:05.8980690Z 
+2026-12-27T11:25:05.8980803Z     "ok": false
+2026-12-27T11:25:05.8980992Z 
+2026-12-27T11:25:05.8981107Z   }
+2026-12-27T11:25:05.8981265Z 
+2026-12-27T11:25:05.8981390Z }
+2026-12-27T11:25:05.8981548Z 
+2026-12-27T11:25:05.8981554Z 
+2026-12-27T11:25:05.8981716Z CHECK precheck_python: 3.12.10
+2026-12-27T11:25:05.8982159Z CHECK precheck_python_platform: win-amd64
+2026-12-27T11:25:05.8982618Z CHECK precheck_python_problem: 
+2026-12-27T11:25:05.8983192Z RUN install: C:\hostedtoolcache\windows\Python\3.12.10\x64\python.exe ...
+2026-12-27T11:38:13.5543323Z END install: rc=0 elapsed=787.6s log=install.log
+2026-12-27T11:38:13.5545894Z 知识存储目录：D:\a\_temp\kb-a10-x64-gui-2.0.72\kb-root
+2026-12-27T11:38:13.5546301Z 
+2026-12-27T11:38:13.5547697Z 创建旧站虚拟环境：D:\a\_temp\kb-a10-x64-gui-2.0.72\app\知识中枢-2.0.72\runtime\venv
+2026-12-27T11:38:13.5548283Z 
+2026-12-27T11:38:13.5548838Z 创建新智能体虚拟环境：D:\a\_temp\kb-a10-x64-gui-2.0.72\app\知识中枢-2.0.72\runtime\agent-venv
+2026-12-27T11:38:13.5549399Z 
+2026-12-27T11:38:13.5549747Z 安装旧站依赖：https://pypi.tuna.tsinghua.edu.cn/simple
+2026-12-27T11:38:13.5550030Z 
+2026-12-27T11:38:13.5550271Z 安装新智能体依赖：https://pypi.tuna.tsinghua.edu.cn/simple
+2026-12-27T11:38:13.5550867Z 
+2026-12-27T11:38:13.5551293Z 下载向量模型 ONNX（约 91 MB）…
+2026-12-27T11:38:13.5551475Z 
+2026-12-27T11:38:13.5551754Z   bge-small-zh-v1.5.onnx：8.0 MB / 90.5 MB
+2026-12-27T11:38:13.5552016Z 
+2026-12-27T11:38:13.5552233Z   bge-small-zh-v1.5.onnx：16.0 MB / 90.5 MB
+2026-12-27T11:38:13.5552459Z 
+2026-12-27T11:38:13.5552620Z   bge-small-zh-v1.5.onnx：24.0 MB / 90.5 MB
+2026-12-27T11:38:13.5553030Z 
+2026-12-27T11:38:13.5553287Z   bge-small-zh-v1.5.onnx：32.0 MB / 90.5 MB
+2026-12-27T11:38:13.5553527Z 
+2026-12-27T11:38:13.5553700Z   bge-small-zh-v1.5.onnx：40.0 MB / 90.5 MB
+2026-12-27T11:38:13.5553931Z 
+2026-12-27T11:38:13.5554138Z   bge-small-zh-v1.5.onnx：48.0 MB / 90.5 MB
+2026-12-27T11:38:13.5554357Z 
+2026-12-27T11:38:13.5554546Z   bge-small-zh-v1.5.onnx：56.0 MB / 90.5 MB
+2026-12-27T11:38:13.5554750Z 
+2026-12-27T11:38:13.5554944Z   bge-small-zh-v1.5.onnx：64.0 MB / 90.5 MB
+2026-12-27T11:38:13.5555171Z 
+2026-12-27T11:38:13.5555335Z   bge-small-zh-v1.5.onnx：72.0 MB / 90.5 MB
+2026-12-27T11:38:13.5555579Z 
+2026-12-27T11:38:13.5555727Z   bge-small-zh-v1.5.onnx：80.0 MB / 90.5 MB
+2026-12-27T11:38:13.5555948Z 
+2026-12-27T11:38:13.5556107Z   bge-small-zh-v1.5.onnx：88.0 MB / 90.5 MB
+2026-12-27T11:38:13.5556328Z 
+2026-12-27T11:38:13.5556594Z 下载分词器 tokenizer.json…
+2026-12-27T11:38:13.5556746Z 
+2026-12-27T11:38:13.5556998Z [embed] 推理设备: CPUExecutionProvider（threads=2）
+2026-12-27T11:38:13.5557229Z 
+2026-12-27T11:38:13.5557351Z KB_ENCODER_OK 2 512
+2026-12-27T11:38:13.5557490Z 
+2026-12-27T11:38:13.5557609Z KB_AGENT_IMPORT_OK
+2026-12-27T11:38:13.5557856Z 
+2026-12-27T11:38:13.5558190Z 安装完成。下次启动可双击：windows\启动知识中枢.cmd
+2026-12-27T11:38:13.5558514Z 
+2026-12-27T11:38:13.5558750Z 
+2026-12-27T11:38:13.5559158Z RUN postcheck: C:\hostedtoolcache\windows\Python\3.12.10\x64\python.exe ...
+2026-12-27T11:38:17.0294064Z END postcheck: rc=0 elapsed=3.5s log=postcheck.log
+2026-12-27T11:38:17.0294800Z {
+2026-12-27T11:38:17.0295030Z 
+2026-12-27T11:38:17.0295190Z   "ok": true,
+2026-12-27T11:38:17.0295494Z 
+2026-12-27T11:38:17.0295695Z   "python": "3.12.10",
+2026-12-27T11:38:17.0295955Z 
+2026-12-27T11:38:17.0296173Z   "python_bits": 64,
+2026-12-27T11:38:17.0296438Z 
+2026-12-27T11:38:17.0296687Z   "python_platform": "win-amd64",
+2026-12-27T11:38:17.0297031Z 
+2026-12-27T11:38:17.0297246Z   "python_problem": "",
+2026-12-27T11:38:17.0297546Z 
+2026-12-27T11:38:17.0297736Z   "onnxruntime_problem": "",
+2026-12-27T11:38:17.0298087Z 
+2026-12-27T11:38:17.0298260Z   "ocr_problem": "",
+2026-12-27T11:38:17.0298568Z 
+2026-12-27T11:38:17.0298814Z   "root": "D:\\a\\_temp\\kb-a10-x64-gui-2.0.72\\kb-root",
+2026-12-27T11:38:17.0299286Z 
+2026-12-27T11:38:17.0300164Z   "pointer": "C:\\Users\\runneradmin\\AppData\\Roaming\\知识中枢\\知识存储位置.txt",
+2026-12-27T11:38:17.0300743Z 
+2026-12-27T11:38:17.0301328Z   "venv": "D:\\a\\_temp\\kb-a10-x64-gui-2.0.72\\app\\知识中枢-2.0.72\\runtime\\venv",
+2026-12-27T11:38:17.0301902Z 
+2026-12-27T11:38:17.0302559Z   "agent_venv": "D:\\a\\_temp\\kb-a10-x64-gui-2.0.72\\app\\知识中枢-2.0.72\\runtime\\agent-venv",
+2026-12-27T11:38:17.0303207Z 
+2026-12-27T11:38:17.0303709Z   "model_root": "D:\\a\\_temp\\kb-a10-x64-gui-2.0.72\\app\\知识中枢-2.0.72\\runtime\\models",
+2026-12-27T11:38:17.0304295Z 
+2026-12-27T11:38:17.0304433Z   "steps": {
+2026-12-27T11:38:17.0304649Z 
+2026-12-27T11:38:17.0304781Z     "root": true,
+2026-12-27T11:38:17.0305015Z 
+2026-12-27T11:38:17.0305179Z     "venv": true,
+2026-12-27T11:38:17.0305378Z 
+2026-12-27T11:38:17.0305549Z     "agent_venv": true,
+2026-12-27T11:38:17.0305776Z 
+2026-12-27T11:38:17.0305946Z     "base_deps": true,
+2026-12-27T11:38:17.0306164Z 
+2026-12-27T11:38:17.0306330Z     "ocr": true,
+2026-12-27T11:38:17.0306541Z 
+2026-12-27T11:38:17.0306715Z     "agent_deps": true,
+2026-12-27T11:38:17.0306959Z 
+2026-12-27T11:38:17.0307094Z     "models": true
+2026-12-27T11:38:17.0307323Z 
+2026-12-27T11:38:17.0307451Z   },
+2026-12-27T11:38:17.0307646Z 
+2026-12-27T11:38:17.0307793Z   "missing_modules": [],
+2026-12-27T11:38:17.0308061Z 
+2026-12-27T11:38:17.0308518Z   "missing_agent_modules": [],
+2026-12-27T11:38:17.0308791Z 
+2026-12-27T11:38:17.0308950Z   "model": {
+2026-12-27T11:38:17.0309137Z 
+2026-12-27T11:38:17.0309847Z     "onnx": "D:\\a\\_temp\\kb-a10-x64-gui-2.0.72\\app\\知识中枢-2.0.72\\runtime\\models\\onnx\\bge-small-zh-v1.5.onnx",
+2026-12-27T11:38:17.0310528Z 
+2026-12-27T11:38:17.0311568Z     "tokenizer": "D:\\a\\_temp\\kb-a10-x64-gui-2.0.72\\app\\知识中枢-2.0.72\\runtime\\models\\models\\AI-ModelScope--bge-small-zh-v1.5\\snapshots\\master\\tokenizer.json",
+2026-12-27T11:38:17.0312617Z 
+2026-12-27T11:38:17.0312763Z     "onnx_ok": true,
+2026-12-27T11:38:17.0313013Z 
+2026-12-27T11:38:17.0313167Z     "tokenizer_ok": true,
+2026-12-27T11:38:17.0313440Z 
+2026-12-27T11:38:17.0313600Z     "ok": true
+2026-12-27T11:38:17.0313793Z 
+2026-12-27T11:38:17.0313957Z   }
+2026-12-27T11:38:17.0314117Z 
+2026-12-27T11:38:17.0314277Z }
+2026-12-27T11:38:17.0314433Z 
+2026-12-27T11:38:17.0314439Z 
+2026-12-27T11:38:17.0314640Z CHECK postcheck_ok: True
+2026-12-27T11:38:17.0315110Z CHECK postcheck_python_platform: win-amd64
+2026-12-27T11:38:17.0315682Z CHECK postcheck_python_problem: 
+2026-12-27T11:38:17.0316169Z CHECK postcheck_onnxruntime_problem: 
+2026-12-27T11:38:17.0316656Z CHECK postcheck_ocr_problem: 
+2026-12-27T11:38:17.0317602Z CHECK postcheck_steps: {'root': True, 'venv': True, 'agent_venv': True, 'base_deps': True, 'ocr': True, 'agent_deps': True, 'models': True}
+2026-12-27T11:38:17.0321064Z CHECK postcheck_model: {'onnx': 'D:\\a\\_temp\\kb-a10-x64-gui-2.0.72\\app\\知识中枢-2.0.72\\runtime\\models\\onnx\\bge-small-zh-v1.5.onnx', 'tokenizer': 'D:\\a\\_temp\\kb-a10-x64-gui-2.0.72\\app\\知识中枢-2.0.72\\runtime\\models\\models\\AI-ModelScope--bge-small-zh-v1.5\\snapshots\\master\\tokenizer.json', 'onnx_ok': True, 'tokenizer_ok': True, 'ok': True}
+2026-12-27T11:38:17.0323362Z CHECK runtime_python_exists: True
+2026-12-27T11:38:18.5228579Z CHECK shell_check_rc: 0
+2026-12-27T11:38:18.5229162Z CHECK shell_check_ok: true
+2026-12-27T11:38:18.5229583Z LAUNCH windows/kbshell.py (pywebview + Edge WebView2)
+2026-12-27T11:38:18.5280530Z CHECK shell_pid: 5300
+2026-12-27T11:38:50.7913017Z CHECK cdp_target: {"url": "http://127.0.0.1:8765/", "title": "知识中枢"}
+2026-12-27T11:38:50.7913919Z CHECK shell_window_ready_s: 32.3
+2026-12-27T11:38:51.7290857Z CHECK shell_process_tree: [944, 1264, 1972, 2088, 3388, 3432, 3484, 4024, 4668, 5300, 5560, 5668, 5708, 5720, 6200, 6400, 6592, 7040, 7060, 7256, 7448, 8132]
+2026-12-27T11:38:55.3320732Z CHECK page: {"title": "知识中枢", "url": "http://127.0.0.1:8765/?page=agent", "ready_state": "complete", "body_len": 53, "body_has_version": false, "viewport": {"w": 1028, "h": 749, "outerW": 1028, "outerH": 749, "dpr": 1}}
+2026-12-27T11:38:55.3326704Z CHECK sidebar_width_px: 76
+2026-12-27T11:38:55.3327931Z CHECK collapsed_sidebar: true
+2026-12-27T11:38:55.3345280Z CHECK nav_count: 10
+2026-12-27T11:38:55.3352388Z CHECK nav_items: [["agent", ""], ["dash", ""], ["search", ""], ["docs", ""], ["wiki", ""], ["nebula", ""], ["conv", ""], ["eval", ""], ["settings", ""], ["env", "运行环境缺"]]
+2026-12-27T11:38:55.4799350Z CHECK cdp_screenshot_bytes: 172749
+2026-12-27T11:38:55.4815386Z CHECK native_window: {"hwnd": 1114186, "title": "知识中枢", "class": "WindowsForms10.Window.8.app.0.aec740_r20_ad1", "pid": 5720, "visible": true, "rect": [78, 78, 1122, 866]}
+2026-12-27T11:38:56.8206945Z CHECK desktop_screenshot_bytes: 181280
+2026-12-27T11:39:12.3613149Z CHECK navigation: [{"page": "agent", "url": "http://127.0.0.1:8765/?page=agent", "body_len": 53, "click_error": null}, {"page": "dash", "url": "http://127.0.0.1:8765/?page=agent", "body_len": 689, "click_error": null}, {"page": "search", "url": "http://127.0.0.1:8765/?page=agent", "body_len": 271, "click_error": null}, {"page": "docs", "url": "http://127.0.0.1:8765/?page=agent", "body_len": 52, "click_error": null}, {"page": "wiki", "url": "http://127.0.0.1:8765/?page=agent", "body_len": 875, "click_error": null}, {"page": "nebula", "url": "http://127.0.0.1:8765/?page=agent", "body_len": 52, "click_error": null}, {"page": "conv", "url": "http://127.0.0.1:8765/?page=agent", "body_len": 258, "click_error": null...
+2026-12-27T11:39:14.3759118Z CHECK console_messages: 0
+2026-12-27T11:39:14.3759727Z CHECK console_exceptions: 0
+2026-12-27T11:39:14.3765662Z CHECK ports: {"http": 8765, "legacy": 8770, "api": 8766, "agent": 8771}
+2026-12-27T11:39:14.4127885Z CHECK health_while_shell_open: {"api": 200, "app": 200, "agent": 200, "gateway": 200}
+2026-12-27T11:39:14.4151688Z CHECK about_version: 2.0.72
+2026-12-27T11:39:15.2143209Z CHECK kbctl_status_open_rc: 0
+2026-12-27T11:39:15.3464981Z CHECK second_instance_rc: 0
+2026-12-27T11:39:16.3481313Z CHECK windows_after_second_instance: 1
+2026-12-27T11:39:17.1562043Z CHECK first_shell_alive_after_second: true
+2026-12-27T11:39:17.1562493Z WM_CLOSE -> hwnd 1114186
+2026-12-27T11:39:17.1562797Z CHECK shell_exit_rc: 0
+2026-12-27T11:39:17.1563248Z CHECK shell_exit_s: 0.8
+2026-12-27T11:39:25.1655849Z CHECK ports_open_after_close: {"http": false, "legacy": false, "api": false, "agent": false}
+2026-12-27T11:39:25.1657083Z CHECK services_stopped_s: 8.0
+2026-12-27T11:39:26.3092588Z CHECK shell_log_path: D:\a\_temp\kb-a10-x64-gui-2.0.72\kb-root\日志\shell.log
+2026-12-27T11:39:26.3093407Z CHECK shell_log_bytes: 506
+2026-12-27T11:39:26.3093869Z CHECK shell_log_problem_lines: []
+2026-12-27T11:39:26.5071197Z A10_WINDOWS_X64_GUI_RESULT=PASS
+2026-12-27T11:39:26.5081643Z evidence=D:\a\_temp\kb-a10-x64-gui-out
+2026-12-27T11:39:26.6398455Z ##[group]Run $p = Join-Path $env:RUNNER_TEMP 'kb-a10-x64-gui-out/summary.md'
+2026-12-27T11:39:26.6399264Z [36;1m$p = Join-Path $env:RUNNER_TEMP 'kb-a10-x64-gui-out/summary.md'[0m
+2026-12-27T11:39:26.6399971Z [36;1mif (Test-Path $p) { Get-Content -Raw -Encoding UTF8 $p | Add-Content -Encoding UTF8 $env:GITHUB_STEP_SUMMARY }[0m
+2026-12-27T11:39:26.6444208Z shell: C:\Program Files\PowerShell\7\pwsh.EXE -command ". '{0}'"
+2026-12-27T11:39:26.6444621Z env:
+2026-12-27T11:39:26.6444951Z   pythonLocation: C:\hostedtoolcache\windows\Python\3.12.10\x64
+2026-12-27T11:39:26.6445484Z   PKG_CONFIG_PATH: C:\hostedtoolcache\windows\Python\3.12.10\x64/lib/pkgconfig
+2026-12-27T11:39:26.6446008Z   Python_ROOT_DIR: C:\hostedtoolcache\windows\Python\3.12.10\x64
+2026-12-27T11:39:26.6446471Z   Python2_ROOT_DIR: C:\hostedtoolcache\windows\Python\3.12.10\x64
+2026-12-27T11:39:26.6446928Z   Python3_ROOT_DIR: C:\hostedtoolcache\windows\Python\3.12.10\x64
+2026-12-27T11:39:26.6447381Z ##[endgroup]
+2026-12-27T11:39:27.0222820Z ##[group]Run actions/upload-artifact@v4
+2026-12-27T11:39:27.0223246Z with:
+2026-12-27T11:39:27.0223521Z   name: a10-windows-x64-2072-gui-evidence
+2026-12-27T11:39:27.0223864Z   path: D:\a\_temp/kb-a10-x64-gui-out
+2026-12-27T11:39:27.0224182Z   if-no-files-found: warn
+2026-12-27T11:39:27.0224460Z   compression-level: 6
+2026-12-27T11:39:27.0224752Z   overwrite: false
+2026-12-27T11:39:27.0225023Z   include-hidden-files: false
+2026-12-27T11:39:27.0225306Z env:
+2026-12-27T11:39:27.0225616Z   pythonLocation: C:\hostedtoolcache\windows\Python\3.12.10\x64
+2026-12-27T11:39:27.0226161Z   PKG_CONFIG_PATH: C:\hostedtoolcache\windows\Python\3.12.10\x64/lib/pkgconfig
+2026-12-27T11:39:27.0226673Z   Python_ROOT_DIR: C:\hostedtoolcache\windows\Python\3.12.10\x64
+2026-12-27T11:39:27.0227136Z   Python2_ROOT_DIR: C:\hostedtoolcache\windows\Python\3.12.10\x64
+2026-12-27T11:39:27.0227613Z   Python3_ROOT_DIR: C:\hostedtoolcache\windows\Python\3.12.10\x64
+2026-12-27T11:39:27.0228085Z ##[endgroup]
+2026-12-27T11:39:27.2060753Z (node:7152) [DEP0040] DeprecationWarning: The `punycode` module is deprecated. Please use a userland alternative instead.
+2026-12-27T11:39:27.2061538Z (Use `node --trace-deprecation ...` to show where the warning was created)
+2026-12-27T11:39:27.2214126Z With the provided path, there will be 28 files uploaded
+2026-12-27T11:39:27.2219693Z Artifact name is valid!
+2026-12-27T11:39:27.2221527Z Root directory input is valid!
+2026-12-27T11:39:27.4411639Z Beginning upload of artifact content to blob storage
+2026-12-27T11:39:27.5153191Z (node:7152) [DEP0169] DeprecationWarning: `url.parse()` behavior is not standardized and prone to errors that have security implications. Use the WHATWG URL API instead. CVEs are not issued for `url.parse()` vulnerabilities.
+2026-12-27T11:39:27.6065136Z Uploaded bytes 369563
+2026-12-27T11:39:27.6217477Z Finished uploading artifact content to blob storage!
+2026-12-27T11:39:27.6219378Z SHA256 digest of uploaded artifact zip is 197270187c0e03964af255dbe3a722c7ab748d3853a9de7d72fe42cda8cdf313
+2026-12-27T11:39:27.6221749Z Finalizing artifact upload
+2026-12-27T11:39:27.9573762Z Artifact a10-windows-x64-2072-gui-evidence.zip successfully finalized. Artifact ID <artifact-id>
+2026-12-27T11:39:27.9575416Z Artifact a10-windows-x64-2072-gui-evidence has been successfully uploaded! Final size is 369563 bytes. Artifact ID is <artifact-id>
+2026-12-27T11:39:27.9584714Z Artifact download URL: https://github.com/ningxialaofnag/knowledge/actions/runs/52101267296/artifacts/<artifact-id>
+2026-12-27T11:39:27.9911372Z Post job cleanup.
+2026-12-27T11:39:28.1359526Z (node:1108) [DEP0040] DeprecationWarning: The `punycode` module is deprecated. Please use a userland alternative instead.
+2026-12-27T11:39:28.1360574Z (Use `node --trace-deprecation ...` to show where the warning was created)
+2026-12-27T11:39:28.1616754Z Post job cleanup.
+2026-12-27T11:39:28.3905981Z [command]"C:\Program Files\Git\bin\git.exe" version
+2026-12-27T11:39:28.4164092Z git version 2.56.1.windows.2
+2026-12-27T11:39:28.4222509Z Temporarily overriding HOME='D:\a\_temp\8e143581-7c27-43b8-941b-a61844cd0a20' before making global git config changes
+2026-12-27T11:39:28.4223282Z Adding repository directory to the temporary git global config as a safe directory
+2026-12-27T11:39:28.4234438Z [command]"C:\Program Files\Git\bin\git.exe" config --global --add safe.directory D:\a\knowledge\knowledge
+2026-12-27T11:39:28.4520258Z [command]"C:\Program Files\Git\bin\git.exe" config --local --name-only --get-regexp core\.sshCommand
+2026-12-27T11:39:28.4800180Z [command]"C:\Program Files\Git\bin\git.exe" submodule foreach --recursive "sh -c \"git config --local --name-only --get-regexp 'core\.sshCommand' && git config --local --unset-all 'core.sshCommand' || :\""
+2026-12-27T11:39:28.9473861Z [command]"C:\Program Files\Git\bin\git.exe" config --local --name-only --get-regexp http\.https\:\/\/github\.com\/\.extraheader
+2026-12-27T11:39:28.9734101Z http.https://github.com/.extraheader
+2026-12-27T11:39:28.9769542Z [command]"C:\Program Files\Git\bin\git.exe" config --local --unset-all http.https://github.com/.extraheader
+2026-12-27T11:39:29.0059972Z [command]"C:\Program Files\Git\bin\git.exe" submodule foreach --recursive "sh -c \"git config --local --name-only --get-regexp 'http\.https\:\/\/github\.com\/\.extraheader' && git config --local --unset-all 'http.https://github.com/.extraheader' || :\""
+2026-12-27T11:39:29.4768385Z [command]"C:\Program Files\Git\bin\git.exe" config --local --name-only --get-regexp ^includeIf\.gitdir:
+2026-12-27T11:39:29.5046619Z [command]"C:\Program Files\Git\bin\git.exe" submodule foreach --recursive "git config --local --show-origin --name-only --get-regexp remote.origin.url"
+2026-12-27T11:39:29.9649200Z Cleaning up orphan processes
+2026-12-27T11:39:30.0045382Z ##[warning]Node.js 20 is deprecated. The following actions target Node.js 20 but are being forced to run on Node.js 24: actions/checkout@v4, actions/setup-python@v5, actions/upload-artifact@v4. For more information see: https://github.blog/changelog/2025-09-19-deprecation-of-node-20-on-github-actions-runners/

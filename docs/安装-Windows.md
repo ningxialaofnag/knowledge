@@ -1,6 +1,6 @@
 # 在 Windows 10 / 11 上安装知识中枢
 
-> **当前状态（2.0.72）**：2.0.72 修复安装入口误把原生 ARM64 Python 3.12 当成可用的 Windows x64 Python（S-711；同为 64 位，却到后续的 win_amd64 依赖轮子处才失败）。安装器现在按 `sysconfig.get_platform()` 只接受 `win-amd64`，遇到原生 ARM64 Python 立即明确拒绝并给出 Python 3.12 x64 的安装指引；没有新增 ARM64 支持。2.0.71 的多实例 Plugin Runtime 端口回退（S-710）、2.0.70 的单块精确检索（S-709）修复保留。Windows 11 ARM64 + x64 模拟层（Python 3.12.10 AMD64，无 AVX）已用标准非管理员临时用户、独立知识根走通上传、自动入库、检索、编译、知识页、Wiki 与带工具问答；该验收是已安装程序 + 本机测试配置，不是标准用户全新安装。2026-12-27 后续在 GitHub 托管 Windows Server 2022 x64（AVX/AVX2、Python 3.12.10 win-amd64）用 2.0.72 正式 ZIP 补验：管理员与临时标准非管理员用户（`is_admin=false`）各自从空知识根全新安装通过，`--check` 七项全绿，真实 PaddleOCR 识别仅图像 PDF（文本层 0 字）为 1 块并可精确检索，四服务健康；这不是 Windows 10/11 客户端桌面、x64 上的 GUI 桌面壳、原生 ARM64/32 位或第三方杀毒的验收，Windows 专项（A-10）不关闭。记录见 `docs/evidence/audit-20261227/a10-windows-x64-ci-20261227/`、`s711-windows-arm64-python-arch/`、`a10-win-standard-user-fullflow-20261227/` 与 `a10-win-standard-user-20261227/`。
+> **当前状态（2.0.72）**：2.0.72 修复安装入口误把原生 ARM64 Python 3.12 当成可用的 Windows x64 Python（S-711；同为 64 位，却到后续的 win_amd64 依赖轮子处才失败）。安装器现在按 `sysconfig.get_platform()` 只接受 `win-amd64`，遇到原生 ARM64 Python 立即明确拒绝并给出 Python 3.12 x64 的安装指引；没有新增 ARM64 支持。2.0.71 的多实例 Plugin Runtime 端口回退（S-710）、2.0.70 的单块精确检索（S-709）修复保留。Windows 11 ARM64 + x64 模拟层（Python 3.12.10 AMD64，无 AVX）已用标准非管理员临时用户、独立知识根走通上传、自动入库、检索、编译、知识页、Wiki 与带工具问答；该验收是已安装程序 + 本机测试配置，不是标准用户全新安装。2026-12-27 后续在 GitHub 托管 Windows Server 2022 x64（AVX/AVX2、Python 3.12.10 win-amd64）用 2.0.72 正式 ZIP 补验：管理员与临时标准非管理员用户（`is_admin=false`）各自从空知识根全新安装通过，`--check` 七项全绿，真实 PaddleOCR 识别仅图像 PDF（文本层 0 字）为 1 块并可精确检索，四服务健康。同一 Windows Server 2022 x64 运行器上又用正式 ZIP 验了 `windows\kbshell.py` 的 WebView2 桌面壳（真实 pywebview 窗口、10 个导航页点击、0 控制台异常、第二次启动退出 0 只保留一个窗口、WM_CLOSE 后 shell 退出 0 且四服务端口全部释放），至此 x64 上的 GUI 桌面壳也已验。仍未验收的是 Windows 10/11 客户端桌面、原生 ARM64/32 位与第三方杀毒，Windows 专项（A-10）不关闭。记录见 `docs/evidence/audit-20261227/a10-windows-x64-ci-20261227/`、`a10-windows-x64-gui-20261227/`、`s711-windows-arm64-python-arch/`、`a10-win-standard-user-fullflow-20261227/` 与 `a10-win-standard-user-20261227/`。
 > macOS 请看 [安装-macOS.md](安装-macOS.md)，飞牛 NAS 请看 [安装-飞牛NAS.md](安装-飞牛NAS.md)。
 
 ## 你需要准备
@@ -93,9 +93,10 @@
 
 - **桌面窗口已提供并在 Windows 11 ARM64 的 x64 模拟环境当前用户会话实测**：2.0.60 起入口是 `.cmd` 调
   WebView2 窗口壳；缺 WebView2 时回退浏览器。已有首次安装器、停止/查看状态、可选
-  登录启动与卸载脚本，**仍没有图形安装/卸载向导弹窗**；Windows 10/11 客户端桌面版、x64 上的 GUI 桌面壳、
+  登录启动与卸载脚本，**仍没有图形安装/卸载向导弹窗**；Windows 10/11 客户端桌面版、
   原生 ARM64/32 位与第三方杀毒仍未验收；标准非管理员账户的全新安装已于 2026-12-27
-  在 Windows Server 2022 x64 CI 上验过（独立空知识根、`is_admin=false`）；当前用户非提升桌面会话的
+  在 Windows Server 2022 x64 CI 上验过（独立空知识根、`is_admin=false`）；同一 x64 CI 上还验过
+  2.0.72 正式包的 WebView2 桌面壳（真实窗口、10 个导航页点击、单实例、关闭后四服务停止）；当前用户非提升桌面会话的
   WebView2 日常链路，以及标准用户启动已安装程序、上传、自动入库与精确检索已实测
   （见 `docs/evidence/audit-20261227/s707-s708-windows2068-daily-flow.md`、
   `a10-win-standard-user-20261227/` 和 `a10-win-defender-20261227/`）。
@@ -108,10 +109,12 @@
   `/api/about`、登录启动注册表开关、当前用户 WebView2 窗口显示/单实例/关闭停服务/
   `--keep-running`/8765 被占时自动换端口，且 2.0.61 起服务不再弹黑窗。
   2026-12-27 在 GitHub 托管 Windows Server 2022 x64 上另验：2.0.72 正式 ZIP 的用户级全新安装、
-  标准非管理员用户全新安装、真实 PaddleOCR 扫描件识别与检索、四服务全部通过。
-  Windows 10/11 客户端桌面版、x64 上的 GUI 桌面壳、原生 ARM64 与 32 位系统及第三方杀毒仍未验收；Windows Defender 对 2.0.69 ZIP 的自定义扫描已追加通过
+  标准非管理员用户全新安装、真实 PaddleOCR 扫描件识别与检索、四服务全部通过；同一镜像上的
+  WebView2 桌面壳（窗口、10 个导航页、单实例、WM_CLOSE 后四服务停止）也已验。
+  Windows 10/11 客户端桌面版、原生 ARM64 与 32 位系统及第三方杀毒仍未验收；Windows Defender 对 2.0.69 ZIP 的自定义扫描已追加通过
   （2026-12-27，见 `docs/evidence/audit-20261227/a10-win-defender-20261227/`）；
-  本次 x64 安装与 OCR 证据见 `docs/evidence/audit-20261227/a10-windows-x64-ci-20261227/`；
+  本次 x64 安装与 OCR 证据见 `docs/evidence/audit-20261227/a10-windows-x64-ci-20261227/`，
+  x64 桌面壳证据见 `docs/evidence/audit-20261227/a10-windows-x64-gui-20261227/`；
   **ARM64 请勿按本文安装**。
 
 ## 故障排查

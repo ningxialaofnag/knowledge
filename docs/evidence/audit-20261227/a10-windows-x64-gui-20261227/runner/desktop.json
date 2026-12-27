@@ -1,0 +1,9 @@
+{
+  "user": "runnervm4wwbs\\runneradmin",
+  "user_interactive": true,
+  "powershell_session": 2,
+  "explorer": "6300/s2",
+  "screen": "1024x768",
+  "qwinsta": "SESSIONNAME       USERNAME                 ID  STATE   TYPE        DEVICE \r\n services                                    0  Disc                        \r\n>console           runneradmin               2  Active                      \r\n 31c5ce94259d4...                        65536  Listen                      \r\n rdp-tcp                                 65537  Listen",
+  "webview2": "131.0.2903.86,SetupMetrics"
+}

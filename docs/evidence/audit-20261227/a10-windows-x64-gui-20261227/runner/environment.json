@@ -1,0 +1,24 @@
+{
+  "os": "Windows-2022Server-10.0.20348-SP0",
+  "win32_ver": [
+    "2022Server",
+    "10.0.20348",
+    "SP0",
+    "Multiprocessor Free"
+  ],
+  "machine": "AMD64",
+  "processor_architecture": "AMD64",
+  "processor_architecture_wow64": "",
+  "processor_identifier": "AMD64 Family 25 Model 1 Stepping 1, AuthenticAMD",
+  "python": "3.12.10 (tags/v3.12.10:0cc8128, Apr  8 2025, 12:21:36) [MSC v.1943 64 bit (AMD64)]",
+  "python_platform": "win-amd64",
+  "python_bits": 64,
+  "cpu_count": 4,
+  "user": "runneradmin",
+  "is_admin": true,
+  "avx": true,
+  "avx2": true,
+  "runner_os": "Windows",
+  "runner_arch": "X64",
+  "runner_name": "GitHub Actions 1000000511"
+}

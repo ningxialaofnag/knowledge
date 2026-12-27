@@ -71,6 +71,18 @@ cd kb-next && .venv/bin/python -m pytest \
   （`is_admin=false`）各自从空知识根完成全新安装；七项自检全绿，真实 PaddleOCR
   把文本层 0 字、仅 1 张图片的 PDF 识别为 1 块并经网关精确检索命中，四服务
   `/health` 全 200、版本 2.0.72。标准用户测试后有 `REMOVED_USER=True` /
-  `REMOVED_PROFILE=True` / 测试根删除成功。Windows 10/11 客户端桌面版、x64 上的
-  GUI 桌面壳、第三方杀毒与原生 ARM64/32 位仍未验收，A-10 不关闭。证据与脚本见
+  `REMOVED_PROFILE=True` / 测试根删除成功。当时尚未验收的 x64 GUI 桌面壳已在下一轮补验（见下一条）；
+  Windows 10/11 客户端桌面版、第三方杀毒与原生 ARM64/32 位仍未验收，A-10 不关闭。证据与脚本见
   [`a10-windows-x64-ci-20261227/README.md`](a10-windows-x64-ci-20261227/README.md)。
+- **A-10 x64 WebView2 桌面壳补验（2026-12-27 19:24–19:39）**：同一 GitHub 托管
+  **Windows Server 2022 x64**（`windows-2022`，console 交互会话、1024×768、WebView2
+  131.0.2903.86）用正式 2.0.72 ZIP 全新安装后，真实 `pythonw.exe windows\kbshell.py`
+  窗口打开并可见（`EnumWindows` 顶层窗口「知识中枢」、`WindowsForms10…`），10 个导航
+  逐项点击无异常、0 条控制台错误；窗口打开时四服务全 200、`/api/about`=2.0.72；第二
+  实例退出 0 且仍 1 个窗口；`WM_CLOSE` 后 shell 退出 0、四端口 8 s 内全关、无
+  msedgewebview2 残留。最终运行 **52101267296**，`success=true`。运行器 1024×768 屏
+  把窗口约束到 1028×749，应用进入设计中的 901–1180 平板布局（76px 图标栏、body 文本
+  53 字），不是缺陷（`width-diagnostic/`）；4 次失败全为验收脚本断言/窗口归属/整页
+  跳转上下文问题。**仍是 Windows Server 2022 x64 不是 Windows 10/11 客户端桌面版**，
+  第三方杀毒、原生 ARM64/32 位未验收，**A-10 不关闭**。证据与脚本见
+  [`a10-windows-x64-gui-20261227/README.md`](a10-windows-x64-gui-20261227/README.md)。
