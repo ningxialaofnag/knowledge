@@ -17,7 +17,7 @@
 
 ### 修复
 
-- **Windows 源码 ZIP 带上开发证据，超过 Gitee 附件上限（S-704，发布阻塞）**：2.0.66 发布时 Windows ZIP 106,174,947 B，大于 Gitee 单附件 100 MiB（104,857,600 B）；Gitee 拒收 Windows zip，只上传了 DMG/FPK，下载页缺 Gitee Windows 包。ZIP 内有 3,997 条 `docs/evidence`（未压缩 69.74 MiB、压缩后 48.66 MiB），而 FPK/DMG 一直排除该目录。修法：`.gitattributes` 增加 `/docs/evidence export-ignore`，让 `git archive` 生成的 Windows 包不带开发证据；新增 `test_release_packages_exclude_evidence_s704.py` 用真实 `git archive` 断言 0 条 evidence 且保留用户文档。重建后的 Windows ZIP 54,181,070 B（约 51.7 MiB），Gitee/GitHub 三包发布完整。
+- **Windows 源码 ZIP 带上开发证据，超过 Gitee 附件上限（S-704，发布阻塞）**：2.0.66 发布时 Windows ZIP 106,174,947 B，大于 Gitee 单附件 100 MiB（104,857,600 B）；Gitee 拒收 Windows zip，只上传了 DMG/FPK，下载页缺 Gitee Windows 包。ZIP 内有 3,997 条 `docs/evidence`（未压缩 69.74 MiB、压缩后 48.66 MiB），而 FPK/DMG 一直排除该目录。修法：`.gitattributes` 增加 `/docs/evidence export-ignore`，让 `git archive` 生成的 Windows 包不带开发证据；新增 `test_release_packages_exclude_evidence_s704.py` 用真实 `git archive` 断言 0 条 evidence 且保留用户文档。重建后的 Windows ZIP 54,181,144 B（约 51.7 MiB），Gitee/GitHub 三包发布完整。
 
 ### 发布说明
 
