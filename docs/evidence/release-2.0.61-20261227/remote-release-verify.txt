@@ -1,0 +1,11 @@
+GITHUB v2.0.61 498998265 知识中枢 2.0.61
+  KnowledgeHub-2.0.61-Windows-x64.zip 97896325 uploaded
+  KnowledgeHub-2.0.61-macOS.dmg 51492799 uploaded
+  kb-agent_2.0.61_all.fpk 87656062 uploaded
+GITEE v2.0.61 1522011 ba008a6744ce0cd5c62a79939b9d5be1fab88af6 知识中枢 2.0.61
+  kb-agent_2.0.61_all.fpk 87656062
+  知识中枢-2.0.61-Windows-x64.zip 97896325
+  知识中枢-2.0.61-macOS.dmg 51492799
+LOCAL_TAG ba008a6744ce0cd5c62a79939b9d5be1fab88af6
+gitee ['7c0ef7cb678331543966f30d1b2e89930bae5c45\trefs/tags/v2.0.61', 'ba008a6744ce0cd5c62a79939b9d5be1fab88af6\trefs/tags/v2.0.61^{}']
+kbghssh ['7c0ef7cb678331543966f30d1b2e89930bae5c45\trefs/tags/v2.0.61', 'ba008a6744ce0cd5c62a79939b9d5be1fab88af6\trefs/tags/v2.0.61^{}']
