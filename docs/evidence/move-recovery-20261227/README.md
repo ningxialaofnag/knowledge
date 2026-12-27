@@ -81,3 +81,9 @@
 - 同轮前（22:10）已登记 S-712 并提交 `9542301c1`；22:31 追加 S-712 误报核对与文档同步，提交 `aacd1f314`。
 - 已再用手工通道推送：`git push gitee sync-055:main` rc=0；`bash scripts/kb_gh_push.sh` 走 SSH over 443 rc=0，远端 `main = aacd1f3145c0b3b8b61a87bbf91ad61140d12bf7`，与本地 HEAD、Gitee `main` 一致，`git status --short` 为空。
 - 当前 `com.kevin.kbsync` 仍每 1800 秒自动运行；在 S-712 获批修复前，GitHub 自动推仍可能失败并触发全树扫描。
+
+## 收口只读校验（2026-12-27 22:31–22:35 CST）
+
+- 登录项（System Events）：`DeepSeek Harness, 豆包, 知识中枢, WorkBuddy`；`com.kevin.kbsync.plist` 在 `~/Library/LaunchAgents`（899 B、644）；launchd 代理已加载、`runs=2`、`state = not running`、`last exit code=1`（触发轮结果，见上）。
+- `git`：本地 `8994a7843`，工作区干净；Gitee 与 GitHub `main` 均 `8994a784373fa7940246b0a967940804289e8f37`。
+- 版本自检：直接用默认 `python3` 跑 `scripts/kb_ver.sh --check` 得 rc=134 —— 默认 `python3` 是 Homebrew python@3.15 `3.15.0`（为 macOS 27.0 构建），本机 macOS 26.7.5 报 `dyld: Symbol not found: _dup3`。改用项目 venv（`PATH="$PWD/venv/bin:/usr/bin:/bin:/usr/sbin:/sbin" ./scripts/kb_ver.sh --check`）后 rc=0，11 项全 ✓，版本一致 `2.0.72`。已登记 `docs/ISSUES.md` S-713（仅登记未修）。
