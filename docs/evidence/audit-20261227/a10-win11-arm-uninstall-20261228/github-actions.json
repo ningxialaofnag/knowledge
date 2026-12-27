@@ -1,0 +1,33 @@
+{
+  "repository": "ningxialaofnag/knowledge",
+  "workflow": "A10 Windows 11 ARM64 client desktop official uninstall verification",
+  "run_id": 52150844217,
+  "run_number": 1,
+  "run_url": "https://github.com/ningxialaofnag/knowledge/actions/runs/52150844217",
+  "event": "push",
+  "head_branch": "a10-win11-arm-uninstall-2072",
+  "head_sha": "07b94bfc70da70528e25e8887ab115446ed8ecb2",
+  "status": "completed",
+  "conclusion": "success",
+  "created_at": "2026-12-27T18:15:05Z",
+  "updated_at": "2026-12-27T18:29:24Z",
+  "jobs": [
+    {
+      "id": 161261161909,
+      "name": "uninstall",
+      "status": "completed",
+      "conclusion": "success",
+      "started_at": "2026-12-27T18:15:08Z",
+      "completed_at": "2026-12-27T18:29:23Z",
+      "html_url": "https://github.com/ningxialaofnag/knowledge/actions/runs/52150844217/job/161261161909"
+    }
+  ],
+  "artifacts": [
+    {
+      "name": "a10-win11-arm-uninstall-2072-evidence",
+      "size_in_bytes": 8984,
+      "created_at": "2026-12-27T18:29:17Z",
+      "zip_sha256": "2a598277aafcb4cac19dc873cadd6f4f5cb3e17e58d85816bd5d933a0748c6cc"
+    }
+  ]
+}

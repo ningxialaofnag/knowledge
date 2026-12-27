@@ -1,0 +1,32 @@
+{
+  "ok": true,
+  "python": "3.12.10",
+  "python_bits": 64,
+  "python_platform": "win-amd64",
+  "python_problem": "",
+  "onnxruntime_problem": "",
+  "ocr_problem": "",
+  "root": "D:\\a\\_temp\\kb-a10-win11arm-uninstall-2.0.72\\kb-root",
+  "pointer": "C:\\Users\\runneradmin\\AppData\\Roaming\\知识中枢\\知识存储位置.txt",
+  "venv": "D:\\a\\_temp\\kb-a10-win11arm-uninstall-2.0.72\\app\\知识中枢-2.0.72\\runtime\\venv",
+  "agent_venv": "D:\\a\\_temp\\kb-a10-win11arm-uninstall-2.0.72\\app\\知识中枢-2.0.72\\runtime\\agent-venv",
+  "model_root": "D:\\a\\_temp\\kb-a10-win11arm-uninstall-2.0.72\\app\\知识中枢-2.0.72\\runtime\\models",
+  "steps": {
+    "root": true,
+    "venv": true,
+    "agent_venv": true,
+    "base_deps": true,
+    "ocr": true,
+    "agent_deps": true,
+    "models": true
+  },
+  "missing_modules": [],
+  "missing_agent_modules": [],
+  "model": {
+    "onnx": "D:\\a\\_temp\\kb-a10-win11arm-uninstall-2.0.72\\app\\知识中枢-2.0.72\\runtime\\models\\onnx\\bge-small-zh-v1.5.onnx",
+    "tokenizer": "D:\\a\\_temp\\kb-a10-win11arm-uninstall-2.0.72\\app\\知识中枢-2.0.72\\runtime\\models\\models\\AI-ModelScope--bge-small-zh-v1.5\\snapshots\\master\\tokenizer.json",
+    "onnx_ok": true,
+    "tokenizer_ok": true,
+    "ok": true
+  }
+}

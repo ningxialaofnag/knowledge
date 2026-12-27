@@ -166,3 +166,15 @@ cd kb-next && .venv/bin/python -m pytest \
   不是 Windows 10、不是 Windows 11 x64 原生客户端桌面**；商业杀毒实时防护与 SmartScreen 信誉
   仍未验收，A-10 不关闭。证据见
   [`a10-win11-arm-stduser-gui-20261228/README.md`](a10-win11-arm-stduser-gui-20261228/README.md)。
+
+- **A-10 Windows 11 ARM64 客户端桌面 25H2 官方卸载补验（2026-12-28）**：在 GitHub 托管
+  `windows-11-arm`（Windows 11 Enterprise 25H2 10.0.26200、ARM64 客户端桌面、交互会话 2、
+  `runneradmin` 管理员、Prism x64 模拟、AVX/AVX2）上用 2.0.72 正式 ZIP 空知识根全新安装
+  （postcheck ok=true、七项全 true），启四服务（全 200、`/api/about`=2.0.72）、开登录启动
+  （HKCU Run 项写入），向知识根写入标记文件与嵌套文件后运行官方
+  `windows\卸载知识中枢.cmd --yes --remove-program`：rc=0（1.0 s），四服务全停、HKCU Run
+  值移除、约 11 s 后程序目录删除，知识根（前后 12 项一致）与根指针保留、四端口全关。运行
+  **52150844217**（success，head `07b94bfc7`，测试 elapsed 764.9 s，errors=[]）。仍是 ARM64
+  客户端 + Prism x64 模拟，本轮为管理员 `runneradmin`，不是 Windows 10、不是 Windows 11
+  x64 原生客户端桌面；商业杀毒实时防护与 SmartScreen 信誉仍未验收，A-10 不关闭。证据见
+  [`a10-win11-arm-uninstall-20261228/README.md`](a10-win11-arm-uninstall-20261228/README.md)。
