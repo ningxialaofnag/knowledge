@@ -1,0 +1,17 @@
+发布 2.0.68：3 个包
+  GitHub 发行版 v2.0.68 id=499239033（已有附件 0 个）
+    ↑ KnowledgeHub-2.0.68-macOS.dmg（49.3 MB）… ✓
+    ↑ kb-agent_2.0.68_all.fpk（83.5 MB）… ✓
+    ↑ KnowledgeHub-2.0.68-Windows-x64.zip（51.7 MB）… ✓
+    - 已清理旧发行版 v2.0.67（id=499188857）
+  GitHub 保留当前版本 v2.0.68，清理旧发行版 1 个
+  Gitee 发行版 v2.0.68 id=1523419（已有附件 2 个）
+    ↑ 知识中枢-2.0.68-macOS.dmg（49.3 MB）… ✓
+    ↑ kb-agent_2.0.68_all.fpk（83.5 MB）… ✓
+    ↑ 知识中枢-2.0.68-Windows-x64.zip（51.7 MB）… ✓
+    - 已清理旧发行版 v2.0.67（id=1523020）
+  Gitee 保留当前版本 v2.0.68，清理旧发行版 1 个
+已更新 docs/下载.md（记得提交）
+✓ 下载页与发行版一致（最新 2.0.68）
+结果：GitHub=✓，Gitee=✓，下载页=✓
+release_upload_rc=0

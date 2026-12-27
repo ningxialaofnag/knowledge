@@ -1,0 +1,24 @@
+[agent] [kbctl] 新智能体就绪 http://127.0.0.1:8768/
+[kbctl] gateway 没在跑
+[kbctl] 混合网关已拉起 pid=48809，等健康检查…
+[kbctl] 混合网关就绪 http://127.0.0.1:8765/
+
+2026-12-27 14:16:29 重启第 1/2 次 rc=0：id=18778
+[kbctl] 停止 agent pid=18539
+[kbctl] 停止 app pid=18519
+[kbctl] 停止 api pid=18518
+[api] [kbctl] api 没在跑
+[api] [kbctl] api 已拉起 pid=48563，等健康检查…
+[api] [kbctl] api 就绪 http://127.0.0.1:8766/
+[app] [kbctl] app 没在跑
+[app] [kbctl] app 已拉起 pid=48561，等健康检查…
+[app] [kbctl] app 就绪 http://127.0.0.1:8767/
+[agent] [kbctl] agent 没在跑
+[agent] [kbctl] 新智能体已拉起 pid=48582，等健康检查…
+[agent] [kbctl] 新智能体就绪 http://127.0.0.1:8768/
+[kbctl] gateway 没在跑
+[kbctl] 混合网关已拉起 pid=48809，等健康检查…
+[kbctl] 混合网关就绪 http://127.0.0.1:8765/
+
+2026-12-27 14:16:29 健康检查 ok=True version=2.0.68 commit=779c7d15afc3
+2026-12-27 14:16:29 健康检查 ok=True version=2.0.68 commit=779c7d15afc3

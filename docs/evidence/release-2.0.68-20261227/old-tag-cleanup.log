@@ -1,0 +1,31 @@
+== Gitee delete old tags ==
+remote: Powered by [01;33mGITEE.COM [0m[1.1.23]        
+remote: Set trace flag 144f3081        
+To https://gitee.com/pcmsc/knowledge.git
+ - [deleted]             v2.0.67
+== GitHub delete old tags ==
+git@ssh.github.com: Permission denied (publickey).
+fatal: Could not read from remote repository.
+
+Please make sure you have the correct access rights
+and the repository exists.
+== local delete ==
+Deleted tag 'v2.0.67' (was e9b1b8071)
+== local remaining ==
+v2.0.68
+== Gitee remaining ==
+cb818c49e21f81500a81784ec7cd6f57870ec980	refs/tags/v2.0.68
+779c7d15afc31958075e93533aa860f84648a48f	refs/tags/v2.0.68^{}
+== GitHub remaining ==
+git@ssh.github.com: Permission denied (publickey).
+fatal: Could not read from remote repository.
+
+Please make sure you have the correct access rights
+and the repository exists.
+== GitHub delete old tags (retry with deploy key) ==
+To ssh://ssh.github.com:443/ningxialaofnag/knowledge.git
+ - [deleted]             v2.0.67
+rc=0
+== GitHub remaining (retry) ==
+cb818c49e21f81500a81784ec7cd6f57870ec980	refs/tags/v2.0.68
+779c7d15afc31958075e93533aa860f84648a48f	refs/tags/v2.0.68^{}
