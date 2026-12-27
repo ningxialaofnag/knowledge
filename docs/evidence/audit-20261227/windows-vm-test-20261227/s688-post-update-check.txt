@@ -1,0 +1,39 @@
+POST_AT 2026-12-27 08:32:29 (Windows 08:32:29)
+ABOUT version=2.0.61 commit=ba008a6744ce0cd5c62a79939b9d5be1fab88af6
+Python：3.12.10 ✓
+知识存储目录：C:\kb-root60 ✓
+旧站虚拟环境：C:\kb60\知识中枢-2.0.60\runtime\venv ✓
+新智能体虚拟环境：C:\kb60\知识中枢-2.0.60\runtime\agent-venv ✓
+旧站依赖：✓
+扫描件 OCR：✗
+  当前 Windows 环境的处理器（ARM64）不提供 AVX，PaddlePaddle/PaddleOCR 无法加载，扫描件 OCR 不可用。这常见于 Windows ARM64 上运行 x64 Python 的模拟层；请改用支持 AVX 的 Windows x64，或暂不使用扫描件 OCR。
+新智能体依赖：✓
+向量模型：✓（C:\kb60\知识中枢-2.0.60\runtime\models）
+CHECK_EXIT 1
+[kbctl] 知识根：C:\kb-root60
+api      :8767  pid=5808     正常
+app      :8770  pid=8092     正常
+agent    :8771  pid=6988     正常
+gateway  :8766  pid=2564     正常
+STATUS_EXIT 0
+PROC 2404 python hwnd=0 title=
+PROC 2564 python hwnd=0 title=
+PROC 3600 python hwnd=0 title=
+PROC 3688 python hwnd=0 title=
+PROC 5808 python hwnd=0 title=
+PROC 6668 python hwnd=0 title=
+PROC 6764 python hwnd=0 title=
+PROC 6988 python hwnd=0 title=
+PROC 8092 python hwnd=0 title=
+PROC 9892 python hwnd=0 title=
+PROC 1924 pythonw hwnd=67328 title=知识中枢
+PROC 8288 pythonw hwnd=0 title=
+SHA config.py dda71e347f5eb3fb079d392c57876150b5098b3f5f790e1596774608c2b8466b
+SHA paddle_boot.py 661d610db86b6cccefc876ef26d8b7ea419c240370409c54b3b69118d0ae0f12
+SHA ocr_engine.py be07587a1e85c099e2a74801fdf7c417c715ccf57ea6ffef8fd43a7564cb053a
+SHA rag_utils.py 3d917ea36309e91401808d75448bb272d6ff794e4133d4b06ca7b84cb058a078
+MISSING windows\rag_utils.py
+SHA windows\kbctl.py 44a84f760c617d07eebfe777ab23548faaeda01dc414f0086070897da83108de
+SHA windows\kbshell.py 8416a8e1abb183805e05b628f0e8ce90a2babfa1d2d11b1e30c268e2b3b50f8a
+SHA windows\setup.py 57de7a2c2d84b1f9b4da74ba96ee4c88a26d87f40a1c87797b7c358e1e459d13
+SHA windows\console.py 9e3ad2c995ead11b239a4563bee8b8aa7c9d7e4133497f60c741c97291031ca5

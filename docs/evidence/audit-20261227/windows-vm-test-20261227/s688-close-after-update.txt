@@ -1,0 +1,9 @@
+CLOSE_TARGETS 1924:67328
+WINDOW_LEFT 0 after 0s
+[kbctl] 知识根：C:\kb-root60
+api      :8767  pid=-        未运行
+app      :8770  pid=-        未运行
+agent    :8771  pid=-        未运行
+gateway  :8766  pid=-        未运行
+STATUS_EXIT 1
+PORTS http:8766=closed legacy:8770=closed api:8767=closed agent:8771=closed

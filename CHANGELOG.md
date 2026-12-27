@@ -8,10 +8,23 @@
 
 计划中，没定日期：
 
-- Windows 10、真正 x64 Windows、原生 ARM64/32 位、Windows 真实 PaddleOCR 与普通交互用户的完整日常流程验收（已在 Windows 11 ARM64 的 x64 模拟环境验证安装、官方升级、卸载、桌面窗口与 2.0.61 的兼容 guard；该环境无 AVX，真实 OCR 不可用）
+- Windows 10、真正 x64 Windows、原生 ARM64/32 位、Windows 真实 PaddleOCR 与普通交互用户的完整日常流程验收（已在 Windows 11 ARM64 的 x64 模拟环境验证安装、官方升级、卸载、桌面窗口、2.0.60→2.0.61 官方升级与 S-688/S-689；该环境无 AVX，真实 OCR 不可用）
 - `.pptx` 正文过短被误判为解析失败（当前阈值 30 字，PPT 正文常常更短）
 - 从目录清单里移除某个来源后，它已入库的文档怎么处理（现在只是标记“来源不存在”）
 - 安装器配置页的多目录交互，需要真机再点一遍
+
+## [2.0.62] - 2026-12-27
+
+### 修复
+
+- **空库知识图谱把生产快照当全库总数（S-688）**：Windows 2.0.61 空知识根打开「知识图谱 → 关系图谱」，页面显示「图中 0 个节点 / 0 条关系；全库 31,612 个节点 / 163,122 条关系」，而 `/api/nebula/meta` 实际为 `total_nodes=0,total_edges=0`。根因：kb-next 与旧站两份 `universe.js` 用 `total_nodes || 31612` / `total_edges || 163122` 兜底，把合法的 0 当成缺省。修法：桌面+手机共 6 处改为缺失或 0 时显示 0；新增 `test_nebula_empty_totals_s688.py`（旧码 1 failed → 修后 1 passed）。Windows 当前用户覆盖修复文件并清缓存后，图谱显示「全库 0 个节点 / 0 条关系」（`s688-nebula-after.png`）。
+- **Windows 运行环境页把无 AVX 的 PaddleOCR 报成缺包（S-689）**：2.0.61 升级后 `/env` 显示「体检发现异常 / 依赖库 缺 1 个 / 缺：paddle」，实际 paddle 与 paddleocr 已安装、其它 26 个依赖可导入，真正原因是该 Windows 11 ARM64 模拟层不提供 AVX。根因：`env_web._native_check()` 用同一个 import 探针统计全部依赖，没有复用 `paddle_boot.runtime_problem()` 的 AVX 预检。修法：新增 `_paddle_runtime_problem()`；无 AVX 时不计入依赖缺失，输出 `ocr={ok:false,problem}` 并令 `ready=false`；`templates/env.html` 增加「扫描件 OCR」卡片显示真实原因。新增 `test_windows_env_ocr_s689.py` 3 条（既有 S-666 3 条同时通过）。覆盖后 `/env` 显示「依赖库 26 / 26 就绪」「扫描件 OCR 不可用 + 当前 Windows 环境（ARM64）不提供 AVX…」（`s689-env-after.png`）。
+
+### 工程验证
+
+- 新增 `test_nebula_empty_totals_s688.py` 1 条、`test_windows_env_ocr_s689.py` 3 条；完整 `kb-next/scripts/check.sh`（hv `kb-check-2062`）：**1624 passed + 180 passed**（64.01s + 1.95s；hv 70s / 0.73GB；rc=0，`docs/evidence/audit-20261227/full-check-2062-raw.log`）。
+- **Windows 11 ARM64 + x64 模拟当前用户实测**：干净 VM 用 2.0.60 发布包（94,173,807 B，SHA-256 `f7155ed8…`）首装退出 0；正式更新接口 2.0.60→2.0.61 用时 204s，`/api/about`=2.0.61 / `ba008a674`，四服务健康且无可见 python 控制台窗；关闭窗口四端口全停，重开恢复。真实 WebView2 壳内访问六个页面，上传 384B 中文名 txt 显示 1/1 完成、`/api/fs/all`（带 `X-KB-Shell:1`）读到 pending（VM 未配置模型，未验证搜索/编译）；覆盖 S-688/S-689 候选文件后复跑同流程，0 个 console/pageerror、图谱 0/0、环境页 OCR 原因正确。证据 `docs/evidence/audit-20261227/windows-vm-test-20261227/s688-s689-windows-upgrade-gui.md`。
+- **边界不变**：Windows 11 ARM64 的 x64 模拟层，不等于真正 x86-64 Windows / Windows 10 / 原生 ARM64 / 32 位；真实 x64 PaddleOCR、完整日常 GUI（配模型、编译、知识页、检索、聊天）仍未验收，**A-10 不关闭**；NAS/Hnas 未动；A-01/A-03/A-06/A-07/A-09/A-12/A-13 仍待用户。
 
 ## [2.0.61] - 2026-12-27
 

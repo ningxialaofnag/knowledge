@@ -1,6 +1,6 @@
 # 在 Windows 10 / 11 上安装知识中枢
 
-> **当前状态（2.0.61）**：先更正 2.0.54–2.0.60 的实测环境：此前写作“Windows 11 x64”的 VM 实际是 **Windows 11 ARM64 主机上的 x64 模拟环境**（`OSArchitecture=ARM 64 位`、CPU=Apple Silicon ARMv8、Python 为 3.12.10 AMD64），真正 x64 Windows 与 Windows 10 仍未验收。该模拟层没有 AVX，真实 PaddleOCR 会失败且此前会让 app 服务消失；2.0.61 的安装器现在会真实 import Paddle/PaddleOCR，`--check` 报“扫描件 OCR ✗”，无 AVX 时提前拒绝安装，运行时也不会再导入损坏的半初始化进程（S-686）。同版修掉四个后台服务各弹一个 `python.exe` 黑窗（S-687）。2.0.60 的 WebView2 窗口壳、动态端口、CRLF 与卸载修复保留；仍没有图形安装/卸载向导，**不支持 ARM64**，真实 OCR 与 Windows 10/真正 x64 未验收，A-10 未关闭。记录见 `docs/evidence/audit-20261227/windows-vm-test-20261227/` 与 `docs/evidence/release-2.0.61-20261227/`。
+> **当前状态（2.0.62）**：先更正 2.0.54–2.0.60 的实测环境：此前写作“Windows 11 x64”的 VM 实际是 **Windows 11 ARM64 主机上的 x64 模拟环境**（`OSArchitecture=ARM 64 位`、CPU=Apple Silicon ARMv8、Python 为 3.12.10 AMD64），真正 x64 Windows 与 Windows 10 仍未验收。该模拟层没有 AVX，真实 PaddleOCR 会失败且此前会让 app 服务消失；2.0.61 的安装器现在会真实 import Paddle/PaddleOCR，`--check` 报“扫描件 OCR ✗”，无 AVX 时提前拒绝安装，运行时也不会再导入损坏的半初始化进程（S-686）。同版修掉四个后台服务各弹一个 `python.exe` 黑窗（S-687）。2.0.60 的 WebView2 窗口壳、动态端口、CRLF 与卸载修复保留；仍没有图形安装/卸载向导，**不支持 ARM64**，真实 OCR 与 Windows 10/真正 x64 未验收，A-10 未关闭。记录见 `docs/evidence/audit-20261227/windows-vm-test-20261227/` 与 `docs/evidence/release-2.0.61-20261227/`。
 > macOS 请看 [安装-macOS.md](安装-macOS.md)，飞牛 NAS 请看 [安装-飞牛NAS.md](安装-飞牛NAS.md)。
 
 ## 你需要准备
