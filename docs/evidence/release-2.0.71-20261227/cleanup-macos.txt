@@ -1,0 +1,15 @@
+2026-12-27 2.0.71 Mac cleanup
+REMOVED_FILE /Users/kevin/知识中枢/dist/kb-agent_2.0.70_all.fpk bytes=87619203
+REMOVED_FILE /Users/kevin/知识中枢/dist/知识中枢-2.0.70-macOS.dmg bytes=52882012
+REMOVED_FILE /Users/kevin/知识中枢/dist/知识中枢-2.0.70-Windows-x64.zip bytes=54212121
+REMOVED_FILE /Users/kevin/知识中枢/dist/知识中枢-2.0.70-Windows-x64.zip.sha256 bytes=102
+REMOVED_DIR /Users/kevin/知识中枢/deploy/.build bytes=245120321
+REMOVED_DIR /Users/kevin/知识中枢/mac/installer/.build bytes=5492375
+REMOVED_DIR /Users/kevin/知识中枢资料/系统数据/update/backups/20261227-163705-d81684 bytes=99410865
+DIST_LEFT:
+  kb-agent_2.0.71_all.fpk 87625304
+  用户手册.pdf 2720269
+  知识中枢-2.0.71-Windows-x64.zip 54217643
+  知识中枢-2.0.71-Windows-x64.zip.sha256 102
+  知识中枢-2.0.71-macOS.dmg 52628261
+MAC_BACKUPS_LEFT: []

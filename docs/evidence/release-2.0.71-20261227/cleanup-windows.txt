@@ -1,0 +1,11 @@
+2026-12-27 2.0.71 Windows cleanup
+REMOVED C:\kb-root60\系统数据\update\backups\20261227-155306-2833fb bytes=80964953 exists_after=False
+REMOVED C:\kb-root60\系统数据\update\backups\20261227-163818-ba3fdd bytes=80989974 exists_after=False
+BACKUPS_LEFT=
+--- health ---
+PORT_8766=200
+PORT_8767=200
+PORT_8770=200
+PORT_8771=200
+ABOUT version=2.0.71 commit=fae5f094d9c3ae223ae069bb07b3f862e027d2ee
+UPDATE state=up_to_date current=2.0.71 latest=2.0.71 can_apply=False

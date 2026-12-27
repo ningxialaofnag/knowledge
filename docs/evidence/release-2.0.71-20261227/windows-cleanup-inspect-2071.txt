@@ -1,0 +1,9 @@
+--- C:\kb-root60\系统数据\update\backups
+20261227-155306-2833fb 80964953
+20261227-163818-ba3fdd 80989974
+--- C:\kb60\知识中枢-2.0.60\data
+MISSING
+--- C:\kb60\知识中枢-2.0.60\logs
+MISSING
+--- task exists ---
+A10KbqaLaunch=False

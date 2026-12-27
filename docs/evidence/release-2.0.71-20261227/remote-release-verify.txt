@@ -1,0 +1,30 @@
+== hv ==
+名字  : kb-verify-remote-2071
+命令  : ./venv/bin/python docs/evidence/release-2.0.71-20261227/verify_remote.py
+开始  : 2026-12-27 16:34:40
+预检  : 内存空闲 85%  swap 已用 0.00M  超时 3600s
+
+LOCAL kb-agent_2.0.71_all.fpk 87625304 051e6047d5baf6abf4be915b4df31ce769ee4831de5d79f2900cc638b15f64bc
+LOCAL 知识中枢-2.0.71-macOS.dmg 52628261 dee3ec74c570a14daca13db543fff300c6ce5c58980fd9d81cebe8fbd3da6039
+LOCAL 知识中枢-2.0.71-Windows-x64.zip 54217643 7551eff801c5fc2860810d68d64327802f5c4c91e27c239fa4573f82f7ec5403
+--- GitHub ---
+HTTP 200 release_id 499336163 tag v2.0.71 prerelease False draft False
+ASSET kb-agent_2.0.71_all.fpk 87625304 051e6047d5baf6abf4be915b4df31ce769ee4831de5d79f2900cc638b15f64bc MATCH True
+ASSET KnowledgeHub-2.0.71-macOS.dmg 52628261 dee3ec74c570a14daca13db543fff300c6ce5c58980fd9d81cebe8fbd3da6039 MATCH True
+ASSET KnowledgeHub-2.0.71-Windows-x64.zip 54217643 7551eff801c5fc2860810d68d64327802f5c4c91e27c239fa4573f82f7ec5403 MATCH True
+GH_ALL_MATCH True
+GH_RELEASES [('v2.0.71', 499336163)]
+--- Gitee ---
+release_id 1524173 tag v2.0.71 prerelease False
+DOWNLOAD kb-agent_2.0.71_all.fpk bytes 87625304 expected 87625304 sha256 051e6047d5baf6abf4be915b4df31ce769ee4831de5d79f2900cc638b15f64bc HTTP 200 HTTP_OK True MATCH True
+DOWNLOAD 知识中枢-2.0.71-macOS.dmg bytes 52628261 expected 52628261 sha256 dee3ec74c570a14daca13db543fff300c6ce5c58980fd9d81cebe8fbd3da6039 HTTP 200 HTTP_OK True MATCH True
+DOWNLOAD 知识中枢-2.0.71-Windows-x64.zip bytes 54217643 expected 54217643 sha256 7551eff801c5fc2860810d68d64327802f5c4c91e27c239fa4573f82f7ec5403 HTTP 200 HTTP_OK True MATCH True
+GT_ALL_MATCH True
+GT_RELEASES [('v2.0.71', 1524173)]
+
+== hv 账单 ==
+耗时      : 111s
+退出码    : 0
+峰值内存  : 0.03 GB
+峰值 CPU  : 2%  （macOS 单核算 100%，M4 Pro 共 1200%）
+日志      : /Users/kevin/Library/Logs/heavy/20261227-163440_kb-verify-remote-2071.log

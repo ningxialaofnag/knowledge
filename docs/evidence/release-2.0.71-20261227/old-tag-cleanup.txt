@@ -1,0 +1,8 @@
+tag cleanup (recorded 2026-12-27 16:36:53 )
+old v2.0.70 release removed by kb_release.py; old v2.0.70 git tag deleted locally, on Gitee and GitHub
+LOCAL_TAGS=v2.0.71
+GITEE_TAGS:
+ebc84b5b44584f0e2cc89f34ec743282476b685f	refs/tags/v2.0.71
+fae5f094d9c3ae223ae069bb07b3f862e027d2ee	refs/tags/v2.0.71^{}
+GITHUB_TAGS=refs/tags/v2.0.71
+LOCAL_V2071=ebc84b5b44584f0e2cc89f34ec743282476b685f fae5f094d9c3ae223ae069bb07b3f862e027d2ee

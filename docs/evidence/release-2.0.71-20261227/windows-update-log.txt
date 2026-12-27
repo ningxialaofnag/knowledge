@@ -1,0 +1,49 @@
+PRE_ABOUT {'version': '2.0.70', 'commit': 'dec077375f4af83767b207b48b73e1ebc4372891', 'ok': True}
+PRE_UPDATE {'state': 'up_to_date', 'latest_version': '2.0.70', 'current_version': '2.0.70'}
+CHECK {'ok': True, 'started': True}
+CHECKED latest=2.0.71
+APPLY {'auto_due_at': 0, 'auto_grace_seconds': 600, 'check': {'available_since': 1798360696.557479, 'behind_commits': '', 'blocked_reason': '', 'can_apply': True, 'checked_at': 1798360696.557479, 'checked_at_text': '2026-12-27 16:38:16', 'commit_subject': '', 'current_version': '2.0.70', 'dirty': False, '
+POLL cur=2.0.70 op=fetching phase=正在下载 Gitee 版本
+POLL cur=2.0.70 op=fetching phase=正在下载 Gitee 版本
+POLL cur=2.0.70 op=fetching phase=正在下载 Gitee 版本
+POLL cur=2.0.70 op=fetching phase=正在下载 Gitee 版本
+POLL cur=2.0.70 op=fetching phase=正在下载 Gitee 版本
+POLL cur=2.0.70 op=fetching phase=正在下载 Gitee 版本
+POLL cur=2.0.70 op=fetching phase=正在下载 Gitee 版本
+POLL cur=2.0.70 op=fetching phase=正在下载 Gitee 版本
+POLL cur=2.0.70 op=fetching phase=正在下载 Gitee 版本
+POLL cur=2.0.70 op=fetching phase=正在下载 Gitee 版本
+POLL cur=2.0.70 op=fetching phase=正在下载 Gitee 版本
+POLL cur=2.0.70 op=fetching phase=正在下载 Gitee 版本
+POLL cur=2.0.70 op=checking phase=正在预检新版本
+POLL cur=2.0.70 op=checking phase=正在预检新版本
+POLL cur=2.0.70 op=checking phase=正在预检新版本
+POLL cur=2.0.70 op=checking phase=正在预检新版本
+POLL cur=2.0.70 op=checking phase=正在预检新版本
+POLL cur=2.0.70 op=checking phase=正在预检新版本
+POLL cur=2.0.70 op=checking phase=正在预检新版本
+POLL cur=2.0.70 op=checking phase=正在预检新版本
+POLL cur=2.0.70 op=checking phase=正在预检新版本
+POLL cur=2.0.70 op=checking phase=正在预检新版本
+POLL cur=2.0.70 op=checking phase=正在预检新版本
+POLL cur=2.0.70 op=checking phase=正在预检新版本
+POLL cur=2.0.70 op=checking phase=正在预检新版本
+POLL cur=2.0.70 op=checking phase=正在预检新版本
+POLL cur=2.0.70 op=updating phase=正在切换代码
+POLL cur=2.0.70 op=updating phase=正在切换代码
+POLL cur=2.0.70 op=updating phase=正在切换代码
+POLL cur=2.0.70 op=updating phase=正在切换代码
+POLL cur=2.0.70 op=checking phase=正在做升级前检查
+POLL cur= op= phase=None
+POLL cur= op= phase=None
+POLL cur= op= phase=None
+POLL cur= op= phase=None
+POLL cur= op= phase=None
+POLL cur= op= phase=None
+POLL cur= op= phase=None
+POLL cur= op= phase=None
+POLL cur= op= phase=None
+POLL cur= op= phase=None
+POLL cur=2.0.71 op=done phase=升级完成
+POST_ABOUT {'version': '2.0.71', 'commit': 'fae5f094d9c3ae223ae069bb07b3f862e027d2ee', 'ok': True}
+POST_HEALTH {'status': 'ok', 'version': '2.0.71'}

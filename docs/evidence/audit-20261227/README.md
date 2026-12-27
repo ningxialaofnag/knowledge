@@ -56,4 +56,8 @@ cd kb-next && .venv/bin/python -m pytest \
 - 标准非管理员用户独立空根首用发现 **S-709**（单块知识库精确关键词被负 BM25 过滤）；
   修复与回归见 [`s709-standard-user-single-chunk-exact/`](s709-standard-user-single-chunk-exact/)，
   2.0.70 发布与双端升级见 [`../release-2.0.70-20261227/README.md`](../release-2.0.70-20261227/README.md)。
+- 续验完整流程（上传→自动入库→编译→知识页→Wiki→带工具问答）发现 **S-710**
+  （同机多实例 Plugin Runtime 调试端口 5401 冲突，Host 工具不可见）；证据与
+  2.0.71 修复见 [`a10-win-standard-user-fullflow-20261227/`](a10-win-standard-user-fullflow-20261227/)
+  和 [`../release-2.0.71-20261227/README.md`](../release-2.0.71-20261227/README.md)。
 - 生产 8765 仍是旧 2.0.43 代码直到发布升级；上面的 after 结果是直接调用新代码对生产数据只读复算。

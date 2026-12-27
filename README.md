@@ -10,7 +10,7 @@
 
 > **当前版本：2.0.71（个人版，2026-12-27）。** 2.0.71 修复同机两个实例并发时的模型工具失联（S-710）：Windows 上主用户与标准非管理员用户各自使用不同 876x 端口，但第二个实例的 Plugin Runtime 仍抢默认 5401，运行时子进程退出，Host 工具不可见，智能写作把工具调用标记原样显示。现在托管 Runtime 按实际 `0.0.0.0` 绑定探测端口，首选被占就自动换下一个空闲端口，并同步内存中的调试 URL。真实 Windows 11 ARM64 + x64 模拟层上，临时标准非管理员用户用独立知识根走通上传→自动入库→精确/语义检索→编译 19 节点/30 边→知识页质量 100→Wiki→带 33 个 Host 工具的问答（松风八号、22:30、二号楼三层值班室、603 均命中，0 页面错误）。2.0.70 的单块精确检索（S-709）修复保留；仍是已安装程序上的标准用户流程、配置来自本机测试根，并非标准用户全新安装；无 AVX，真正 x64/Windows 10 OCR 与完整平台矩阵未验收。
 >
-> 2.0.71 工程记录见 CHANGELOG、`docs/evidence/audit-20261227/a10-win-standard-user-fullflow-20261227/`；2.0.70 记录见 `docs/evidence/release-2.0.70-20261227/`、`s709-standard-user-single-chunk-exact/` 与 `a10-win-standard-user-20261227/`。
+> 2.0.71 工程记录见 CHANGELOG、`docs/evidence/release-2.0.71-20261227/` 与 `docs/evidence/audit-20261227/a10-win-standard-user-fullflow-20261227/`；2.0.70 记录见 `docs/evidence/release-2.0.70-20261227/`、`s709-standard-user-single-chunk-exact/` 与 `a10-win-standard-user-20261227/`。
 
 | 项 | 现状 |
 |---|---|

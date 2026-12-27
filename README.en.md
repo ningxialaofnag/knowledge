@@ -19,7 +19,7 @@
 
 > **Current version: 2.0.71 (Personal Edition, 2026-12-27).** 2.0.71 fixes S-710: when two local instances run for two signed-in users on the same Windows machine, the second managed Plugin Runtime still tried 5401, its child exited, host tools disappeared, and the assistant displayed raw tool-call markup. The managed Runtime now probes the actual `0.0.0.0` bind and falls back to the next free port, keeping the in-memory debug URL aligned. On Windows 11 ARM64 + x64 emulation, a temporary standard non-admin user with an isolated knowledge root completed upload → auto-ingest → exact/semantic search → compile (19 nodes / 30 edges) → quality-100 knowledge page → Wiki → a grounded answer through 33 host tools (松风八号, 22:30, 二号楼三层值班室, 603; 0 page errors). This is an installed program with local test configuration seeded, not a fresh per-user install. AVX is still unavailable, so true x64/Windows 10 OCR and the full platform matrix remain unaccepted.
 >
-> 2.0.71 engineering record: see CHANGELOG and `docs/evidence/audit-20261227/a10-win-standard-user-fullflow-20261227/`; 2.0.70 records remain under `docs/evidence/release-2.0.70-20261227/`, `s709-standard-user-single-chunk-exact/` and `a10-win-standard-user-20261227/`.
+> 2.0.71 engineering record: see CHANGELOG, `docs/evidence/release-2.0.71-20261227/` and `docs/evidence/audit-20261227/a10-win-standard-user-fullflow-20261227/`; 2.0.70 records remain under `docs/evidence/release-2.0.70-20261227/`, `s709-standard-user-single-chunk-exact/` and `a10-win-standard-user-20261227/`.
 
 ---
 
