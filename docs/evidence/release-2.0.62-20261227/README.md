@@ -99,7 +99,7 @@ peeled **`c63866104e1be5738b810c97140db857976a17a7`**）。
   `universe.js` 的 SHA-256 与主线一致；`kbctl status` 0，四服务健康，无可见控制台黑窗；
   `/api/nebula/meta` total_nodes=0, total_edges=0。
 - 证据：`../audit-20261227/windows-vm-test-20261227/s690-final-update-2061-2062.log`、
-  `s690-final-post-update-check.txt`。
+  `s690-final-post-update-check.txt`、`windows-final-update-status.json`（Windows 端 update status 最终快照：ver=2.0.62 state=done）。
 
 ## 清理
 
