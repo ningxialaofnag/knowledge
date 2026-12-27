@@ -13,6 +13,25 @@
 - 从目录清单里移除某个来源后，它已入库的文档怎么处理（现在只是标记“来源不存在”）
 - 安装器配置页的多目录交互，需要真机再点一遍
 
+## [2.0.64] - 2026-12-27
+
+### 修复
+
+- **旧站模型配置在 Windows 与 `RAG_LLM_CONFIG` 下路径分叉（S-695）**：`_seed_deepseek()` 读 `config.LLM_CONFIG`（默认 `...\config\models.json`），而 `load()/save()` 用 `model_manager.CFG`（`...\config/models.json`）；Windows 下同一文件出现两种写法，`apiKeyRef` 与 `configFile` 不一致，设置 `RAG_LLM_CONFIG` 时种子读取与 load/save 甚至会指向两个文件。根因：`CFG` 单独拼接而没有复用 `config.LLM_CONFIG`。修法：`CFG = config.LLM_CONFIG`；新增 `test_model_manager_config_path_s695.py`，子进程设 `RAG_LLM_CONFIG` 后断言种子与 load/save 同一路径。HEAD 旧码 worktree 先红 1 failed，修后 macOS 相关 42 passed。
+- **Windows 自更新依赖清单路径为混合分隔符（S-696）**：`_requirements_path()` 返回 `app\deploy/requirements-windows.txt`，与 `Path` 对象的原生反斜杠路径不相等。根因：`_requirements_rel()` 的正斜杠没有在拼路径后 `normpath`。修法：主清单与 `requirements-server.txt` 回退统一 `os.path.normpath(os.path.join(...))`，只规范分隔符，不改变清单选择。
+- **Windows 专项回归在真实 Windows 上跑不通（S-697，测试）**：2.0.63 的 28 个 `test_windows*.py` 在 Windows 11 ARM64 + x64 模拟环境实测 **12 failed / 106 passed / 1 skipped**。除 S-695/S-696 两项产品问题外，另外 10 个失败来自测试为 POSIX 模拟留下的假定：`#!/bin/sh` 假 Python 不可执行、测试环境缺 `SYSTEMROOT` 使假服务 socket 报 10106、删除并不存在的 `os.sysconf`、patch 不存在的 `asyncio.start_unix_server`、Windows `TextIOWrapper` 输出 CRLF、s657 测试未加 SDK 源路径。修法：改用 monkeypatch 返回 `CompletedProcess`、保留系统目录变量、`hasattr` 守卫、`raising=False`、换行归一、补 `kb-next/sdk/src`。**不改产品断言目标**。
+
+### 工程验证
+
+- 真实 Windows 11 **ARM64 + x64 模拟环境**（Python 3.12.10 AMD64、agent-venv + pytest 9.2.0）：同一台 VM 上用 `git archive HEAD` 2.0.63 基线跑 28 个 Windows 平台回归 = **12 failed / 106 passed / 1 skipped**（18.33s）；覆盖修复后跑原 28 个 + S-695 新回归共 29 个文件 = **119 passed / 1 skipped**（30.51s，skip 为 `skipif(sys.platform == 'win32')` 的非 Windows 分支，预期）。原始日志与分类见 `docs/evidence/audit-20261227/windows-vm-test-20261227/s695-s696-real-windows-tests.md`、`...-baseline.txt`、`...-after.txt`。
+- 真实 Windows 逐模块导入根目录 96 个与 `kb-core` 79 个生产模块共 175 个：**174 导入 OK，1 失败**；唯一失败为旧站 Linux cron `doctor.py`（顶层调用 Unix `ps`），Windows UI/四服务不导入它；登记 S-698，未把它写成支持。证据 `s695-production-import-smoke.json`。
+- 完整 `kb-next/scripts/check.sh`（hv `kb-check-2064-prebump`）：**1632 passed + 180 passed**（72.17s + 2.05s；hv 77s / 0.96GB / rc=0，`docs/evidence/audit-20261227/full-check-2064-prebump-raw.log`）。`ruff` All checks passed；`kb_ver.sh --check` ✓ 2.0.64；`git diff --check` 无输出。
+- 用户 10:45 重新启动 VM 后读回：四服务 8766/8767/8770/8771 全 200，`/api/about`=2.0.63 / `3ab27bdf8a97`，`/api/health` ok、`/api/update/status` up_to_date，WebView2 窗口 PID 5396 / 标题「知识中枢」；确认之前是 Parallels 暂停，并非升级后服务起不来。原始输出 `windows-vm-test-20261227/s694-vm-restart-recheck.txt`。
+
+### 发布与本机升级
+
+- 待发布：版本源已统一 2.0.64；三平台包、双站 release、本机/Windows 2.0.64 官方升级回读与清理见 `docs/evidence/release-2.0.64-20261227/README.md`。
+
 ## [2.0.63] - 2026-12-27
 
 ### 修复

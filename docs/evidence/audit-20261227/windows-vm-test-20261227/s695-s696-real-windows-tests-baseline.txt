@@ -1,0 +1,376 @@
+﻿....s........................F...FFF...........FF...F........F..F....... [ 60%]
+.........F.................................F..F                          [100%]
+================================== FAILURES ===================================
+_______________ test_windows_kbctl_lifecycle_with_fake_services _______________
+
+tmp_path = WindowsPath('C:/Users/kevin/AppData/Local/Temp/pytest-of-kevin/pytest-3/test_windows_kbctl_lifecycle_w0')
+
+    def test_windows_kbctl_lifecycle_with_fake_services(tmp_path):
+        """在 macOS 上用四个假本地服务真跑启动/健康/停止，验证控制流程本身。"""
+        def free_ports(n):
+            socks = []
+            for _ in range(n):
+                sock = socket.socket()
+                sock.bind(('127.0.0.1', 0))
+                socks.append(sock)
+            ports = [sock.getsockname()[1] for sock in socks]
+            for sock in socks:
+                sock.close()
+            return ports
+    
+        http_port, legacy_port, api_port, agent_port = free_ports(4)
+        base = tmp_path / 'app'
+        root = tmp_path / '知识根'
+        root.mkdir()
+        templates = {
+            'api_server.py': 'RAG_API_PORT',
+            'app.py': 'RAG_PORT',
+            'kb-next/main.py': 'KB_AGENT_PORT',
+            'kb-next/gateway/kb_gateway.py': 'KB_GATEWAY_TCP_PORT',
+        }
+        source = '\n'.join([
+            'import json, os',
+            'from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer',
+            'class H(BaseHTTPRequestHandler):',
+            '    def do_GET(self):',
+            "        body = json.dumps({'status': 'ok'}).encode()",
+            '        self.send_response(200)',
+            "        self.send_header('Content-Length', str(len(body)))",
+            '        self.end_headers()',
+            '        self.wfile.write(body)',
+            '    def log_message(self, *args):',
+            '        pass',
+            "ThreadingHTTPServer(('127.0.0.1', int(os.environ[PORT])), H).serve_forever()",
+            '',
+        ])
+        for rel, port_env in templates.items():
+            path = base / rel
+            path.parent.mkdir(parents=True, exist_ok=True)
+            path.write_text('PORT = %r\n%s' % (port_env, source), encoding='utf-8')
+        env, layout = kbctl.build_env(str(base), _win_env(
+            tmp_path / 'roaming', KB_KNOWLEDGE_ROOT=str(root),
+            KB_HTTP_PORT=str(http_port), KB_LEGACY_PORT=str(legacy_port),
+            RAG_API_PORT=str(api_port), KB_AGENT_PORT=str(agent_port),
+            KB_PY=sys.executable, KB_AGENT_PY=sys.executable,
+        ))
+        specs = kbctl.service_specs(layout, env)
+        try:
+>           assert kbctl.start(layout, specs, env) == 0
+E           AssertionError: assert 1 == 0
+E            +  where 1 = <function start at 0x0000015E014AB880>({'base': 'C:\\Users\\kevin\\AppData\\Local\\Temp\\pytest-of-kevin\\pytest-3\\test_windows_kbctl_lifecycle_w0\\app', 'r...C:\\Users\\kevin\\AppData\\Local\\Temp\\pytest-of-kevin\\pytest-3\\test_windows_kbctl_lifecycle_w0\\app\\runtime', ...}, [{'name': 'api', 'port': 50712, 'script': 'C:\\Users\\kevin\\AppData\\Local\\Temp\\pytest-of-kevin\\pytest-3\\test_win...p\\kb-next\\gateway\\kb_gateway.py', 'python': 'C:\\kb60\\知识中枢-2.0.60\\runtime\\agent-venv\\Scripts\\python.exe', ...}], {'APPDATA': 'C:\\Users\\kevin\\AppData\\Local\\Temp\\pytest-of-kevin\\pytest-3\\test_windows_kbctl_lifecycle_w0\\roami...\\AppData\\Local\\Temp\\pytest-of-kevin\\pytest-3\\test_windows_kbctl_lifecycle_w0\\知识根', 'KB_HTTP_PORT': '50710', ...})
+E            +    where <function start at 0x0000015E014AB880> = kbctl.start
+
+kb-win-test\head2063\kb-next\tests\product\test_windows_kbctl_s661.py:225: AssertionError
+---------------------------- Captured stdout call -----------------------------
+[kbctl] api 已拉起 pid=880，等健康检查…
+[kbctl] app 已拉起 pid=2836，等健康检查…
+[kbctl] agent 已拉起 pid=8300，等健康检查…
+[kbctl] gateway 没在跑
+[kbctl] agent 没在跑
+[kbctl] app 没在跑
+[kbctl] api 没在跑
+---------------------------- Captured stderr call -----------------------------
+[kbctl] api 进程已退出（rc=1），日志末尾：
+Traceback (most recent call last):
+  File "C:\Users\kevin\AppData\Local\Temp\pytest-of-kevin\pytest-3\test_windows_kbctl_lifecycle_w0\app\api_server.py", line 13, in <module>
+    ThreadingHTTPServer(('127.0.0.1', int(os.environ[PORT])), H).serve_forever()
+    ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "C:\Program Files\Python312\Lib\socketserver.py", line 453, in __init__
+    self.socket = socket.socket(self.address_family,
+                  ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "C:\Program Files\Python312\Lib\socket.py", line 233, in __init__
+    _socket.socket.__init__(self, family, type, proto, fileno)
+OSError: [WinError 10106] �޷����ػ��ʼ������ķ����ṩ����
+____________ test_box_path_helper_accepts_windows_workspace_paths _____________
+
+    def test_box_path_helper_accepts_windows_workspace_paths():
+>       allowed = _helper_for(ntpath)
+                  ^^^^^^^^^^^^^^^^^^^
+
+kb-win-test\head2063\kb-next\tests\product\test_windows_native_box_paths_s657.py:38: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
+kb-win-test\head2063\kb-next\tests\product\test_windows_native_box_paths_s657.py:24: in _helper_for
+    from langbot.pkg.provider.tools.loaders import native
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
+
+    from __future__ import annotations
+    
+    import fnmatch
+    import json
+    import posixpath
+    
+>   import langbot_plugin.api.entities.builtin.resource.tool as resource_tool
+E   ModuleNotFoundError: No module named 'langbot_plugin'
+
+kb-win-test\head2063\kb-next\src\langbot\pkg\provider\tools\loaders\native.py:7: ModuleNotFoundError
+__________________ test_box_path_helper_keeps_posix_boundary __________________
+
+    def test_box_path_helper_keeps_posix_boundary():
+>       allowed = _helper_for(posixpath)
+                  ^^^^^^^^^^^^^^^^^^^^^^
+
+kb-win-test\head2063\kb-next\tests\product\test_windows_native_box_paths_s657.py:47: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
+kb-win-test\head2063\kb-next\tests\product\test_windows_native_box_paths_s657.py:24: in _helper_for
+    from langbot.pkg.provider.tools.loaders import native
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
+
+    from __future__ import annotations
+    
+    import fnmatch
+    import json
+    import posixpath
+    
+>   import langbot_plugin.api.entities.builtin.resource.tool as resource_tool
+E   ModuleNotFoundError: No module named 'langbot_plugin'
+
+kb-win-test\head2063\kb-next\src\langbot\pkg\provider\tools\loaders\native.py:7: ModuleNotFoundError
+________ test_native_box_scripts_compile_and_use_cross_platform_guard _________
+
+    def test_native_box_scripts_compile_and_use_cross_platform_guard():
+>       from langbot.pkg.provider.tools.loaders import native
+
+kb-win-test\head2063\kb-next\tests\product\test_windows_native_box_paths_s657.py:55: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
+
+    from __future__ import annotations
+    
+    import fnmatch
+    import json
+    import posixpath
+    
+>   import langbot_plugin.api.entities.builtin.resource.tool as resource_tool
+E   ModuleNotFoundError: No module named 'langbot_plugin'
+
+kb-win-test\head2063\kb-next\src\langbot\pkg\provider\tools\loaders\native.py:7: ModuleNotFoundError
+_____________ test_dll_load_failure_mentions_vc_runtime_download ______________
+
+tmp_path = WindowsPath('C:/Users/kevin/AppData/Local/Temp/pytest-of-kevin/pytest-3/test_dll_load_failure_mentions0')
+
+    def test_dll_load_failure_mentions_vc_runtime_download(tmp_path):
+        layout = fake_python(
+            tmp_path,
+            'echo "ImportError: DLL load failed while importing onnxruntime_pybind11_state" >&2\n'
+            'exit 1\n')
+    
+        problem = setup.onnxruntime_problem(layout, dict(os.environ))
+    
+>       assert 'Visual C++' in problem
+E       AssertionError: assert 'Visual C++' in '无法运行旧站 Python 检查 ONNX Runtime：[WinError 193] %1 不是有效的 Win32 应用程序。'
+
+kb-win-test\head2063\kb-next\tests\product\test_windows_onnxruntime_s673.py:30: AssertionError
+______________ test_successful_onnxruntime_import_has_no_problem ______________
+
+tmp_path = WindowsPath('C:/Users/kevin/AppData/Local/Temp/pytest-of-kevin/pytest-3/test_successful_onnxruntime_im0')
+
+    def test_successful_onnxruntime_import_has_no_problem(tmp_path):
+        layout = fake_python(tmp_path, 'echo "KB_ONNXRUNTIME_OK 1.32.0"\n')
+    
+>       assert setup.onnxruntime_problem(layout, dict(os.environ)) == ''
+E       AssertionError: assert '无法运行旧站 Pytho...的 Win32 应用程序。' == ''
+E         
+E         + 无法运行旧站 Python 检查 ONNX Runtime：[WinError 193] %1 不是有效的 Win32 应用程序。
+
+kb-win-test\head2063\kb-next\tests\product\test_windows_onnxruntime_s673.py:39: AssertionError
+___________ test_model_manager_config_display_survives_cross_drive ____________
+
+monkeypatch = <_pytest.monkeypatch.MonkeyPatch object at 0x0000015E012FA3C0>
+
+    def test_model_manager_config_display_survives_cross_drive(monkeypatch):
+        import model_manager as mm
+    
+        monkeypatch.setattr(
+            mm.ru, "read_json",
+            lambda *a, **k: {"models": {"providers": {"deepseek": {"apiKey": "x"}}}},
+        )
+        real = mm.os.path.relpath
+    
+        def relpath(path, start=None):
+            if start == mm.BASE:
+                raise ValueError("path is on mount 'D:', start on mount 'C:'")
+            return real(path, start)
+    
+        monkeypatch.setattr(mm.os.path, "relpath", relpath)
+        seed = mm._seed_deepseek()
+>       assert seed["apiKeyRef"] == f"file:{mm.CFG}#models.providers.deepseek.apiKey"
+E       AssertionError: assert 'file:C:\\kb-...epseek.apiKey' == 'file:C:\\kb-...epseek.apiKey'
+E         
+E         Skipping 35 identical trailing characters in diff, use -v to show
+E         - file:C:\kb-win-test\head2063\data\config/models.js
+E         ?                                         ^
+E         + file:C:\kb-win-test\head2063\data\config\models.js
+E         ?                                         ^
+
+kb-win-test\head2063\kb-next\tests\product\test_windows_paths_s647.py:55: AssertionError
+_________________ test_bulk_ingest_imports_without_os_sysconf _________________
+
+    def test_bulk_ingest_imports_without_os_sysconf():
+        code = "\n".join([
+            "import os, sys",
+            f"sys.path.insert(0, {str(ROOT)!r})",
+            "del os.sysconf",
+            "import bulk_ingest",
+            "print('IMPORT_OK')",
+        ])
+        r = subprocess.run([sys.executable, "-c", code], cwd=str(ROOT),
+                           capture_output=True, text=True, timeout=60)
+>       assert r.returncode == 0, r.stderr[-2000:]
+E       AssertionError: Traceback (most recent call last):
+E           File "<string>", line 3, in <module>
+E         AttributeError: 'module' object has no attribute 'sysconf'
+E         
+E       assert 1 == 0
+E        +  where 1 = CompletedProcess(args=['C:\\kb60\\知识中枢-2.0.60\\runtime\\agent-venv\\Scripts\\python.exe', '-c', "import os, sys\nsys.p...call last):\n  File "<string>", line 3, in <module>\nAttributeError: \'module\' object has no attribute \'sysconf\'\n').returncode
+
+kb-win-test\head2063\kb-next\tests\product\test_windows_runtime_s650_s654.py:32: AssertionError
+____________ test_gateway_windows_skips_unix_socket_and_starts_tcp ____________
+
+monkeypatch = <_pytest.monkeypatch.MonkeyPatch object at 0x0000015E0207D250>
+
+    def test_gateway_windows_skips_unix_socket_and_starts_tcp(monkeypatch):
+        path = ROOT / "kb-next" / "gateway" / "kb_gateway.py"
+        spec = importlib.util.spec_from_file_location("kb_gateway_winprobe", path)
+        gw = importlib.util.module_from_spec(spec)
+        assert spec.loader is not None
+        spec.loader.exec_module(gw)
+    
+        calls = {}
+    
+        async def no_unix(*a, **k):
+            calls["unix"] = True
+            raise AssertionError("Windows must not call start_unix_server")
+    
+        class Srv:
+            def close(self):
+                pass
+    
+            async def wait_closed(self):
+                pass
+    
+        async def fake_start_server(handler, host, port):
+            calls["tcp"] = (host, port)
+            return Srv()
+    
+        class Stop:
+            def set(self):
+                pass
+    
+            async def wait(self):
+                return None
+    
+        class Loop:
+            def add_signal_handler(self, *a, **k):
+                pass
+    
+>       monkeypatch.setattr(gw.asyncio, "start_unix_server", no_unix)
+E       AttributeError: <module 'asyncio' from 'C:\\Program Files\\Python312\\Lib\\asyncio\\__init__.py'> has no attribute 'start_unix_server'
+
+kb-win-test\head2063\kb-next\tests\product\test_windows_runtime_s650_s654.py:96: AttributeError
+________ test_self_update_uses_windows_requirements_and_scripts_python ________
+
+tmp_path = WindowsPath('C:/Users/kevin/AppData/Local/Temp/pytest-of-kevin/pytest-3/test_self_update_uses_windows_0')
+monkeypatch = <_pytest.monkeypatch.MonkeyPatch object at 0x0000015E02092A20>
+
+    def test_self_update_uses_windows_requirements_and_scripts_python(tmp_path, monkeypatch):
+        import deploy.self_update as su
+    
+        base = tmp_path / 'app'
+        req = base / 'deploy' / 'requirements-windows.txt'
+        req.parent.mkdir(parents=True)
+        req.write_text('Flask==3.1.3\n', encoding='utf-8')
+        (base / 'deploy' / 'requirements-server.txt').write_text('old\n', encoding='utf-8')
+        py = base / 'runtime' / 'agent-venv' / 'Scripts' / 'python.exe'
+        py.parent.mkdir(parents=True)
+        py.write_bytes(b'')
+        py.chmod(0o755)
+        for name in ('KB_AGENT_PY', 'KB_AGENT_VENV', 'KB_RUNTIME_DIR'):
+            monkeypatch.delenv(name, raising=False)
+    
+        monkeypatch.setattr(su.os, 'name', 'nt')
+    
+        assert su._requirements_rel() == 'deploy/requirements-windows.txt'
+>       assert su._requirements_path(str(base)) == str(req)
+E       AssertionError: assert 'C:\\Users\\k...s-windows.txt' == 'C:\\Users\\k...s-windows.txt'
+E         
+E         Skipping 91 identical leading characters in diff, use -v to show
+E         - app\deploy\requirements-windows.txt
+E         ?           ^
+E         + app\deploy/requirements-windows.txt
+E         ?           ^
+
+kb-win-test\head2063\kb-next\tests\product\test_windows_setup_s662.py:175: AssertionError
+____________________ test_gbk_pipe_is_reconfigured_to_utf8 ____________________
+
+monkeypatch = <_pytest.monkeypatch.MonkeyPatch object at 0x0000015E020F3E00>
+
+    def test_gbk_pipe_is_reconfigured_to_utf8(monkeypatch):
+        buf = io.BytesIO()
+        stream = io.TextIOWrapper(buf, encoding='gbk', errors='strict')
+        monkeypatch.setattr(sys, 'stdout', stream)
+    
+        console.use_utf8_stdio()
+        print('✓ 知识中枢')
+        stream.flush()
+    
+        assert stream.encoding.lower().replace('-', '') == 'utf8'
+>       assert buf.getvalue() == '✓ 知识中枢\n'.encode('utf-8')
+E       AssertionError: assert b'\xe2\x9c\x9...6\x9e\xa2\r\n' == b'\xe2\x9c\x9...xe6\x9e\xa2\n'
+E         
+E         At index 16 diff: b'\r' != b'\n'
+E         Use -v to get more diff
+
+kb-win-test\head2063\kb-next\tests\product\test_windows_utf8_stdio_s671.py:25: AssertionError
+_______________ test_compatible_stdio_keeps_gbk_for_old_updater _______________
+
+monkeypatch = <_pytest.monkeypatch.MonkeyPatch object at 0x0000015E020F3380>
+
+    def test_compatible_stdio_keeps_gbk_for_old_updater(monkeypatch):
+        buf = io.BytesIO()
+        stream = io.TextIOWrapper(buf, encoding='gbk', errors='strict')
+        monkeypatch.setattr(sys, 'stdout', stream)
+    
+        console.use_compatible_stdio()
+        print('知识中枢')
+        stream.flush()
+    
+>       assert buf.getvalue() == '知识中枢\n'.encode('gbk')
+E       AssertionError: assert b'\xd6\xaa\xc...0\xca\xe0\r\n' == b'\xd6\xaa\xc...xd0\xca\xe0\n'
+E         
+E         At index 8 diff: b'\r' != b'\n'
+E         Use -v to get more diff
+
+kb-win-test\head2063\kb-next\tests\product\test_windows_utf8_stdio_s671.py:59: AssertionError
+============================== warnings summary ===============================
+kb60\知识中枢-2.0.60\runtime\agent-venv\Lib\site-packages\_pytest\config\__init__.py:1636
+  C:\kb60\知识中枢-2.0.60\runtime\agent-venv\Lib\site-packages\_pytest\config\__init__.py:1636: PytestConfigWarning: Unknown config option: asyncio_default_fixture_loop_scope
+  
+    self._warn_or_fail_if_strict(f"Unknown config option: {key}\n")
+
+kb60\知识中枢-2.0.60\runtime\agent-venv\Lib\site-packages\_pytest\config\__init__.py:1636
+  C:\kb60\知识中枢-2.0.60\runtime\agent-venv\Lib\site-packages\_pytest\config\__init__.py:1636: PytestConfigWarning: Unknown config option: asyncio_mode
+  
+    self._warn_or_fail_if_strict(f"Unknown config option: {key}\n")
+
+tests/product/test_windows_utf8_s646.py::test_production_text_open_always_declares_utf8
+  C:\kb-win-test\head2063\deploy\reanchor.py:341: SyntaxWarning: invalid escape sequence '\%'
+    * * * * * {USER} cd {BASE} && ./venv/bin/python dsh_conv_sync.py --quiet >> {BASE}/logs/dsh_conv.log 2>&1; date '+\%F \%T' > {BASE}/logs/.conv_sync.heartbeat
+
+tests/product/test_windows_utf8_s646.py::test_production_text_open_always_declares_utf8
+  C:\kb-win-test\head2063\kpage_quality.py:10: SyntaxWarning: invalid escape sequence '\['
+    return re.sub(r'[\s，。、；：""''（）()【】\[\]|]+', '', s or '')
+
+-- Docs: https://docs.pytest.org/en/stable/how-to/capture-warnings.html
+=========================== short test summary info ===========================
+FAILED kb-win-test\head2063\kb-next\tests\product\test_windows_kbctl_s661.py::test_windows_kbctl_lifecycle_with_fake_services
+FAILED kb-win-test\head2063\kb-next\tests\product\test_windows_native_box_paths_s657.py::test_box_path_helper_accepts_windows_workspace_paths
+FAILED kb-win-test\head2063\kb-next\tests\product\test_windows_native_box_paths_s657.py::test_box_path_helper_keeps_posix_boundary
+FAILED kb-win-test\head2063\kb-next\tests\product\test_windows_native_box_paths_s657.py::test_native_box_scripts_compile_and_use_cross_platform_guard
+FAILED kb-win-test\head2063\kb-next\tests\product\test_windows_onnxruntime_s673.py::test_dll_load_failure_mentions_vc_runtime_download
+FAILED kb-win-test\head2063\kb-next\tests\product\test_windows_onnxruntime_s673.py::test_successful_onnxruntime_import_has_no_problem
+FAILED kb-win-test\head2063\kb-next\tests\product\test_windows_paths_s647.py::test_model_manager_config_display_survives_cross_drive
+FAILED kb-win-test\head2063\kb-next\tests\product\test_windows_runtime_s650_s654.py::test_bulk_ingest_imports_without_os_sysconf
+FAILED kb-win-test\head2063\kb-next\tests\product\test_windows_runtime_s650_s654.py::test_gateway_windows_skips_unix_socket_and_starts_tcp
+FAILED kb-win-test\head2063\kb-next\tests\product\test_windows_setup_s662.py::test_self_update_uses_windows_requirements_and_scripts_python
+FAILED kb-win-test\head2063\kb-next\tests\product\test_windows_utf8_stdio_s671.py::test_gbk_pipe_is_reconfigured_to_utf8
+FAILED kb-win-test\head2063\kb-next\tests\product\test_windows_utf8_stdio_s671.py::test_compatible_stdio_keeps_gbk_for_old_updater
+12 failed, 106 passed, 1 skipped, 4 warnings in 18.33s

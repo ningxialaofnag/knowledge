@@ -82,3 +82,17 @@ VM，导致第一次尝试没有真正发起更新；这不是知识中枢更新
 - 本机 Gitee 镜像已恢复、三包已回读；GitHub 的临时私有旧仓
   `ningxialaofnag/knowledge-private-20261227` 未删除，留给用户明确确认，未操作任何
   其他项目。
+
+## 7. 用户重新启动 VM 后的复核（2026-12-27 10:57）
+
+10:45 用户告知已重新启动 Windows VM。10:45:55 CST `prlctl status "Windows 11"`
+为 `running`，四个服务仍在监听（gateway 8766、api 8767、app 8770、agent 8771），
+四个 `/health` 皆 HTTP 200；`/api/about` = **2.0.63 / 3ab27bdf8a97**，
+`/api/health` = `status=ok`，`/api/update/status` = `up_to_date`、`can_apply=false`。
+10:46 通过 `windows\启动知识中枢.cmd` 打开 WebView2 窗口，读回
+`pythonw` PID 5396、主窗口标题「知识中枢」（句柄 198924），打开窗口后版本仍为 2.0.63。
+10:57 再读一次仍全部通过（原始输出 `s694-vm-restart-recheck.txt`）。
+
+因此前面的停滞来自 Parallels 把 VM 挂起（前文第 5 节），不是知识中枢升级后被
+“关掉就起不来”；重新启动 VM 后升级后的 2.0.63 服务与真实桌面窗口都能运行。
+这仍只证明一次挂起恢复后的可用性，不等于 A-10 的完整日常流程验收关闭。

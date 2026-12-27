@@ -1,0 +1,11 @@
+2026-12-27 10:57:13 CST
+VM Windows 11 exist running
+PORTS http=8766 legacy=8770 api=8767 agent=8771
+ABOUT version=2.0.63 commit=3ab27bdf8a97442756ecb373bdfa8fe7e79b7298
+HEALTH status=ok version=2.0.63
+UPDATE state=up_to_date current=2.0.63 can_apply=False
+PORT 8766 HTTP=200
+PORT 8767 HTTP=200
+PORT 8770 HTTP=200
+PORT 8771 HTTP=200
+WINDOW pid=5396 hwnd=198924 title=知识中枢
