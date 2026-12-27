@@ -1,0 +1,8 @@
+S-690 发布包私有目录核对（2026-12-27 09:03，重建后）
+
+dist/kb-agent_2.0.61_all.fpk: entries=3337 private_entries=10 amr=3 sha256=9e189d415cf2823b93de892edfd8751747af19227fef0d8445af58bea0a3034e bytes=87656062
+dist/kb-agent_2.0.62_all.fpk: entries=3327 private_entries=0 amr=0 sha256=b10948800c0e550723c93b58f8ddefab741be075d019003af5be158e53bc01dc bytes=87574212
+dist/知识中枢-2.0.61-Windows-x64.zip: entries=8202 private_entries=6 sha256=56a057cdef2138754df3667b0387b3b17534d6ef31925df390bbaeb596df9d21 bytes=97896325
+dist/知识中枢-2.0.62-Windows-x64.zip: entries=8233 private_entries=0 sha256=7fe30295909129c4cd2e5dcd0300fb2687ef0b91d2b74ebbd3f91e0ebd6f4e12 bytes=101468731
+dist/知识中枢-2.0.61-macOS.dmg: bytes=51492799 sha256=a5a7ab6129542422c06e455c70284b39ec6defd598f2d5c0f59cf01f81d34471 (payload checked separately: 2.0.62 private_entries=0)
+dist/知识中枢-2.0.62-macOS.dmg: bytes=53703837 sha256=40c5a6616b82518f9c8506fff1ba17dc3b19fde42bc430645f5fc3e9e86e9dc8 (payload checked separately: 2.0.62 private_entries=0)
