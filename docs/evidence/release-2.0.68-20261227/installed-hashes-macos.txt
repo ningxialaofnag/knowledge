@@ -1,0 +1,109 @@
+2.0.68 macOS installed vs repo SHA-256
+app.py
+  installed 5b5d5dabbb1d1155a13c1efcf5eafd7ccada22555f152aedb3bc3a84881d9f74
+  repo      5b5d5dabbb1d1155a13c1efcf5eafd7ccada22555f152aedb3bc3a84881d9f74
+  match= True
+upload_handler.py
+  installed 50e6eab549c49394e536082976d138d69d3a2029e02dd951d9a4184597e02113
+  repo      50e6eab549c49394e536082976d138d69d3a2029e02dd951d9a4184597e02113
+  match= True
+fast_compile.py
+  installed a5e667bce2c6e9e530e3f029b08fecc1b02ae7b6c8b444a81b59c4fe6dc19481
+  repo      a5e667bce2c6e9e530e3f029b08fecc1b02ae7b6c8b444a81b59c4fe6dc19481
+  match= True
+night_worker.py
+  installed df19d1fd36e27878973d5b9257083821cd2737603b37da10f577a1084c40c675
+  repo      df19d1fd36e27878973d5b9257083821cd2737603b37da10f577a1084c40c675
+  match= True
+knot.py
+  installed e94f91b8e0b59b16de5a0016aa9346805e3b5b6e179f9dd41046612a663f36c0
+  repo      e94f91b8e0b59b16de5a0016aa9346805e3b5b6e179f9dd41046612a663f36c0
+  match= True
+doc_pipeline.py
+  installed ce71b94775078c430b746b94f91eceffeeeff461288a74d3cdbbd374fe5e54cb
+  repo      ce71b94775078c430b746b94f91eceffeeeff461288a74d3cdbbd374fe5e54cb
+  match= True
+config.py
+  installed 21029e41d7046504f17a77c111a0dbe0225ae4197dc68c2fbe4e54fcd48586e1
+  repo      21029e41d7046504f17a77c111a0dbe0225ae4197dc68c2fbe4e54fcd48586e1
+  match= True
+CHANGELOG.md
+  installed c5546b088282eb8d2bd2d2b3593b5b9727ac0c31551ca1e1c46c2bdc77ca81b2
+  repo      c5546b088282eb8d2bd2d2b3593b5b9727ac0c31551ca1e1c46c2bdc77ca81b2
+  match= True
+README.md
+  installed 86dc2b8cd9b3a9daf3a13ea573c5f2402b6ebe4945c3255ae464c472141cb6c5
+  repo      86dc2b8cd9b3a9daf3a13ea573c5f2402b6ebe4945c3255ae464c472141cb6c5
+  match= True
+README.en.md
+  installed 6327af0852233a2b291e513cc077743c41ef968c3f45bde210d0629ffec09c66
+  repo      6327af0852233a2b291e513cc077743c41ef968c3f45bde210d0629ffec09c66
+  match= True
+docs/安装-Windows.md
+  installed 3abde519fd599404f797c1675dfcdf6a6acb2a8104bc35cdca572e4c1d8f5d9f
+  repo      3abde519fd599404f797c1675dfcdf6a6acb2a8104bc35cdca572e4c1d8f5d9f
+  match= True
+kb-next/builtin/extensions.json
+  installed 042abc76c80a96e72dc6a2eb898439de48d74776ff85ecd3c3a5ad1cb4467cb6
+  repo      042abc76c80a96e72dc6a2eb898439de48d74776ff85ecd3c3a5ad1cb4467cb6
+  match= True
+kb-next/pyproject.toml
+  installed 67095feb4b0fb2779c542c5a40727662be601f923196c08e33636390bcc06811
+  repo      67095feb4b0fb2779c542c5a40727662be601f923196c08e33636390bcc06811
+  match= True
+kb-next/src/kb_core/__init__.py
+  installed e915f76239d09024ae5f426417fabc6284c2a1aaca4b0c759ba37f2b72f5098b
+  repo      e915f76239d09024ae5f426417fabc6284c2a1aaca4b0c759ba37f2b72f5098b
+  match= True
+kb-next/src/langbot/__init__.py
+  installed 6b22a1a742c69a00ad1108605923d77ff29627e873c3c88efa39c5a8fae99e4f
+  repo      6b22a1a742c69a00ad1108605923d77ff29627e873c3c88efa39c5a8fae99e4f
+  match= True
+kb-next/src/langbot/pkg/product/version.py
+  installed a3d1d72f52c9c1817d9fdc8c300afa89b604dce5a86552b7768decf8265d55e7
+  repo      a3d1d72f52c9c1817d9fdc8c300afa89b604dce5a86552b7768decf8265d55e7
+  match= True
+kb-next/src/langbot/pkg/product/settings/legacy_projection.py
+  installed 58ed0946fa5ef1b8f0fac4939be175bc6a1d0d74f8d89e4ce3369a0e5bcf3c91
+  repo      58ed0946fa5ef1b8f0fac4939be175bc6a1d0d74f8d89e4ce3369a0e5bcf3c91
+  match= True
+mac/KBShell
+  installed b9169f518540dc41cfa2d9ca5b0bc3573d2e79533bea29834da82930e10d80de
+  repo      b9169f518540dc41cfa2d9ca5b0bc3573d2e79533bea29834da82930e10d80de
+  match= True
+paddle_boot.py
+  installed 4d86ff9b00df4c23143d8eadedfc5273aec46ffdcb63cadf1f405cecf92a5ca2
+  repo      4d86ff9b00df4c23143d8eadedfc5273aec46ffdcb63cadf1f405cecf92a5ca2
+  match= True
+windows/install_paths.py
+  installed 3b0f3b838fbb311757cd887e4b1cea64a76a1c74ba623ef3724f45dd24068219
+  repo      3b0f3b838fbb311757cd887e4b1cea64a76a1c74ba623ef3724f45dd24068219
+  match= True
+windows/setup.py
+  installed 8714485831952347d492c40394df93ae1cee9a14b5d85b7d0d30c11c624f0be7
+  repo      8714485831952347d492c40394df93ae1cee9a14b5d85b7d0d30c11c624f0be7
+  match= True
+windows/uninstall.py
+  installed ef4f54ad35bed9d40eb24c1c13f68abec13e12a6e39450a01df8ab035c89e9b4
+  repo      ef4f54ad35bed9d40eb24c1c13f68abec13e12a6e39450a01df8ab035c89e9b4
+  match= True
+windows/autostart.py
+  installed 4c4d23d53279de6d56c2bd8804e97ff6072de811b64f5c9898b030cb6b9bd131
+  repo      4c4d23d53279de6d56c2bd8804e97ff6072de811b64f5c9898b030cb6b9bd131
+  match= True
+windows/build_zip.py
+  installed 63392f1e3d88174392e262319d289398f8f6a9c4eb6c3a0d1542aae17c3cd3d8
+  repo      63392f1e3d88174392e262319d289398f8f6a9c4eb6c3a0d1542aae17c3cd3d8
+  match= True
+kb-next/tests/product/test_step12b_projection_data_root.py
+  installed abe5eb55a65cc2b4254fb3e404e5945d6846ffb55c57c6b96e5c772ad08eac16
+  repo      abe5eb55a65cc2b4254fb3e404e5945d6846ffb55c57c6b96e5c772ad08eac16
+  match= True
+kb-next/tests/product/test_windows_uninstall_no_setup_s706.py
+  installed e70b683c58d7d5b01f28bbc448ec155a6b3d74111068df36c4e838c3b8fb2b6f
+  repo      e70b683c58d7d5b01f28bbc448ec155a6b3d74111068df36c4e838c3b8fb2b6f
+  match= True
+app shell: b9169f518540dc41cfa2d9ca5b0bc3573d2e79533bea29834da82930e10d80de 410192
+support shell: b9169f518540dc41cfa2d9ca5b0bc3573d2e79533bea29834da82930e10d80de 410192
+repo shell: b9169f518540dc41cfa2d9ca5b0bc3573d2e79533bea29834da82930e10d80de 410192
+ALL_KEY_MATCH= True

@@ -1,0 +1,15 @@
+..                                                                       [100%]
+============================== warnings summary ===============================
+..\runtime\agent-venv\Lib\site-packages\_pytest\config\__init__.py:1636
+  C:\kb60\知识中枢-2.0.60\runtime\agent-venv\Lib\site-packages\_pytest\config\__init__.py:1636: PytestConfigWarning: Unknown config option: asyncio_default_fixture_loop_scope
+  
+    self._warn_or_fail_if_strict(f"Unknown config option: {key}\n")
+
+..\runtime\agent-venv\Lib\site-packages\_pytest\config\__init__.py:1636
+  C:\kb60\知识中枢-2.0.60\runtime\agent-venv\Lib\site-packages\_pytest\config\__init__.py:1636: PytestConfigWarning: Unknown config option: asyncio_mode
+  
+    self._warn_or_fail_if_strict(f"Unknown config option: {key}\n")
+
+-- Docs: https://docs.pytest.org/en/stable/how-to/capture-warnings.html
+2 passed, 2 warnings in 0.41s
+PYTEST_RC=0

@@ -1,0 +1,12 @@
+REMOVE_BACKUP 20261227-130614-2764c5
+REMOVE_BACKUP 20261227-141708-e01d7c
+REMOVE_TEST_BACKUP models.json.s705bak
+REMOVE_EMPTY_UNINST_TEST_BASE
+--- stop services ---
+[kbctl] ֹͣ gateway pid=6600
+[kbctl] ֹͣ agent pid=5948
+[kbctl] ֹͣ app pid=6488
+[kbctl] ֹͣ api pid=1172
+STOP_RC=0
+PORTS_STILL_LISTENING=0
+RESTORE_LEFT=False

@@ -60,5 +60,5 @@
     `ORIG_RUNTIME_THERE=True`、`ROOT_STILL_THERE=True`、`BASE_REMAIN=0`。
   见 `s706-uninstaller-copy-after-fix.txt`。
 - 注意：副本卸载器使用同一个本机知识根/端口/pid 约定，测试中把原安装的四服务也停了
-  （kbctl 输出可见）；随后已重新启动并核对四服务健康。这是同一台机器执行“卸载”应有的
-  停服务行为，不是数据删除；原安装、原 runtime 与知识根未受影响。
+  （kbctl 输出可见）；随后已重新启动并核对四服务健康（全部验证结束后已停服务并关闭 VM）。这是同一台机器
+  执行“卸载”应有的停服务行为，不是数据删除；原安装、原 runtime 与知识根未受影响。

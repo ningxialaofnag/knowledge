@@ -1,0 +1,36 @@
+[kbctl] 知识根：C:\kb-root60
+api      :8767  pid=1172     正常
+app      :8770  pid=6488     正常
+agent    :8771  pid=5948     正常
+gateway  :8766  pid=6600     正常
+KBCTL_RC=0
+
+LocalAddress LocalPort OwningProcess
+------------ --------- -------------
+127.0.0.1         8771          8188
+127.0.0.1         8770          5448
+127.0.0.1         8767          2780
+127.0.0.1         8766           148
+
+
+
+HTTP_8766=200
+HTTP_8767=200
+HTTP_8770=200
+HTTP_8771=200
+
+  Id ProcessName MainWindowHandle MainWindowTitle
+  -- ----------- ---------------- ---------------
+ 148 python                     0                
+1172 python                     0                
+2780 python                     0                
+5448 python                     0                
+5948 python                     0                
+6488 python                     0                
+6600 python                     0                
+8188 python                     0                
+9592 python                     0                
+9748 python                     0                
+
+
+

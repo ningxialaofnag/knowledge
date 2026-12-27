@@ -1,0 +1,25 @@
+PORT 8771 BASE C:\kb60\ÖªÊ¶ÖÐÊà-2.0.60
+SNAP before
+  root_models {'exists': True, 'size': 464, 'sha': '79672476920a', 'mtime': 1798351080371392700, 'mtime_local': '13:58:00', 'ai.model': None}
+  root_system {'exists': True, 'size': 53, 'sha': '8d358bbdb32e', 'mtime': 1798351080372410400, 'mtime_local': '13:58:00', 'ai.model': 'deepseek-flash'}
+  app_data_models {'exists': True, 'size': 464, 'sha': '98cf6057f96c', 'mtime': 1798350971047970700, 'mtime_local': '13:56:11', 'ai.model': None}
+  app_data_system {'exists': True, 'size': 53, 'sha': '8d358bbdb32e', 'mtime': 1798350971049012700, 'mtime_local': '13:56:11', 'ai.model': 'deepseek-flash'}
+  agent_cwd_models {'exists': False}
+GET 200
+MODELS [('b57d4798-e839-42cb-af8c-e311cd28faef', 'deepseek-flash'), ('86121788-6c30-4b10-a057-3e4f74c897b7', 'deepseek-v4-pro')]
+DEFAULT b57d4798-e839-42cb-af8c-e311cd28faef
+SWITCH 200 {'default_model_uuid': '86121788-6c30-4b10-a057-3e4f74c897b7', 'ok': True}
+SNAP after_switch
+  root_models {'exists': True, 'size': 464, 'sha': '79672476920a', 'mtime': 1798352316610725500, 'mtime_local': '14:18:36', 'ai.model': None}
+  root_system {'exists': True, 'size': 54, 'sha': '1a579458d027', 'mtime': 1798352316614684400, 'mtime_local': '14:18:36', 'ai.model': 'deepseek-v4-pro'}
+  app_data_models {'exists': True, 'size': 464, 'sha': '98cf6057f96c', 'mtime': 1798350971047970700, 'mtime_local': '13:56:11', 'ai.model': None}
+  app_data_system {'exists': True, 'size': 53, 'sha': '8d358bbdb32e', 'mtime': 1798350971049012700, 'mtime_local': '13:56:11', 'ai.model': 'deepseek-flash'}
+  agent_cwd_models {'exists': False}
+RESTORE 200 {'default_model_uuid': 'b57d4798-e839-42cb-af8c-e311cd28faef', 'ok': True}
+SNAP after_restore
+  root_models {'exists': True, 'size': 464, 'sha': '79672476920a', 'mtime': 1798352318851428700, 'mtime_local': '14:18:38', 'ai.model': None}
+  root_system {'exists': True, 'size': 53, 'sha': '8d358bbdb32e', 'mtime': 1798352318852006000, 'mtime_local': '14:18:38', 'ai.model': 'deepseek-flash'}
+  app_data_models {'exists': True, 'size': 464, 'sha': '98cf6057f96c', 'mtime': 1798350971047970700, 'mtime_local': '13:56:11', 'ai.model': None}
+  app_data_system {'exists': True, 'size': 53, 'sha': '8d358bbdb32e', 'mtime': 1798350971049012700, 'mtime_local': '13:56:11', 'ai.model': 'deepseek-flash'}
+  agent_cwd_models {'exists': False}
+RESTORED_DEFAULT b57d4798-e839-42cb-af8c-e311cd28faef
