@@ -197,11 +197,18 @@ def _prune_old_files(archive_dir: str, name: str) -> None:
 
 
 def trigger_compile(reason: str = 'upload') -> bool:
-    """写编译信号；既有 night_run 守护在下一轮看到它会只跑这一批。"""
+    """写编译/入库信号；既有 night_run 守护在下一轮看到它会只跑这一批。
+
+    S-699：Windows 没有 cron 的 kb_ingest_daemon，新壳直接写 workdocs 后还需要
+    root app 内的 Windows 入库线程消费 .ingest_kick → bulk_ingest.py。
+    """
     marker = os.path.join(config.KB_DATA_ROOT, '.compile_kick')
+    ingest_marker = os.path.join(config.KB_DATA_ROOT, '.ingest_kick')
     try:
         os.makedirs(os.path.dirname(marker), exist_ok=True)
         with open(marker, 'w', encoding='utf-8') as f:
+            f.write(f"{time.strftime('%Y-%m-%d %H:%M:%S')} {reason}\n")
+        with open(ingest_marker, 'w', encoding='utf-8') as f:
             f.write(f"{time.strftime('%Y-%m-%d %H:%M:%S')} {reason}\n")
         return True
     except OSError:

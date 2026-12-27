@@ -317,6 +317,11 @@ def process_inbox(limit=None):
 
 # ---------- 入库后叫醒知识编译（2026-12-11 用户：「传完就该入库，别等夜里」）----------
 KICK = os.path.join(config.DATA_DIR, '.compile_kick')
+# S-699：新壳上传直接写 workdocs，Mac/Linux 靠 cron 的 kb_ingest_daemon 扫描入库；
+# Windows 没有 cron，这个信号由 app 内线程消费后跑既有 bulk_ingest.py。
+INGEST_KICK = os.path.join(config.DATA_DIR, '.ingest_kick')
+WIN_INGEST_LOCK = os.path.join(config.DATA_DIR, '.windows_ingest.lock')
+WIN_INGEST_LOG = os.path.join(config.LOG_DIR, 'windows_ingest.log')
 
 
 def kick_compile(reason='upload'):
@@ -466,6 +471,69 @@ def windows_compile_tick():
     if not kick_compile('night-schedule'):
         return False
     return windows_compile_kick_once()
+
+
+def windows_ingest_tick():
+    """S-699：Windows 没有 cron/kb_ingest_daemon，消费新壳上传的 .ingest_kick。
+
+    新壳 /api/fs/upload 直接写 workdocs，并写 .compile_kick。Mac 与 Linux 由
+    cron 每 15 分钟运行 kb_ingest_daemon.sh → bulk_ingest.py；Windows 只有四个
+    服务、没有 cron，因此这里在 app 进程内用 sys.executable 跑一轮同一个
+    bulk_ingest.py。只处理有信号的批次，跑完清信号；新上传会重写信号，不会丢。
+    返回 True 表示本轮尝试过（或信号已被删），False 表示无信号/非 Windows。
+    """
+    if os.name != 'nt' or not os.path.isfile(INGEST_KICK):
+        return False
+    try:
+        marker_sig = (os.stat(INGEST_KICK).st_mtime_ns, os.stat(INGEST_KICK).st_size)
+    except OSError:
+        return False
+    lock = ru.FileLock(WIN_INGEST_LOCK, timeout=0)
+    try:
+        lock.acquire()
+    except TimeoutError:
+        return False
+    try:
+        import subprocess
+        env = os.environ.copy()
+        env.setdefault('PYTHONUTF8', '1')
+        cmd = [sys.executable, os.path.join(BASE, 'bulk_ingest.py'),
+               '--limit', '0', '--minutes', '15', '--threads', '1', '--cpus', '',
+               '--cpu-watermark', '65']
+        # 无 AVX 的 Windows 模拟层不能加载 PaddleOCR；仍照常入库文本型文档，
+        # 扫描件留给 ocr_queue，后续换到支持 AVX 的机器不会丢队列。
+        try:
+            import paddle_boot
+            ocr_problem = paddle_boot.runtime_problem()
+        except Exception as exc:  # noqa: BLE001 - 探针自身失败也不能阻断文本入库
+            ocr_problem = f'OCR 预检失败: {str(exc)[:120]}'
+        if ocr_problem:
+            cmd.append('--no-ocr')
+        os.makedirs(os.path.dirname(WIN_INGEST_LOG), exist_ok=True)
+        with open(WIN_INGEST_LOG, 'a', encoding='utf-8') as logf:
+            logf.write('\n[%s] Windows 入库开始（signal=%s）OCR禁用=%s\n' % (
+                time.strftime('%Y-%m-%d %H:%M:%S'), marker_sig[0], bool(ocr_problem)))
+            p = subprocess.run(
+                cmd, cwd=BASE, env=env, stdin=subprocess.DEVNULL,
+                stdout=logf, stderr=subprocess.STDOUT)
+        if p.returncode != 0:
+            ru.log.warning('Windows 入库批次退出 rc=%s，保留信号下一轮再试', p.returncode)
+            return True
+        try:
+            now_sig = (os.stat(INGEST_KICK).st_mtime_ns, os.stat(INGEST_KICK).st_size)
+        except OSError:
+            now_sig = None
+        if now_sig == marker_sig:
+            try:
+                os.remove(INGEST_KICK)
+            except OSError:
+                pass
+        return True
+    finally:
+        try:
+            lock.release()
+        except Exception:
+            pass
 
 
 # ---------- 异步入库(上传接口只入队, 不在请求线程里跑重活) ----------

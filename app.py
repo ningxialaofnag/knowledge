@@ -2760,6 +2760,24 @@ def _compile_kick_loop():
         time.sleep(60)
 
 
+def _windows_ingest_loop():
+    """S-699：Windows 没有 cron，消费新壳上传写的 .ingest_kick 跑一轮向量入库。
+
+    与 _compile_kick_loop 分开成线程：编译可能占用几十分钟，入库不能跟着等。
+    只在 os.name == 'nt' 时调用；重活仍是既有 bulk_ingest.py 子进程。
+    """
+    if os.name != 'nt':
+        return
+    time.sleep(10)
+    while True:
+        try:
+            import upload_handler as _uh
+            _uh.windows_ingest_tick()
+        except Exception:
+            ru.log.exception('Windows 入库信号监视线程异常（下一轮继续）')
+        time.sleep(20)
+
+
 if __name__ == '__main__':
     print('[app] bind first, warm up in background...', flush=True)
     threading.Thread(target=_warm_all, daemon=True).start()
@@ -2790,6 +2808,16 @@ if __name__ == '__main__':
                         'Windows Python worker' if os.name == 'nt' else 'KB_COMPILE_KICK_WATCH=1')
     except Exception:
         ru.log.warning('编译信号监视线程未启动（不影响手动编译）', exc_info=True)
+    # Windows 没有 cron/kb_ingest_daemon（S-699）：新壳上传直接写 workdocs 并写
+    # .ingest_kick，由本进程内的轻量线程消费，调用既有 bulk_ingest.py 补向量索引。
+    if os.name == 'nt':
+        try:
+            threading.Thread(target=_windows_ingest_loop, name='windows-ingest-watch',
+                             daemon=True).start()
+            ru.log.info('Windows 向量入库监视线程已启动（.ingest_kick）')
+        except Exception:
+            ru.log.warning('Windows 向量入库监视线程未启动（上传后需手动触发入库）',
+                           exc_info=True)
     if not ru.auth_enabled() and config.HOST not in ('127.0.0.1', 'localhost'):
         ru.log.warning('服务监听 %s 且未启用认证; 可设置 RAG_AUTH_USER/RAG_AUTH_PASS 开启 Basic Auth',
                        config.HOST)
