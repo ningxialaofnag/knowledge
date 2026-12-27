@@ -87,3 +87,18 @@
 - 登录项（System Events）：`DeepSeek Harness, 豆包, 知识中枢, WorkBuddy`；`com.kevin.kbsync.plist` 在 `~/Library/LaunchAgents`（899 B、644）；launchd 代理已加载、`runs=2`、`state = not running`、`last exit code=1`（触发轮结果，见上）。
 - `git`：本地 `8994a7843`，工作区干净；Gitee 与 GitHub `main` 均 `8994a784373fa7940246b0a967940804289e8f37`。
 - 版本自检：直接用默认 `python3` 跑 `scripts/kb_ver.sh --check` 得 rc=134 —— 默认 `python3` 是 Homebrew python@3.15 `3.15.0`（为 macOS 27.0 构建），本机 macOS 26.7.5 报 `dyld: Symbol not found: _dup3`。改用项目 venv（`PATH="$PWD/venv/bin:/usr/bin:/bin:/usr/sbin:/sbin" ./scripts/kb_ver.sh --check`）后 rc=0，11 项全 ✓，版本一致 `2.0.72`。已登记 `docs/ISSUES.md` S-713（仅登记未修）。
+
+
+## S-712/S-713 修复与验证（2026-12-27 22:40–22:46 CST）
+
+用户同意继续处理后，把搬家恢复登记的两条待修在主线修完；不升版本（仍 2.0.72），无生产重启/数据改动。
+
+- **提交**：`8e9441386`（`sync-055`），本地/Gitee/GitHub `main` 均为 `8e9441386cdfd727fc33a5f00aa23e1725761977`，工作区干净。
+- **S-712（`scripts/kb_sync_all.sh`）**：GitHub 推送先走 SSH over 443（与 `kb_gh_push.sh` 同通道/密钥环境变量，未直接调用它，避免绕过安全闸门），失败退回 HTTPS 钉 IP；`ls-remote --symref ... HEAD refs/heads/*` 一次取回分支列表，远端引用读不到或目标分支缺失时跳过本轮（`rc=1`，不再全树扫描）；仅空仓首推才全树过闸门。新增 `kb-next/tests/product/test_sync_all_git_channel.py` 6 条本地裸仓回归。
+  - 模拟：SSH 首选 + 闸门只扫新增、远端不可读、目标分支缺失、空仓首推、HTTPS 钉 IP 兜底、新增敏感文件仍被拦、Gitee 正常推/不可达 —— 全部符合预期。
+  - 真实网络 `--dry-run --repo /Users/kevin/知识中枢`：rc=0，日志 `用 SSH over 443`，github/gitee 已同步（`s712-dryrun.log`）。
+  - 真实 `launchctl kickstart -k gui/$(id -u)/com.kevin.kbsync` 第 3 轮：22:44:29–22:44:58（约 29 秒），`github 已同步（8e94413 / 1 tag）`、`gitee 已同步（8e94413 / 1 tag）`、`本轮结束：1 个仓库，失败 0 个`；`launchctl` `state = not running`、`runs = 3`、`last exit code = 0`（`s712-kbsync-round3.log`）。
+  - 额外修复（测试暴露）：新增提示中 `$target，` 在 macOS 自带 bash 3.2 + UTF-8 locale 下被误解析为变量 `target` 加中文逗号字节而 `unbound variable`；改为 `${target}` 后通过（坏/好 locale 对照确认）。
+- **S-713（`scripts/kb_ver.sh`）**：`PY` 优先 `$ROOT/venv/bin/python`，否则退回 `command -v python3`；新增 1 条回归。默认 PATH（`python3` 仍是坏的 Homebrew 3.15）下 `./scripts/kb_ver.sh --check` rc=0、11 项全 ✓ 2.0.72（`s713-kb-ver-check.log`）。
+- **测试**：`pytest -v kb-next/tests/product/test_sync_all_git_channel.py test_version_script.py test_gh_push_force.py test_gh_push_gitc.py` → 14 passed（`s712-s713-pytest.log`）。
+- **S-714（新登记，只登记未修）**：本地 `.git/hooks/pre-commit` 也取默认 `python3`（坏的 Homebrew 3.15），本次首次提交被误拒；已用 PATH 前置可用解释器绕过并成功提交，钩子文件未改。

@@ -1,0 +1,27 @@
+# S-712/S-713 focused tests — 2026-12-27 22:45:27 CST @ 8e9441386
+============================= test session starts ==============================
+platform darwin -- Python 3.12.13, pytest-9.2.0, pluggy-1.7.0 -- /Users/kevin/知识中枢/kb-next/.venv/bin/python
+cachedir: .pytest_cache
+rootdir: /Users/kevin/知识中枢/kb-next
+configfile: pyproject.toml
+plugins: platformdirs-4.16.0, anyio-4.16.0, huggingface_hub-2.8.0, asyncio-1.5.0
+asyncio: mode=Mode.AUTO, debug=False, asyncio_default_fixture_loop_scope=function, asyncio_default_test_loop_scope=function
+collecting ... collected 14 items
+
+kb-next/tests/product/test_sync_all_git_channel.py::test_github_prefers_ssh_and_gate_only_scans_new_commits PASSED [  7%]
+kb-next/tests/product/test_sync_all_git_channel.py::test_unreachable_remote_refs_skip_instead_of_full_tree_scan PASSED [ 14%]
+kb-next/tests/product/test_sync_all_git_channel.py::test_target_branch_missing_skips_without_full_tree_scan PASSED [ 21%]
+kb-next/tests/product/test_sync_all_git_channel.py::test_empty_remote_first_push_still_pushes PASSED [ 28%]
+kb-next/tests/product/test_sync_all_git_channel.py::test_https_pin_fallback_when_ssh_ls_remote_fails PASSED [ 35%]
+kb-next/tests/product/test_sync_all_git_channel.py::test_new_secret_in_diff_still_blocked PASSED [ 42%]
+kb-next/tests/product/test_version_script.py::test_kb_ver_bump_updates_builtin_extensions_and_upstream PASSED [ 50%]
+kb-next/tests/product/test_version_script.py::test_kb_ver_check_rejects_builtin_extension_drift PASSED [ 57%]
+kb-next/tests/product/test_version_script.py::test_kb_ver_prefers_project_venv_over_broken_path_python PASSED [ 64%]
+kb-next/tests/product/test_version_script.py::test_kb_ver_check_rejects_upstream_doc_drift PASSED [ 71%]
+kb-next/tests/product/test_gh_push_force.py::test_default_push_has_no_force PASSED [ 78%]
+kb-next/tests/product/test_gh_push_force.py::test_explicit_force_applies_to_branch_and_tags PASSED [ 85%]
+kb-next/tests/product/test_gh_push_force.py::test_unknown_argument_still_rejected PASSED [ 92%]
+kb-next/tests/product/test_gh_push_gitc.py::test_gitc_calls_git_with_config_when_nonempty PASSED [100%]
+
+============================== 14 passed in 6.37s ==============================
+pytest_rc=0

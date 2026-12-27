@@ -1,0 +1,15 @@
+# S-713 kb_ver.sh --check with default PATH — 2026-12-27 22:45:33 CST @ 8e9441386
+default_python3=/Users/kevin/homebrew/bin/python3
+  ✓ config.py: 2.0.72
+  ✓ kb-next/pyproject.toml: 2.0.72
+  ✓ kb-next/src/langbot/pkg/product/version.py: 2.0.72
+  ✓ kb-next/src/langbot/__init__.py: 2.0.72
+  ✓ kb-next/src/kb_core/__init__.py: 2.0.72
+  ✓ kb-next/uv.lock: 2.0.72
+  ✓ kb-next/src/knowledgehub.egg-info/PKG-INFO: 2.0.72
+  ✓ kb-next/builtin/extensions.json（内置扩展版本）: 2.0.72
+  ✓ kb-next/docs/UPSTREAM.md（产品版本）: 2.0.72
+  ✓ kb-next/docs/UPSTREAM.md（回退文案）: 2.0.72
+  ✓ CHANGELOG 顶部: 2.0.72
+✓ 版本一致：2.0.72
+check_rc=0

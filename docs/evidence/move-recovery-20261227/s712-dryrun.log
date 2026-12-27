@@ -1,0 +1,9 @@
+# S-712 real-network kb_sync_all.sh --dry-run — 2026-12-27 22:45:33 CST @ 8e9441386
+[知识中枢] github 已同步（8e94413 / 1 tag）
+[知识中枢] gitee 已同步（8e94413 / 1 tag）
+[知识中枢] github 已同步（8e94413 / 1 tag）
+=== 预演结束：1 个仓库，未推送 ===
+dryrun_rc=0
+--- sync log ---
+2026-12-27 22:45:38 [gh] 用 SSH over 443
+2026-12-27 22:45:58 [gh] 用 SSH over 443
