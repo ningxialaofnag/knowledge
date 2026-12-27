@@ -1,0 +1,7 @@
+[kbctl] 停止 gateway pid=1452
+
+[kbctl] 停止 agent pid=7880
+
+[kbctl] 停止 app pid=7684
+
+[kbctl] 停止 api pid=5680

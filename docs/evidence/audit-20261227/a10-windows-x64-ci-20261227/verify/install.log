@@ -1,0 +1,43 @@
+知识存储目录：D:\a\_temp\kb-a10-x64-2.0.72\kb-root
+
+创建旧站虚拟环境：D:\a\_temp\kb-a10-x64-2.0.72\app\知识中枢-2.0.72\runtime\venv
+
+创建新智能体虚拟环境：D:\a\_temp\kb-a10-x64-2.0.72\app\知识中枢-2.0.72\runtime\agent-venv
+
+安装旧站依赖：https://pypi.tuna.tsinghua.edu.cn/simple
+
+安装新智能体依赖：https://pypi.tuna.tsinghua.edu.cn/simple
+
+下载向量模型 ONNX（约 91 MB）…
+
+  bge-small-zh-v1.5.onnx：8.0 MB / 90.5 MB
+
+  bge-small-zh-v1.5.onnx：16.0 MB / 90.5 MB
+
+  bge-small-zh-v1.5.onnx：24.0 MB / 90.5 MB
+
+  bge-small-zh-v1.5.onnx：32.0 MB / 90.5 MB
+
+  bge-small-zh-v1.5.onnx：40.0 MB / 90.5 MB
+
+  bge-small-zh-v1.5.onnx：48.0 MB / 90.5 MB
+
+  bge-small-zh-v1.5.onnx：56.0 MB / 90.5 MB
+
+  bge-small-zh-v1.5.onnx：64.0 MB / 90.5 MB
+
+  bge-small-zh-v1.5.onnx：72.0 MB / 90.5 MB
+
+  bge-small-zh-v1.5.onnx：80.0 MB / 90.5 MB
+
+  bge-small-zh-v1.5.onnx：88.0 MB / 90.5 MB
+
+下载分词器 tokenizer.json…
+
+[embed] 推理设备: CPUExecutionProvider（threads=2）
+
+KB_ENCODER_OK 2 512
+
+KB_AGENT_IMPORT_OK
+
+安装完成。下次启动可双击：windows\启动知识中枢.cmd

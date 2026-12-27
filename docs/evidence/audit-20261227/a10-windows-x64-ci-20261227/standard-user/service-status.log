@@ -1,0 +1,9 @@
+[kbctl] 知识根：C:\kbci-a10\work\kb-root
+
+api      :8766  pid=5680     正常
+
+app      :8770  pid=7684     正常
+
+agent    :8771  pid=7880     正常
+
+gateway  :8765  pid=1452     正常

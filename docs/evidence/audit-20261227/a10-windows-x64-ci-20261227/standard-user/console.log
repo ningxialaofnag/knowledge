@@ -1,0 +1,361 @@
+ENVIRONMENT {"os": "Windows-2022Server-10.0.20348-SP0", "win32_ver": ["2022Server", "10.0.20348", "SP0", "Multiprocessor Free"], "machine": "AMD64", "processor_architecture": "AMD64", "processor_architecture_wow64": "", "processor_identifier": "AMD64 Family 25 Model 17 Stepping 1, AuthenticAMD", "python": "3.12.10 (tags/v3.12.10:0cc8128, Apr  8 2025, 12:21:36) [MSC v.1943 64 bit (AMD64)]", "python_platform": "win-amd64", "python_bits": 64, "cpu_count": 4, "user": "kbci", "is_admin": false, "avx": true, "avx2": true, "runner_os": "Windows", "runner_arch": "X64", "runner_name": "GitHub Actions 1000000499"}
+CHECK user: kbci
+CHECK is_admin: False
+CHECK expected_standard_user: True
+DOWNLOAD https://github.com/ningxialaofnag/knowledge/releases/download/v2.0.72/KnowledgeHub-2.0.72-Windows-x64.zip
+  downloaded 8.0 MB / 51.7 MB
+  downloaded 16.0 MB / 51.7 MB
+  downloaded 24.0 MB / 51.7 MB
+  downloaded 32.0 MB / 51.7 MB
+  downloaded 40.0 MB / 51.7 MB
+  downloaded 48.0 MB / 51.7 MB
+CHECK zip_sha256: a26118305c15ce072cb841c2bd0542af8db4fe97b087c1c0f3fbbaab8f63e9f2
+CHECK zip_bytes: 54223182
+EXTRACT KnowledgeHub-2.0.72-Windows-x64.zip
+CHECK release_root: 知识中枢-2.0.72
+RUN precheck: C:\kbci-a10\python\python.exe ...
+END precheck: rc=1 elapsed=0.1s log=precheck.log
+{
+
+  "ok": false,
+
+  "python": "3.12.10",
+
+  "python_bits": 64,
+
+  "python_platform": "win-amd64",
+
+  "python_problem": "",
+
+  "onnxruntime_problem": "",
+
+  "ocr_problem": "",
+
+  "root": "",
+
+  "pointer": "C:\\Users\\kbci\\AppData\\Roaming\\知识中枢\\知识存储位置.txt",
+
+  "venv": "C:\\kbci-a10\\work\\app\\知识中枢-2.0.72\\runtime\\venv",
+
+  "agent_venv": "C:\\kbci-a10\\work\\app\\知识中枢-2.0.72\\runtime\\agent-venv",
+
+  "model_root": "C:\\kbci-a10\\work\\app\\知识中枢-2.0.72\\runtime\\models",
+
+  "steps": {
+
+    "root": false,
+
+    "venv": false,
+
+    "agent_venv": false,
+
+    "base_deps": false,
+
+    "ocr": false,
+
+    "agent_deps": false,
+
+    "models": false
+
+  },
+
+  "missing_modules": [
+
+    "flask",
+
+    "flask_cors",
+
+    "lancedb",
+
+    "pyarrow",
+
+    "numpy",
+
+    "scipy",
+
+    "pandas",
+
+    "onnxruntime",
+
+    "tokenizers",
+
+    "jieba",
+
+    "rank_bm25",
+
+    "requests",
+
+    "psutil",
+
+    "webview",
+
+    "docx",
+
+    "openpyxl",
+
+    "pptx",
+
+    "mammoth",
+
+    "fitz",
+
+    "qrcode",
+
+    "olefile",
+
+    "xlrd",
+
+    "markdown",
+
+    "pdfplumber",
+
+    "pypdf",
+
+    "reportlab",
+
+    "PIL",
+
+    "paddle",
+
+    "paddleocr"
+
+  ],
+
+  "missing_agent_modules": [
+
+    "quart",
+
+    "hypercorn",
+
+    "litellm",
+
+    "aiocqhttp",
+
+    "pydantic",
+
+    "sqlalchemy",
+
+    "sqlmodel",
+
+    "alembic",
+
+    "cryptography",
+
+    "httpx",
+
+    "aiohttp",
+
+    "tiktoken"
+
+  ],
+
+  "model": {
+
+    "onnx": "C:\\kbci-a10\\work\\app\\知识中枢-2.0.72\\runtime\\models\\onnx\\bge-small-zh-v1.5.onnx",
+
+    "tokenizer": "C:\\kbci-a10\\work\\app\\知识中枢-2.0.72\\runtime\\models\\models\\AI-ModelScope--bge-small-zh-v1.5\\snapshots\\master\\tokenizer.json",
+
+    "onnx_ok": false,
+
+    "tokenizer_ok": false,
+
+    "ok": false
+
+  }
+
+}
+
+
+CHECK precheck_python: 3.12.10
+CHECK precheck_python_platform: win-amd64
+CHECK precheck_python_problem:
+RUN install: C:\kbci-a10\python\python.exe ...
+END install: rc=0 elapsed=535.8s log=install.log
+知识存储目录：C:\kbci-a10\work\kb-root
+
+创建旧站虚拟环境：C:\kbci-a10\work\app\知识中枢-2.0.72\runtime\venv
+
+创建新智能体虚拟环境：C:\kbci-a10\work\app\知识中枢-2.0.72\runtime\agent-venv
+
+安装旧站依赖：https://pypi.tuna.tsinghua.edu.cn/simple
+
+安装新智能体依赖：https://pypi.tuna.tsinghua.edu.cn/simple
+
+下载向量模型 ONNX（约 91 MB）…
+
+  bge-small-zh-v1.5.onnx：8.0 MB / 90.5 MB
+
+  bge-small-zh-v1.5.onnx：16.0 MB / 90.5 MB
+
+  bge-small-zh-v1.5.onnx：24.0 MB / 90.5 MB
+
+  bge-small-zh-v1.5.onnx：32.0 MB / 90.5 MB
+
+  bge-small-zh-v1.5.onnx：40.0 MB / 90.5 MB
+
+  bge-small-zh-v1.5.onnx：48.0 MB / 90.5 MB
+
+  bge-small-zh-v1.5.onnx：56.0 MB / 90.5 MB
+
+  bge-small-zh-v1.5.onnx：64.0 MB / 90.5 MB
+
+  bge-small-zh-v1.5.onnx：72.0 MB / 90.5 MB
+
+  bge-small-zh-v1.5.onnx：80.0 MB / 90.5 MB
+
+  bge-small-zh-v1.5.onnx：88.0 MB / 90.5 MB
+
+下载分词器 tokenizer.json…
+
+[embed] 推理设备: CPUExecutionProvider（threads=2）
+
+KB_ENCODER_OK 2 512
+
+KB_AGENT_IMPORT_OK
+
+安装完成。下次启动可双击：windows\启动知识中枢.cmd
+
+
+RUN postcheck: C:\kbci-a10\python\python.exe ...
+END postcheck: rc=0 elapsed=2.9s log=postcheck.log
+{
+
+  "ok": true,
+
+  "python": "3.12.10",
+
+  "python_bits": 64,
+
+  "python_platform": "win-amd64",
+
+  "python_problem": "",
+
+  "onnxruntime_problem": "",
+
+  "ocr_problem": "",
+
+  "root": "C:\\kbci-a10\\work\\kb-root",
+
+  "pointer": "C:\\Users\\kbci\\AppData\\Roaming\\知识中枢\\知识存储位置.txt",
+
+  "venv": "C:\\kbci-a10\\work\\app\\知识中枢-2.0.72\\runtime\\venv",
+
+  "agent_venv": "C:\\kbci-a10\\work\\app\\知识中枢-2.0.72\\runtime\\agent-venv",
+
+  "model_root": "C:\\kbci-a10\\work\\app\\知识中枢-2.0.72\\runtime\\models",
+
+  "steps": {
+
+    "root": true,
+
+    "venv": true,
+
+    "agent_venv": true,
+
+    "base_deps": true,
+
+    "ocr": true,
+
+    "agent_deps": true,
+
+    "models": true
+
+  },
+
+  "missing_modules": [],
+
+  "missing_agent_modules": [],
+
+  "model": {
+
+    "onnx": "C:\\kbci-a10\\work\\app\\知识中枢-2.0.72\\runtime\\models\\onnx\\bge-small-zh-v1.5.onnx",
+
+    "tokenizer": "C:\\kbci-a10\\work\\app\\知识中枢-2.0.72\\runtime\\models\\models\\AI-ModelScope--bge-small-zh-v1.5\\snapshots\\master\\tokenizer.json",
+
+    "onnx_ok": true,
+
+    "tokenizer_ok": true,
+
+    "ok": true
+
+  }
+
+}
+
+
+CHECK postcheck_ok: True
+CHECK postcheck_python_platform: win-amd64
+CHECK postcheck_python_problem:
+CHECK postcheck_onnxruntime_problem:
+CHECK postcheck_ocr_problem:
+CHECK postcheck_steps: {'root': True, 'venv': True, 'agent_venv': True, 'base_deps': True, 'ocr': True, 'agent_deps': True, 'models': True}
+CHECK postcheck_model: {'onnx': 'C:\\kbci-a10\\work\\app\\知识中枢-2.0.72\\runtime\\models\\onnx\\bge-small-zh-v1.5.onnx', 'tokenizer': 'C:\\kbci-a10\\work\\app\\知识中枢-2.0.72\\runtime\\models\\models\\AI-ModelScope--bge-small-zh-v1.5\\snapshots\\master\\tokenizer.json', 'onnx_ok': True, 'tokenizer_ok': True, 'ok': True}
+CHECK runtime_python_exists: True
+RUN make-ocr-pdf: C:\kbci-a10\work\app\知识中枢-2.0.72\runtime\venv\Scripts\python.exe ...
+END make-ocr-pdf: rc=0 elapsed=0.3s log=make-ocr-pdf.log
+C:\kbci-a10\work\app\知识中枢-2.0.72\runtime\venv\Lib\site-packages\fitz\__init__.py:17: FutureWarning: The `fitz` API is deprecated and will be removed in future. Use `import pymupdf` instead.
+
+  warnings.warn(
+
+{"text_len": 0, "images": 1, "bytes": 64126}
+
+
+CHECK ocr_source_text_len: 0
+CHECK ocr_source_images: 1
+RUN start-services: C:\kbci-a10\work\app\知识中枢-2.0.72\runtime\venv\Scripts\python.exe ...
+END start-services: rc=0 elapsed=24.0s log=start-services.log
+[kbctl] api 已拉起 pid=5680，等健康检查…
+
+[kbctl] app 已拉起 pid=7684，等健康检查…
+
+[kbctl] agent 已拉起 pid=7880，等健康检查…
+
+[kbctl] api 就绪 http://127.0.0.1:8766/
+
+[kbctl] app 就绪 http://127.0.0.1:8770/
+
+[kbctl] agent 就绪 http://127.0.0.1:8771/
+
+[kbctl] gateway 已拉起 pid=1452，等健康检查…
+
+[kbctl] gateway 就绪 http://127.0.0.1:8765/
+
+
+RUN service-status: C:\kbci-a10\work\app\知识中枢-2.0.72\runtime\venv\Scripts\python.exe ...
+END service-status: rc=0 elapsed=0.5s log=service-status.log
+[kbctl] 知识根：C:\kbci-a10\work\kb-root
+
+api      :8766  pid=5680     正常
+
+app      :8770  pid=7684     正常
+
+agent    :8771  pid=7880     正常
+
+gateway  :8765  pid=1452     正常
+
+
+CHECK ports: {'http': 8765, 'legacy': 8770, 'api': 8766, 'agent': 8771}
+CHECK health_all_200: True
+CHECK about: {'version': '2.0.72', 'commit': '', 'ok': True}
+UPLOAD http://127.0.0.1:8765/api/upload?sync=1 (ocr-scan-ci.pdf, 64126 bytes)
+CHECK upload_http: 200
+CHECK upload_elapsed_s: 105.2
+CHECK upload_ingested: 1
+CHECK upload_details: [{'chunks': 1, 'error': None, 'file': 'ocr-scan-ci.pdf', 'ok': True}]
+CHECK about_after_upload: {'version': '2.0.72', 'ok': True}
+CHECK search_evidence: {'count': 1, 'mode': 'hybrid', 'source': 'ocr-scan-ci.pdf', 'matched': '向量+关键词', 'exact': True, 'text_contains_serial': True, 'text_excerpt': 'KnowledgeHub OCR\nWindows x64 verification\nSerial 20261227'}
+CHECK search_hit: True
+CHECK stats: {'docs': 1, 'chunks': 1, 'index_sources': 1}
+RUN stop-services: C:\kbci-a10\work\app\知识中枢-2.0.72\runtime\venv\Scripts\python.exe ...
+END stop-services: rc=0 elapsed=0.3s log=stop-services.log
+[kbctl] 停止 gateway pid=1452
+
+[kbctl] 停止 agent pid=7880
+
+[kbctl] 停止 app pid=7684
+
+[kbctl] 停止 api pid=5680
+
+
+A10_WINDOWS_X64_RESULT=PASS
+evidence=C:\kbci-a10\out

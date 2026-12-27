@@ -1,0 +1,9 @@
+[kbctl] 知识根：D:\a\_temp\kb-a10-x64-2.0.72\kb-root
+
+api      :8766  pid=4232     正常
+
+app      :8770  pid=6920     正常
+
+agent    :8771  pid=1668     正常
+
+gateway  :8765  pid=6360     正常

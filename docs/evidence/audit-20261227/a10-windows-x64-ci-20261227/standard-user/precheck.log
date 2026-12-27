@@ -1,0 +1,149 @@
+{
+
+  "ok": false,
+
+  "python": "3.12.10",
+
+  "python_bits": 64,
+
+  "python_platform": "win-amd64",
+
+  "python_problem": "",
+
+  "onnxruntime_problem": "",
+
+  "ocr_problem": "",
+
+  "root": "",
+
+  "pointer": "C:\\Users\\kbci\\AppData\\Roaming\\知识中枢\\知识存储位置.txt",
+
+  "venv": "C:\\kbci-a10\\work\\app\\知识中枢-2.0.72\\runtime\\venv",
+
+  "agent_venv": "C:\\kbci-a10\\work\\app\\知识中枢-2.0.72\\runtime\\agent-venv",
+
+  "model_root": "C:\\kbci-a10\\work\\app\\知识中枢-2.0.72\\runtime\\models",
+
+  "steps": {
+
+    "root": false,
+
+    "venv": false,
+
+    "agent_venv": false,
+
+    "base_deps": false,
+
+    "ocr": false,
+
+    "agent_deps": false,
+
+    "models": false
+
+  },
+
+  "missing_modules": [
+
+    "flask",
+
+    "flask_cors",
+
+    "lancedb",
+
+    "pyarrow",
+
+    "numpy",
+
+    "scipy",
+
+    "pandas",
+
+    "onnxruntime",
+
+    "tokenizers",
+
+    "jieba",
+
+    "rank_bm25",
+
+    "requests",
+
+    "psutil",
+
+    "webview",
+
+    "docx",
+
+    "openpyxl",
+
+    "pptx",
+
+    "mammoth",
+
+    "fitz",
+
+    "qrcode",
+
+    "olefile",
+
+    "xlrd",
+
+    "markdown",
+
+    "pdfplumber",
+
+    "pypdf",
+
+    "reportlab",
+
+    "PIL",
+
+    "paddle",
+
+    "paddleocr"
+
+  ],
+
+  "missing_agent_modules": [
+
+    "quart",
+
+    "hypercorn",
+
+    "litellm",
+
+    "aiocqhttp",
+
+    "pydantic",
+
+    "sqlalchemy",
+
+    "sqlmodel",
+
+    "alembic",
+
+    "cryptography",
+
+    "httpx",
+
+    "aiohttp",
+
+    "tiktoken"
+
+  ],
+
+  "model": {
+
+    "onnx": "C:\\kbci-a10\\work\\app\\知识中枢-2.0.72\\runtime\\models\\onnx\\bge-small-zh-v1.5.onnx",
+
+    "tokenizer": "C:\\kbci-a10\\work\\app\\知识中枢-2.0.72\\runtime\\models\\models\\AI-ModelScope--bge-small-zh-v1.5\\snapshots\\master\\tokenizer.json",
+
+    "onnx_ok": false,
+
+    "tokenizer_ok": false,
+
+    "ok": false
+
+  }
+
+}

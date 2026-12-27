@@ -1,0 +1,5 @@
+C:\kbci-a10\work\app\知识中枢-2.0.72\runtime\venv\Lib\site-packages\fitz\__init__.py:17: FutureWarning: The `fitz` API is deprecated and will be removed in future. Use `import pymupdf` instead.
+
+  warnings.warn(
+
+{"text_len": 0, "images": 1, "bytes": 64126}
