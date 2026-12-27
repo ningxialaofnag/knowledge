@@ -22,6 +22,10 @@
 #   ./scripts/kb_sync_all.sh --discover   # 扫描家目录，列出各仓库已配的远端（挑项目用）
 #   ./scripts/kb_sync_all.sh --repo <路径> # 只同步指定仓库
 #
+# 发布主线闸门（S-715，2026-12-28）：只同步发布主线分支（默认 sync-055 / main /
+#   master，可用环境变量 KB_SYNC_PUBLISH_BRANCHES 覆盖）。当前分支是临时验证分支
+#   或 detached HEAD 时整个仓库本轮跳过，不推任何远端，避免把临时提交推到远端 main。
+#
 # 清单：~/.config/knowledgehub/sync-repos.conf（每行一个仓库绝对路径，# 为注释）
 # 日志：~/Library/Logs/kbsync.log
 # 凭据：~/.config/knowledgehub/git-credentials（git credential.helper=store 指向它）
@@ -185,6 +189,15 @@ sync_repo() {
   local name branch dirty
   name=$(basename "$repo")
   branch=$(git -C "$repo" rev-parse --abbrev-ref HEAD 2>/dev/null) || { say "[跳过] $name 取不到分支"; return 1; }
+  # S-715：定时同步只允许从发布主线推送。临时验证分支（或 detached HEAD）一律跳过，
+  # 否则会把临时提交当成当前分支推到远端默认分支（2026-12-28 00:51 的真实事故）。
+  local allowed="${KB_SYNC_PUBLISH_BRANCHES:-sync-055 main master}"
+  case " $allowed " in
+    *" $branch "*) ;;
+    *) say "[跳过] $name 当前分支 $branch 不是发布主线（允许：${allowed}），本轮不同步"
+       log "[跳过] $name 当前分支 $branch 不是发布主线（允许：${allowed}），未推任何远端"
+       return 0 ;;
+  esac
   dirty=$(git -C "$repo" status --porcelain 2>/dev/null | head -1)
   [ -n "$dirty" ] && say "[注意] $name 工作区有未提交改动（只推已提交的部分）"
 

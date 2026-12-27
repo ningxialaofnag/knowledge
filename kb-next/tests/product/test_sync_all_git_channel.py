@@ -232,3 +232,43 @@ def test_new_secret_in_diff_still_blocked(tmp_path):
     assert 'leak.txt' in log
     assert 'evidence.txt' not in log
     assert _head(bare, 'refs/heads/main') == before
+
+
+def test_temporary_branch_is_skipped_and_remote_main_untouched(tmp_path):
+    """S-715：定时同步切在临时分支时，绝不能把临时提交推到远端 main。"""
+    repo, bare = _setup(tmp_path, old_evidence=False)
+    before = _head(bare, 'refs/heads/main')
+    _git('-C', str(repo), 'checkout', '-q', '-b', 'temp-verify-branch')
+    (repo / 'temp.txt').write_text('temp\n', encoding='utf-8')
+    _git('-C', str(repo), 'add', 'temp.txt')
+    _git('-C', str(repo), 'commit', '-q', '-m', 'temporary verification')
+    env = _env(tmp_path, repo, bare)
+
+    result, _ = _run(env)
+    out = result.stdout + result.stderr
+    log = Path(env['KB_SYNC_LOG']).read_text(encoding='utf-8')
+
+    assert result.returncode == 0, out
+    assert '不是发布主线' in out
+    assert 'temp-verify-branch' in out
+    assert '→ github 推' not in out
+    assert _head(bare, 'refs/heads/main') == before
+    assert '未推任何远端' in log
+    assert not Path(env['FAKE_GIT_LOG']).exists()
+
+
+def test_publish_branch_allowlist_can_be_configured(tmp_path):
+    """发布主线名单可由 KB_SYNC_PUBLISH_BRANCHES 覆盖（例如仓库自定的发布分支名）。"""
+    repo, bare = _setup(tmp_path, old_evidence=False)
+    _git('-C', str(repo), 'checkout', '-q', '-b', 'release-line')
+    (repo / 'release.txt').write_text('release\n', encoding='utf-8')
+    _git('-C', str(repo), 'add', 'release.txt')
+    _git('-C', str(repo), 'commit', '-q', '-m', 'release change')
+    env = _env(tmp_path, repo, bare, {'KB_SYNC_PUBLISH_BRANCHES': 'release-line'})
+
+    result, _ = _run(env)
+    out = result.stdout + result.stderr
+
+    assert result.returncode == 0, out
+    assert '✓ github 分支已推' in out
+    assert _head(bare, 'refs/heads/main') == _head(repo)
