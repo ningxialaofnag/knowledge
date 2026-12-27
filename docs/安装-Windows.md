@@ -1,6 +1,6 @@
 # 在 Windows 10 / 11 上安装知识中枢
 
-> **当前状态（2.0.66）**：2.0.66 补齐 Windows 多格式知识页链路（S-701–S-703）。真实 WebView2 上传 xlsx、pptx、数字文本 PDF、csv、html 后，全部自动向量入库；修复 csv/html/markdown 不进知识页候选、数字 PDF 被送去不可用 OCR、xlsx 直读文本残留 `&#...;` XML 实体三个问题。复测生成 8 张知识页全部 quality 100，搜索 5/5，Wiki 显示 8 页。仍在 Windows 11 ARM64 + x64 模拟层验证（Python 3.12.10 AMD64，无 AVX）；真正 x64 Windows、Windows 10、原生 ARM64/32 位、真实 PaddleOCR 与完整日常 GUI 仍未验收，A-10 未关闭。记录见 `docs/evidence/audit-20261227/windows-vm-test-20261227/s701-windows-multiformat-kpages.md`。
+> **当前状态（2.0.67）**：2.0.67 补齐 Windows 多格式知识页链路（S-701–S-703），并修复 Windows 源码 ZIP 带入 `docs/evidence` 导致超过 Gitee 100 MiB 附件上限（S-704）；重建后的包不含开发证据，三平台包完整上传。真实 WebView2 上传 xlsx、pptx、数字文本 PDF、csv、html 后，全部自动向量入库；复测生成 8 张知识页全部 quality 100，搜索 5/5，Wiki 显示 8 页。仍在 Windows 11 ARM64 + x64 模拟层验证（Python 3.12.10 AMD64，无 AVX）；真正 x64 Windows、Windows 10、原生 ARM64/32 位、真实 PaddleOCR 与完整日常 GUI 仍未验收，A-10 未关闭。记录见 `docs/evidence/release-2.0.67-20261227/` 与 `docs/evidence/audit-20261227/windows-vm-test-20261227/s701-windows-multiformat-kpages.md`。
 > macOS 请看 [安装-macOS.md](安装-macOS.md)，飞牛 NAS 请看 [安装-飞牛NAS.md](安装-飞牛NAS.md)。
 
 ## 你需要准备

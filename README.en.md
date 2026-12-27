@@ -17,9 +17,9 @@
 
 `MIT licensed` · `macOS 13+` · `fnOS NAS` · `Linux` · `Windows: x64 source installer (Python 3.12 required; Windows 11 ARM64 + x64 emulation tested; true x64 Windows not yet accepted; Edge WebView2 desktop window added in 2.0.60)`
 
-> **Current version: 2.0.66 (Personal Edition, 2026-12-27).** 2.0.66 completes the Windows multi-format knowledge-page pipeline (S-701–S-703): csv/html/markdown now enter knowledge-page candidates and text extraction, digital-text PDFs extract their text layer with PyMuPDF before any OCR fallback, and direct OOXML extraction decodes XML entities. On Windows 11 ARM64 + x64 emulation, five real format uploads auto-ingested, produced 8 knowledge pages at quality 100, and returned 5/5 search results. The emulation layer still has no AVX; real x64 OCR and the full daily workflow remain unaccepted, and A-10 stays open.
+> **Current version: 2.0.67 (Personal Edition, 2026-12-27).** 2.0.67 completes the Windows multi-format knowledge-page pipeline (S-701–S-703): csv/html/markdown now enter knowledge-page candidates and text extraction, digital-text PDFs extract their text layer with PyMuPDF before any OCR fallback, and direct OOXML extraction decodes XML entities. It also fixes the Windows source ZIP carrying development evidence and exceeding Gitee's 100 MiB attachment limit (S-704). On Windows 11 ARM64 + x64 emulation, five real format uploads auto-ingested, produced 8 knowledge pages at quality 100, and returned 5/5 search results; all three platform packages were uploaded and read back. The emulation layer still has no AVX; real x64 OCR and the full daily workflow remain unaccepted, and A-10 stays open.
 >
-> 2.0.66 engineering record: see CHANGELOG and `docs/evidence/audit-20261227/windows-vm-test-20261227/s701-windows-multiformat-kpages.md`.
+> 2.0.67 engineering record: see CHANGELOG, `docs/evidence/release-2.0.67-20261227/`, and `docs/evidence/audit-20261227/windows-vm-test-20261227/s701-windows-multiformat-kpages.md`.
 
 ---
 
