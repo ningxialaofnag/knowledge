@@ -1,0 +1,5 @@
+2026-12-27 2.0.72 Windows cleanup
+REMOVED C:\kb-root60\系统数据\update\backups\20261227-170138-661e06 bytes=81002084 exists_after=False
+REMOVED C:\Users\kevin\kbwin-2072 bytes=23142518 exists_after=False
+BACKUPS_LEFT=
+TEMP_EXISTS=False

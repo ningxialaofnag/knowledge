@@ -1,0 +1,22 @@
+PRE_ABOUT {'version': '2.0.71', 'commit': 'fae5f094d9c3ae223ae069bb07b3f862e027d2ee', 'ok': True}
+PRE_UPDATE {'state': 'up_to_date', 'latest_version': '2.0.71', 'current_version': '2.0.71'}
+CHECK {'ok': True, 'started': True}
+CHECKED latest=2.0.72
+APPLY {'auto_due_at': 0, 'auto_grace_seconds': 600, 'check': {'available_since': 1798362034.734814, 'behind_commits': '', 'blocked_reason': '', 'can_apply': True, 'checked_at': 1798362034.734814, 'checked_at_text': '2026-12-27 17:00:34', 'commit_subject': '', 'current_version': '2.0.71', 'dirty': False, '
+POLL cur=2.0.71 op=fetching phase=正在下载 Gitee 版本
+POLL cur=2.0.71 op=fetching phase=正在下载 Gitee 版本
+POLL cur=2.0.71 op=fetching phase=正在下载 Gitee 版本
+POLL cur=2.0.71 op=fetching phase=正在下载 Gitee 版本
+POLL cur=2.0.71 op=fetching phase=正在下载 Gitee 版本
+POLL cur=2.0.71 op=fetching phase=正在下载 Gitee 版本
+POLL cur=2.0.71 op=fetching phase=正在下载 Gitee 版本
+POLL cur=2.0.71 op=fetching phase=正在下载 Gitee 版本
+POLL cur=2.0.71 op=updating phase=正在切换代码
+POLL cur= op= phase=None
+POLL cur= op= phase=None
+POLL cur= op= phase=None
+POLL cur= op= phase=None
+POLL cur=2.0.72 op=restarting phase=正在重启服务
+POLL cur=2.0.72 op=done phase=升级完成
+POST_ABOUT {'version': '2.0.72', 'commit': '498597a9525bc1078dbb444424e2ef13b631a46f', 'ok': True}
+POST_HEALTH {'status': 'ok', 'version': '2.0.72'}

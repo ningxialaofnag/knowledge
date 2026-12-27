@@ -26,6 +26,7 @@
 - 真实 Windows 11 ARM64 主机 + python.org 官方 `python-3.12.10-embed-arm64.zip`（10,413,299 B，SHA-256 `3065efc3…5532`）：2.0.71 的 `python_problem=""`；候选修复后 `python_platform=win-arm64`，明确拒绝，不再显示 Python 通过。
 - 新增 `kb-next/tests/product/test_windows_setup_python_arch_s711.py` **3 条**：旧 HEAD 新回归 **3 failed**，修复后新回归与相邻安装器测试 **21 passed**；macOS 全 31 个 `test_windows*.py` **127 passed**；修复前真实 Windows 2.0.71 安装副本 30 个 `test_windows*.py` **123 passed / 1 skipped**。证据 `docs/evidence/audit-20261227/s711-windows-arm64-python-arch/`。
 - 完整门禁 `kb-next/scripts/check.sh` **1652 + 182 passed**；`kb_ver.sh --check` ✓ 2.0.72。
+- 2.0.72 三平台包已发布至 GitHub（release **499353703**）与 Gitee（**1524297**）；Mac 官方升级 op `20261227-170035-21fc83` 与 Windows 官方升级 op `20261227-170138-661e06` 均 done。Windows 升级后的正式安装副本用同一 ARM64 Python 自检：`python_platform=win-arm64`、`python_problem` 明确拒绝；31 个 `test_windows*.py` **126 passed / 1 skipped**。两安装副本 34 个关键文件 SHA 全匹，证据 `docs/evidence/release-2.0.72-20261227/README.md`。
 
 ### 发布说明
 

@@ -1,0 +1,117 @@
+{
+ "user": "kevin",
+ "host_arch": "AMD64",
+ "python": "3.12.10 (tags/v3.12.10:0cc8128, Apr  8 2025, 12:21:36) [MSC v.1943 64 bit (AMD64)]",
+ "python_platform": "win-amd64",
+ "elevated": false,
+ "ports": {
+  "8766": {
+   "status": 200,
+   "body": {
+    "chunks": 10,
+    "copyright": "© 2026 方志宁 · 知识中枢",
+    "docs": 10,
+    "edges": 212,
+    "index_sources": 10,
+    "mobile": "",
+    "nodes": 111,
+    "owner": "方志宁",
+    "rss_mb": null,
+    "service": "rag-stack",
+    "stats_age_s": 0.0,
+    "status": "ok",
+    "time": "2026-12-27 17:09:21",
+    "uptime_s": 395.9,
+    "version": "2.0.72",
+    "wechat": ""
+   }
+  },
+  "8767": {
+   "status": 200,
+   "body": {
+    "backend": "lancedb",
+    "chunks": 10,
+    "model": "bge-small-zh-v1.5",
+    "sources": 10,
+    "status": "ok"
+   }
+  },
+  "8770": {
+   "status": 200,
+   "body": {
+    "chunks": 10,
+    "copyright": "© 2026 方志宁 · 知识中枢",
+    "docs": 10,
+    "edges": 212,
+    "index_sources": 10,
+    "mobile": "",
+    "nodes": 111,
+    "owner": "方志宁",
+    "rss_mb": null,
+    "service": "rag-stack",
+    "stats_age_s": 0.1,
+    "status": "ok",
+    "time": "2026-12-27 17:09:21",
+    "uptime_s": 396.0,
+    "version": "2.0.72",
+    "wechat": ""
+   }
+  },
+  "8771": {
+   "status": 200,
+   "body": {
+    "service": "kb-next",
+    "status": "ok",
+    "time": "2026-12-27 17:09:21",
+    "version": "2.0.72"
+   }
+  }
+ },
+ "about": {
+  "version": "2.0.72",
+  "commit": "498597a9525bc1078dbb444424e2ef13b631a46f",
+  "ok": true
+ },
+ "stats": {
+  "docs": 10,
+  "chunks": 10,
+  "nodes": 111,
+  "edges": 212,
+  "compiled": 9,
+  "kpages": 9,
+  "index_sources": 10,
+  "doc_status": {
+   "completed": 10,
+   "failed": 0,
+   "pending": 0,
+   "processing": 0
+  }
+ },
+ "check": {
+  "state": "up_to_date",
+  "latest_version": "2.0.72",
+  "current_version": "2.0.72",
+  "latest_tag": "v2.0.72",
+  "can_apply": false
+ },
+ "operation": {
+  "id": "20261227-170138-661e06",
+  "state": "done",
+  "phase": "升级完成",
+  "from_version": "2.0.71",
+  "result_version": "2.0.72",
+  "started_at_text": "2026-12-27 17:01:38",
+  "finished_at_text": "2026-12-27 17:03:16",
+  "message": "已升级到 2.0.72"
+ },
+ "release_meta": {
+  "version": "2.0.72",
+  "tag": "v2.0.72",
+  "commit": "498597a9525bc1078dbb444424e2ef13b631a46f",
+  "installed_at": 1798362158.785738
+ },
+ "window": {
+  "hwnd": 525512,
+  "pid": 5288
+ }
+}

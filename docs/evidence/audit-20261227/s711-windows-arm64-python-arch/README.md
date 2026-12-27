@@ -65,6 +65,16 @@ Python。真正的安装会继续创建 venv、进入 pip；`deploy/requirements
   `08-full-check-postbump-1652-182.txt`；升级版本前另有一次 97s 的
   `1652+182 passed`，`07-full-check-prebump-1652-182.txt`）；`kb_ver.sh --check`
   ✓ 2.0.72。S-711 修复提交 `874612eba`。
+- **2.0.72 已发布并双端升级**：tag `v2.0.72`（`0031237…` → `498597a95…`）；
+  GitHub release **499353703** / Gitee **1524297**；Mac op
+  `20261227-170035-21fc83`（17:00:35→17:01:19 done）与 Windows op
+  `20261227-170138-661e06`（17:01:38→17:03:16 done）均到 2.0.72；两安装副本
+  34 个关键文件 SHA 全匹。Windows 升级后在正式安装副本上用同一 ARM64 Python
+  自检：`python_platform=win-arm64`、`python_problem` 明确拒绝
+  （`../../release-2.0.72-20261227/arm64-installed-check.json`）；安装副本
+  31 个 `test_windows*.py` **126 passed / 1 skipped**。
+  发布、三包回读、双站回读与清理见
+  [`../../release-2.0.72-20261227/README.md`](../../release-2.0.72-20261227/README.md)。
 
 ## 边界
 

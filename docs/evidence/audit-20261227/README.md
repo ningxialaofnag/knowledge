@@ -60,4 +60,8 @@ cd kb-next && .venv/bin/python -m pytest \
   （同机多实例 Plugin Runtime 调试端口 5401 冲突，Host 工具不可见）；证据与
   2.0.71 修复见 [`a10-win-standard-user-fullflow-20261227/`](a10-win-standard-user-fullflow-20261227/)
   和 [`../release-2.0.71-20261227/README.md`](../release-2.0.71-20261227/README.md)。
+- A-10 原生 ARM64 Python 预检发现 **S-711**（2.0.71 把 64 位 ARM64 Python 误判为
+  可用的 win_amd64 解释器，安装器应只接受 `sysconfig.get_platform()=win-amd64`）；
+  复现、修复与验证见 [`s711-windows-arm64-python-arch/`](s711-windows-arm64-python-arch/)，
+  2.0.72 发布与双端升级见 [`../release-2.0.72-20261227/README.md`](../release-2.0.72-20261227/README.md)。
 - 生产 8765 仍是旧 2.0.43 代码直到发布升级；上面的 after 结果是直接调用新代码对生产数据只读复算。

@@ -1,0 +1,12 @@
+{
+ "cmd": [
+  "C:\\Users\\kevin\\kbwin-2072\\arm64py\\python.exe",
+  "C:\\kb60\\知识中枢-2.0.60\\windows\\setup.py",
+  "--check",
+  "--json"
+ ],
+ "rc": 1,
+ "stdout": "{\n  \"ok\": false,\n  \"python\": \"3.12.10\",\n  \"python_bits\": 64,\n  \"python_platform\": \"win-arm64\",\n  \"python_problem\": \"Windows 安装器需要 Windows x64（AMD64）的 Python 3.12，当前 Python 的构建平台是 win-arm64。原生 ARM64 Python 不能加载本项目的 win_amd64 依赖轮子；请安装 python.org 的 Windows installer (64-bit) x64 版本（不要选 ARM64 版本）后重开。\",\n  \"onnxruntime_problem\": \"\",\n  \"ocr_problem\": \"当前 Windows 环境的处理器（ARM64）不提供 AVX，PaddlePaddle/PaddleOCR 无法加载，扫描件 OCR 不可用。这常见于 Windows ARM64 上运行 x64 Python 的模拟层；请改用支持 AVX 的 Windows x64，或暂不使用扫描件 OCR。\",\n  \"root\": \"C:\\\\kb-root60\",\n  \"pointer\": \"C:\\\\Users\\\\kevin\\\\AppData\\\\Roaming\\\\知识中枢\\\\知识存储位置.txt\",\n  \"venv\": \"C:\\\\kb60\\\\知识中枢-2.0.60\\\\runtime\\\\venv\",\n  \"agent_venv\": \"C:\\\\kb60\\\\知识中枢-2.0.60\\\\runtime\\\\agent-venv\",\n  \"model_root\": \"C:\\\\kb60\\\\知识中枢-2.0.60\\\\runtime\\\\models\",\n  \"steps\": {\n    \"root\": true,\n    \"venv\": true,\n    \"agent_venv\": true,\n    \"base_deps\": true,\n    \"ocr\": false,\n    \"agent_deps\": true,\n    \"models\": true\n  },\n  \"missing_modules\": [],\n  \"missing_agent_modules\": [],\n  \"model\": {\n    \"onnx\": \"C:\\\\kb60\\\\知识中枢-2.0.60\\\\runtime\\\\models\\\\onnx\\\\bge-small-zh-v1.5.onnx\",\n    \"tokenizer\": \"C:\\\\kb60\\\\知识中枢-2.0.60\\\\runtime\\\\models\\\\models\\\\AI-ModelScope--bge-small-zh-v1.5\\\\snapshots\\\\master\\\\tokenizer.json\",\n    \"onnx_ok\": true,\n    \"tokenizer_ok\": true,\n    \"ok\": true\n  }\n}\n",
+ "stderr": "",
+ "elapsed": 2.3
+}

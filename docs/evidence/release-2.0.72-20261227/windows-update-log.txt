@@ -1,0 +1,37 @@
+PRE_ABOUT {'version': '2.0.71', 'commit': 'fae5f094d9c3ae223ae069bb07b3f862e027d2ee', 'ok': True}
+PRE_UPDATE {'state': 'up_to_date', 'latest_version': '2.0.71', 'current_version': '2.0.71'}
+CHECK {'ok': True, 'started': True}
+CHECKED latest=2.0.72
+APPLY {'auto_due_at': 0, 'auto_grace_seconds': 600, 'check': {'available_since': 1798362096.49574, 'behind_commits': '', 'blocked_reason': '', 'can_apply': True, 'checked_at': 1798362096.49574, 'checked_at_text': '2026-12-27 17:01:36', 'commit_subject': '', 'current_version': '2.0.71', 'dirty': False, 'er
+POLL cur=2.0.71 op=fetching phase=�������� Gitee �汾
+POLL cur=2.0.71 op=fetching phase=�������� Gitee �汾
+POLL cur=2.0.71 op=fetching phase=�������� Gitee �汾
+POLL cur=2.0.71 op=fetching phase=�������� Gitee �汾
+POLL cur=2.0.71 op=fetching phase=�������� Gitee �汾
+POLL cur=2.0.71 op=fetching phase=�������� Gitee �汾
+POLL cur=2.0.71 op=fetching phase=�������� Gitee �汾
+POLL cur=2.0.71 op=fetching phase=�������� Gitee �汾
+POLL cur=2.0.71 op=checking phase=����Ԥ���°汾
+POLL cur=2.0.71 op=checking phase=����Ԥ���°汾
+POLL cur=2.0.71 op=checking phase=����Ԥ���°汾
+POLL cur=2.0.71 op=checking phase=����Ԥ���°汾
+POLL cur=2.0.71 op=checking phase=����Ԥ���°汾
+POLL cur=2.0.71 op=checking phase=����Ԥ���°汾
+POLL cur=2.0.71 op=checking phase=����Ԥ���°汾
+POLL cur=2.0.71 op=checking phase=����Ԥ���°汾
+POLL cur=2.0.71 op=checking phase=����Ԥ���°汾
+POLL cur=2.0.71 op=checking phase=����Ԥ���°汾
+POLL cur=2.0.71 op=updating phase=�����л�����
+POLL cur=2.0.71 op=checking phase=����������ǰ���
+POLL cur= op= phase=None
+POLL cur= op= phase=None
+POLL cur= op= phase=None
+POLL cur= op= phase=None
+POLL cur= op= phase=None
+POLL cur= op= phase=None
+POLL cur= op= phase=None
+POLL cur=2.0.72 op=done phase=�������
+POST_ABOUT {'version': '2.0.72', 'commit': '498597a9525bc1078dbb444424e2ef13b631a46f', 'ok': True}
+POST_HEALTH {'status': 'ok', 'version': '2.0.72'}
+
+UPDATE_RC=0

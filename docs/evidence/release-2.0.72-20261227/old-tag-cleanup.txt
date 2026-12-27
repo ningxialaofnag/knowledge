@@ -1,0 +1,16 @@
+tag cleanup (recorded 2026-12-27 17:00:12 CST)
+old v2.0.71 release removed by kb_release.py; delete old v2.0.71 git tag locally, on Gitee and GitHub
+Deleted tag 'v2.0.71' (was ebc84b5b4)
+remote: Powered by [01;33mGITEE.COM [0m[1.1.23]        
+remote: Set trace flag 0845d388        
+To https://gitee.com/pcmsc/knowledge.git
+ - [deleted]             v2.0.71
+To ssh://ssh.github.com:443/ningxialaofnag/knowledge.git
+ - [deleted]             v2.0.71
+LOCAL_TAGS=v2.0.72 
+GITEE_TAGS:
+003123793c859221c53b3b02c2671da80ef01444 refs/tags/v2.0.72
+498597a9525bc1078dbb444424e2ef13b631a46f refs/tags/v2.0.72^{}
+GITHUB_TAGS=
+LOCAL_V2072=003123793c859221c53b3b02c2671da80ef01444 498597a9525bc1078dbb444424e2ef13b631a46f
+GITHUB_TAGS_CONFIRM=refs/tags/v2.0.72 (HTTP 200); old_tag_http=404; current_tag_http=200
