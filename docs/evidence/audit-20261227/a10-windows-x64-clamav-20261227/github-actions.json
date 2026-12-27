@@ -1,0 +1,32 @@
+{
+  "repository": "ningxialaofnag/knowledge",
+  "workflow": "A10 Windows x64 third-party antivirus scan",
+  "run_id": 52104554993,
+  "run_number": 4,
+  "run_url": "https://github.com/ningxialaofnag/knowledge/actions/runs/52104554993",
+  "event": "push",
+  "head_branch": "a10-win-x64-av-2072",
+  "head_sha": "a20eda7a1f477793c1bb023edbaad2f87cfb0e74",
+  "status": "completed",
+  "conclusion": "success",
+  "created_at": "2026-12-27T11:53:56Z",
+  "updated_at": "2026-12-27T11:57:24Z",
+  "jobs": [
+    {
+      "id": 161113129869,
+      "name": "clamav",
+      "status": "completed",
+      "conclusion": "success",
+      "started_at": "2026-12-27T11:53:58Z",
+      "completed_at": "2026-12-27T11:57:23Z",
+      "html_url": "https://github.com/ningxialaofnag/knowledge/actions/runs/52104554993/job/161113129869"
+    }
+  ],
+  "artifacts": [
+    {
+      "name": "a10-windows-x64-2072-clamav-evidence",
+      "size_in_bytes": 62781,
+      "created_at": "2026-12-27T11:57:20Z"
+    }
+  ]
+}

@@ -1,0 +1,283 @@
+﻿2026-12-27T11:53:59.3649006Z Current runner version: '2.338.2'
+2026-12-27T11:53:59.3668928Z ##[group]Runner Image Provisioner
+2026-12-27T11:53:59.3669460Z Hosted Compute Agent
+2026-12-27T11:53:59.3669854Z Version: 20261207.648
+2026-12-27T11:53:59.3670240Z Commit: 28fb6ac5947595b6550f32bd231881ac121b6eb5
+2026-12-27T11:53:59.3670702Z Build Date: 2026-12-07T12:11:09Z
+2026-12-27T11:53:59.3671089Z Worker ID: {68366717-699f-4ba3-a575-1cbbaeea8e5c}
+2026-12-27T11:53:59.3671531Z Region: centralus
+2026-12-27T11:53:59.3671896Z Cloud: Azure
+2026-12-27T11:53:59.3672222Z ##[endgroup]
+2026-12-27T11:53:59.3672954Z ##[group]Operating System
+2026-12-27T11:53:59.3673307Z Microsoft Windows Server 2022
+2026-12-27T11:53:59.3673702Z 10.0.20348
+2026-12-27T11:53:59.3674058Z Datacenter
+2026-12-27T11:53:59.3674367Z ##[endgroup]
+2026-12-27T11:53:59.3674682Z ##[group]Runner Image
+2026-12-27T11:53:59.3675026Z Image: windows-2022
+2026-12-27T11:53:59.3675371Z Version: 20261213.394.1
+2026-12-27T11:53:59.3676321Z Included Software: https://github.com/actions/runner-images/blob/win22/20261213.394/images/windows/Windows2022-Readme.md
+2026-12-27T11:53:59.3677228Z Image Release: https://github.com/actions/runner-images/releases/tag/win22%2F20261213.394
+2026-12-27T11:53:59.3677755Z ##[endgroup]
+2026-12-27T11:53:59.3678470Z ##[group]GITHUB_TOKEN Permissions
+2026-12-27T11:53:59.3680255Z Contents: read
+2026-12-27T11:53:59.3680638Z Metadata: read
+2026-12-27T11:53:59.3681052Z ##[endgroup]
+2026-12-27T11:53:59.3682996Z Secret source: Actions
+2026-12-27T11:53:59.3683747Z Cache mode: write
+2026-12-27T11:53:59.3684412Z Prepare workflow directory
+2026-12-27T11:53:59.4713930Z Prepare all required actions
+2026-12-27T11:53:59.4749090Z Getting action download info
+2026-12-27T11:53:59.8691986Z Download action repository 'actions/checkout@v4' (SHA:11d5960a326750d5838078e36cf38b85af677262)
+2026-12-27T11:53:59.9512446Z Download action repository 'actions/setup-python@v5' (SHA:a26af69be951a213d495a4c3e4e4022e16d87065)
+2026-12-27T11:54:00.0417226Z Download action repository 'actions/upload-artifact@v4' (SHA:ea165f8d65b6e75b540449e92b4886f43607fa02)
+2026-12-27T11:54:00.2735158Z Complete job name: clamav
+2026-12-27T11:54:00.5313191Z ##[group]Run actions/checkout@v4
+2026-12-27T11:54:00.5313983Z with:
+2026-12-27T11:54:00.5314243Z   repository: ningxialaofnag/knowledge
+2026-12-27T11:54:00.5316758Z   token: ***
+2026-12-27T11:54:00.5316997Z   ssh-strict: true
+2026-12-27T11:54:00.5317241Z   ssh-user: git
+2026-12-27T11:54:00.5317514Z   persist-credentials: true
+2026-12-27T11:54:00.5317808Z   clean: true
+2026-12-27T11:54:00.5318056Z   sparse-checkout-cone-mode: true
+2026-12-27T11:54:00.5318352Z   fetch-depth: 1
+2026-12-27T11:54:00.5318602Z   fetch-tags: false
+2026-12-27T11:54:00.5318853Z   show-progress: true
+2026-12-27T11:54:00.5319102Z   lfs: false
+2026-12-27T11:54:00.5319329Z   submodules: false
+2026-12-27T11:54:00.5319592Z   set-safe-directory: true
+2026-12-27T11:54:00.5319889Z   allow-unsafe-pr-checkout: false
+2026-12-27T11:54:00.5320293Z ##[endgroup]
+2026-12-27T11:54:00.6336880Z Syncing repository: ningxialaofnag/knowledge
+2026-12-27T11:54:00.6338046Z ##[group]Getting Git version info
+2026-12-27T11:54:00.6338489Z Working directory is 'D:\a\knowledge\knowledge'
+2026-12-27T11:54:00.6869624Z [command]"C:\Program Files\Git\bin\git.exe" version
+2026-12-27T11:54:01.3514422Z git version 2.56.1.windows.2
+2026-12-27T11:54:01.3545544Z ##[endgroup]
+2026-12-27T11:54:01.3558757Z Temporarily overriding HOME='D:\a\_temp\4b5e5705-d2a5-4a49-ab4e-51ece3c89516' before making global git config changes
+2026-12-27T11:54:01.3560564Z Adding repository directory to the temporary git global config as a safe directory
+2026-12-27T11:54:01.3566294Z [command]"C:\Program Files\Git\bin\git.exe" config --global --add safe.directory D:\a\knowledge\knowledge
+2026-12-27T11:54:01.4336788Z Deleting the contents of 'D:\a\knowledge\knowledge'
+2026-12-27T11:54:01.4340399Z ##[group]Initializing the repository
+2026-12-27T11:54:01.4347371Z [command]"C:\Program Files\Git\bin\git.exe" init D:\a\knowledge\knowledge
+2026-12-27T11:54:01.5797167Z Initialized empty Git repository in D:/a/knowledge/knowledge/.git/
+2026-12-27T11:54:01.5833757Z [command]"C:\Program Files\Git\bin\git.exe" remote add origin https://github.com/ningxialaofnag/knowledge
+2026-12-27T11:54:01.6672306Z ##[endgroup]
+2026-12-27T11:54:01.6673427Z ##[group]Disabling automatic garbage collection
+2026-12-27T11:54:01.6674562Z [command]"C:\Program Files\Git\bin\git.exe" config --local gc.auto 0
+2026-12-27T11:54:01.6882636Z ##[endgroup]
+2026-12-27T11:54:01.6883680Z ##[group]Setting up auth
+2026-12-27T11:54:01.6891817Z [command]"C:\Program Files\Git\bin\git.exe" config --local --name-only --get-regexp core\.sshCommand
+2026-12-27T11:54:01.7101144Z [command]"C:\Program Files\Git\bin\git.exe" submodule foreach --recursive "sh -c \"git config --local --name-only --get-regexp 'core\.sshCommand' && git config --local --unset-all 'core.sshCommand' || :\""
+2026-12-27T11:54:03.1531407Z [command]"C:\Program Files\Git\bin\git.exe" config --local --name-only --get-regexp http\.https\:\/\/github\.com\/\.extraheader
+2026-12-27T11:54:03.1765272Z [command]"C:\Program Files\Git\bin\git.exe" submodule foreach --recursive "sh -c \"git config --local --name-only --get-regexp 'http\.https\:\/\/github\.com\/\.extraheader' && git config --local --unset-all 'http.https://github.com/.extraheader' || :\""
+2026-12-27T11:54:03.5475269Z [command]"C:\Program Files\Git\bin\git.exe" config --local --name-only --get-regexp ^includeIf\.gitdir:
+2026-12-27T11:54:03.5695423Z [command]"C:\Program Files\Git\bin\git.exe" submodule foreach --recursive "git config --local --show-origin --name-only --get-regexp remote.origin.url"
+2026-12-27T11:54:03.9403583Z [command]"C:\Program Files\Git\bin\git.exe" config --local http.https://github.com/.extraheader "AUTHORIZATION: basic ***"
+2026-12-27T11:54:03.9630126Z ##[endgroup]
+2026-12-27T11:54:03.9630677Z ##[group]Fetching the repository
+2026-12-27T11:54:03.9642489Z [command]"C:\Program Files\Git\bin\git.exe" -c protocol.version=2 fetch --no-tags --prune --no-recurse-submodules --depth=1 origin +a20eda7a1f477793c1bb023edbaad2f87cfb0e74:refs/remotes/origin/a10-win-x64-av-2072
+2026-12-27T11:54:07.8355828Z From https://github.com/ningxialaofnag/knowledge
+2026-12-27T11:54:07.8356394Z  * [new ref]         a20eda7a1f477793c1bb023edbaad2f87cfb0e74 -> origin/a10-win-x64-av-2072
+2026-12-27T11:54:07.8383243Z ##[endgroup]
+2026-12-27T11:54:07.8383936Z ##[group]Determining the checkout info
+2026-12-27T11:54:07.8385632Z ##[endgroup]
+2026-12-27T11:54:07.8392881Z [command]"C:\Program Files\Git\bin\git.exe" sparse-checkout disable
+2026-12-27T11:54:07.8746637Z [command]"C:\Program Files\Git\bin\git.exe" config --local --unset-all extensions.worktreeConfig
+2026-12-27T11:54:07.8962661Z ##[group]Checking out the ref
+2026-12-27T11:54:07.8969506Z [command]"C:\Program Files\Git\bin\git.exe" checkout --progress --force -B a10-win-x64-av-2072 refs/remotes/origin/a10-win-x64-av-2072
+2026-12-27T11:54:08.9274130Z Updating files:  63% (5131/8117)
+2026-12-27T11:54:08.9359394Z Updating files:  64% (5195/8117)
+2026-12-27T11:54:08.9446091Z Updating files:  65% (5277/8117)
+2026-12-27T11:54:08.9531895Z Updating files:  66% (5358/8117)
+2026-12-27T11:54:08.9600706Z Updating files:  67% (5439/8117)
+2026-12-27T11:54:08.9697315Z Updating files:  68% (5520/8117)
+2026-12-27T11:54:08.9796733Z Updating files:  69% (5601/8117)
+2026-12-27T11:54:08.9883853Z Updating files:  70% (5682/8117)
+2026-12-27T11:54:08.9999198Z Updating files:  71% (5764/8117)
+2026-12-27T11:54:09.0092902Z Updating files:  72% (5845/8117)
+2026-12-27T11:54:09.0194336Z Updating files:  73% (5926/8117)
+2026-12-27T11:54:09.0293365Z Updating files:  74% (6007/8117)
+2026-12-27T11:54:09.0386998Z Updating files:  75% (6088/8117)
+2026-12-27T11:54:09.0507810Z Updating files:  76% (6169/8117)
+2026-12-27T11:54:09.0599125Z Updating files:  77% (6251/8117)
+2026-12-27T11:54:09.0664309Z Updating files:  78% (6332/8117)
+2026-12-27T11:54:09.0766501Z Updating files:  79% (6413/8117)
+2026-12-27T11:54:09.0862606Z Updating files:  80% (6494/8117)
+2026-12-27T11:54:09.0929139Z Updating files:  81% (6575/8117)
+2026-12-27T11:54:09.1012507Z Updating files:  82% (6656/8117)
+2026-12-27T11:54:09.1089674Z Updating files:  83% (6738/8117)
+2026-12-27T11:54:09.1169995Z Updating files:  84% (6819/8117)
+2026-12-27T11:54:09.1255224Z Updating files:  85% (6900/8117)
+2026-12-27T11:54:09.1360018Z Updating files:  86% (6981/8117)
+2026-12-27T11:54:09.1557612Z Updating files:  87% (7062/8117)
+2026-12-27T11:54:09.1688432Z Updating files:  88% (7143/8117)
+2026-12-27T11:54:09.1823241Z Updating files:  89% (7225/8117)
+2026-12-27T11:54:09.1897457Z Updating files:  90% (7306/8117)
+2026-12-27T11:54:09.1981323Z Updating files:  91% (7387/8117)
+2026-12-27T11:54:09.2106329Z Updating files:  92% (7468/8117)
+2026-12-27T11:54:09.2184170Z Updating files:  93% (7549/8117)
+2026-12-27T11:54:09.2274073Z Updating files:  94% (7630/8117)
+2026-12-27T11:54:09.2359788Z Updating files:  95% (7712/8117)
+2026-12-27T11:54:09.2562782Z Updating files:  96% (7793/8117)
+2026-12-27T11:54:09.2745217Z Updating files:  97% (7874/8117)
+2026-12-27T11:54:09.2829653Z Updating files:  98% (7955/8117)
+2026-12-27T11:54:09.2918314Z Updating files:  99% (8036/8117)
+2026-12-27T11:54:09.2921691Z Updating files: 100% (8117/8117)
+2026-12-27T11:54:09.2922026Z Updating files: 100% (8117/8117), done.
+2026-12-27T11:54:09.3065833Z Switched to a new branch 'a10-win-x64-av-2072'
+2026-12-27T11:54:09.3119203Z branch 'a10-win-x64-av-2072' set up to track 'origin/a10-win-x64-av-2072'.
+2026-12-27T11:54:09.3251376Z ##[endgroup]
+2026-12-27T11:54:09.3603865Z [command]"C:\Program Files\Git\bin\git.exe" log -1 --format=%H
+2026-12-27T11:54:09.3795258Z a20eda7a1f477793c1bb023edbaad2f87cfb0e74
+2026-12-27T11:54:09.4705756Z ##[group]Run actions/setup-python@v5
+2026-12-27T11:54:09.4705966Z with:
+2026-12-27T11:54:09.4706090Z   python-version: 3.12
+2026-12-27T11:54:09.4706221Z   architecture: x64
+2026-12-27T11:54:09.4706349Z   check-latest: false
+2026-12-27T11:54:09.4707907Z   token: ***
+2026-12-27T11:54:09.4708040Z   update-environment: true
+2026-12-27T11:54:09.4708180Z   allow-prereleases: false
+2026-12-27T11:54:09.4708308Z   freethreaded: false
+2026-12-27T11:54:09.4708432Z ##[endgroup]
+2026-12-27T11:54:09.5757775Z ##[group]Installed versions
+2026-12-27T11:54:09.5914641Z (node:6152) [DEP0040] DeprecationWarning: The `punycode` module is deprecated. Please use a userland alternative instead.
+2026-12-27T11:54:09.5915326Z (Use `node --trace-deprecation ...` to show where the warning was created)
+2026-12-27T11:54:09.5915748Z Successfully set up CPython (3.12.10)
+2026-12-27T11:54:09.5916219Z ##[endgroup]
+2026-12-27T11:54:09.6295391Z ##[group]Run choco install clamav -y --no-progress
+2026-12-27T11:54:09.6295769Z [36;1mchoco install clamav -y --no-progress[0m
+2026-12-27T11:54:09.6296115Z [36;1mGet-ChildItem 'C:\Program Files\ClamAV' -ErrorAction SilentlyContinue | Select-Object -First 15 Name, Length[0m
+2026-12-27T11:54:09.6404108Z shell: C:\Program Files\PowerShell\7\pwsh.EXE -command ". '{0}'"
+2026-12-27T11:54:09.6404349Z env:
+2026-12-27T11:54:09.6404540Z   pythonLocation: C:\hostedtoolcache\windows\Python\3.12.10\x64
+2026-12-27T11:54:09.6404845Z   PKG_CONFIG_PATH: C:\hostedtoolcache\windows\Python\3.12.10\x64/lib/pkgconfig
+2026-12-27T11:54:09.6405117Z   Python_ROOT_DIR: C:\hostedtoolcache\windows\Python\3.12.10\x64
+2026-12-27T11:54:09.6405360Z   Python2_ROOT_DIR: C:\hostedtoolcache\windows\Python\3.12.10\x64
+2026-12-27T11:54:09.6405616Z   Python3_ROOT_DIR: C:\hostedtoolcache\windows\Python\3.12.10\x64
+2026-12-27T11:54:09.6405823Z ##[endgroup]
+2026-12-27T11:54:12.8195469Z Chocolatey v2.8.0
+2026-12-27T11:54:13.0551688Z Installing the following packages:
+2026-12-27T11:54:13.0554767Z clamav
+2026-12-27T11:54:13.0556964Z By installing, you accept licenses for the packages.
+2026-12-27T11:54:16.0689196Z Downloading package from source 'https://community.chocolatey.org/api/v2/'
+2026-12-27T11:54:16.4819629Z 
+2026-12-27T11:54:16.4820130Z clamav v1.5.5 [Approved]
+2026-12-27T11:54:16.5006515Z clamav package files install completed. Performing other installation steps.
+2026-12-27T11:54:20.4388680Z Downloading clamav 64 bit
+2026-12-27T11:54:20.4389183Z   from 'https://github.com/Cisco-Talos/clamav/releases/download/clamav-1.5.5/clamav-1.5.5.win.x64.zip'
+2026-12-27T11:54:21.5815305Z 
+2026-12-27T11:54:21.5832216Z Download of clamav-1.5.5.win.x64.zip (215.34 MB) completed.
+2026-12-27T11:54:27.1023114Z Hashes match.
+2026-12-27T11:54:27.1845303Z Extracting C:\Users\runneradmin\AppData\Local\Temp\chocolatey\clamav\1.5.5\clamav-1.5.5.win.x64.zip to C:\ProgramData\chocolatey\lib\clamav\tools...
+2026-12-27T11:54:31.8026319Z C:\ProgramData\chocolatey\lib\clamav\tools
+2026-12-27T11:54:35.9344805Z  ShimGen has successfully created a shim for clambc.exe
+2026-12-27T11:54:36.0766816Z  ShimGen has successfully created a shim for clamconf.exe
+2026-12-27T11:54:36.2216712Z  ShimGen has successfully created a shim for clamd.exe
+2026-12-27T11:54:36.3652498Z  ShimGen has successfully created a shim for clamdscan.exe
+2026-12-27T11:54:36.5111442Z  ShimGen has successfully created a shim for clamdtop.exe
+2026-12-27T11:54:37.0494676Z  ShimGen has successfully created a shim for clamscan.exe
+2026-12-27T11:54:37.1882959Z  ShimGen has successfully created a shim for clamsubmit.exe
+2026-12-27T11:54:37.3335404Z  ShimGen has successfully created a shim for freshclam.exe
+2026-12-27T11:54:37.8071144Z  ShimGen has successfully created a shim for sigtool.exe
+2026-12-27T11:54:37.8538008Z  The install of clamav was successful.
+2026-12-27T11:54:37.8539361Z   Deployed to 'C:\ProgramData\chocolatey\lib\clamav\tools'
+2026-12-27T11:54:37.8720492Z 
+2026-12-27T11:54:37.8720648Z Chocolatey installed 1/1 packages. 
+2026-12-27T11:54:37.8720920Z  See the log for details (C:\ProgramData\chocolatey\logs\chocolatey.log).
+2026-12-27T11:54:38.0028694Z ##[group]Run python .github/ci/a10_windows_x64_clamav.py
+2026-12-27T11:54:38.0028987Z [36;1mpython .github/ci/a10_windows_x64_clamav.py[0m
+2026-12-27T11:54:38.0055146Z shell: C:\Program Files\PowerShell\7\pwsh.EXE -command ". '{0}'"
+2026-12-27T11:54:38.0055361Z env:
+2026-12-27T11:54:38.0055534Z   pythonLocation: C:\hostedtoolcache\windows\Python\3.12.10\x64
+2026-12-27T11:54:38.0055804Z   PKG_CONFIG_PATH: C:\hostedtoolcache\windows\Python\3.12.10\x64/lib/pkgconfig
+2026-12-27T11:54:38.0056074Z   Python_ROOT_DIR: C:\hostedtoolcache\windows\Python\3.12.10\x64
+2026-12-27T11:54:38.0056314Z   Python2_ROOT_DIR: C:\hostedtoolcache\windows\Python\3.12.10\x64
+2026-12-27T11:54:38.0056550Z   Python3_ROOT_DIR: C:\hostedtoolcache\windows\Python\3.12.10\x64
+2026-12-27T11:54:38.0056745Z   PYTHONUTF8: 1
+2026-12-27T11:54:38.0056883Z   PYTHONIOENCODING: utf-8
+2026-12-27T11:54:38.0057025Z ##[endgroup]
+2026-12-27T11:54:40.2345030Z ENVIRONMENT {"os": "Windows-2022Server-10.0.20348-SP0", "win32_ver": ["2022Server", "10.0.20348", "SP0", "Multiprocessor Free"], "machine": "AMD64", "python": "3.12.10 (tags/v3.12.10:0cc8128, Apr  8 2025, 12:21:36) [MSC v.1943 64 bit (AMD64)]", "python_platform": "win-amd64", "runner_os": "Windows", "runner_arch": "X64", "runner_name": "GitHub Actions 1000000516", "user": "runneradmin"}
+2026-12-27T11:54:40.2347602Z CHECK environment: {"os": "Windows-2022Server-10.0.20348-SP0", "win32_ver": ["2022Server", "10.0.20348", "SP0", "Multiprocessor Free"], "machine": "AMD64", "python": "3.12.10 (tags/v3.12.10:0cc8128, Apr  8 2025, 12:21:36) [MSC v.1943 64 bit (AMD64)]", "python_platform": "win-amd64", "runner_os": "Windows", "runner_arch": "X64", "runner_name": "GitHub Actions 1000000516", "user": "runneradmin"}
+2026-12-27T11:54:40.2402581Z CHECK clamscan_path: C:\ProgramData\Chocolatey\bin\clamscan.EXE
+2026-12-27T11:54:40.2403079Z CHECK freshclam_path: C:\ProgramData\Chocolatey\bin\freshclam.EXE
+2026-12-27T11:54:40.2403562Z RUN clamav-version: C:\ProgramData\Chocolatey\bin\clamscan.EXE ...
+2026-12-27T11:54:40.3302895Z END clamav-version: rc=0 elapsed=0.1s
+2026-12-27T11:54:40.3303230Z CHECK clamav_version: ClamAV 1.5.5
+2026-12-27T11:54:40.3317962Z CHECK clamav_dirs: ["C:\\ProgramData\\Chocolatey\\lib\\clamav\\tools\\clamav-1.5.5.win.x64"]
+2026-12-27T11:54:40.3324557Z CHECK freshclam_conf_exists: true
+2026-12-27T11:54:40.3326431Z RUN freshclam: C:\ProgramData\Chocolatey\lib\clamav\tools\clamav-1.5.5.win.x64\freshclam.exe ...
+2026-12-27T11:54:46.3702237Z END freshclam: rc=0 elapsed=6.0s
+2026-12-27T11:54:46.3702489Z CHECK freshclam_rc: 0
+2026-12-27T11:54:46.3711579Z CHECK clamav_databases: [{"path": "C:\\kb-av-db\\bytecode.cvd", "bytes": 281702, "mtime": "2026-12-27 11:54:46"}, {"path": "C:\\kb-av-db\\daily.cvd", "bytes": 23445786, "mtime": "2026-12-27 11:54:40"}, {"path": "C:\\kb-av-db\\main.cvd", "bytes": 89072577, "mtime": "2026-12-27 11:54:43"}]
+2026-12-27T11:54:47.1372830Z CHECK zip_sha256: a26118305c15ce072cb841c2bd0542af8db4fe97b087c1c0f3fbbaab8f63e9f2
+2026-12-27T11:54:47.1373199Z CHECK zip_bytes: 54223182
+2026-12-27T11:54:47.1373407Z RUN scan-zip: C:\ProgramData\Chocolatey\bin\clamscan.EXE ...
+2026-12-27T11:56:22.7585367Z END scan-zip: rc=0 elapsed=95.6s
+2026-12-27T11:56:22.7591687Z CHECK scan_zip: {"infected_files": 0, "scanned_files": 1, "data_scanned": "176.46 MiB", "found_lines": []}
+2026-12-27T11:56:23.9034895Z CHECK extracted_files: 3990
+2026-12-27T11:56:23.9035276Z RUN scan-extracted: C:\ProgramData\Chocolatey\bin\clamscan.EXE ...
+2026-12-27T11:57:19.3705046Z END scan-extracted: rc=0 elapsed=55.5s
+2026-12-27T11:57:19.3727051Z CHECK scan_extracted: {"infected_files": 0, "scanned_files": 3869, "data_scanned": "121.38 MiB", "found_lines": []}
+2026-12-27T11:57:19.3727618Z A10_WINDOWS_X64_CLAMAV_RESULT=PASS
+2026-12-27T11:57:19.3731372Z evidence=D:\a\_temp\kb-a10-av-out
+2026-12-27T11:57:19.4879371Z ##[group]Run $p = Join-Path $env:RUNNER_TEMP 'kb-a10-av-out/summary.md'
+2026-12-27T11:57:19.4879898Z [36;1m$p = Join-Path $env:RUNNER_TEMP 'kb-a10-av-out/summary.md'[0m
+2026-12-27T11:57:19.4880313Z [36;1mif (Test-Path $p) { Get-Content -Raw -Encoding UTF8 $p | Add-Content -Encoding UTF8 $env:GITHUB_STEP_SUMMARY }[0m
+2026-12-27T11:57:19.4906528Z shell: C:\Program Files\PowerShell\7\pwsh.EXE -command ". '{0}'"
+2026-12-27T11:57:19.4906776Z env:
+2026-12-27T11:57:19.4906986Z   pythonLocation: C:\hostedtoolcache\windows\Python\3.12.10\x64
+2026-12-27T11:57:19.4907292Z   PKG_CONFIG_PATH: C:\hostedtoolcache\windows\Python\3.12.10\x64/lib/pkgconfig
+2026-12-27T11:57:19.4907604Z   Python_ROOT_DIR: C:\hostedtoolcache\windows\Python\3.12.10\x64
+2026-12-27T11:57:19.4907876Z   Python2_ROOT_DIR: C:\hostedtoolcache\windows\Python\3.12.10\x64
+2026-12-27T11:57:19.4908155Z   Python3_ROOT_DIR: C:\hostedtoolcache\windows\Python\3.12.10\x64
+2026-12-27T11:57:19.4908381Z ##[endgroup]
+2026-12-27T11:57:19.7568910Z ##[group]Run actions/upload-artifact@v4
+2026-12-27T11:57:19.7569111Z with:
+2026-12-27T11:57:19.7569249Z   name: a10-windows-x64-2072-clamav-evidence
+2026-12-27T11:57:19.7569424Z   path: D:\a\_temp/kb-a10-av-out
+2026-12-27T11:57:19.7569578Z   if-no-files-found: warn
+2026-12-27T11:57:19.7569713Z   compression-level: 6
+2026-12-27T11:57:19.7569849Z   overwrite: false
+2026-12-27T11:57:19.7569986Z   include-hidden-files: false
+2026-12-27T11:57:19.7570119Z env:
+2026-12-27T11:57:19.7570274Z   pythonLocation: C:\hostedtoolcache\windows\Python\3.12.10\x64
+2026-12-27T11:57:19.7570538Z   PKG_CONFIG_PATH: C:\hostedtoolcache\windows\Python\3.12.10\x64/lib/pkgconfig
+2026-12-27T11:57:19.7570799Z   Python_ROOT_DIR: C:\hostedtoolcache\windows\Python\3.12.10\x64
+2026-12-27T11:57:19.7571034Z   Python2_ROOT_DIR: C:\hostedtoolcache\windows\Python\3.12.10\x64
+2026-12-27T11:57:19.7571268Z   Python3_ROOT_DIR: C:\hostedtoolcache\windows\Python\3.12.10\x64
+2026-12-27T11:57:19.7571479Z ##[endgroup]
+2026-12-27T11:57:19.8845492Z (node:5316) [DEP0040] DeprecationWarning: The `punycode` module is deprecated. Please use a userland alternative instead.
+2026-12-27T11:57:19.8845917Z (Use `node --trace-deprecation ...` to show where the warning was created)
+2026-12-27T11:57:19.8902462Z With the provided path, there will be 10 files uploaded
+2026-12-27T11:57:19.8905510Z Artifact name is valid!
+2026-12-27T11:57:19.8906866Z Root directory input is valid!
+2026-12-27T11:57:20.1860701Z Beginning upload of artifact content to blob storage
+2026-12-27T11:57:20.2192638Z (node:5316) [DEP0169] DeprecationWarning: `url.parse()` behavior is not standardized and prone to errors that have security implications. Use the WHATWG URL API instead. CVEs are not issued for `url.parse()` vulnerabilities.
+2026-12-27T11:57:20.3967540Z Uploaded bytes 62781
+2026-12-27T11:57:20.4372071Z Finished uploading artifact content to blob storage!
+2026-12-27T11:57:20.4372615Z SHA256 digest of uploaded artifact zip is 32b10b5b3954c0c6c1778e6f2db88eb6e8c20d6738efd2c54ba6831c067a8f84
+2026-12-27T11:57:20.4374435Z Finalizing artifact upload
+2026-12-27T11:57:20.7699470Z Artifact a10-windows-x64-2072-clamav-evidence.zip successfully finalized. Artifact ID <artifact-id>
+2026-12-27T11:57:20.7700540Z Artifact a10-windows-x64-2072-clamav-evidence has been successfully uploaded! Final size is 62781 bytes. Artifact ID is <artifact-id>
+2026-12-27T11:57:20.7708140Z Artifact download URL: https://github.com/ningxialaofnag/knowledge/actions/runs/52104554993/artifacts/<artifact-id>
+2026-12-27T11:57:20.8117578Z Post job cleanup.
+2026-12-27T11:57:20.9063093Z (node:7984) [DEP0040] DeprecationWarning: The `punycode` module is deprecated. Please use a userland alternative instead.
+2026-12-27T11:57:20.9063543Z (Use `node --trace-deprecation ...` to show where the warning was created)
+2026-12-27T11:57:20.9460122Z Post job cleanup.
+2026-12-27T11:57:21.0557227Z [command]"C:\Program Files\Git\bin\git.exe" version
+2026-12-27T11:57:21.0758682Z git version 2.56.1.windows.2
+2026-12-27T11:57:21.0799743Z Temporarily overriding HOME='D:\a\_temp\1936daf4-6786-43bf-9f62-e8a9d7099ee3' before making global git config changes
+2026-12-27T11:57:21.0800282Z Adding repository directory to the temporary git global config as a safe directory
+2026-12-27T11:57:21.0807568Z [command]"C:\Program Files\Git\bin\git.exe" config --global --add safe.directory D:\a\knowledge\knowledge
+2026-12-27T11:57:21.1027187Z [command]"C:\Program Files\Git\bin\git.exe" config --local --name-only --get-regexp core\.sshCommand
+2026-12-27T11:57:21.1278315Z [command]"C:\Program Files\Git\bin\git.exe" submodule foreach --recursive "sh -c \"git config --local --name-only --get-regexp 'core\.sshCommand' && git config --local --unset-all 'core.sshCommand' || :\""
+2026-12-27T11:57:21.4909573Z [command]"C:\Program Files\Git\bin\git.exe" config --local --name-only --get-regexp http\.https\:\/\/github\.com\/\.extraheader
+2026-12-27T11:57:21.5092146Z http.https://github.com/.extraheader
+2026-12-27T11:57:21.5117376Z [command]"C:\Program Files\Git\bin\git.exe" config --local --unset-all http.https://github.com/.extraheader
+2026-12-27T11:57:21.5323751Z [command]"C:\Program Files\Git\bin\git.exe" submodule foreach --recursive "sh -c \"git config --local --name-only --get-regexp 'http\.https\:\/\/github\.com\/\.extraheader' && git config --local --unset-all 'http.https://github.com/.extraheader' || :\""
+2026-12-27T11:57:21.9098189Z [command]"C:\Program Files\Git\bin\git.exe" config --local --name-only --get-regexp ^includeIf\.gitdir:
+2026-12-27T11:57:21.9306734Z [command]"C:\Program Files\Git\bin\git.exe" submodule foreach --recursive "git config --local --show-origin --name-only --get-regexp remote.origin.url"
+2026-12-27T11:57:22.3034526Z Cleaning up orphan processes
+2026-12-27T11:57:22.3173793Z ##[warning]Node.js 20 is deprecated. The following actions target Node.js 20 but are being forced to run on Node.js 24: actions/checkout@v4, actions/setup-python@v5, actions/upload-artifact@v4. For more information see: https://github.blog/changelog/2025-09-19-deprecation-of-node-20-on-github-actions-runners/

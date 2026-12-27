@@ -10,7 +10,7 @@
 
 计划中，没定日期：
 
-- Windows 10/11 客户端桌面版、原生 ARM64/32 位与第三方杀毒软件验收（Windows 11 ARM64 的 x64 模拟环境已验证安装、官方升级、卸载、桌面窗口与标准用户日常链路；2026-12-27 GitHub 托管 Windows Server 2022 x64 已用 2.0.72 正式 ZIP 验证管理员与标准用户全新安装、真实 PaddleOCR、四服务与 x64 上的 WebView2 桌面壳（窗口、10 个导航页、单实例、关闭停四服务）；Windows Defender 已对 2.0.69 ZIP 扫描 0 威胁）
+- Windows 10/11 客户端桌面版、原生 ARM64/32 位与商业杀毒/SmartScreen 验收（Windows 11 ARM64 的 x64 模拟环境已验证安装、官方升级、卸载、桌面窗口与标准用户日常链路；2026-12-27 GitHub 托管 Windows Server 2022 x64 已用 2.0.72 正式 ZIP 验证管理员与标准用户全新安装、真实 PaddleOCR、四服务与 x64 上的 WebView2 桌面壳（窗口、10 个导航页、单实例、关闭停四服务）；第三方开源引擎 ClamAV 1.5.5 对同一正式 ZIP 与解压目录扫描感染 0；Windows Defender 已对 2.0.69 ZIP 扫描 0 威胁）
 - `.pptx` 正文过短被误判为解析失败（当前阈值 30 字，PPT 正文常常更短）
 - 从目录清单里移除某个来源后，它已入库的文档怎么处理（现在只是标记“来源不存在”）
 - 安装器配置页的多目录交互，需要真机再点一遍
@@ -30,7 +30,7 @@
 
 ### 发布说明
 
-- 2.0.72 只补 Windows 安装器的解释器架构预检；2.0.71 的多实例 Plugin Runtime 端口回退、2.0.70 的单块精确检索等修复保留。不宣称原生 ARM64 平台受支持；Windows 11 ARM64 + x64 模拟层无 AVX。发布后在 GitHub 托管 Windows Server 2022 x64（AVX/AVX2、Python 3.12.10 win-amd64）用正式 ZIP 补验：管理员与临时标准非管理员用户各自从空知识根全新安装通过，真实 PaddleOCR 将仅图像 PDF 识别为 1 块并可精确检索，四服务健康。同一 x64 镜像上正式 ZIP 的 WebView2 桌面壳随后也验过：真实 pywebview 窗口、10 个导航页点击、0 控制台异常、第二次启动退出 0 只保留一个窗口、WM_CLOSE 后四服务端口全停。Windows 10/11 客户端桌面版、第三方杀毒与原生 ARM64/32 位仍未验收，A-10 不关闭。证据 `docs/evidence/audit-20261227/a10-windows-x64-ci-20261227/` 与 `docs/evidence/audit-20261227/a10-windows-x64-gui-20261227/`。
+- 2.0.72 只补 Windows 安装器的解释器架构预检；2.0.71 的多实例 Plugin Runtime 端口回退、2.0.70 的单块精确检索等修复保留。不宣称原生 ARM64 平台受支持；Windows 11 ARM64 + x64 模拟层无 AVX。发布后在 GitHub 托管 Windows Server 2022 x64（AVX/AVX2、Python 3.12.10 win-amd64）用正式 ZIP 补验：管理员与临时标准非管理员用户各自从空知识根全新安装通过，真实 PaddleOCR 将仅图像 PDF 识别为 1 块并可精确检索，四服务健康。同一 x64 镜像上正式 ZIP 的 WebView2 桌面壳随后也验过：真实 pywebview 窗口、10 个导航页点击、0 控制台异常、第二次启动退出 0 只保留一个窗口、WM_CLOSE 后四服务端口全停。随后用第三方开源引擎 ClamAV 1.5.5（签名库经 freshclam 更新）扫描同一正式 ZIP（单包 176.46 MiB）与解压后 3869 个文件（121.38 MiB），**感染 0**（`scan_zip` / `scan_extracted` 均为 `infected_files=0`）。Windows 10/11 客户端桌面版、商业杀毒/SmartScreen 与原生 ARM64/32 位仍未验收，A-10 不关闭。证据 `docs/evidence/audit-20261227/a10-windows-x64-ci-20261227/`、`docs/evidence/audit-20261227/a10-windows-x64-gui-20261227/` 与 `docs/evidence/audit-20261227/a10-windows-x64-clamav-20261227/`。
 
 ## [2.0.71] - 2026-12-27
 

@@ -1,0 +1,43 @@
+name: A10 Windows x64 third-party antivirus scan
+
+on:
+  push:
+    branches:
+      - a10-win-x64-av-2072
+
+permissions:
+  contents: read
+
+jobs:
+  clamav:
+    runs-on: windows-2022
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+          architecture: 'x64'
+      - name: Install ClamAV (third-party open-source antivirus)
+        shell: pwsh
+        run: |
+          choco install clamav -y --no-progress
+          Get-ChildItem 'C:\Program Files\ClamAV' -ErrorAction SilentlyContinue | Select-Object -First 15 Name, Length
+      - name: Update signatures and scan the official 2.0.72 release
+        env:
+          PYTHONUTF8: '1'
+          PYTHONIOENCODING: 'utf-8'
+        run: python .github/ci/a10_windows_x64_clamav.py
+      - name: Append summary
+        if: always()
+        shell: pwsh
+        run: |
+          $p = Join-Path $env:RUNNER_TEMP 'kb-a10-av-out/summary.md'
+          if (Test-Path $p) { Get-Content -Raw -Encoding UTF8 $p | Add-Content -Encoding UTF8 $env:GITHUB_STEP_SUMMARY }
+      - name: Upload evidence
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: a10-windows-x64-2072-clamav-evidence
+          path: ${{ runner.temp }}/kb-a10-av-out
+          if-no-files-found: warn

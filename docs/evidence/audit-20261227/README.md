@@ -86,3 +86,13 @@ cd kb-next && .venv/bin/python -m pytest \
   跳转上下文问题。**仍是 Windows Server 2022 x64 不是 Windows 10/11 客户端桌面版**，
   第三方杀毒、原生 ARM64/32 位未验收，**A-10 不关闭**。证据与脚本见
   [`a10-windows-x64-gui-20261227/README.md`](a10-windows-x64-gui-20261227/README.md)。
+- **A-10 第三方引擎 ClamAV 扫描（2026-12-27 19:53–19:57）**：GitHub 托管
+  **windows-2022**（Windows Server 2022 x64）经 Chocolatey 装 ClamAV 1.5.5，`freshclam`
+  更新签名（main.cvd v63 / 3,287,027 条等，`Known viruses: 3,628,216`）后扫描官方
+  2.0.72 Windows ZIP 与解压目录：ZIP 单包 95.6 s、176.46 MiB、感染 **0**；解压目录
+  （3990 文件 / 488 目录）55.5 s、3869 个被扫描文件、121.38 MiB、感染 **0**、无 FOUND。
+  最终运行 **52104554993**，`success=true`、`errors=[]`。3 次失败（缺 freshclam.conf、
+  sample 的 Example 指令、clamscan 缺 --database）均为验收脚本问题。只覆盖这一家第三方
+  开源引擎的静默扫描；**商业杀毒/SmartScreen 实时防护与信誉、Windows 10/11 客户端桌面、
+  原生 ARM64/32 位仍未验收，A-10 不关闭**。证据见
+  [`a10-windows-x64-clamav-20261227/README.md`](a10-windows-x64-clamav-20261227/README.md)。
