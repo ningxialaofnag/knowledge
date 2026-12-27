@@ -1,0 +1,1 @@
+{"AntivirusEnabled":true,"RealTimeProtectionEnabled":true,"BehaviorMonitorEnabled":true,"IoavProtectionEnabled":true,"AntivirusSignatureVersion":"1.467.193.0","AntivirusSignatureLastUpdated":"\/Date(1798323053000)\/"}

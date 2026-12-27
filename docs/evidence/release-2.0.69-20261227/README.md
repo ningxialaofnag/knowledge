@@ -126,8 +126,28 @@ peeled **`032c9d4a22390bc19e5697f8b3f3a749e38b4f3d`**）。
 - Windows 测试根升级备份已删（见上）；Windows VM 保持可继续验收状态，
   未改动态端口、知识根或登录自启动设置。
 
-## 九、边界（A-10 不关闭）
+## 九、边界（Windows 专项未关闭）
 
 真实环境只是 Windows 11 ARM64 的 x64 模拟层，且无 AVX；真正 x86-64 Windows 10、
-原生 ARM64/32 位、真实 PaddleOCR、普通交互用户完整日常 GUI 与杀毒拦截仍未验收。
-NAS/Hnas 未动；A-01/A-03/A-06/A-07/A-09/A-12/A-13 仍待用户。
+原生 ARM64/32 位、真实 PaddleOCR、标准非管理员账户与第三方杀毒仍未验收。
+当前交互会话的新增验收见第十节：非提升 `ELEVATED=False` 的桌面会话、Windows
+Defender 实时保护开启且无排除项时，2.0.69 Windows ZIP 自定义扫描无威胁。
+
+**口径更正（2026-12-27 15:20）**：此前写的 `A-01/A-03/A-06/A-07/A-09/A-12/A-13`
+在 `docs/ISSUES.md` 已于 2026-12-22/23 经用户验收关闭，不是待决项；WPS 版 `A-10`
+亦已关闭。这里沿用计划中的 `A-10` 仅指 Windows 专项。S-698 仅低优先级登记未修。
+
+## 十、发布后追加验收：非提升交互会话与 Windows Defender（2026-12-27 15:20）
+
+- 交互账号 `KEVINFANG4787\kevin`：`ELEVATED=False`，进程会话 1、`explorer` 同为
+  会话 1；`pythonw.exe` PID 8316 的标题为「知识中枢」，`/api/about` 仍为 2.0.69 /
+  `032c9d4a2239…`（`../audit-20261227/a10-win-defender-20261227/08-gui-session.txt`）。
+- Windows Defender：实时保护、行为监控、IOAV 均为 True；签名 `1.467.193.0`；
+  路径/扩展名/进程排除项均为空，无历史威胁/检出。
+- 对与本发布完全一致的 Windows ZIP（54,203,164 B，SHA-256 `38b914e3…2804`）执行
+  `MpCmdRun.exe -Scan -ScanType 3 -File ...`：**exit 0、found no threats、
+  0 threats / 0 detections**，31.3 秒；未关闭实时保护、未加排除项。扫描后四服务
+  `/health` 均 200，网关 `/api/about`=2.0.69 / `032c9d4a2239…`，WebView2 窗口仍在。
+  详见 `../audit-20261227/a10-win-defender-20261227/README.md`。
+- 该结果只覆盖本机 Windows Defender 的这一项；第三方杀毒/SmartScreen、真正
+  x86-64/Windows 10、原生 ARM64/32 位、真实 PaddleOCR 仍未验收。

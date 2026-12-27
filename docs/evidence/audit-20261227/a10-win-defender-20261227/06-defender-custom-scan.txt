@@ -1,0 +1,25 @@
+JSON_START
+NOW=2026-12-27T15:18:58.9581954+08:00
+USER=KEVINFANG4787\kevin
+ELEVATED=False
+ZIP=\\Mac\Home\kbwin-2068-gui\a10-知识中枢-2.0.69-Windows-x64.zip
+ZIP_BYTES=54203164
+ZIP_SHA256=38b914e3e785dd164a34d2556a3b68685a805551824884a1ff867b2bb55e2804
+DEFENDER_AV=True
+DEFENDER_RT=True
+DEFENDER_BM=True
+DEFENDER_SIG=1.467.193.0
+DEFENDER_SIG_DATE=12/27/2026 06:10:53
+MPCMDRUN=C:\ProgramData\Microsoft\Windows Defender\Platform\4.18.26110.10-0\X64\MpCmdRun.exe
+SCAN_EXIT=0
+--- scan output tail ---
+Scan starting...
+Scan finished.
+Scanning \\Mac\Home\kbwin-2068-gui\a10-知识中枢-2.0.69-Windows-x64.zip found no threats.
+--- threats after scan ---
+DETECTED_THREATS=0
+DETECTED_ITEMS=0
+JSON_END
+
+RC=0
+HOST_ELAPSED=31.3s

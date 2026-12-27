@@ -1,6 +1,6 @@
 # 在 Windows 10 / 11 上安装知识中枢
 
-> **当前状态（2.0.69）**：2.0.69 修复小知识库的精确短关键词检索（S-707），并让网页检索的证据摘录围绕命中词显示（S-708），不再把位于长文末尾的命中截在 600 字外。已在 Windows 11 ARM64 + x64 模拟层（Python 3.12.10 AMD64，无 AVX）的 2.0.68 安装副本上通过真实 WebView2 复测：上传新 DOCX 约 56 秒自动入库、编译后生成 quality 100 的知识页、Wiki 可见原文证据、智能写作引用文档回答，修复后短词检索命中并高亮。真正 x64 Windows、Windows 10、原生 ARM64/32 位、真实 PaddleOCR 与完整普通日常流程仍未验收，A-10 不关闭。记录见 `docs/evidence/audit-20261227/s707-s708-windows2068-daily-flow.md` 与同目录原始日志/截图。
+> **当前状态（2.0.69）**：2.0.69 修复小知识库的精确短关键词检索（S-707），并让网页检索的证据摘录围绕命中词显示（S-708），不再把位于长文末尾的命中截在 600 字外。已在 Windows 11 ARM64 + x64 模拟层（Python 3.12.10 AMD64，无 AVX）的 2.0.68 安装副本上通过真实 WebView2 复测：上传新 DOCX 约 56 秒自动入库、编译后生成 quality 100 的知识页、Wiki 可见原文证据、智能写作引用文档回答，修复后短词检索命中并高亮。当前用户非提升桌面会话下的 WebView2 日常链路已在 Windows 11 ARM64 的 x64 模拟层验证；Windows Defender 实时保护开启且无排除项时，2.0.69 Windows ZIP 自定义扫描无威胁（2026-12-27 追加）。真正 x64 Windows、Windows 10、原生 ARM64/32 位、真实 PaddleOCR、标准非管理员账户与第三方杀毒仍未验收，Windows 专项（A-10）不关闭。记录见 `docs/evidence/audit-20261227/s707-s708-windows2068-daily-flow.md` 与同目录原始日志/截图。
 > macOS 请看 [安装-macOS.md](安装-macOS.md)，飞牛 NAS 请看 [安装-飞牛NAS.md](安装-飞牛NAS.md)。
 
 ## 你需要准备
@@ -94,8 +94,9 @@
 - **桌面窗口已提供并在 Windows 11 ARM64 的 x64 模拟环境当前用户会话实测**：2.0.60 起入口是 `.cmd` 调
   WebView2 窗口壳；缺 WebView2 时回退浏览器。已有首次安装器、停止/查看状态、可选
   登录启动与卸载脚本，**仍没有图形安装/卸载向导弹窗**；Windows 10、真正 x64、
-  原生 ARM64/32 位、
-  普通用户完整日常流程仍未验收。
+  原生 ARM64/32 位、标准非管理员账户仍未验收；当前用户非提升桌面会话的 WebView2
+  日常链路已实测（见 `docs/evidence/audit-20261227/s707-s708-windows2068-daily-flow.md`
+  和 `docs/evidence/audit-20261227/a10-win-defender-20261227/`）。
 - **需要 Python 3.12 x64**：安装器不会自动下载 Python；Python 不在时 `.cmd` 会给出
   python.org 下载地址。
 - 自动升级（源码包模式）会使用 `windows\kbctl.py restart` 重启，并优先比对
@@ -104,8 +105,10 @@
 - Windows 11 ARM64 的 x64 模拟环境已验证：首次安装（需 VC++ 运行库）、四服务启动/状态/重启、
   `/api/about`、登录启动注册表开关、当前用户 WebView2 窗口显示/单实例/关闭停服务/
   `--keep-running`/8765 被占时自动换端口，且 2.0.61 起服务不再弹黑窗。Windows 10、
-  真正 x64、原生 ARM64 与 32 位系统、杀毒软件拦截、完整日常流程、真实 PaddleOCR
-  首次模型下载与识别仍未验收；**ARM64 请勿按本文安装**。
+  真正 x64、原生 ARM64 与 32 位系统、第三方杀毒软件、标准非管理员账户、真实 PaddleOCR
+  首次模型下载与识别仍未验收；Windows Defender 对 2.0.69 ZIP 的自定义扫描已追加通过
+  （2026-12-27，见 `docs/evidence/audit-20261227/a10-win-defender-20261227/`）；
+  **ARM64 请勿按本文安装**。
 
 ## 故障排查
 

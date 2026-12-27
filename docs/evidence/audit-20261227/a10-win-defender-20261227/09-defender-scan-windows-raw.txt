@@ -1,0 +1,3 @@
+Scan starting...
+Scan finished.
+Scanning \\Mac\Home\kbwin-2068-gui\a10-知识中枢-2.0.69-Windows-x64.zip found no threats.

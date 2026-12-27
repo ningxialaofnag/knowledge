@@ -1,0 +1,7 @@
+USER=kevinfang4787\kevin
+APPDATA=C:\Users\kevin\AppData\Roaming
+ELEVATED=False
+ADMIN_GROUP_NAME=
+ADMIN_GROUP_ATTRIBUTES=Group used for deny only
+
+RC=0

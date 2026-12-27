@@ -48,5 +48,8 @@ cd kb-next && .venv/bin/python -m pytest \
 ## 安全与边界
 
 - 只改本机主线；未动 NAS；未批量编译剩余 222 篇；未改用户数据（只读复算）。
-- Windows 只是「代码层 + 模拟验证」；未在 Windows 实机运行，不写成已支持/已验收。
+- 本段原记录的 Windows 仅是「代码层 + 模拟验证」；后续 2026-12-27 的 Windows 11
+  ARM64 + x64 模拟层验收见 [`windows-vm-test-20261227/`](windows-vm-test-20261227/)
+  与 [`a10-win-defender-20261227/README.md`](a10-win-defender-20261227/README.md)，
+  仍不等于真正 x64/Windows 10/真实 PaddleOCR 验收。
 - 生产 8765 仍是旧 2.0.43 代码直到发布升级；上面的 after 结果是直接调用新代码对生产数据只读复算。

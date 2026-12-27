@@ -1,0 +1,6 @@
+EXPATH=
+EXEXT=
+EXPROC=
+STATUS={"AntivirusEnabled":true,"RealTimeProtectionEnabled":true,"BehaviorMonitorEnabled":true,"IoavProtectionEnabled":true,"AntivirusSignatureVersion":"1.467.193.0"}
+THREATS=
+DETECTIONS=

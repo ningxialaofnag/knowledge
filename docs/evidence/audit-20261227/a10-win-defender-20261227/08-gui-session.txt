@@ -1,0 +1,20 @@
+NOW=2026-12-27T15:20:21.9076878+08:00
+OS_CAPTION=Microsoft Windows 11 专业版
+OS_VERSION=10.0.22000
+OS_ARCH=ARM 64 位处理器
+RUNTIME_ARCH=X64
+PROCESS_ARCH=AMD64
+CPU_NAME=Apple Silicon
+CPU_ID=
+USER=KEVINFANG4787\kevin
+ELEVATED=False
+SESSION=5756
+PROC_SESSION=1
+EXPLORER_SESSION=1
+EXPLORER_PID=6176
+PYTHONW=5984:1:|8316:1:知识中枢
+
+STDERR:
+#< CLIXML
+<Objs Version="1.1.0.1" xmlns="http://schemas.microsoft.com/powershell/2004/04"><Obj S="progress" RefId="0"><TN RefId="0"><T>System.Management.Automation.PSCustomObject</T><T>System.Object</T></TN><MS><I64 N="SourceId">1</I64><PR N="Record"><AV>正在准备首次使用模块。</AV><AI>0</AI><Nil /><PI>-1</PI><PC>-1</PC><T>Completed</T><SR>-1</SR><SD> </SD></PR></MS></Obj><Obj S="progress" RefId="1"><TNRef RefId="0" /><MS><I64 N="SourceId">2</I64><PR N="Record"><AV>正在准备首次使用模块。</AV><AI>0</AI><Nil /><PI>-1</PI><PC>-1</PC><T>Completed</T><SR>-1</SR><SD> </SD></PR></MS></Obj><Obj S="progress" RefId="2"><TNRef RefId="0" /><MS><I64 N="SourceId">2</I64><PR N="Record"><AV>正在准备首次使用模块。</AV><AI>0</AI><Nil /><PI>-1</PI><PC>-1</PC><T>Completed</T><SR>-1</SR><SD> </SD></PR></MS></Obj></Objs>
+RC=0
