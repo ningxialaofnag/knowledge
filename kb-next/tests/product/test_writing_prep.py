@@ -726,7 +726,7 @@ def test_quick_mode_is_not_used_after_interview_asked_questions(monkeypatch):
                         'ready': False,
                         'mode': 'standard',
                         'frontier': ['读者'],
-                        'brief': {'task': '写一份明天上午九点开会的会议通知'},
+                        'brief': {'task': '写个通知'},
                     },
                 )
             return _quick_interview_output(brief={
@@ -743,9 +743,84 @@ def test_quick_mode_is_not_used_after_interview_asked_questions(monkeypatch):
 
     monkeypatch.setattr(service, '_call_agent', fake_agent)
 
-    first = asyncio.run(_collect(service, conv, '写一份明天上午九点开会的会议通知'))
+    # 过短的模糊请求（<12 字）允许先问；S-724 的强制轻量化只对明确请求生效。
+    first = asyncio.run(_collect(service, conv, '写个通知'))
     assert first[-1]['prep']['status'] == 'interviewing'
     second = asyncio.run(_collect(service, conv, '是，按推荐'))
     assert second[-1]['prep']['status'] == 'awaiting_confirm'
     assert second[-1]['prep']['mode'] == 'standard'
     assert calls.count('plan') == 1 and calls.count('evidence') == 1
+
+
+def test_actionable_first_request_overrides_model_questions_to_quick(monkeypatch):
+    """S-724：明确请求模型仍追问时，后端强制忽略追问直接轻量成文。"""
+    service, webchat = _service()
+    service._round_policy = lambda: (0, 3)  # type: ignore[method-assign]
+    conv = _conversation(webchat)
+    calls: list[str] = []
+
+    async def fake_agent(role, *, text, prompt_extra, model_uuid, conversation_id):
+        calls.append(role)
+        assert role == 'interview', f'明确请求不应调用 {role}'
+        return _interview_output(
+            'Q1 会议地点在哪里？建议：公司会议室。',
+            {
+                'ready': False,
+                'mode': 'standard',
+                'frontier': ['会议地点'],
+                'task_type': 'write',
+                'need_brief': {
+                    'genre': {'id': 'gongwen', 'name': '通知', 'confidence': 0.9},
+                    'domains': [],
+                    'task': {'id': 'write', 'name': '写作'},
+                    'audience': '全体员工',
+                    'format': 'docx',
+                    'constraints': [],
+                },
+                'brief': {
+                    'task': '写一份明天上午9点开全体会议的会议通知',
+                    'doc_type': '通知',
+                    'audience': '全体员工',
+                    'open_questions': ['会议地点待确认'],
+                },
+            },
+        )
+
+    monkeypatch.setattr(service, '_call_agent', fake_agent)
+    events = asyncio.run(
+        _collect(
+            service, conv,
+            '写一份明天上午9点开全体会议的会议通知，发给全体员工，约300字。',
+        )
+    )
+    assert calls == ['interview']
+    assert events[-1]['prep']['status'] == 'awaiting_confirm'
+    assert events[-1]['prep']['mode'] == 'quick'
+    assert 'Q1' not in str(events[-1].get('text') or '')
+    state = conv['meta']['writing_prep']
+    assert state['frontier'] == []
+    assert state['ready'] is True
+
+
+def test_short_vague_request_can_still_ask_questions(monkeypatch):
+    service, webchat = _service()
+    service._round_policy = lambda: (0, 3)  # type: ignore[method-assign]
+    conv = _conversation(webchat)
+
+    async def fake_agent(role, *, text, prompt_extra, model_uuid, conversation_id):
+        assert role == 'interview'
+        return _interview_output(
+            'Q1 你想写什么主题？',
+            {
+                'ready': False,
+                'mode': 'standard',
+                'frontier': ['主题'],
+                'task_type': 'write',
+                'brief': {'task': '帮我写一下'},
+            },
+        )
+
+    monkeypatch.setattr(service, '_call_agent', fake_agent)
+    events = asyncio.run(_collect(service, conv, '帮我写一下'))
+    assert events[-1]['prep']['status'] == 'interviewing'
+    assert 'Q1' in str(events[-1].get('text') or '')

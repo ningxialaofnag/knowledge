@@ -868,6 +868,19 @@ def is_accept_text(text: Any) -> bool:
     return bool(ACCEPT_RE.match(str(text or '')))
 
 
+def _actionable_writing_request(text: Any, attachments: Any) -> bool:
+    """S-724：首轮请求是否已经足以直接写（够具体或带了材料）。
+
+    不靠模型“觉得该不该问”：明确请求被模型追问时，后端按用户口径直接
+    进入轻量成文。过短的模糊请求（如“帮我写一下”）仍允许先澄清。
+    """
+
+    clean = re.sub(r'\s+', '', str(text or ''))
+    if attachments:
+        return bool(clean)
+    return len(clean) >= 12
+
+
 def _requests_external_intro(text: Any) -> bool:
     """用户是否明确把稿子改成面向客户的介绍。"""
 
@@ -2462,6 +2475,31 @@ class ProductWritingPrepService:
             # 用户回答不足最少轮数时，只要没有必须问的决策，就用一次“确认理解”
             # 收尾；这是后端兜底，不依赖模型每次都严格守轮数。
             interview_task_now = canonical_task(state.get('task_type')) or 'write'
+            # S-724：用户 2026-12-28 再次反馈“明确的通知也要追问地点/议题”。
+            # 提示词已写明但不稳定，后端加确定性闸门：首轮、写正文、请求已够
+            # 具体（>=12 字或带材料）时，忽略模型的追问，直接按现有 brief
+            # 进入轻量成文；缺口仍留在 open_questions，确认卡里可改。
+            if (
+                not ready
+                and answer_rounds == 0
+                and min_rounds == 0
+                and interview_task_now == 'write'
+                and _actionable_writing_request(
+                    state.get('original_text') or text, turn_attachments
+                )
+            ):
+                logger.info('首轮可行动写作请求，忽略访谈追问并进入轻量通道：%s', state.get('prep_id'))
+                ready = True
+                visible = ''
+                state['ready'] = True
+                state['frontier'] = []
+                state['mode'] = 'quick'
+                dialogue = [
+                    item for item in (state.get('dialogue') or []) if isinstance(item, dict)
+                ]
+                if dialogue and dialogue[-1].get('role') == 'assistant':
+                    dialogue.pop()
+                state['dialogue'] = dialogue
             if (
                 ready
                 and answer_rounds < min_rounds
