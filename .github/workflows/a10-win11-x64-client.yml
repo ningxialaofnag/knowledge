@@ -103,24 +103,72 @@ jobs:
               pass
           s.close()
           PY
-          cat > key.py <<'PY'
+          cat > keyloop.py <<'PY'
           import socket
           import sys
           import time
-          s = socket.socket(socket.AF_UNIX, socket.SOCK_STREAM)
-          s.settimeout(15)
-          s.connect(sys.argv[1])
+          from PIL import Image
+
+          sock_path, probe = sys.argv[1], sys.argv[2]
+          s = None
+          deadline = time.time() + 40
+          while time.time() < deadline:
+              try:
+                  s = socket.socket(socket.AF_UNIX, socket.SOCK_STREAM)
+                  s.settimeout(3)
+                  s.connect(sock_path)
+                  break
+              except OSError:
+                  s = None
+                  time.sleep(1)
+          if s is None:
+              print('monitor socket unavailable', flush=True)
+              raise SystemExit(1)
           try:
               s.recv(65536)
-          except Exception:
+          except OSError:
               pass
-          s.sendall(("sendkey %s\n" % sys.argv[2]).encode())
-          time.sleep(0.5)
-          try:
-              s.recv(65536)
-          except Exception:
-              pass
-          s.close()
+
+          def cmd(text):
+              try:
+                  s.sendall((text + '\n').encode())
+                  time.sleep(0.4)
+                  s.recv(65536)
+                  return True
+              except OSError as exc:
+                  print('cmd error %r' % (exc,), flush=True)
+                  return False
+
+          start = time.time()
+          keys = 0
+          bright = 0
+          while time.time() - start < 240:
+              if not cmd('screendump ' + probe):
+                  time.sleep(2)
+                  continue
+              time.sleep(0.8)
+              try:
+                  im = Image.open(probe).convert('L').resize((64, 40))
+                  px = list(im.getdata())
+                  mean = sum(px) / len(px)
+              except Exception as exc:
+                  print('probe error %r' % (exc,), flush=True)
+                  time.sleep(2)
+                  continue
+              dark = mean < 45
+              print('t=%.0fs mean=%.1f dark=%s' % (time.time() - start, mean, dark), flush=True)
+              if dark:
+                  bright = 0
+                  if keys < 40:
+                      cmd('sendkey spc')
+                      keys += 1
+              else:
+                  bright += 1
+                  if bright >= 2:
+                      print('setup GUI visible, stopping keys (sent %d)' % keys, flush=True)
+                      break
+              time.sleep(2)
+          print('keyloop exit keys=%d' % keys, flush=True)
           PY
           qemu-system-x86_64 \
             -name kb-a10-win11-x64 \
@@ -144,15 +192,15 @@ jobs:
             -netdev user,id=net0 -device e1000,netdev=net0 \
             -vga std -display none -vnc 127.0.0.1:0 \
             -monitor unix:"$D/monitor.sock",server=on,wait=off \
-            -boot order=dc \
+            -boot order=c,once=d \
             -serial none \
             > "$D/qemu.log" 2>&1 &
           QPID=$!
           echo "QEMU_PID=$QPID"
-          ( sleep 5; for k in $(seq 1 45); do python3 key.py "$D/monitor.sock" spc >/dev/null 2>&1 || true; sleep 3; done ) &
+          python3 keyloop.py "$D/monitor.sock" "$D/probe.ppm" > "$D/keyloop.log" 2>&1 &
           echo "KEY_LOOP_PID=$!"
           START=$(date +%s)
-          for i in $(seq 1 240); do
+          for i in $(seq 1 300); do
             if ! kill -0 "$QPID" 2>/dev/null; then
               echo "QEMU_EXITED after $(( $(date +%s) - START ))s"
               break
@@ -173,7 +221,7 @@ jobs:
             sleep 30
           done
           if kill -0 "$QPID" 2>/dev/null; then
-            echo "QEMU_TIMEOUT after 120 minutes"
+            echo "QEMU_TIMEOUT after 150 minutes"
             kill "$QPID" 2>/dev/null || true
             sleep 10
             kill -9 "$QPID" 2>/dev/null || true
@@ -181,6 +229,8 @@ jobs:
           wait "$QPID" 2>/dev/null || true
           echo '=== qemu.log tail ==='
           tail -30 qemu.log || true
+          echo '=== keyloop.log ==='
+          cat "$D/keyloop.log" 2>/dev/null || true
           export MTOOLS_SKIP_CHECK=1
           mcopy -i out.img -s '::*' out/ 2>&1 | tail -5 || true
           rm -f out/python-3.12.10-amd64.exe out/KnowledgeHub-2.0.72-Windows-x64.zip out/provision.ps1 out/a10_win11_x64_guest.py out/ocr-scan-ci.pdf
@@ -230,5 +280,6 @@ jobs:
             ${{ runner.temp }}/kbvm/out
             ${{ runner.temp }}/kbvm/shots
             ${{ runner.temp }}/kbvm/qemu.log
+            ${{ runner.temp }}/kbvm/keyloop.log
             ${{ runner.temp }}/kbvm/downloads.sha256
           if-no-files-found: warn
