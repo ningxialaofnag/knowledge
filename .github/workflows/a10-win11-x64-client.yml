@@ -132,7 +132,6 @@ jobs:
           import socket
           import sys
           import time
-          from PIL import Image
 
           sock_path, probe = sys.argv[1], sys.argv[2]
           s = None
@@ -166,32 +165,12 @@ jobs:
 
           start = time.time()
           keys = 0
-          bright = 0
-          while time.time() - start < 240:
-              if not cmd('screendump ' + probe):
-                  time.sleep(2)
-                  continue
-              time.sleep(0.8)
-              try:
-                  im = Image.open(probe).convert('L').resize((64, 40))
-                  px = list(im.getdata())
-                  mean = sum(px) / len(px)
-              except Exception as exc:
-                  print('probe error %r' % (exc,), flush=True)
-                  time.sleep(2)
-                  continue
-              dark = mean < 45
-              print('t=%.0fs mean=%.1f dark=%s' % (time.time() - start, mean, dark), flush=True)
-              if dark:
-                  bright = 0
-                  if keys < 40:
-                      cmd('sendkey spc')
-                      keys += 1
-              else:
-                  bright += 1
-                  if bright >= 2:
-                      print('setup GUI visible, stopping keys (sent %d)' % keys, flush=True)
-                      break
+          # 固定窗口连发按键：BIOS 的「Press any key to boot from CD or DVD」
+          # 提示约在 30~40 秒出现，只按黑屏猜时机曾把提示误判成安装界面而停键。
+          while time.time() - start < 100:
+              ok = cmd('sendkey spc')
+              keys += 1
+              print('t=%.0fs sendkey spc #%d ok=%s' % (time.time() - start, keys, ok), flush=True)
               time.sleep(2)
           print('keyloop exit keys=%d' % keys, flush=True)
           PY
