@@ -49,7 +49,7 @@ try {
   & py -3.12 -c "import sysconfig,sys;print('PYVER',sys.version);print('PYPLAT',sysconfig.get_platform());print('PYEXE',sys.executable)" *> (Join-Path $out 'python-probe.log')
   Log "PY_PROBE_RC=$LASTEXITCODE"
 
-  $zip = Join-Path $out 'KnowledgeHub-2.0.72-Windows-x64.zip'
+  $zip = Join-Path $out 'KnowledgeHub-2.0.77-Windows-x64.zip'
   $rel = Join-Path $root 'release'
   New-Item -ItemType Directory -Force -Path $rel | Out-Null
   Expand-Archive -LiteralPath $zip -DestinationPath $rel -Force

@@ -2,7 +2,7 @@
 """A-10: full user flow on a real Windows 11 x64 **client desktop** guest.
 
 Runs INSIDE the QEMU/KVM Windows 11 Enterprise (x64, client) VM as the
-auto-logged-in user. Uses only the public 2.0.72 Windows ZIP and the shipped
+auto-logged-in user. Uses only the public 2.0.77 Windows ZIP and the shipped
 user-facing entries:
 
   1. environment (edition/build/arch/session/AVX/Python/WebView2).
@@ -34,7 +34,7 @@ import urllib.request
 import winreg
 from pathlib import Path
 
-VERSION = '2.0.72'
+VERSION = '2.0.77'
 APP_NAME = '知识中枢'
 PORTS = (8765, 8766, 8770, 8771)
 RESULT = {'version': VERSION, 'checks': {}, 'errors': []}

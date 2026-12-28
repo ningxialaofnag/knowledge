@@ -1,4 +1,4 @@
-name: A10 Windows 11 x64 client desktop (KVM guest) official 2.0.72 verification
+name: A10 Windows 11 x64 client desktop (KVM guest) official 2.0.77 verification
 
 on:
   push:
@@ -49,13 +49,13 @@ jobs:
           echo '=== python.org x64 Python 3.12.10 ==='
           curl -fL --retry 4 --retry-delay 5 -m 600 -o python-3.12.10-amd64.exe \
             'https://www.python.org/ftp/python/3.12.10/python-3.12.10-amd64.exe'
-          echo '=== public 2.0.72 Windows ZIP ==='
-          curl -fL --retry 4 --retry-delay 5 -m 600 -o KnowledgeHub-2.0.72-Windows-x64.zip \
-            'https://github.com/ningxialaofnag/knowledge/releases/download/v2.0.72/KnowledgeHub-2.0.72-Windows-x64.zip'
-          echo 'a26118305c15ce072cb841c2bd0542af8db4fe97b087c1c0f3fbbaab8f63e9f2  KnowledgeHub-2.0.72-Windows-x64.zip' | sha256sum -c -
+          echo '=== public 2.0.77 Windows ZIP ==='
+          curl -fL --retry 4 --retry-delay 5 -m 600 -o KnowledgeHub-2.0.77-Windows-x64.zip \
+            'https://github.com/ningxialaofnag/knowledge/releases/download/v2.0.77/KnowledgeHub-2.0.77-Windows-x64.zip'
+          echo '4b42d5fef1c92f679fea6ae65f2157ee042f82dbb8256fbaf5a9688b048333ba  KnowledgeHub-2.0.77-Windows-x64.zip' | sha256sum -c -
           cp "$GITHUB_WORKSPACE/.github/ci/a10_win11_x64_guest.py" "$GITHUB_WORKSPACE/.github/ci/provision.ps1" "$GITHUB_WORKSPACE/.github/ci/autounattend.xml" "$D/"
           cp "$GITHUB_WORKSPACE/docs/evidence/audit-20261227/a10-windows-x64-ci-20261227/verify/ocr-scan-ci.pdf" "$D/"
-          ls -l win11.iso python-3.12.10-amd64.exe KnowledgeHub-2.0.72-Windows-x64.zip ocr-scan-ci.pdf
+          ls -l win11.iso python-3.12.10-amd64.exe KnowledgeHub-2.0.77-Windows-x64.zip ocr-scan-ci.pdf
           sha256sum win11.iso python-3.12.10-amd64.exe ocr-scan-ci.pdf | tee "$D/downloads.sha256"
 
       - name: Build unattend seed ISO and KBOUT exchange disk
@@ -77,7 +77,7 @@ jobs:
           sudo mkfs.vfat -F 32 -n KBOUT "${LODEV}p1" > /dev/null
           sudo mkdir -p /mnt/kbout
           sudo mount -t vfat -o uid=$(id -u),gid=$(id -g) "${LODEV}p1" /mnt/kbout
-          cp provision.ps1 a10_win11_x64_guest.py python-3.12.10-amd64.exe KnowledgeHub-2.0.72-Windows-x64.zip ocr-scan-ci.pdf /mnt/kbout/
+          cp provision.ps1 a10_win11_x64_guest.py python-3.12.10-amd64.exe KnowledgeHub-2.0.77-Windows-x64.zip ocr-scan-ci.pdf /mnt/kbout/
           sync
           ls -la /mnt/kbout
           sudo umount /mnt/kbout
@@ -248,7 +248,7 @@ jobs:
           sync
           sudo umount /mnt/kbout || true
           sudo losetup -d "$LODEV" || true
-          rm -f out/python-3.12.10-amd64.exe out/KnowledgeHub-2.0.72-Windows-x64.zip out/provision.ps1 out/a10_win11_x64_guest.py out/ocr-scan-ci.pdf
+          rm -f out/python-3.12.10-amd64.exe out/KnowledgeHub-2.0.77-Windows-x64.zip out/provision.ps1 out/a10_win11_x64_guest.py out/ocr-scan-ci.pdf
           echo '=== out files ==='
           ls -la out || true
           if [ -f out/result.json ]; then
