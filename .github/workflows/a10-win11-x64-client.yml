@@ -71,10 +71,17 @@ jobs:
           printf 'SEED_ISO_BYTES=%s\n' "$(stat -c %s seed.iso)"
           truncate -s 2600M out.img
           parted -s out.img mklabel msdos mkpart primary fat32 1MiB 100%
-          export MTOOLS_SKIP_CHECK=1
-          mformat -i "out.img@@1M" -F -v KBOUT ::
-          mcopy -i "out.img@@1M" provision.ps1 a10_win11_x64_guest.py python-3.12.10-amd64.exe KnowledgeHub-2.0.72-Windows-x64.zip ocr-scan-ci.pdf ::/
-          mdir -i "out.img@@1M" ::/
+          LODEV=$(sudo losetup -fP --show out.img)
+          echo "LOOP=$LODEV"
+          ls -l "$LODEV"* || true
+          sudo mkfs.vfat -F 32 -n KBOUT "${LODEV}p1" > /dev/null
+          sudo mkdir -p /mnt/kbout
+          sudo mount -t vfat -o uid=$(id -u),gid=$(id -g) "${LODEV}p1" /mnt/kbout
+          cp provision.ps1 a10_win11_x64_guest.py python-3.12.10-amd64.exe KnowledgeHub-2.0.72-Windows-x64.zip ocr-scan-ci.pdf /mnt/kbout/
+          sync
+          ls -la /mnt/kbout
+          sudo umount /mnt/kbout
+          sudo losetup -d "$LODEV"
           echo '=== partition table of out.img ==='
           parted -s out.img unit MiB print 2>/dev/null | head -8 || true
           # Never print the temporary guest password.
@@ -252,8 +259,16 @@ jobs:
           du -sh "$D"/* 2>/dev/null | sort -h | tail -10 || true
           echo '=== keyloop.log ==='
           cat "$D/keyloop.log" 2>/dev/null || true
-          export MTOOLS_SKIP_CHECK=1
-          mcopy -i "out.img@@1M" -s '::*' out/ 2>&1 | tail -5 || true
+          LODEV=$(sudo losetup -fP --show out.img || true)
+          echo "EXTRACT_LOOP=$LODEV"
+          if [ -n "$LODEV" ]; then ls -l "$LODEV"* || true; fi
+          sudo mount -t vfat -o ro,uid=$(id -u),gid=$(id -g) "${LODEV}p1" /mnt/kbout || true
+          echo '=== KBOUT contents ==='
+          ls -la /mnt/kbout || true
+          cp -a /mnt/kbout/. out/ 2>&1 | tail -5 || true
+          sync
+          sudo umount /mnt/kbout || true
+          sudo losetup -d "$LODEV" || true
           rm -f out/python-3.12.10-amd64.exe out/KnowledgeHub-2.0.72-Windows-x64.zip out/provision.ps1 out/a10_win11_x64_guest.py out/ocr-scan-ci.pdf
           echo '=== out files ==='
           ls -la out || true
