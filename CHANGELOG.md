@@ -15,6 +15,17 @@
 - 从目录清单里移除某个来源后，它已入库的文档怎么处理（现在只是标记“来源不存在”）
 - 安装器配置页的多目录交互，需要真机再点一遍
 
+## [2.0.75] - 2026-12-28
+
+### 修复
+
+- **智能写作：工具其实一直没传给模型，智能体不可能查库（S-722）**：线上实测 `monitoring_tool_calls` 有 `kb_conv_search`/`kb_search` 调用记录，但 2.0.74 升级后首轮访谈仍把工具调用以原始 DSML 文本吐出来（`<｜｜DSML｜｜...>`），并且 `count_tokens` 日志 `tools=0`。根因是生产两条模型 `deepseek-flash`、`deepseek-v4-pro` 的 `abilities` 为 `[]`，native host 的 `func_call` 门控把所有工具置空（`host_api.py` `effective_funcs = ... if "func_call" in abilities else []`），模型只能凭提示词里的工具名硬编。已通过产品模型设置接口（`PUT /api/product/settings/models/llm/<uuid>`，带 `X-KB-Shell: 1`）为两条模型启用 `func_call` 与 `reasoning` 能力并落库；启用后复测：`monitoring_tool_calls` 出现 `profile_get`、`kb_conv_search`（两次）、`kb_search`，全部 success，模型不再输出原始 DSML。思考档位默认仍为 `provider_default`，未擅自关闭。
+- **智能写作：能直接写的请求仍为会议地点/议题停下来问两句（S-720 补充）**：2.0.74 的提示词只在“查不到且会写偏”时问，模型仍把会议地点/议题当作阻断项。`writing_interview.md` 规则 2 收紧为：只有核心任务本身（写什么/给谁看/文种/基于哪份材料）无法确定才提问；地点、议题、联系人、落款、字号、篇幅等可用合理默认或“待确认”占位的细节不要提问，写进 `open_questions` 让用户在确认卡里改。`PREP_AGENT_VERSION` 升到 `20261228-4` 并登记 `20261228-3` 指纹，升级后自动替换三只写前智能体提示词。
+
+### 说明
+
+- 2.0.74 已发布并本机升级；2.0.75 为提示词收紧与模型能力配置修复（后者是生产模型配置数据改动，不随包迁移到其它安装；其它安装若模型未勾选“函数调用”，需要在「设置 → 模型」勾选后智能体才能用工具）。
+
 ## [2.0.74] - 2026-12-28
 
 ### 修复
