@@ -68,6 +68,9 @@ entry_rows() {
   if wants start; then
     echo "开机自启|@reboot|sleep 25 && cd $HOME_DIR && $BOOT_CMD >> $HOME_DIR/logs/cron.log 2>&1"
   fi
+  if wants sync; then
+    echo "对话自动同步|* * * * *|cd $HOME_DIR && ./deploy/conv_sync_cron.sh"
+  fi
 }
 row_name() { printf '%s' "$1" | cut -d'|' -f1; }
 row_cron() { printf '%s' "$1" | cut -d'|' -f2; }
@@ -80,6 +83,7 @@ row_script() {
   case "$(row_cmd "$1")" in
     *health_guard.sh*) echo health_guard.sh ;;
     *stability.py*)    echo stability.py ;;
+    *conv_sync_cron.sh*) echo deploy/conv_sync_cron.sh ;;
     *start.sh*)        echo start.sh ;;
     *run.sh*)          echo run.sh ;;
     *)                 echo "" ;;

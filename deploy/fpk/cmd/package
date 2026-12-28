@@ -328,12 +328,12 @@ install_init() {
 _cron_install() {
     [ -x "${TARGET}/deploy/cron.sh" ] || { print_log "包内没有 deploy/cron.sh，跳过开机自启"; return 0; }
     local u="${TRIM_RUN_USERNAME:-}"
-    local args=(install --home "${TARGET}" --services start --boot-cmd "./run.sh start")
+    local args=(install --home "${TARGET}" --services start,sync --boot-cmd "./run.sh start")
     if [ -n "$u" ] && [ "$(id -u)" = "0" ]; then
         args+=(--user "$u")
     fi
     if bash "${TARGET}/deploy/cron.sh" "${args[@]}"; then
-        print_log "已登记开机自启（${u:-当前用户} 的 crontab：@reboot run.sh start）"
+        print_log "已登记开机自启与对话自动同步（${u:-当前用户} 的 crontab：@reboot + 每分钟检查）"
     else
         print_log "开机自启登记失败（不影响使用）：手动跑 ${TARGET}/deploy/cron.sh install"
     fi
@@ -399,6 +399,7 @@ upgrade_callback() {
     rm -f "${PKGVAR}/.deps_ready"
     _ensure_deps || print_log "依赖更新失败，服务可能起不来，请查看 ${LOG_FILE}"
     _ensure_agent_deps || { print_log "新智能体依赖更新失败，升级中止；请检查 ${LOG_FILE}"; return 1; }
+    _cron_install
     print_log "升级完成，数据目录 ${PKGVAR} 未改动"
     return 0
 }

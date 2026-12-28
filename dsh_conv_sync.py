@@ -165,23 +165,47 @@ def extract_parts(content):
     return out
 
 
-def read_session_events(path):
+def iter_session_events(path):
+    """流式读取 DSH 会话事件。
+
+    2026-12-29：飞牛 NAS 只有 8GB 内存，DSH 单个大会话压缩后可达 397MB，
+    旧实现用 capture_output 把整包解压进内存，同步进程被内核 OOM 杀掉。
+    这里按行流式解压，只保留解析出来的消息，内存不再随会话原文件体积线性膨胀。
+    """
     try:
-        p = subprocess.run(['zstd', '-dc', path], capture_output=True, timeout=120)
-        raw = p.stdout.decode('utf-8', 'ignore')
+        p = subprocess.Popen(
+            ['zstd', '-dc', path],
+            stdout=subprocess.PIPE, stderr=subprocess.DEVNULL,
+            text=True, encoding='utf-8', errors='ignore')
     except Exception as e:
         ru.log.warning('读取会话失败 %s: %s', path, e)
-        return []
-    evs = []
-    for line in raw.splitlines():
-        line = line.strip()
-        if not line:
-            continue
+        return
+    try:
+        for line in p.stdout:
+            line = line.strip()
+            if not line:
+                continue
+            try:
+                yield json.loads(line)
+            except Exception:
+                continue
+    finally:
         try:
-            evs.append(json.loads(line))
+            p.stdout.close()
         except Exception:
-            continue
-    return evs
+            pass
+        try:
+            p.wait(timeout=10)
+        except Exception:
+            try:
+                p.kill()
+            except Exception:
+                pass
+
+
+def read_session_events(path):
+    """兼容旧接口；同步主流程改用 iter_session_events 流式读取。"""
+    return list(iter_session_events(path))
 
 
 def collect_messages(evs):
@@ -383,7 +407,7 @@ def sync_sessions(state, verbose=True):
         # 便宜的短路：文件没变且已处理过就跳过
         if last >= 0 and mt <= state['sessions'].get(stkey + ':mtime', 0):
             continue
-        evs = read_session_events(f)
+        evs = iter_session_events(f)
         if not evs:
             continue
         msgs = collect_messages(evs)
