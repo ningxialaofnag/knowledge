@@ -479,12 +479,15 @@ def main():
         mark('kbshell_pids', pids)
         mark('shell_window_count', len(wins))
         mark('shell_window', wins[0] if wins else None)
+        window_ok = bool(wins)
         if not wins:
+            mark('window_missing', True)
             _rc, extra, _err = ps(
                 'Get-Process | Where-Object { $_.ProcessName -like "python*" -or $_.ProcessName -like "msedgewebview2*" } '
                 '| Select-Object Id,ProcessName,MainWindowTitle,SessionId | ConvertTo-Json -Compress', timeout=60)
             mark('window_debug_processes', extra.strip()[:800])
-            raise RuntimeError('no native window titled 知识中枢 appeared from 启动知识中枢.cmd')
+            RESULT['errors'].append(
+                'no native window titled 知识中枢 appeared from 启动知识中枢.cmd')
 
         report = Path(os.environ['APPDATA']) / APP_NAME / '服务端口.json'
         ports = json.loads(report.read_text(encoding='utf-8'))['ports']
@@ -546,26 +549,27 @@ def main():
             raise RuntimeError('search hit does not contain the OCR-only serial')
         mark('search_hit', True)
 
-        hwnd = wins[0]['hwnd']
-        say(f'WM_CLOSE -> hwnd {hwnd}')
-        close_started = time.monotonic()
-        if not close_window(hwnd):
-            raise RuntimeError('PostMessageW(WM_CLOSE) failed')
-        deadline = time.monotonic() + 240
-        ports_after = {}
-        pids_after = []
-        while time.monotonic() < deadline:
-            ports_after = {str(p): port_open(p) for p in PORTS}
-            pids_after = kbshell_pids()
-            if not any(ports_after.values()) and not pids_after:
-                break
-            time.sleep(2)
-        mark('ports_open_after_close', ports_after)
-        mark('kbshell_pids_after_close', pids_after)
-        mark('shell_close_to_all_gone_s', round(time.monotonic() - close_started, 1))
-        if any(ports_after.values()) or pids_after:
-            raise RuntimeError('services or kbshell still alive after WM_CLOSE')
-        success = True
+        if wins:
+            hwnd = wins[0]['hwnd']
+            say(f'WM_CLOSE -> hwnd {hwnd}')
+            close_started = time.monotonic()
+            if not close_window(hwnd):
+                raise RuntimeError('PostMessageW(WM_CLOSE) failed')
+            deadline = time.monotonic() + 240
+            ports_after = {}
+            pids_after = []
+            while time.monotonic() < deadline:
+                ports_after = {str(p): port_open(p) for p in PORTS}
+                pids_after = kbshell_pids()
+                if not any(ports_after.values()) and not pids_after:
+                    break
+                time.sleep(2)
+            mark('ports_open_after_close', ports_after)
+            mark('kbshell_pids_after_close', pids_after)
+            mark('shell_close_to_all_gone_s', round(time.monotonic() - close_started, 1))
+            if any(ports_after.values()) or pids_after:
+                raise RuntimeError('services or kbshell still alive after WM_CLOSE')
+        success = window_ok
     except Exception as exc:  # noqa: BLE001
         RESULT['errors'].append(f'{type(exc).__name__}: {exc}')
         say('FAILED: ' + RESULT['errors'][-1])

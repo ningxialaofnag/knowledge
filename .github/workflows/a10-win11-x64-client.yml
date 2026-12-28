@@ -103,6 +103,25 @@ jobs:
               pass
           s.close()
           PY
+          cat > key.py <<'PY'
+          import socket
+          import sys
+          import time
+          s = socket.socket(socket.AF_UNIX, socket.SOCK_STREAM)
+          s.settimeout(15)
+          s.connect(sys.argv[1])
+          try:
+              s.recv(65536)
+          except Exception:
+              pass
+          s.sendall(("sendkey %s\n" % sys.argv[2]).encode())
+          time.sleep(0.5)
+          try:
+              s.recv(65536)
+          except Exception:
+              pass
+          s.close()
+          PY
           qemu-system-x86_64 \
             -name kb-a10-win11-x64 \
             -enable-kvm -cpu host -smp 4 -m 10G \
@@ -130,8 +149,10 @@ jobs:
             > "$D/qemu.log" 2>&1 &
           QPID=$!
           echo "QEMU_PID=$QPID"
+          ( sleep 5; for k in $(seq 1 45); do python3 key.py "$D/monitor.sock" spc >/dev/null 2>&1 || true; sleep 3; done ) &
+          echo "KEY_LOOP_PID=$!"
           START=$(date +%s)
-          for i in $(seq 1 360); do
+          for i in $(seq 1 240); do
             if ! kill -0 "$QPID" 2>/dev/null; then
               echo "QEMU_EXITED after $(( $(date +%s) - START ))s"
               break
@@ -152,7 +173,7 @@ jobs:
             sleep 30
           done
           if kill -0 "$QPID" 2>/dev/null; then
-            echo "QEMU_TIMEOUT after 180 minutes"
+            echo "QEMU_TIMEOUT after 120 minutes"
             kill "$QPID" 2>/dev/null || true
             sleep 10
             kill -9 "$QPID" 2>/dev/null || true
