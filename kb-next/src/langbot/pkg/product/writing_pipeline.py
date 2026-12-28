@@ -28,6 +28,7 @@ PIPELINE_ROLES: tuple[tuple[str, str, str, str], ...] = (
 PREP_ROLE_ORDER = ('interview', 'plan', 'evidence')
 WRITING_ROLE_ORDER = ('draft', 'initial', 'detailed', 'revise', 'final')
 FAST_SKIP_ROLES = ('initial', 'detailed', 'revise')
+QUICK_SKIP_ROLES = ('initial', 'detailed', 'revise', 'final')
 ALL_ROLE_ORDER = tuple(role for _stage, role, _label, _short in PIPELINE_ROLES)
 ROLE_STAGE_IDS = {role: stage for stage, role, _label, _short in PIPELINE_ROLES}
 ROLE_LABELS = {role: label for _stage, role, label, _short in PIPELINE_ROLES}
@@ -103,6 +104,7 @@ def new_pipeline() -> dict[str, Any]:
         # 新 run 开始后，带其他 run_id 或缺失 run_id 的旧事件不得再改状态。
         'run_id': '',
         'fast': False,
+        'quick': False,
         'task': 'write',
         'status': 'idle',
         'round': 0,
@@ -139,6 +141,7 @@ def normalize_pipeline(value: Any) -> dict[str, Any]:
             target['error'] = str(item.get('error') or '')[:300]
     result['status'] = str(value.get('status') or 'idle')
     result['fast'] = bool(value.get('fast'))
+    result['quick'] = bool(value.get('quick'))
     task = str(value.get('task') or 'write')
     result['task'] = task if task in TASK_PIPELINE_ROLES else 'write'
     result['round'] = max(0, _as_int(value.get('round'), 0))
@@ -196,6 +199,11 @@ def _mark_fast_skipped(pipeline: dict[str, Any]) -> None:
         set_role_state(pipeline, role, 'skipped', round_no=1)
 
 
+def _mark_quick_skipped(pipeline: dict[str, Any]) -> None:
+    for role in QUICK_SKIP_ROLES:
+        set_role_state(pipeline, role, 'skipped', round_no=1)
+
+
 def _mark_task_skipped(pipeline: dict[str, Any]) -> None:
     task = str(pipeline.get('task') or 'write')
     allowed = set(TASK_PIPELINE_ROLES.get(task, TASK_PIPELINE_ROLES['write']))
@@ -211,6 +219,7 @@ def begin_prep(pipeline: Any, *, fresh: bool, run_id: str = '') -> dict[str, Any
     if run_id:
         result['run_id'] = str(run_id)
     result['fast'] = False
+    result['quick'] = False
     result['status'] = 'prepping'
     if not result['started_at']:
         result['started_at'] = _now()
@@ -237,7 +246,10 @@ def apply_prep_result(pipeline: Any, view: Any) -> dict[str, Any]:
     allowed = set(TASK_PIPELINE_ROLES.get(task, TASK_PIPELINE_ROLES['write']))
     if status == 'awaiting_confirm':
         for role in PREP_ROLE_ORDER:
-            set_role_state(result, role, 'completed' if role in allowed else 'skipped')
+            if role in ('plan', 'evidence') and str((view or {}).get('mode') or '') == 'quick':
+                set_role_state(result, role, 'skipped')
+            else:
+                set_role_state(result, role, 'completed' if role in allowed else 'skipped')
         _mark_task_skipped(result)
         result['status'] = 'awaiting_confirm'
     elif status == 'planning':
@@ -265,20 +277,28 @@ def apply_prep_result(pipeline: Any, view: Any) -> dict[str, Any]:
 
 
 def begin_writing(
-    pipeline: Any, *, fast: bool = False, task: str = '', run_id: str = ''
+    pipeline: Any,
+    *,
+    fast: bool = False,
+    quick: bool = False,
+    task: str = '',
+    run_id: str = '',
 ) -> dict[str, Any]:
     """Reset the execution half of the pipeline before a run."""
 
     result = normalize_pipeline(pipeline)
     result['run_id'] = str(run_id or '')
     result['fast'] = bool(fast)
+    result['quick'] = bool(quick)
     if task in TASK_PIPELINE_ROLES:
         result['task'] = task
     for role in PREP_ROLE_ORDER:
         allowed = set(TASK_PIPELINE_ROLES.get(str(result.get('task') or 'write'), ()))
         set_role_state(result, role, 'completed' if role in allowed else 'skipped')
     _reset_roles(result, WRITING_ROLE_ORDER)
-    if fast:
+    if quick:
+        _mark_quick_skipped(result)
+    elif fast:
         _mark_fast_skipped(result)
     else:
         _mark_task_skipped(result)
@@ -323,7 +343,9 @@ def apply_writing_event(pipeline: Any, event: Any) -> tuple[dict[str, Any], bool
         target_round = round_no if round_no and round_no > 0 else max(1, _as_int(result.get('round'), 1))
         result['round'] = target_round
         _reset_roles(result, WRITING_ROLE_ORDER)
-        if result.get('fast'):
+        if result.get('quick'):
+            _mark_quick_skipped(result)
+        elif result.get('fast'):
             _mark_fast_skipped(result)
         else:
             _mark_task_skipped(result)

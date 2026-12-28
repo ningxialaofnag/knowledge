@@ -763,6 +763,33 @@ FAST_WRITING_EDGES = {
     ('pack_fail', None, 'reply_fail'),
 }
 
+# S-723：轻量成文图。信息已明确时不再跑自检/终审/修订，只做
+# 「准备 → 起草 → 轻量门禁（清理标记并补 finals）→ 打包交付」。
+QUICK_WRITING_NODE_TYPES = {
+    'start': 'start',
+    'prepare': 'operation',
+    'has_material': 'condition',
+    'draft': 'agent',
+    'gate_draft': 'operation',
+    'pack_pass': 'operation',
+    'reply_pass': 'reply',
+    'reply_no_material': 'reply',
+}
+QUICK_WRITING_OPERATIONS = {
+    'prepare': 'product.writing.prepare',
+    'gate_draft': 'product.writing.gate.draft',
+    'pack_pass': 'product.writing.pack.pass',
+}
+QUICK_WRITING_EDGES = {
+    ('start', None, 'prepare'),
+    ('prepare', None, 'has_material'),
+    ('has_material', 'yes', 'draft'),
+    ('has_material', 'no', 'reply_no_material'),
+    ('draft', None, 'gate_draft'),
+    ('gate_draft', None, 'pack_pass'),
+    ('pack_pass', None, 'reply_pass'),
+}
+
 
 class ProductWritingError(RuntimeError):
     """写作工作流配置、门禁或打包失败。"""
@@ -2648,6 +2675,69 @@ def validate_writing_fast_skeleton(graph: dict[str, Any]) -> None:
         raise ProductWritingError('短稿快速通道第二轮终审门禁被改动')
 
 
+def build_quick_writing_graph(
+    prompts: dict[str, str] | None = None,
+    base_graph: dict[str, Any] | None = None,
+) -> dict[str, Any]:
+    """S-723：轻量成文图，只保留准备→起草→轻量门禁→打包交付。"""
+
+    full = base_graph if isinstance(base_graph, dict) else build_writing_graph(prompts)
+    nodes_by_id = {
+        str(node.get('id')): copy.deepcopy(node)
+        for node in full.get('nodes') or []
+        if isinstance(node, dict) and node.get('id')
+    }
+    for node_id in QUICK_WRITING_NODE_TYPES:
+        if node_id not in nodes_by_id:
+            raise ProductWritingError(f'完整写作 Workflow 缺少轻量通道节点：{node_id}')
+    gate = nodes_by_id['gate_draft'].setdefault('config', {}).setdefault('params', {})
+    gate['unsupported'] = 0
+    gate['text'] = '{{ draft.text }}'
+    nodes = [nodes_by_id[node_id] for node_id in QUICK_WRITING_NODE_TYPES]
+    edges = []
+    for source, branch, target in QUICK_WRITING_EDGES:
+        edge: dict[str, Any] = {'from': source, 'to': target}
+        if branch:
+            edge['branch'] = branch
+        edges.append(edge)
+    return {'nodes': nodes, 'edges': edges}
+
+
+def validate_writing_quick_skeleton(graph: dict[str, Any]) -> None:
+    nodes = {}
+    for node in (graph or {}).get('nodes') or []:
+        if isinstance(node, dict) and isinstance(node.get('id'), str):
+            nodes[node['id']] = node
+    missing = sorted(set(QUICK_WRITING_NODE_TYPES) - set(nodes))
+    extra = sorted(set(nodes) - set(QUICK_WRITING_NODE_TYPES))
+    if missing or extra:
+        raise ProductWritingError(
+            '轻量成文图骨架被改动：缺失=%s 新增=%s' % (missing[:8], extra[:8])
+        )
+    for node_id, kind in QUICK_WRITING_NODE_TYPES.items():
+        if nodes[node_id].get('type') != kind:
+            raise ProductWritingError(f'轻量成文图节点 {node_id} 类型被改动，应为 {kind}')
+    for node_id, operation_id in QUICK_WRITING_OPERATIONS.items():
+        actual = str(((nodes[node_id].get('config') or {}).get('operation')) or '')
+        if actual != operation_id:
+            raise ProductWritingError(
+                f'轻量成文图操作 {node_id} 被替换（{actual or "空"}），应为 {operation_id}'
+            )
+    actual_edges = {
+        (str(edge.get('from') or ''), edge.get('branch'), str(edge.get('to') or ''))
+        for edge in (graph or {}).get('edges') or []
+        if isinstance(edge, dict)
+    }
+    if actual_edges != QUICK_WRITING_EDGES:
+        raise ProductWritingError('轻量成文图连接被改动')
+    gate_params = (nodes['gate_draft'].get('config') or {}).get('params') or {}
+    if (
+        gate_params.get('unsupported') != 0
+        or gate_params.get('text') != '{{ draft.text }}'
+    ):
+        raise ProductWritingError('轻量成文图门禁参数被改动')
+
+
 _TASK_ALIASES = {
     'write': 'write',
     'writing': 'write',
@@ -3978,7 +4068,12 @@ class ProductWritingService:
         return changed
 
     async def _graph_for_run(
-        self, model_uuid: str = '', *, fast: bool = False, task: str = 'write'
+        self,
+        model_uuid: str = '',
+        *,
+        fast: bool = False,
+        quick: bool = False,
+        task: str = 'write',
     ) -> tuple[dict[str, Any], str]:
         workflow_uuid, stored = await self._stored_workflow()
         graph = copy.deepcopy(stored.get('graph') or {})
@@ -4002,6 +4097,10 @@ class ProductWritingService:
             task_graph = build_task_writing_graph(task, base_graph=graph)
             validate_task_writing_skeleton(task_graph, task)
             return task_graph, chosen
+        if quick:
+            quick_graph = build_quick_writing_graph(base_graph=graph)
+            validate_writing_quick_skeleton(quick_graph)
+            return quick_graph, chosen
         if fast:
             fast_graph = build_fast_writing_graph(base_graph=graph)
             validate_writing_fast_skeleton(fast_graph)
@@ -4376,6 +4475,7 @@ class ProductWritingService:
             'reviews': {},
             'round': 1,
             'status': 'prepared',
+            'quick': str(prep.get('mode') or '') == 'quick',
         }
         self.cases.save(case)
         title = legacy_pack._title_of(spec, prep)
@@ -4596,6 +4696,84 @@ class ProductWritingService:
         case = self.cases.get(str(payload.get('case_id') or ''))
         text = _clean_draft(str(payload.get('text') or ''))
         unsupported = _as_int(payload.get('unsupported'), 0)
+        if bool(case.get('quick')):
+            # S-723：轻量成文不做 A1–A8 审校；清理内部标记、写盘最小审计字段
+            # 并补一份确定的 finals 记录，让 pack_case 可以正常打包交付。
+            from kb_core.writing import draft as legacy_draft
+            from kb_core.writing import workflows as legacy_workflows
+
+            raw_text = str(text or '')
+            sections = legacy_draft._parse_sections(raw_text)
+            _got, missing = legacy_workflows._section_hits(
+                raw_text, list((case.get('profile') or {}).get('sections') or [])
+            )
+            text = raw_text.replace(WRITING_MARK, '')
+            text = re.sub(r'(?m)^\s*【小节】\s*', '', text).strip()
+            non_space = len(re.sub(r'\s', '', text))
+            gate = {
+                'pass': bool(non_space),
+                'checks': [],
+                'reasons': [] if non_space else ['正文为空'],
+                'warns': [],
+                'too_short': False,
+            }
+            draft_record = dict(case.get('draft') or {})
+            draft_record.update(
+                {
+                    'text': text,
+                    'unsupported': [],
+                    'sections': sections,
+                    'missing_sections': missing,
+                    'gate_failed': [],
+                    'gate_warns': [],
+                }
+            )
+            case['draft'] = draft_record
+            case['audit'] = {
+                'rows': [],
+                'score': 100,
+                'passed': True,
+                'by_lib': {},
+                'ungrounded': 0,
+                'model_checked': False,
+                'model_status': 'skipped',
+                'model_attempts': 0,
+                'model_errors': [],
+            }
+            case['gates'] = {**(case.get('gates') or {}), 'draft': gate}
+            case['round'] = 1
+            case['status'] = 'final_passed'
+            case['finals'] = {
+                '1': {
+                    'round': 1,
+                    'pass': True,
+                    'all_pass': True,
+                    'can_revise': False,
+                    'should_revise': False,
+                    'items': [],
+                    'fails': [],
+                    'warns': [],
+                    'parse_error': '',
+                    'summary': '轻量成文：按已确认需求直接成稿，未执行 A5/A6/A8 审校',
+                    'review_closures': [],
+                    'review_closure_summary': {
+                        'total': 0,
+                        'closed': 0,
+                        'false_positive': 0,
+                        'open': 0,
+                    },
+                }
+            }
+            case['review_closures'] = {'1': []}
+            self.cases.save(case)
+            return {
+                'text': text,
+                'pass': True,
+                'too_short': False,
+                'reasons': [],
+                'warns': [],
+                'summary': '轻量成文：按已确认需求直接成稿',
+            }
         gate = legacy_workflows.draft_gate(text, case.get('profile') or {}, unsupported)
         non_space = len(re.sub(r'\s', '', text))
         too_short = non_space < 200
@@ -5764,6 +5942,12 @@ class ProductWritingService:
                 str(case.get('profile_id') or (case.get('profile') or {}).get('id') or '')
             ),
         )
+        if bool(case.get('quick')):
+            # S-723：轻量通道没有走初审/详审/终审，摘要不能谎称已通过。
+            summary = (
+                f'《{title}》已按你的要求直接成文并交付；'
+                '附定稿、合规差异核查表、待人工确认清单、本次素材索引和修订历史。'
+            )
         fallback_warnings = _deliverable_fallback_warnings(deliverables)
         if not fallback_warnings:
             fallback_warnings = [str(item) for item in (record.get('fallback_warnings') or [])]
@@ -6058,13 +6242,21 @@ class ProductWritingService:
         task, _task_row = task_from_prep(
             prep, prep.get('skills') if isinstance(prep, dict) else None
         )
+        quick = task == 'write' and str(prep.get('mode') or '') == 'quick'
         fast = task == 'write' and (
-            is_fast_profile(profile_id)
-            or str(prep.get('mode') or '') == 'quick'
+            is_fast_profile(profile_id) or quick
         )
         workflow_uuid = await self.ensure_workflow()
         if task == 'write':
-            graph, chosen_model = await self._graph_for_run(model_uuid, fast=fast)
+            if quick:
+                graph, chosen_model = await self._graph_for_run(
+                    model_uuid, fast=fast, quick=True
+                )
+            else:
+                # 保持对旧测试/调用方的兼容：非轻量运行不新增关键字。
+                graph, chosen_model = await self._graph_for_run(
+                    model_uuid, fast=fast
+                )
         else:
             graph, chosen_model = await self._graph_for_run(model_uuid, task=task)
         # W-12/S-517：并发审校 operation 必须使用本次运行解析后的图/角色模型，

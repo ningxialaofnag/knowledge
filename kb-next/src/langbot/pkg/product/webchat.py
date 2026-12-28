@@ -2486,10 +2486,11 @@ class ProductWebChatService:
         if fresh is not None:
             conversation = fresh
         task, _task_row = task_from_prep(prep or {})
+        quick = task == 'write' and str((prep or {}).get('mode') or '') == 'quick'
         fast = task == 'write' and (
             is_fast_profile(profile)
             or is_fast_profile(str((prep or {}).get('profile_id') or ''))
-            or str((prep or {}).get('mode') or '') == 'quick'
+            or quick
         )
         # S-533：每次写作运行有自己的 run_id；begin/事件/完成回写都带它。
         # pipeline 状态里保存当前 run_id，旧流（甚至缺 run_id 的旧格式事件）
@@ -2500,7 +2501,7 @@ class ProductWebChatService:
         pipeline = await self._update_pipeline(
             conversation['uuid'],
             lambda current: begin_writing(
-                current, fast=fast, task=task, run_id=pipeline_run_id
+                current, fast=fast, quick=quick, task=task, run_id=pipeline_run_id
             ),
         )
         yield _event('pipeline', pipeline=pipeline)

@@ -15,6 +15,18 @@
 - 从目录清单里移除某个来源后，它已入库的文档怎么处理（现在只是标记“来源不存在”）
 - 安装器配置页的多目录交互，需要真机再点一遍
 
+## [2.0.76] - 2026-12-28
+
+### 修复
+
+- **智能写作：轻量通道确认后又跑 96 秒并在终审失败（S-723）**：2.0.75 复测「写一份300字全体会议通知」：首轮访谈 13.25s 直接出确认卡（模式 quick、无提问、跳过方案/证据，符合预期），但点确认后走的是既有「快写图」，仍依次跑起草 14s、强制自检 5s、终审 17.5s、修订 36s、二次自检 5s、二次终审 18s，合计 96.7s 且最终未通过。终审失败原因：① 快写图不跑 A5/A6，但 2.0.75 的快写图仍按 profile（notice 不是 promo）判断 `fast=False`，终审判「缺少 A5/A6 审校记录」两条 blocker；② 通知档案要求 ≥480 字、时限/联系人必含，而用户明确约 300 字；③ 自检给无依据句加 `【无检索依据…】` 标记、草稿保留 `【小节】` 标记，终审判内部标记入正文。
+- **修法**：新增 `build_quick_writing_graph` / `validate_writing_quick_skeleton`（`QUICK_WRITING_NODE_TYPES`）：轻量通道改为「准备 → 起草 → 轻量门禁 → 打包交付」，不跑强制自检、A5/A6、终审和修订；`_graph_for_run(quick=True)` 返回轻量图；`writing_pipeline.begin_writing(quick=True)` 把 initial/detailed/revise/final 标为 skipped，`apply_prep_result` 按 mode=quick 把 plan/evidence 标 skipped；`gate_draft_case` 对 quick 用例：按原始草稿解析章节（保留章节信息），清理 `【小节】` 前缀与 `【无检索依据…】` 标记，写一份确定的 `finals[1].all_pass=true`、空审校记录与空审计，使 `pack_case` 可直接打包。`webchat` 把 quick 传给图选择与流水线。
+
+### 说明
+
+- 轻量通道适用范围仍限：访谈首轮 `ready=true` + `mode=quick` + 不提问 + 写正文任务；其余请求走既有完整链/快写图，不受影响。
+- 2.0.75 的模型能力配置修复（`func_call`+`reasoning`）与访谈提问收紧已在本机生效，2.0.76 保留。
+
 ## [2.0.75] - 2026-12-28
 
 ### 修复

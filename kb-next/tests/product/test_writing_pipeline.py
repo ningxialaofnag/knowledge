@@ -198,3 +198,18 @@ def test_legacy_prep_state_can_rebuild_a_pipeline():
 
 def test_role_catalog_contains_eight_entries():
     assert len(PIPELINE_ROLES) == 8
+
+
+def test_quick_pipeline_skips_all_review_roles_and_prep_plan_evidence():
+    pipeline = begin_writing(new_pipeline(), fast=True, quick=True)
+    states = _states(pipeline)
+    assert pipeline['quick'] is True
+    for role in ('initial', 'detailed', 'revise', 'final'):
+        assert states[role] == 'skipped', role
+    prepped = apply_prep_result(
+        new_pipeline(),
+        {'status': 'awaiting_confirm', 'task_type': 'write', 'mode': 'quick'},
+    )
+    prep_states = _states(prepped)
+    assert prep_states['interview'] == 'completed'
+    assert prep_states['plan'] == 'skipped' and prep_states['evidence'] == 'skipped'
