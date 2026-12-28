@@ -90,6 +90,7 @@ PREP_PROMPT_FILES = {
 # 写前智能体只需要读资料；绝不授予写文件、改知识库或出站平台权限。
 PREP_ALLOWED_TOOLS = {
     'interview': (
+        'kb_conv_search',
         'kb_search',
         'kb_stats',
         'doc_read',
@@ -99,16 +100,17 @@ PREP_ALLOWED_TOOLS = {
     ),
     'plan': (),
     'evidence': (
+        'kb_conv_search',
         'kb_search',
         'doc_read',
         'std_check',
     ),
 }
-PREP_MAX_TOOL_ITERATIONS = {'interview': 3, 'plan': 1, 'evidence': 2}
-DEFAULT_MIN_ROUNDS = 1
+PREP_MAX_TOOL_ITERATIONS = {'interview': 4, 'plan': 1, 'evidence': 3}
+DEFAULT_MIN_ROUNDS = 0
 DEFAULT_MAX_ROUNDS = 3
 MAX_AGENT_TOOLS_ITERATIONS = 3
-PREP_AGENT_VERSION = '20261224-2'
+PREP_AGENT_VERSION = '20261228-3'
 # 2026-12-20 首次发布的三只写前 Agent 的提示词指纹；仅当指令仍是旧默认时迁移，
 # 用户手工改过的提示词保留（版本标记后不再自动覆盖）。
 PREP_LEGACY_PROMPT_SHA256 = {
@@ -117,15 +119,18 @@ PREP_LEGACY_PROMPT_SHA256 = {
         '828219b95eef8cdf573923f776a663c6b49ae3097e2414652d47b18310db5b07',
         'a2f3f11e6c7cbe7f0df673555dbe06366301b692397f062e8fecedc015463c22',
         'a28214b0c13874adca85375bef8e74e0d89c9bf1a9f8cf1b1c55d35c2bd13b58',
+        '6c23b960ba130a7973288f73c5d20f97e730b95ae2206e43dbc47a71236b6cf8',
     },
     'plan': {
         'bf70bb552929427c61e05d7a988cbe8a7234994d5e122c3068cbce22f4990140',
         'f8e08bc2e3256a11b0e051f1e0afbe0d317c302ca86628482826adca00f3ca21',
         'f87dfc35d9bb6eecfb0efc4c5c2fc5086819898c568b2e361d997cc531e9db3b',
+        'af4d58eae73c1b4e77cea60ced89052802e782ef5e0967e9a7469463257c520c',
     },
     'evidence': {
         '9b5eb1c24f923851a23bdd6bbb3a064b8acd2f6ace08f6166de74e5e6c0c0849',
         '7f2e58ebe1c2a63e4748d2fcc24c2307403a4e0668280d1ea6c05346c1798869',
+        'f4bf86c2842946806b0f1e44f067e511eb22188f1f164f9ba3d8dfe1797f3b28',
     },
 }
 PREP_AGENT_TIMEOUT_SECONDS = 180
@@ -1001,6 +1006,7 @@ def _render_plan_text(
     *,
     task: str = '',
     need_brief: dict[str, Any] | None = None,
+    quick: bool = False,
 ) -> str:
     """Render a readable confirmation card body; no extra model call."""
 
@@ -1070,7 +1076,11 @@ def _render_plan_text(
         lines.append('硬约束：' + '；'.join(extra_constraints[:6]))
     items = evidence.get('items') if isinstance(evidence.get('items'), list) else []
     gaps = evidence.get('gaps') if isinstance(evidence.get('gaps'), list) else []
-    if task_kind != 'write':
+    if quick:
+        # 轻量通道：信息已经够，不再单独检索证据；不显示“没有依据/不会生成
+        # 定稿”这种吓人的提示，也不再多写一行废话。
+        pass
+    elif task_kind != 'write':
         lines.append(
             '原文：'
             + ('已读取，确认后按原稿处理。' if not items else '已读取原稿与可用素材。')
@@ -1112,6 +1122,34 @@ def _task_fallback_plan(state: dict[str, Any], task: str) -> tuple[dict[str, Any
         ],
     }
     return plan, {'items': [], 'gaps': []}
+
+
+def _quick_plan(state: dict[str, Any]) -> tuple[dict[str, Any], dict[str, Any]]:
+    """S-720：轻量通道不调方案/证据官，按文种配置与需求生成最小可写方案。"""
+
+    profile = state.get('profile') if isinstance(state.get('profile'), dict) else {}
+    sections: list[dict[str, Any]] = []
+    for name in profile.get('sections') or []:
+        title = str(name or '').strip()
+        if title:
+            sections.append(
+                {
+                    'title': title,
+                    'goal': '',
+                    'key_points': [],
+                    'evidence_needs': [],
+                    'target_words': 0,
+                }
+            )
+    plan = {
+        'title': '',
+        'sections': sections,
+        'task': 'write',
+        'quick': True,
+        'notes': ['轻量通道：需求已明确，未额外生成方案与证据。'],
+    }
+    evidence = {'items': [], 'gaps': [], 'skipped': True, 'reason': 'quick'}
+    return plan, evidence
 
 
 def _route_item_tuple(value: Any) -> tuple[str, ...]:
@@ -1466,6 +1504,7 @@ class ProductWritingPrepService:
             requested_skills = [legacy_skill] if legacy_skill else []
         return {
             'status': str(state.get('status') or ''),
+            'mode': str(state.get('mode') or 'standard'),
             'round': max(0, _as_int(state.get('answer_rounds'), 0))
             + (1 if state.get('status') == 'interviewing' else 0),
             'min_rounds': _as_int(state.get('min_rounds'), DEFAULT_MIN_ROUNDS),
@@ -1747,8 +1786,10 @@ class ProductWritingPrepService:
             maximum = _as_int(values.get('prep_max_rounds'), DEFAULT_MAX_ROUNDS)
         except Exception:  # noqa: BLE001 - 设置读取失败用默认值
             minimum, maximum = DEFAULT_MIN_ROUNDS, DEFAULT_MAX_ROUNDS
-        minimum = max(1, min(5, minimum))
-        maximum = max(2, min(8, maximum))
+        # S-720：默认不强制提问（0 轮）；能查到的/能直接写的请求直接进入成文。
+        # 设置里显式配置了最少轮数时仍按配置执行（0~5）。
+        minimum = max(0, min(5, minimum))
+        maximum = max(1, min(8, maximum))
         if maximum < minimum:
             maximum = minimum
         return minimum, maximum
@@ -1778,6 +1819,7 @@ class ProductWritingPrepService:
             'answer_rounds': 0,
             'min_rounds': min_rounds,
             'max_rounds': max_rounds,
+            'mode': 'standard',
             'brief': {'task': str(text or '')[:2000]},
             'frontier': [],
             'dialogue': [],
@@ -2100,6 +2142,8 @@ class ProductWritingPrepService:
         next_state = self._apply_route_task_fields(state, route_plan)
         next_state = self._apply_route_profile(next_state, route_plan)
         new_task = canonical_task(next_state.get('task_type')) or 'write'
+        # 换包重建会重新走方案/证据生成，不再沿用轻量通道标记。
+        next_state['mode'] = 'standard'
         if new_task != old_task:
             # 保留既有任务切换口径：审校/修改/润色等任务包变化走确定性计划。
             plan, evidence = _task_fallback_plan(next_state, new_task)
@@ -2423,6 +2467,7 @@ class ProductWritingPrepService:
                 and interview_task_now == 'write'
             ):
                 ready = False
+                state['mode'] = 'standard'
                 forced = '在整理方案前，再确认一下：以上需求理解是否准确？回“是”按此整理，或直接说要改的地方。'
                 visible = (visible + '\n\n' if visible else '') + forced
                 state['frontier'] = ['确认以上需求理解和关键假设']
@@ -2509,8 +2554,17 @@ class ProductWritingPrepService:
             state['brief'] = brief_with_hard_constraints(
                 state.get('brief') if isinstance(state.get('brief'), dict) else {}, need
             )
-            need_plan = prep_task in ('write', 'revise')
-            need_evidence = prep_task == 'write'
+            # S-720：轻量通道只在「模型判断信息已够 + 首轮直接 ready + 没向用户
+            # 提问 + 仍是写正文任务」时生效；需要完整方案/证据的请求照常走完整链。
+            quick = (
+                str(state.get('mode') or '') == 'quick'
+                # answer_rounds 记录的是用户回答轮数；首轮直接 ready 时为 0。
+                and _as_int(state.get('answer_rounds'), 0) == 0
+                and prep_task == 'write'
+            )
+            state['mode'] = 'quick' if quick else 'standard'
+            need_plan = prep_task in ('write', 'revise') and not quick
+            need_evidence = prep_task == 'write' and not quick
 
             # 需求清空：方案与证据并行；不再询问、不提前写正文。
             state['status'] = 'planning'
@@ -2519,7 +2573,9 @@ class ProductWritingPrepService:
                 yield {'type': 'route_plan', 'route_plan': route_plan}
                 yield {'type': 'writing_prep', 'prep': self.view(state)}
             progress_text = {
-                'write': '方案架构师与证据资料官正在并行准备…',
+                'write': '已理解需求，正在整理成文要点…'
+                if quick
+                else '方案架构师与证据资料官正在并行准备…',
                 'revise': '方案架构师正在整理修改方案…',
                 'review': '审校任务不需要重新写方案，准备确认审校范围…',
                 'polish': '润色任务不需要重新写方案，准备确认润色范围…',
@@ -2549,7 +2605,10 @@ class ProductWritingPrepService:
                     'state': 'started',
                 }
             try:
-                if active_prep_roles:
+                if quick:
+                    # 轻量通道：不调方案官/证据官，用文种配置生成最小方案卡。
+                    plan, evidence = _quick_plan(state)
+                elif active_prep_roles:
                     plan, evidence = await self._plan_and_evidence(
                         current,
                         state,
@@ -2599,6 +2658,7 @@ class ProductWritingPrepService:
                 need_brief=state.get('need_brief')
                 if isinstance(state.get('need_brief'), dict)
                 else None,
+                quick=quick,
             )
             # W-52 / S-564：方案/证据成功后，把本轮实际使用的临时 materials
             # 以有上限的纯文本快照随 prep state 落库；换包重算走同一份输入。
@@ -2644,7 +2704,16 @@ class ProductWritingPrepService:
             str(state.get('original_text') or user_text), str(state.get('skill') or ''), include_grilling=True
         )
         material_block = await self._material_block(conversation, materials)
-        prompt_extra = '\n\n'.join(part for part in (skill_block, material_block) if part)
+        try:
+            from kb_core.library_overview import build_overview
+
+            knowledge_overview = build_overview()
+        except Exception:  # noqa: BLE001 - 概览失败不能阻断访谈
+            logger.warning('读取知识库概览失败，访谈不带概览继续')
+            knowledge_overview = ''
+        prompt_extra = '\n\n'.join(
+            part for part in (knowledge_overview, skill_block, material_block) if part
+        )
         profile = state.get('profile') if isinstance(state.get('profile'), dict) else {}
         profile_line = (
             f'【文种配置】{profile.get("name") or profile.get("id") or ""}；'
@@ -2688,6 +2757,9 @@ class ProductWritingPrepService:
                 f'【本轮用户输入】\n{user_text}',
                 accept_hint,
                 task_hint,
+                '【本轮判断】先按【知识库概览】与角色规则查资料；信息已够就直接 '
+                'ready=true、mode=quick 且不要提问；确有查不到且会写偏的阻断问题才提问，'
+                '提问时 mode=standard。',
                 '请继续按角色规则访谈；只输出问题或收尾说明，并在末尾附【访谈状态】JSON。',
             ]
         )
@@ -2779,10 +2851,18 @@ class ProductWritingPrepService:
         state['ready'] = ready
         state['task_type'] = task_type
         state['need_brief'] = need_brief
+        raw_mode = str(parsed.get('mode') or '').strip().lower()
+        state['mode'] = (
+            'quick'
+            if raw_mode == 'quick' and ready and not frontier and not accepted_previous
+            and not force_close
+            else 'standard'
+        )
         if force_close:
             # 用户改口成对外介绍时，本轮就是确认轮：模型即使又列了问题，
             # 也不能让用户再答一轮；直接进入方案/证据，缺口交给方案卡提示。
             state['ready'] = True
+            state['mode'] = 'standard'
             state['frontier'] = []
             visible = ''
         state['dialogue'] = self._append_dialogue(state.get('dialogue'), 'user', user_text)
@@ -2810,6 +2890,14 @@ class ProductWritingPrepService:
         genre_block, _ = await self._skill_context(
             str(state.get('original_text') or ''), str(state.get('skill') or ''), include_grilling=False
         )
+        try:
+            from kb_core.library_overview import build_overview
+
+            overview_block = build_overview()
+        except Exception:  # noqa: BLE001 - 概览失败不阻断方案/证据
+            logger.warning('读取知识库概览失败，方案/证据不带概览继续')
+            overview_block = ''
+        plan_prompt_extra = '\n\n'.join(part for part in (overview_block, genre_block) if part)
         model_uuid = str(state.get('model_uuid') or '')
         prep_id = str(state.get('prep_id') or '')
         evidence_plan: dict[str, Any] = {}
@@ -2901,14 +2989,14 @@ class ProductWritingPrepService:
                     self._call_agent(
                         'plan',
                         text=plan_user,
-                        prompt_extra=genre_block,
+                        prompt_extra=plan_prompt_extra,
                         model_uuid=model_uuid,
                         conversation_id=f'prep:{prep_id}:plan:{uuid.uuid4().hex}',
                     ),
                     self._call_agent(
                         'evidence',
                         text=evidence_user,
-                        prompt_extra='',
+                        prompt_extra=overview_block,
                         model_uuid=model_uuid,
                         conversation_id=evidence_conversation_id,
                     ),
@@ -2917,7 +3005,7 @@ class ProductWritingPrepService:
                 plan_text = await self._call_agent(
                     'plan',
                     text=plan_user,
-                    prompt_extra=genre_block,
+                    prompt_extra=plan_prompt_extra,
                     model_uuid=model_uuid,
                     conversation_id=f'prep:{prep_id}:plan:{uuid.uuid4().hex}',
                 )
@@ -2925,7 +3013,7 @@ class ProductWritingPrepService:
                 evidence_text = await self._call_agent(
                     'evidence',
                     text=evidence_user,
-                    prompt_extra='',
+                    prompt_extra=overview_block,
                     model_uuid=model_uuid,
                     conversation_id=evidence_conversation_id,
                 )

@@ -9,8 +9,9 @@ from __future__ import annotations
 
 from typing import Mapping
 
-# 29 个产品 Host 工具（与 writing.ROLE_ALLOWED_TOOLS / webchat._default_chat_tools 对齐）。
+# 30 个产品 Host 工具（与 writing.ROLE_ALLOWED_TOOLS / webchat._default_chat_tools 对齐）。
 TOOL_LABELS: dict[str, str] = {
+    'kb_conv_search': '对话记录检索',
     'kb_search': '知识库检索',
     'kb_ingest': '知识入库',
     'kb_stats': '知识库统计',

@@ -61,9 +61,9 @@ PRODUCT_SETTING_KEYS: dict[str, dict[str, Any]] = {
     },
     'prep_min_rounds': {
         'type': 'integer',
-        'description': '写前需求访谈最少问答轮数',
-        'default': 1,
-        'minimum': 1,
+        'description': '写前需求访谈最少问答轮数（0 = 不强制，能直接写就直接写）',
+        'default': 0,
+        'minimum': 0,
         'maximum': 5,
         'section': 'workflow',
     },

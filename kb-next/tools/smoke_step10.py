@@ -28,7 +28,7 @@ for path in (ROOT / 'src', ROOT / 'tools'):
 EXPECTED_TOOLS = {
     'diagram_make', 'doc_add_image', 'doc_check', 'doc_from_template', 'doc_long_write', 'doc_read',
     'doc_render', 'doc_revise', 'doc_rules', 'doc_template_list', 'doc_template_outline', 'doc_write',
-    'kb_ingest', 'kb_list_folders', 'kb_search', 'kb_stats', 'pdf_write', 'ppt_write', 'profile_get',
+    'kb_conv_search', 'kb_ingest', 'kb_list_folders', 'kb_search', 'kb_stats', 'pdf_write', 'ppt_write', 'profile_get',
     'profile_set', 'skill_list', 'skill_load', 'skill_read_file', 'std_check', 'web_search', 'xlsx_write',
 }
 RETIRED_ATTRS = ('rag_mgr', 'rag_runtime_service', 'knowledge_service', 'vector_db_mgr')

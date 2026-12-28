@@ -871,6 +871,12 @@ class ProductWebChatService:
     def _chat_prompt() -> str:
         prompt = CHAT_PROMPT_PATH.read_text(encoding='utf-8').strip()
         try:
+            from kb_core.library_overview import build_overview
+
+            prompt += '\n\n' + build_overview()
+        except Exception:  # noqa: BLE001 - 概览失败不阻断对话
+            pass
+        try:
             from kb_core import profile as legacy_profile
 
             block = legacy_profile.prompt_block()
@@ -883,6 +889,7 @@ class ProductWebChatService:
     @staticmethod
     def _default_chat_tools() -> list[str]:
         tools = [
+            'kb_conv_search',
             'kb_search',
             'kb_ingest',
             'kb_stats',
@@ -1907,7 +1914,7 @@ class ProductWebChatService:
                 for key in (
                     'brief', 'plan', 'evidence', 'profile_id', 'skill',
                     'need_brief', 'task_type', 'route_plan', 'skills', 'route_version',
-                    'base_draft', 'review_context',
+                    'base_draft', 'review_context', 'mode',
                 )
             }
             task_text = str(state.get('original_text') or confirmation_text)
@@ -2482,6 +2489,7 @@ class ProductWebChatService:
         fast = task == 'write' and (
             is_fast_profile(profile)
             or is_fast_profile(str((prep or {}).get('profile_id') or ''))
+            or str((prep or {}).get('mode') or '') == 'quick'
         )
         # S-533：每次写作运行有自己的 run_id；begin/事件/完成回写都带它。
         # pipeline 状态里保存当前 run_id，旧流（甚至缺 run_id 的旧格式事件）
@@ -2534,6 +2542,20 @@ class ProductWebChatService:
                     logger.warning('读取写作会话资料失败：%s', exc)
                 if prep and self.prep is not None:
                     writing_materials.extend(self.prep.evidence_materials(prep))
+                # S-720：轻量通道没有证据官；用户本次诉求本身就是依据，
+                # 不能因为没有外部材料停在“无素材/不生成定稿”。
+                if (
+                    prep
+                    and str(prep.get('mode') or '') == 'quick'
+                    and not writing_materials
+                ):
+                    writing_materials.append(
+                        {
+                            'title': '用户本次需求',
+                            'source': '用户输入',
+                            'text': str(text or ''),
+                        }
+                    )
                 result = await runner(
                     {
                         'context': await self._request_context(workspace_uuid=execution.workspace_uuid),

@@ -179,6 +179,7 @@ REVIEW_CLOSURE_LEGACY_PROMPT_SHA256 = {
 }
 # 只允许角色使用只读/资料类 Host 工具；角色不能直接写文件或改知识库。
 ROLE_ALLOWED_TOOLS = {
+    'kb_conv_search',
     'kb_search',
     'kb_stats',
     'doc_read',
@@ -194,6 +195,7 @@ ROLE_ALLOWED_TOOLS = {
     'activate',
 }
 ROLE_TOOL_NAMES = {
+    'kb_conv_search',
     'kb_search',
     'kb_ingest',
     'kb_stats',
@@ -6056,7 +6058,10 @@ class ProductWritingService:
         task, _task_row = task_from_prep(
             prep, prep.get('skills') if isinstance(prep, dict) else None
         )
-        fast = task == 'write' and is_fast_profile(profile_id)
+        fast = task == 'write' and (
+            is_fast_profile(profile_id)
+            or str(prep.get('mode') or '') == 'quick'
+        )
         workflow_uuid = await self.ensure_workflow()
         if task == 'write':
             graph, chosen_model = await self._graph_for_run(model_uuid, fast=fast)

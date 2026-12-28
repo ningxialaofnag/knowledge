@@ -101,8 +101,9 @@ def test_parse_state_takes_trailing_block_and_ignores_body_json():
     assert state is None
 
 
-def test_default_round_policy_is_one_to_three_and_accept_texts():
-    assert DEFAULT_MIN_ROUNDS == 1
+def test_default_round_policy_is_zero_to_three_and_accept_texts():
+    # S-720：默认不强制提问，能直接写的请求 0 轮进入成文。
+    assert DEFAULT_MIN_ROUNDS == 0
     assert DEFAULT_MAX_ROUNDS == 3
     for text in ('是', '是，就按推荐', '就按推荐', '都按推荐', '可以，按你推荐的来', '确认理解'):
         assert is_accept_text(text), text
@@ -653,3 +654,98 @@ def test_interview_state_repair_keeps_context_and_does_not_use_generic_state(mon
     assert state['brief']['audience'] == '各生产单位'
     assert '已发送给用户' not in state['plan_text']
     assert any(role == 'interview' for role, _ in calls) and len([1 for role, _ in calls if role == 'interview']) == 2
+
+
+def _quick_interview_output(**overrides):
+    state = {
+        'ready': True,
+        'mode': 'quick',
+        'frontier': [],
+        'task_type': 'write',
+        'need_brief': {
+            'genre': {'id': 'gongwen', 'name': '通知', 'confidence': 0.9},
+            'domains': [],
+            'task': {'id': 'write', 'name': '写作'},
+            'audience': '全体员工',
+            'format': 'docx',
+            'constraints': [],
+        },
+        'brief': {
+            'task': '写一份明天上午九点开会的会议通知',
+            'doc_type': '通知',
+            'audience': '全体员工',
+            'must_include': ['明天上午九点开会'],
+        },
+    }
+    state.update(overrides)
+    return _interview_output('', state)
+
+
+def test_first_turn_quick_mode_skips_plan_and_evidence_calls(monkeypatch):
+    """S-720：模型判断能直接写（首轮 ready + mode=quick），不调方案/证据官。"""
+    service, webchat = _service()
+    service._round_policy = lambda: (0, 3)  # type: ignore[method-assign]
+    conv = _conversation(webchat)
+    calls: list[str] = []
+
+    async def fake_agent(role, *, text, prompt_extra, model_uuid, conversation_id):
+        calls.append(role)
+        assert role == 'interview', f'轻量通道不应调用 {role}'
+        return _quick_interview_output()
+
+    monkeypatch.setattr(service, '_call_agent', fake_agent)
+
+    events = asyncio.run(_collect(service, conv, '写一份明天上午九点开会的会议通知'))
+    assert events[-1]['type'] == 'result'
+    assert calls == ['interview']
+    view = events[-1]['prep']
+    assert view['status'] == 'awaiting_confirm'
+    assert view['mode'] == 'quick'
+    assert '确认并开始写作' in events[-1]['text']
+    assert '不会生成定稿' not in events[-1]['text']
+    state = conv['meta']['writing_prep']
+    assert state['plan']['quick'] is True
+    assert state['evidence'].get('skipped') is True
+
+
+def test_quick_mode_is_not_used_after_interview_asked_questions(monkeypatch):
+    """S-720：问过用户一轮后不再走轻量通道，方案/证据照常准备。"""
+    service, webchat = _service()
+    service._round_policy = lambda: (0, 3)  # type: ignore[method-assign]
+    conv = _conversation(webchat)
+    calls: list[str] = []
+
+    async def fake_agent(role, *, text, prompt_extra, model_uuid, conversation_id):
+        calls.append(role)
+        if role == 'interview':
+            n = calls.count('interview')
+            if n == 1:
+                return _interview_output(
+                    'Q1 这份通知发给谁？建议：全体员工。',
+                    {
+                        'ready': False,
+                        'mode': 'standard',
+                        'frontier': ['读者'],
+                        'brief': {'task': '写一份明天上午九点开会的会议通知'},
+                    },
+                )
+            return _quick_interview_output(brief={
+                'task': '写一份明天上午九点开会的会议通知',
+                'doc_type': '通知',
+                'audience': '全体员工',
+                'must_include': ['明天上午九点开会'],
+            })
+        if role == 'plan':
+            return json.dumps({'title': '会议通知', 'sections': [{'title': '通知事项'}]}, ensure_ascii=False)
+        if role == 'evidence':
+            return json.dumps({'items': [], 'gaps': []}, ensure_ascii=False)
+        raise AssertionError(role)
+
+    monkeypatch.setattr(service, '_call_agent', fake_agent)
+
+    first = asyncio.run(_collect(service, conv, '写一份明天上午九点开会的会议通知'))
+    assert first[-1]['prep']['status'] == 'interviewing'
+    second = asyncio.run(_collect(service, conv, '是，按推荐'))
+    assert second[-1]['prep']['status'] == 'awaiting_confirm'
+    assert second[-1]['prep']['mode'] == 'standard'
+    assert calls.count('plan') == 1 and calls.count('evidence') == 1

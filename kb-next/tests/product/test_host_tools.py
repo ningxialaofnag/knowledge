@@ -40,6 +40,7 @@ EXPECTED_TOOLS = {
     'doc_template_list',
     'doc_template_outline',
     'doc_write',
+    'kb_conv_search',
     'kb_ingest',
     'kb_list_folders',
     'kb_search',

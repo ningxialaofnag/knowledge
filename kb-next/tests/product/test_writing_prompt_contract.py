@@ -46,15 +46,19 @@ def test_prewriting_prompts_forbid_unconfirmed_or_unsupported_requirements():
     assert '不得删、合并、改名' in interview
     assert 'Markdown、表格、对比表、进度表、对应表' in interview
     assert '不写给写手的编写口径' in interview
-    assert '默认最多提问 1 轮' in interview
-    assert '最多问 3 个关键问题' in interview
+    assert '能直接写就不问' in interview
+    assert '一个问题都不要问' in interview
+    assert '最多提问 1 轮' in interview
+    assert '1~2 个问题' in interview
     assert '就按推荐' in interview
     assert 'need_brief' in interview and 'task_type' in interview
     assert '不得编造' in interview
     assert '至少完成 2 轮' not in interview
+    assert 'kb_conv_search' in interview
+    assert '豆包' in interview
     assert '章节名称、顺序和数量' in plan
     assert '不得要求 Markdown、表格、对比表、进度表、对应表' in plan
-    assert PREP_AGENT_VERSION == '20261224-2'
+    assert PREP_AGENT_VERSION == '20261228-3'
     # 生产 2026-12-21 装上的默认访谈提示词（a2f3f11e…）仍需在升级时被识别为默认，
     # 这样重启后能换成本次减负版；用户手工改过的提示词不会命中。
     assert 'a2f3f11e6c7cbe7f0df673555dbe06366301b692397f062e8fecedc015463c22' in (

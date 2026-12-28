@@ -1228,7 +1228,7 @@
       const timeout = $('#agentFlowTimeout');
       if (timeout) timeout.value = policy.run_timeout_seconds == null ? 3600 : policy.run_timeout_seconds;
       const prepMin = $('#agentPrepMin');
-      if (prepMin) prepMin.value = policy.prep_min_rounds == null ? 1 : policy.prep_min_rounds;
+      if (prepMin) prepMin.value = policy.prep_min_rounds == null ? 0 : policy.prep_min_rounds;
       const prepMax = $('#agentPrepMax');
       if (prepMax) prepMax.value = policy.prep_max_rounds == null ? 3 : policy.prep_max_rounds;
       setState('agentFlowState', '已载入');
@@ -1287,14 +1287,14 @@
   async function saveAgentFlowPolicy() {
     const revise = $('#agentFlowRevise').checked;
     const timeout = Number($('#agentFlowTimeout').value);
-    const prepMin = Number($('#agentPrepMin')?.value || 1);
+    const prepMin = Number($('#agentPrepMin')?.value || 0);
     const prepMax = Number($('#agentPrepMax')?.value || 3);
     if (!Number.isFinite(timeout) || timeout < 1 || timeout > 7200) {
       setState('agentFlowState', '超时需在 1~7200 秒之间');
       return;
     }
-    if (!Number.isInteger(prepMin) || !Number.isInteger(prepMax) || prepMin < 1 || prepMin > 5 || prepMax < 2 || prepMax > 8 || prepMin > prepMax) {
-      setState('agentFlowState', '访谈轮数需满足 1≤最少≤最多≤8');
+    if (!Number.isInteger(prepMin) || !Number.isInteger(prepMax) || prepMin < 0 || prepMin > 5 || prepMax < 1 || prepMax > 8 || prepMin > prepMax) {
+      setState('agentFlowState', '访谈轮数需满足 0≤最少≤最多≤8（最少为 0 表示不强制提问）');
       return;
     }
     setState('agentFlowState', '保存流程策略…');

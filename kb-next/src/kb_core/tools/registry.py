@@ -385,6 +385,7 @@ def load_builtin_tools() -> list[str]:
         doc_skill,
         doc_template,
         doc_write,
+        kb_conv_search,
         kb_ingest,
         kb_search,
         long_doc,
