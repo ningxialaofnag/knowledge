@@ -15,6 +15,18 @@
 - 从目录清单里移除某个来源后，它已入库的文档怎么处理（现在只是标记“来源不存在”）
 - 安装器配置页的多目录交互，需要真机再点一遍
 
+## [2.0.78] - 2026-12-29
+
+### 修复
+
+- 飞牛 FPK 安装后桌面不出现「知识中枢」图标、手机飞牛 App 也看不到应用。应用中心只在解包后的 `target/ui/config`（即 `app.tgz` 内）注册入口；此前 `ui/` 只放在 FPK 外层，`app_service`/`app_open`/`app_shortcut` 全为空。现改为把 `ui/config` 与图标随 `kb/` 一起打进 `app.tgz`，FPK 外层继续保留以兼容旧版；manifest 补 `desktop_applaunchname=kb-agent.main`、去掉 `install_type=root`，入口去掉会干扰注册的空 `desc`/`port`/`control` 字段。打包时新增悬空软链检查与 `ui/config`、`ui/images/icon_256.png` 存在性检查。
+- 飞牛包用户的 `/home/<user>` 可能不存在，导致安装期 `pip`/`uv` 与运行期缓存写 `$HOME/.cache` 失败。安装/升级脚本与 `run.sh` 统一把 `HOME`、pip/uv 缓存与 `TMPDIR` 指到包自己的可写数据目录。
+- 安装预检不再要求已移除的旧 `agent/` 目录，避免 2.x 精简包被误判为缺少载荷。
+
+### 验证
+
+- 飞牛 FNOS 实机重装 `kb-agent_2.0.78_all.fpk`：`app_service` 1 行（`kb-agent.main`，网关 `/app/kb-agent`）、`app_open` 1 行、`app_shortcut` 1 行（`desktop`）；应用启动后 `/api/about` 返回 `2.0.78`，`/api/health` 正常。
+
 ## [2.0.77] - 2026-12-28
 
 ### 修复

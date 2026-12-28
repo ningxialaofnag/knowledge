@@ -54,6 +54,12 @@ export KB_API_URL="http://127.0.0.1:${API_PORT}"
 export KB_GATEWAY_SOCKET="$SOCK"
 export KB_GATEWAY_PREFIX="$PREFIX"
 export KB_ROOT="$ROOT"
+# 包用户的 /home/<user> 在部分 fnOS 安装方式下不存在，运行期缓存统一放数据目录
+export HOME="${VAR}/home"
+export XDG_CACHE_HOME="${VAR}/cache"
+export PIP_CACHE_DIR="${VAR}/cache/pip"
+export UV_CACHE_DIR="${VAR}/cache/uv"
+mkdir -p "$HOME" "$XDG_CACHE_HOME" "$PIP_CACHE_DIR" "$UV_CACHE_DIR" 2>/dev/null || true
 export HF_HUB_OFFLINE=1
 export PYTHONUNBUFFERED=1
 unset HTTP_PROXY HTTPS_PROXY ALL_PROXY http_proxy https_proxy all_proxy

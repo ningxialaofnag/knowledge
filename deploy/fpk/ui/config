@@ -2,18 +2,13 @@
     ".url": {
         "kb-agent.main": {
             "title": "知识中枢·办公智能体",
-            "desc": "读文档、写文件、做材料；手机也能使唤",
             "icon": "images/icon_{0}.png",
             "type": "iframe",
-            "protocol": "http",
-            "port": "",
+            "protocol": "",
             "url": "/app/kb-agent/",
             "allUsers": true,
             "gatewaySocket": "kb/run/kb.sock",
-            "gatewayPrefix": "/app/kb-agent",
-            "control": {
-                "accessPerm": "readonly"
-            }
+            "gatewayPrefix": "/app/kb-agent"
         }
     }
 }

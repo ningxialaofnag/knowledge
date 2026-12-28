@@ -85,6 +85,7 @@ rsync -a --delete \
     --exclude='docs/会话存档' \
     --exclude='/docs/evidence' --exclude='/docs/design' \
     --exclude='/kb-next-dev' --exclude='.pytest_cache' --exclude='.ruff_cache' \
+    --exclude='/docs/shots' \
     --exclude='/AUDIT_REPORT.md' --exclude='/AUDIT_TASK.md' --exclude='/IMPROVEMENT_REPORT.md' \
     --exclude='/PHASE*_REPORT.md' --exclude='/VERIFY_REPORT.md' --exclude='/TASK_*.md' \
     --exclude='/复制说明-*.md' \
@@ -167,7 +168,24 @@ pack() {  # pack <源目录> <输出文件>
 echo "[build] 打包 app.tgz（载荷在 kb/ 下）"
 mkdir -p "$BUILD/app"
 mv "$BUILD/payload" "$BUILD/app/kb"
+# 新版 fnOS 从 app.tgz 解出的 target 目录读 desktop_uidir/config 来注册桌面入口
+# （app_service）。入口配置必须和 kb/ 一起进 app.tgz；只放 FPK 外层时
+# 应用能装能启动，但桌面不出现图标、手机飞牛 App 也看不到应用。
+# FPK 外层 ui 继续保留，兼容旧版 fnOS。
+cp -r "$FPK/ui" "$BUILD/app/ui"
+# 悬空软链会让应用中心设置目录权限时 acl_get_file 失败（10234），
+# 打包前拦下来，不要等装到真机才发现。
+DANGLING="$(find "$BUILD/app" -type l 2>/dev/null | while IFS= read -r l; do [ -e "$l" ] || printf '%s\n' "$l"; done)"
+if [ -n "$DANGLING" ]; then
+    echo "[build] ✗ 载荷里有悬空软链，飞牛安装会报 10234：" >&2
+    printf '%s\n' "$DANGLING" >&2
+    exit 1
+fi
 pack "$BUILD/app" "$BUILD/stage/app.tgz" || exit 1
+tar tzf "$BUILD/stage/app.tgz" | grep -qx './ui/config' \
+    || { echo "[build] ✗ app.tgz 里缺 ui/config，桌面图标不会注册" >&2; exit 1; }
+tar tzf "$BUILD/stage/app.tgz" | grep -qx './ui/images/icon_256.png' \
+    || { echo "[build] ✗ app.tgz 里缺 ui/images/icon_256.png" >&2; exit 1; }
 
 # ---- 3.5 载荷自检：MCP 路由必须在包里（S-131，2026-12-13）----
 # 起因：0.0.57 的「代码原地覆盖」式升级用一份没有 mcp_http 挂载块的 app.py

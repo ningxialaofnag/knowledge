@@ -21,6 +21,22 @@ _ensure_dirs() {
     fi
 }
 
+_prepare_user_env() {
+    # fnOS 给包用户建了 /home/<user> 的 passwd 记录，但不一定真的建目录；
+    # pip / uv 默认往 $HOME/.cache 写，目录不在就 Permission denied。
+    # 统一把 HOME 和各类缓存指到包自己的可写数据目录（在所选存储卷上）。
+    export HOME="${PKGVAR}/home"
+    export XDG_CACHE_HOME="${PKGVAR}/cache"
+    export PIP_CACHE_DIR="${PKGVAR}/cache/pip"
+    export UV_CACHE_DIR="${PKGVAR}/cache/uv"
+    export TMPDIR="${PKGVAR}/tmp"
+    mkdir -p "$HOME" "$XDG_CACHE_HOME" "$PIP_CACHE_DIR" "$UV_CACHE_DIR" "$TMPDIR" || return 1
+    if [ "$(id -u)" = "0" ] && [ -n "${TRIM_RUN_USERNAME:-}" ]; then
+        chown -R "${TRIM_RUN_USERNAME}:${TRIM_RUN_GROUPNAME:-${TRIM_RUN_USERNAME}}" \
+              "$HOME" "$XDG_CACHE_HOME" "$TMPDIR" 2>/dev/null || true
+    fi
+}
+
 _gen_pass() {
     tr -dc 'A-Za-z0-9' </dev/urandom 2>/dev/null | head -c 18
 }
@@ -266,7 +282,6 @@ _preflight() {
 _check_payload() {
     local ok=0
     [ -f "${TARGET}/app.py" ] || { print_log "缺少 ${TARGET}/app.py"; ok=1; }
-    [ -d "${TARGET}/agent" ] || { print_log "缺少 ${TARGET}/agent"; ok=1; }
     [ -f "${TARGET}/kb-next/main.py" ] || { print_log "缺少新智能体入口 ${TARGET}/kb-next/main.py"; ok=1; }
     [ -f "${TARGET}/kb-next/uv.lock" ] || { print_log "缺少新智能体依赖锁 ${TARGET}/kb-next/uv.lock"; ok=1; }
     [ -f "${TARGET}/kb-next/src/langbot/pkg/product/web_user/routes_shell.py" ] \
@@ -329,6 +344,7 @@ install_callback() {
     step_log "install_callback"
     # 到这里应用中心已创建 PKGVAR/PKGETC 并 chown 给应用用户，可以落盘了
     _ensure_dirs || { print_log "无法初始化数据目录 ${PKGVAR}"; return 1; }
+    _prepare_user_env || { print_log "无法初始化用户缓存目录 ${PKGVAR}/cache"; return 1; }
     _preflight || return 1
     _write_env
     _seed_models_json
@@ -375,6 +391,7 @@ upgrade_init() {
 upgrade_callback() {
     step_log "upgrade_callback"
     _ensure_dirs || return 1
+    _prepare_user_env || return 1
     # 升级不覆盖用户配置，只补缺失项；依赖有变化就重装
     _sync_env_on_upgrade || return 1
     _seed_models_json
