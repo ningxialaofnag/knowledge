@@ -32,7 +32,7 @@ jobs:
         run: |
           set -euo pipefail
           sudo apt-get update -qq
-          sudo apt-get install -y -qq qemu-system-x86 ovmf swtpm genisoimage mtools dosfstools python3-pil
+          sudo apt-get install -y -qq qemu-system-x86 ovmf swtpm genisoimage mtools dosfstools parted python3-pil
           qemu-system-x86_64 --version | head -1
           ls -l /usr/share/OVMF | head -20 || true
           ls -l /usr/share/ovmf | head -20 || true
@@ -69,11 +69,14 @@ jobs:
           cp seed-autounattend.xml seed/autounattend.xml
           genisoimage -quiet -o seed.iso -J -R -V KBSEED seed
           printf 'SEED_ISO_BYTES=%s\n' "$(stat -c %s seed.iso)"
-          truncate -s 2400M out.img
-          mkfs.vfat -F 32 -n KBOUT out.img > /dev/null
+          truncate -s 2600M out.img
+          parted -s out.img mklabel msdos mkpart primary fat32 1MiB 100%
           export MTOOLS_SKIP_CHECK=1
-          mcopy -i out.img provision.ps1 a10_win11_x64_guest.py python-3.12.10-amd64.exe KnowledgeHub-2.0.72-Windows-x64.zip ocr-scan-ci.pdf ::/
-          mdir -i out.img ::/
+          mformat -i "out.img@@1M" -F -v KBOUT ::
+          mcopy -i "out.img@@1M" provision.ps1 a10_win11_x64_guest.py python-3.12.10-amd64.exe KnowledgeHub-2.0.72-Windows-x64.zip ocr-scan-ci.pdf ::/
+          mdir -i "out.img@@1M" ::/
+          echo '=== partition table of out.img ==='
+          parted -s out.img unit MiB print 2>/dev/null | head -8 || true
           # Never print the temporary guest password.
           unset PW
 
@@ -250,7 +253,7 @@ jobs:
           echo '=== keyloop.log ==='
           cat "$D/keyloop.log" 2>/dev/null || true
           export MTOOLS_SKIP_CHECK=1
-          mcopy -i out.img -s '::*' out/ 2>&1 | tail -5 || true
+          mcopy -i "out.img@@1M" -s '::*' out/ 2>&1 | tail -5 || true
           rm -f out/python-3.12.10-amd64.exe out/KnowledgeHub-2.0.72-Windows-x64.zip out/provision.ps1 out/a10_win11_x64_guest.py out/ocr-scan-ci.pdf
           echo '=== out files ==='
           ls -la out || true
