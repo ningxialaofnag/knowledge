@@ -805,3 +805,40 @@ async def test_repeated_confirm_failure_does_not_treat_old_case_draft_as_new_out
     assert done['case_id'] == 'case-new'
     assert done['version_no'] == 2
     assert done['versions'][0]['body'] == '更早一版正文。'
+
+
+# --------------------------------------------------------------------------- G
+
+
+async def test_confirm_in_auto_skill_mode_accepts_empty_skills_but_manual_mismatch_is_rejected():
+    """S-716：自动技能模式前端固定发 skills: []，确认不能因此被拒（2.0.72 线上复现）。"""
+    service, conversations = _service()
+    state = _state(status='awaiting_confirm')
+    state['skills'] = ['fangan']
+    state['requested_skills'] = ['fangan']
+    state['route_plan'] = {
+        'skills': [{'id': 'fangan', 'name': '方案与立项建议书', 'role': 'writing'}],
+        'frozen': False,
+    }
+    conversations.add(CONV, state, messages=[{'role': 'assistant', 'content': CONFIRM_CARD}])
+
+    # 手工选了别的技能：仍必须被拒，方案不能被确认。
+    rejected = await _collect(
+        service, '确认并开始写作', session_id=CONV, prep_action='confirm', skills=['other']
+    )
+    errors = [event for event in rejected if event['type'] == 'error']
+    assert errors and '技能选择与当前确认方案不一致' in errors[-1]['message']
+    assert _prep(conversations, CONV)['status'] == 'awaiting_confirm'
+
+    # 自动（推荐）模式：skills=[] 表示未手工指定，沿用方案已确认的技能，确认应真正开始写作。
+    service.writing_runner = _good_runner()
+    events = await _collect(
+        service, '确认并开始写作', session_id=CONV, prep_action='confirm', skills=[]
+    )
+    assert not [event for event in events if event['type'] == 'error']
+    assert events[-1]['type'] == 'run_end'
+    assert events[-1]['status'] == 'completed'
+    final = _prep(conversations, CONV)
+    assert final['status'] == 'completed'
+    assert final['body_written'] is True
+    assert final['last_body'] == '成稿正文。'

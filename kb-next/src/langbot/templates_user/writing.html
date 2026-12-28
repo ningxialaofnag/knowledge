@@ -337,6 +337,14 @@
   #prepRoute .pr-edit-actions button{border:0;border-radius:999px;padding:5px 11px;font-size:12px;cursor:pointer}
   #prepRoute .pr-save{background:var(--blue);color:#1a1a1a;font-weight:600}
   #prepRoute .pr-cancel{background:rgba(255,255,255,.08);color:var(--text2)}
+  /* 确认前显式的「修改方案」编辑区：直接写要改什么，提交后助手重出方案。 */
+  #prepRoute .pr-editbox{display:flex;flex-direction:column;gap:7px;margin-top:8px;padding-top:8px;border-top:.5px dashed var(--line-soft)}
+  #prepRoute .pr-editbox label{font-size:11.5px;color:var(--text3)}
+  #prepRoute .pr-editbox textarea{width:100%;min-height:56px;resize:vertical;background:rgba(255,255,255,.05);color:var(--text);border:.5px solid var(--line);border-radius:10px;padding:8px 10px;font:12.5px/1.6 var(--font)}
+  #prepRoute .pr-editbox .pr-edit-actions{display:flex;gap:6px;flex-wrap:wrap}
+  #prepRoute .pr-editbox button{border:0;border-radius:999px;padding:6px 12px;font-size:12px;cursor:pointer}
+  #prepRoute .pr-editbox .pr-save{background:var(--blue);color:#1a1a1a;font-weight:600}
+  #prepRoute .pr-editbox .pr-cancel{background:rgba(255,255,255,.08);color:var(--text2)}
   /* T2-6：已写正文后的换技能确认与旧版本留痕。 */
   #switchBox{display:none;flex-basis:100%;min-width:0;border-top:.5px solid rgba(238,212,159,.2);padding-top:8px}
   #switchBox.on{display:block}
@@ -696,7 +704,7 @@
   }
 </style>
 <link rel="stylesheet" href="static/cosmos-agent.css?v=20261226b">
-<link rel="stylesheet" href="static/ui-v2/agent-light.css?v=20261226b">
+<link rel="stylesheet" href="static/ui-v2/agent-light.css?v=20261228a">
 <link rel="stylesheet" href="static/ui-v2/agent-embed.css?v=20261226b">
 <link rel="stylesheet" href="static/ui-v2/agent-premium.css?v=20261226b">
 <link rel="stylesheet" href="static/ui-v2/a11y.css?v=20261226b">
@@ -892,6 +900,8 @@ let ROUTE_EDITING = false;
 let ROUTE_OPTIONS = null;
 let ROUTE_MSG = '';
 let ROUTE_MSG_OK = false;
+let PLAN_EDITING = false;
+let PLAN_EDIT_DRAFT = '';
 let HISTORY_OPEN = false;
 let streamStarted = false;
 let streamEnded = false;
@@ -1427,7 +1437,16 @@ function renderPrepRoute(st){
     html += `<div class="pr-msg ${ROUTE_MSG_OK ? 'ok' : 'err'}">${esc(ROUTE_MSG)}</div>`;
   }
   if (ROUTE_EDITING) html += routeEditorHtml();
+  if (PLAN_EDITING) html += planEditHtml();
   box.innerHTML = html;
+  const planInput = box.querySelector('#planEditText');
+  if (planInput){
+    planInput.oninput = () => { PLAN_EDIT_DRAFT = planInput.value; };
+    const save = box.querySelector('#planEditSave');
+    if (save) save.onclick = submitPlanEdit;
+    const cancel = box.querySelector('#planEditCancel');
+    if (cancel) cancel.onclick = () => { PLAN_EDITING = false; renderPrepBar(); };
+  }
 }
 
 function currentRequestedSkills(){
@@ -1525,6 +1544,7 @@ function renderPrepBar(){
   const cancel = $('#prepCancel');
   if (!st || st.status === 'cancelled'
       || ((st.status === 'completed' || st.status === 'failed') && !written)){
+    PLAN_EDITING = false;
     bar.classList.remove('on'); btns.hidden = true; text.innerHTML = '';
     renderPrepRoute(null);
     renderSwitchBox();
@@ -1532,6 +1552,7 @@ function renderPrepBar(){
   }
   bar.classList.add('on');
   if (st.status === 'writing'){
+    PLAN_EDITING = false;
     btns.hidden = false;
     text.innerHTML = '<b>正在写作</b> · 可取消本次写作，方案和旧版本会保留';
     [accept, adjust, history, sw, confirm, edit].forEach(el => {
@@ -1563,7 +1584,7 @@ function renderPrepBar(){
     return;
   }
   if (st.status === 'awaiting_confirm' || st.plan_ready){
-    text.innerHTML = '<b>写作方案已备好</b> · 确认后才写正文'
+    text.innerHTML = '<b>写作方案已备好</b> · 确认后才写正文，要改就点「修改方案」'
       + (st.notice ? ' · ' + esc(st.notice) : '');
     btns.hidden = false;
     if (accept) { accept.hidden = true; accept.disabled = busy; }
@@ -1573,7 +1594,7 @@ function renderPrepBar(){
       adjust.textContent = ROUTE_EDITING ? '收起调整' : '调整技能';
     }
     if (confirm) { confirm.hidden = false; confirm.disabled = busy; }
-    if (edit) { edit.hidden = false; edit.disabled = busy; }
+    if (edit) { edit.hidden = false; edit.disabled = busy; edit.textContent = PLAN_EDITING ? '收起修改' : '修改方案'; }
     if (history) { history.hidden = true; history.disabled = true; }
     if (sw) { sw.hidden = true; sw.disabled = true; }
     renderPrepRoute(st);
@@ -1596,6 +1617,28 @@ function renderPrepBar(){
   if (accept) { accept.hidden = false; accept.disabled = busy; }
   if (confirm) { confirm.hidden = true; confirm.disabled = busy; }
   if (edit) { edit.hidden = true; edit.disabled = busy; }
+}
+
+function planEditHtml(){
+  return '<div class="pr-editbox">'
+    + '<label for="planEditText">改方案：直接说改哪一条（例如：篇幅短一点；不要写培训安排；标题改成……）</label>'
+    + '<textarea id="planEditText" rows="2" placeholder="说说要改哪里，提交后助手会重新出方案">'
+    + esc(PLAN_EDIT_DRAFT) + '</textarea>'
+    + '<div class="pr-edit-actions">'
+    + '<button type="button" class="pr-save" id="planEditSave">提交修改</button>'
+    + '<button type="button" class="pr-cancel" id="planEditCancel">收起</button>'
+    + '</div></div>';
+}
+
+async function submitPlanEdit(){
+  if (busy || !SID) return;
+  const ta = $('#planEditText');
+  const text = ta ? String(ta.value || '').trim() : String(PLAN_EDIT_DRAFT || '').trim();
+  if (!text){ if (ta) ta.focus(); return; }
+  PLAN_EDITING = false; PLAN_EDIT_DRAFT = '';
+  const input = $('#input');
+  if (input) input.value = text;
+  await send();
 }
 
 async function loadRouteOptions(){
@@ -2898,7 +2941,15 @@ if (_prepAdjust) _prepAdjust.onclick = () => {
   else openRouteEditor();
 };
 const _prepEdit = $('#prepEdit');
-if (_prepEdit) _prepEdit.onclick = () => { const i = $('#input'); if (i) { i.focus(); i.placeholder = '直接说要改哪一条，例如：把篇幅改短；不要写培训安排'; } };
+if (_prepEdit) _prepEdit.onclick = () => {
+  if (!PREP || busy) return;
+  PLAN_EDITING = !PLAN_EDITING;
+  renderPrepBar();
+  if (PLAN_EDITING){
+    const ta = $('#planEditText');
+    if (ta){ ta.focus(); try { ta.scrollIntoView({block:'nearest'}); } catch(_) {} }
+  }
+};
 const _prepCancel = $('#prepCancel');
 if (_prepCancel) _prepCancel.onclick = cancelWriting;
 const _prepSwitch = $('#prepSwitch');

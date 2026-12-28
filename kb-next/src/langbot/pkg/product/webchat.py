@@ -1864,7 +1864,10 @@ class ProductWebChatService:
         if prep_mode == 'confirm':
             started = time.monotonic()
             try:
-                if provided_skills is not None:
+                # 前端「自动（推荐）」固定发 skills: []（表示不手工指定），
+                # 不能把它当成与当前确认方案技能不一致；只有手工指定了技能
+                # 才对照方案校验，避免自动模式点「确认并开始写作」被误拒。
+                if provided_skills:
                     current_skills = self.prep.requested_ids(prep_state)
                     if set(provided_skills) != set(current_skills):
                         raise ProductWritingPrepError(

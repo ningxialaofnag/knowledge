@@ -268,3 +268,43 @@ body.side-rail .sess.on .av { background: #EFE6D4; color: #7A5B22; }
   .sheet { background: var(--lt-card); border-color: var(--lt-line); }
   .mask { background: rgba(31, 37, 45, .28); }
 }
+
+/* ============================================================
+   2.0.73：写作确认条 / 方案区在浅色主题下的可读性。
+   原内联样式按深色底编写：rgba(255,255,255,.08) 的浅按钮、浅金描边在浅底上
+   几乎不可见，主按钮还是深字压深蓝底。这里用浅色主题的实底、描边与对比。
+   ============================================================ */
+#prepBar{
+  background: var(--lt-card) !important;
+  border-color: var(--lt-line-strong) !important;
+  color: var(--lt-ink-2) !important;
+  box-shadow: 0 6px 18px rgba(31,37,45,.08);
+}
+#prepBar .prep-text b{color: var(--lt-gold) !important;}
+#prepBar .prep-edit,#prepBar .prep-accept,#prepBar .prep-adjust{
+  background: #E7EDF2 !important; color: var(--lt-ink) !important;
+  border: 1px solid var(--lt-line-strong) !important;
+}
+#prepBar .prep-confirm{background: var(--lt-gold) !important; color: #fff !important;}
+#prepBar .prep-cancel{background: rgba(178,58,58,.10) !important; color: var(--lt-red) !important;}
+#prepRoute{border-top-color: var(--lt-line) !important;}
+#prepRoute .pr-head b{color: var(--lt-ink) !important;}
+#prepRoute .pr-head span{color: var(--lt-ink-3) !important;}
+#prepRoute .pr-skill{background: var(--lt-card-2) !important; border-color: var(--lt-line) !important;}
+#prepRoute .pr-name{color: var(--lt-ink) !important;}
+#prepRoute .pr-reason{color: var(--lt-ink-3) !important;}
+#prepRoute .pr-role{color: var(--lt-ink-3) !important; border-color: var(--lt-line-strong) !important;}
+#prepRoute .pr-conf{color: var(--lt-gold) !important;}
+#prepRoute .pr-msg.ok{color: var(--lt-green) !important;}
+#prepRoute .pr-note.warn,#prepRoute .pr-msg.err{color: var(--lt-amber) !important;}
+#prepRoute .pr-enable,#prepRoute .pr-link{background: #E7EDF2 !important; border-color: var(--lt-line-strong) !important; color: var(--lt-ink) !important;}
+#prepRoute .pr-edit{border-top-color: var(--lt-line) !important;}
+#prepRoute .pr-edit label{color: var(--lt-ink-3) !important;}
+#prepRoute .pr-edit select{background: #fff !important; color: var(--lt-ink) !important; border-color: var(--lt-line-strong) !important;}
+#prepRoute .pr-save{background: var(--lt-gold) !important; color: #fff !important;}
+#prepRoute .pr-cancel{background: #E7EDF2 !important; color: var(--lt-ink) !important;}
+#prepRoute .pr-editbox{border-top-color: var(--lt-line) !important;}
+#prepRoute .pr-editbox label{color: var(--lt-ink-2) !important;}
+#prepRoute .pr-editbox textarea{background: #fff !important; color: var(--lt-ink) !important; border-color: var(--lt-line-strong) !important;}
+#prepRoute .pr-editbox .pr-save{background: var(--lt-gold) !important; color: #fff !important;}
+#prepRoute .pr-editbox .pr-cancel{background: #E7EDF2 !important; color: var(--lt-ink) !important;}
