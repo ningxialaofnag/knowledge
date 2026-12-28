@@ -15,6 +15,19 @@ jobs:
     steps:
       - uses: actions/checkout@v4
 
+      - name: Free runner disk space
+        run: |
+          set -euo pipefail
+          echo '=== disk before cleanup ==='
+          df -h /
+          sudo rm -rf /usr/share/dotnet /usr/local/lib/android /opt/ghc /opt/hostedtoolcache/CodeQL \
+            /usr/local/share/boost /usr/local/.ghcup /opt/R /opt/hostedtoolcache/PyPy \
+            /opt/hostedtoolcache/Julia /usr/local/share/powershell /usr/local/share/chromium \
+            /opt/az /usr/local/lib/node_modules /opt/microsoft /usr/local/aws-sam-cli \
+            /usr/local/aws-cli /opt/hostedtoolcache 2>/dev/null || true
+          sudo apt-get clean
+          echo '=== disk after cleanup ==='
+          df -h /
       - name: Install QEMU, OVMF, swtpm and helpers
         run: |
           set -euo pipefail
@@ -75,6 +88,8 @@ jobs:
             CODE=/usr/share/OVMF/OVMF_CODE_4M.fd
             VARS=/usr/share/OVMF/OVMF_VARS_4M.fd
           fi
+          echo '=== disk at VM start ==='
+          df -h /
           echo "OVMF_CODE=$CODE"
           echo "OVMF_VARS=$VARS"
           sudo chmod 666 /dev/kvm
@@ -229,6 +244,9 @@ jobs:
           wait "$QPID" 2>/dev/null || true
           echo '=== qemu.log tail ==='
           tail -30 qemu.log || true
+          echo '=== disk at VM end ==='
+          df -h / || true
+          du -sh "$D"/* 2>/dev/null | sort -h | tail -10 || true
           echo '=== keyloop.log ==='
           cat "$D/keyloop.log" 2>/dev/null || true
           export MTOOLS_SKIP_CHECK=1
