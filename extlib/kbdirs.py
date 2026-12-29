@@ -22,6 +22,7 @@
 """
 from __future__ import annotations
 
+import hashlib
 import os
 import re
 import shutil
@@ -188,6 +189,81 @@ def mirror_file(cat: str, source_key: str, src_path: str, *,
     return {'ok': True, 'path': dst, 'created': created}
 
 
+def _ledger(cat: str) -> dict:
+    p = _ledger_path(cat)
+    d = ru.read_json(p, {}) if p else {}
+    return d if isinstance(d, dict) else {}
+
+
+def write_text_entry(cat: str, source_key: str, *, title: str, text: str,
+                     source_url: str = '', publisher: str = '',
+                     source_name: str = '', doc_id: str = '',
+                     pub_date: str = '') -> dict:
+    """没有归档原件的条目（国标元数据 / arXiv 摘要）也写一份正文进知识库目录。
+
+    文件名 `<标题>__<sha8>.txt`，正文开头带来源 URL、发布机构、发布日期和采集时间，
+    保留出处。已存在同内容文件不重复写。
+    """
+    if cat not in CAT_DIRS:
+        return {'ok': False, 'error': '未知分类'}
+    wd = _workdocs()
+    if not wd or not os.path.isdir(wd):
+        return {'ok': False, 'error': '文档库目录不可用'}
+    title = str(title or '').strip() or '未命名'
+    body = str(text or '').strip()
+    if not body:
+        return {'ok': False, 'error': '正文为空'}
+    sdir = os.path.join(cat_dir(cat), _source_label(source_key, source_name))
+    try:
+        os.makedirs(sdir, exist_ok=True)
+    except OSError as e:
+        return {'ok': False, 'error': '建目录失败: %s' % e}
+    sha8 = hashlib.sha256(body.encode('utf-8', 'replace')).hexdigest()[:8]
+    name = _safe(title, 'document', 80) + '__' + sha8 + '.txt'
+    dst = os.path.join(sdir, name)
+    created = False
+    if not os.path.exists(dst):
+        now = datetime.now().isoformat(timespec='seconds')
+        head = ['# ' + title]
+        if source_url:
+            head.append('来源：' + str(source_url))
+        if publisher:
+            head.append('发布机构：' + str(publisher))
+        if pub_date:
+            head.append('发布日期：' + str(pub_date))
+        if doc_id:
+            head.append('条目 ID：' + str(doc_id))
+        head.append('采集时间：' + now)
+        content = '\n'.join(head) + '\n\n' + body + '\n'
+        tmp = dst + '.kb-tmp-%d' % os.getpid()
+        try:
+            with open(tmp, 'w', encoding='utf-8') as f:
+                f.write(content)
+            os.replace(tmp, dst)
+            created = True
+        except OSError as e:
+            try:
+                os.unlink(tmp)
+            except OSError:
+                pass
+            return {'ok': False, 'error': '写入失败: %s' % e}
+    rel = os.path.join(CAT_DIRS.get(cat, cat), os.path.basename(sdir), name).replace(os.sep, '/')
+    _update_ledger(cat, rel, {
+        'title': title,
+        'source_url': str(source_url or ''),
+        'publisher': str(publisher or ''),
+        'pub_date': str(pub_date or ''),
+        'source_key': str(source_key or ''),
+        'source_name': _source_label(source_key, source_name),
+        'doc_id': str(doc_id or ''),
+        'archived_file': '',
+        'mirrored_at': datetime.now().isoformat(timespec='seconds'),
+        'category': cat,
+        'category_dir': CAT_DIRS.get(cat, cat),
+    })
+    return {'ok': True, 'path': dst, 'created': created}
+
+
 def mirror_existing() -> dict:
     """把归档台账里已有的文件补同步进知识库目录（部署后一次性/幂等可重跑）。"""
     import extlib.archive as archive
@@ -245,6 +321,49 @@ def mirror_existing() -> dict:
                 if rec.get('ok'):
                     out['mirrored'] += 1
                     out['created' if rec.get('created') else 'skipped'] += 1
+                else:
+                    out['failed'] += 1
+    # 补同步：没有归档原件的条目（国标元数据 / arXiv 摘要）从库里的正文生成 txt。
+    # 按来源 URL 对照台账去重，已有归档文件的不再重复生成。
+    try:
+        import extlib.store as store
+    except Exception:
+        store = None
+    if store is not None:
+        for cat in cfg.CATEGORIES:
+            led = _ledger(cat)
+            have_urls = {str(v.get('source_url') or '') for v in led.values()
+                         if isinstance(v, dict) and v.get('source_url')}
+            try:
+                docs = store.list_docs(cat=cat, limit=10000)
+            except Exception:
+                docs = []
+            for d in docs:
+                url = str(d.get('source_url') or '')
+                if url and url in have_urls:
+                    continue
+                try:
+                    detail = store.doc_detail(str(d.get('id') or ''), cat=cat) or {}
+                except Exception:
+                    detail = {}
+                chunks = detail.get('original') or []
+                chunks = sorted(chunks, key=lambda x: int(x.get('chunk_idx') or 0))
+                text = '\n\n'.join(str(c.get('text') or '') for c in chunks if c.get('text'))
+                if not text.strip():
+                    text = str(d.get('title') or '')
+                rec = write_text_entry(
+                    cat, str(d.get('source_name') or ''),
+                    title=str(d.get('title') or ''),
+                    text=text, source_url=url,
+                    publisher=str(d.get('publisher') or ''),
+                    source_name=str(d.get('source_name') or ''),
+                    doc_id=str(d.get('id') or ''),
+                    pub_date=str(d.get('pub_date') or ''))
+                if rec.get('ok'):
+                    out['mirrored'] += 1
+                    out['created' if rec.get('created') else 'skipped'] += 1
+                    if url:
+                        have_urls.add(url)
                 else:
                     out['failed'] += 1
     return out

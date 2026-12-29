@@ -267,9 +267,9 @@ def _organize_archive(cat: str, key: str, item: dict) -> None:
     except Exception:
         ent = {}
     path = str(ent.get('file') or '')
-    if path and os.path.isfile(path):
-        try:
-            import extlib.kbdirs as kbdirs
+    try:
+        import extlib.kbdirs as kbdirs
+        if path and os.path.isfile(path):
             kbdirs.mirror_file(
                 cat, key, path,
                 title=ent.get('title') or item.get('title') or '',
@@ -277,9 +277,19 @@ def _organize_archive(cat: str, key: str, item: dict) -> None:
                 publisher=item.get('publisher') or '',
                 source_name=item.get('source_name') or '',
                 archived_at=ent.get('fetched_at') or '')
-        except Exception as e:  # noqa: BLE001
-            ru.log.warning('extlib 同步知识库目录失败 %s: %s',
-                           item.get('source_url', '')[:100], e)
+        else:
+            # 没有归档原件（国标元数据 / arXiv 摘要）：写一份带来源出处的正文 txt
+            kbdirs.write_text_entry(
+                cat, key,
+                title=item.get('title') or '',
+                text=item.get('text') or '',
+                source_url=item.get('source_url') or '',
+                publisher=item.get('publisher') or '',
+                source_name=item.get('source_name') or '',
+                pub_date=item.get('pub_date') or '')
+    except Exception as e:  # noqa: BLE001
+        ru.log.warning('extlib 同步知识库目录失败 %s: %s',
+                       item.get('source_url', '')[:100], e)
     try:
         import config as root_config
         root = getattr(root_config, 'KNOWLEDGE_ROOT', '') or ''
@@ -444,6 +454,10 @@ def run(*, trigger: str = 'manual', categories: list[str] | None = None,
                     skipped += 1
                     # 库里已经有这篇：顺手把标题回填给归档台账（文件名可读化）
                     archive.bind_doc(cat, key, item['source_url'], '', item['title'])
+                    try:
+                        _organize_archive(cat, key, item)
+                    except Exception:
+                        pass
                     continue
             except Exception as e:
                 # 增量判断失败不能挡入库，按「没入库过」继续（store 内部还会再去重）

@@ -22,10 +22,10 @@
 - `extlib/sources.py`：国标接口按 `pageNumber` 翻页直到 `total` 取尽（上限 200 页/词）；arXiv 用领域关键词拼查询并翻页（每页 50，最多 20 页）；GitHub 扩到 15 仓 × 5 篇、`per_page=8`；静态列表页在 limit 很大时取完当页所有命中的链接。
 - `app.py`：`LIB_REFRESH` 去掉 `limit_per_source=3`，改为 `c.run(trigger="manual", categories=[...])`，跟随设置。
 - `web_ext.py`：设置接口允许 `max_per_source` 0..100000；fallback schedule 改 interval/24h。
-- `extlib/kbdirs.py`（新增）：`我的文档/外部采集/<行业标准|学术文献|法律法规|技术规范>/<来源显示名>/<原归档文件名>`，硬链接优先、失败复制2；每类 `_来源台账.json` 记录标题、source_url、发布机构、归档时间；`mirror_existing()` 可把已有归档补同步进知识库目录。
+- `extlib/kbdirs.py`（新增）：`我的文档/外部采集/<行业标准|学术文献|法律法规|技术规范>/<来源显示名>/<原归档文件名>`，硬链接优先、失败复制；每类 `_来源台账.json` 记录标题、source_url、发布机构、归档时间；没有归档原件的元数据/摘要条目生成 `<标题>__<sha8>.txt`（正文含标题、来源 URL、发布机构、发布日期、采集时间）放进同一分类目录；`mirror_existing()` 可把已有归档与库内条目补同步进知识库目录（跳过不相关、按来源 URL 去重）。
 - 前端：`templates/main.html`、`templates/extlib.html` 默认定时改 interval/24h，每源每次输入允许 0..100000 并提示 0=不限。
 
 ## 验证
 
-- 本地回归：`tests/test_extlib.py` **238 项全过**（含新增：默认 24 小时 + 旧状态迁移、每源 0=不限且相关全部入库、不相关 1 条被过滤、显式上限 2 生效、知识库 4 个中文分类目录创建、重复同步幂等、来源台账记录 URL/标题/发布机构）；`test_extlib_kpage.py` 67 项、`test_extlib_zh.py` 77 项、`test_web_ext.py` 30 项全过；`tests/test_legacy_formats.py` 97 项、`tests/test_ocr_backend.py` 9 项全过；`py_compile` 通过。
+- 本地回归：`tests/test_extlib.py` **240 项全过**（含新增：默认 24 小时 + 旧状态迁移、每源 0=不限且相关全部入库、不相关 1 条被过滤、显式上限 2 生效、知识库 4 个中文分类目录创建、重复同步幂等、来源台账记录 URL/标题/发布机构）；`test_extlib_kpage.py` 67 项、`test_extlib_zh.py` 77 项、`test_web_ext.py` 30 项全过；`tests/test_legacy_formats.py` 97 项、`tests/test_ocr_backend.py` 9 项全过；`py_compile` 通过。
 - 飞牛 2.0.87 实机验证：`/api/extlib/settings` 返回 schedule `{freq: interval, interval_hours: 24}`、`next_run=2026-12-30T12:39`；四库 `max_per_source=0`；关键词迁移为新领域词（law 无 办法/条例/规定）。通过 `/api/libraries/refresh`（用户点的知识库卡片「立即采集」）触发 law：extlib 日志 `run=20261229_125440_162bdb trigger=manual categories=law limit=None`，`fetched=67 ingested=64 skipped=3 filtered=0 failed=0`；`/api/extlib/stats` law docs 6 → 70。`我的文档/外部采集/` 建出 行业标准/学术文献/法律法规/技术规范 四个目录，`法律法规/` 下同步 64 份原件（另有 `_来源台账.json`）。

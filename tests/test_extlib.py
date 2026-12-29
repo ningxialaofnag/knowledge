@@ -1055,6 +1055,14 @@ def test_kbdirs_mirror():
         check('重复同步不重复写', rec2.get('ok') and rec2.get('created') is False, rec2)
         led = os.path.join(os.path.dirname(os.path.dirname(p)), '_来源台账.json')
         data = json.load(open(led, encoding='utf-8'))
+        trec = kbdirs.write_text_entry('lit', 'arxiv', title='Power System Paper',
+                                       text='摘要内容：power system stability',
+                                       source_url='https://arxiv.org/abs/2612.00001',
+                                       publisher='arXiv', pub_date='2026-12-29')
+        check('没有归档原件的条目生成 txt', trec.get('ok') and os.path.isfile(trec.get('path') or ''), trec)
+        check('txt 正文带来源 URL 与标题',
+              'https://arxiv.org/abs/2612.00001' in open(trec['path'], encoding='utf-8').read()
+              and 'Power System Paper' in open(trec['path'], encoding='utf-8').read())
         check('来源台账记录 URL / 标题 / 发布机构', any(
             v.get('source_url') == 'https://example.com/std/1' and v.get('title') == '电力标准'
             and v.get('publisher') == '国家标准委' for v in data.values()), data)
