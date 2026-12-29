@@ -35,14 +35,14 @@ html.embed .stage {
      不再依赖被相机缩放的画布；标题/说明固定在左侧信息列，右侧面板/工具对齐图框。 */
   html.embed .space {
     background: #020202;
-    clip-path: inset(150px 366px 170px 344px round 18px);
+    clip-path: inset(var(--frame-top, 150px) var(--frame-right, 366px) var(--frame-bottom, 170px) var(--frame-left, 344px) round 16px);
   }
   html.embed .ambient { display: none; }
   html.embed .cluster-frame,
   html.embed .doc-field-frame {
     position: absolute; inset: 0;
     pointer-events: none;
-    clip-path: inset(150px 366px 170px 344px round 18px);
+    clip-path: inset(var(--frame-top, 150px) var(--frame-right, 366px) var(--frame-bottom, 170px) var(--frame-left, 344px) round 16px);
   }
   html.embed .cluster-frame { z-index: 42; }
   html.embed .doc-field-frame { z-index: 31; }
@@ -52,8 +52,10 @@ html.embed .stage {
   html.embed .view-pane[data-pane="focus"]::before,
   html.embed .view-pane[data-pane="library"]::before {
     content: "";
-    position: absolute; left: 344px; top: 150px; width: 730px; height: 580px;
-    z-index: 4; pointer-events: none; border-radius: 18px;
+    position: absolute;
+    left: var(--frame-left, 344px); top: var(--frame-top, 150px);
+    right: var(--frame-right, 366px); bottom: var(--frame-bottom, 170px);
+    z-index: 4; pointer-events: none; border-radius: 16px;
     border: 1px solid rgba(255, 255, 255, .14);
     box-shadow:
       0 24px 64px rgba(31, 37, 45, .18),
@@ -687,4 +689,322 @@ html.embed .star-card-body .sc-row em { color: var(--g-gold-2); }
     box-sizing: border-box;
   }
   html.embed .ctrl:hover { background: #fff; color: var(--g-ink); }
+}
+
+/* ── 2026-12-29 S-738：图表可读性重排 ─────────────────────────────
+ * 用户反馈：知识图谱页整页被缩得很小、右侧栏被压成窄条、内容从半句截断。
+ * 舞台仍按 1440×900 画（坐标/命中/光丝不用重算），但左栏、右栏、图卡与文字
+ * 按真实 CSS 像素重排：右栏 272~336px 自适应，面板/左栏文字用 --ui-scale 反比例
+ * 放大，落到屏幕上是正常 12~13px；默认画可读子图、标签按缩放分级。 */
+@media (min-width: 901px) {
+  html.embed .breadcrumb {
+    left: var(--left-x, 22px);
+    top: var(--crumb-t, 82px);
+    font-size: calc(11px / var(--ui-scale, 1));
+  }
+  html.embed .hero.hero-min,
+  html.embed .rel-head,
+  html.embed .library-hero {
+    left: var(--left-x, 22px);
+    top: var(--frame-top, 106px);
+    width: var(--left-w, 280px);
+  }
+  html.embed .hero h1,
+  html.embed .rel-head h1,
+  html.embed .library-hero h1 {
+    font-size: calc(26px / var(--ui-scale, 1));
+    line-height: 1.28;
+    margin-top: calc(10px / var(--ui-scale, 1));
+  }
+  html.embed .rel-head .eyebrow,
+  html.embed .hero .eyebrow,
+  html.embed .library-hero .kicker { font-size: calc(11px / var(--ui-scale, 1)); }
+  html.embed .rel-summary {
+    max-width: var(--left-w, 280px);
+    margin-top: calc(10px / var(--ui-scale, 1));
+    font-size: calc(12.5px / var(--ui-scale, 1));
+    line-height: 1.72;
+  }
+  html.embed .rel-hint {
+    margin-top: calc(8px / var(--ui-scale, 1));
+    font-size: calc(11px / var(--ui-scale, 1));
+    line-height: 1.62;
+  }
+  html.embed .rel-panel,
+  html.embed .side-panel {
+    right: var(--panel-r, 18px);
+    top: var(--panel-t, 150px);
+    bottom: var(--panel-b, 170px);
+    width: var(--panel-w, 336px);
+    border-radius: calc(16px / var(--ui-scale, 1));
+  }
+  html.embed .rel-panel { z-index: 60; }
+  html.embed .side-panel { z-index: 64; }
+  html.embed .rel-tools,
+  html.embed .star-tools {
+    right: var(--tools-r, 380px);
+    top: var(--tools-t, 164px);
+  }
+  html.embed body[data-view="focus"] .rel-tools,
+  html.embed body.is-panel-open .rel-tools,
+  html.embed body.is-panel-open .star-tools { right: var(--tools-r, 380px); }
+  html.embed .rel-foot,
+  html.embed .star-foot {
+    left: var(--foot-l, 344px);
+    bottom: var(--foot-b, 18px);
+  }
+  html.embed .rel-foot { font-size: calc(11px / var(--ui-scale, 1)); gap: calc(8px / var(--ui-scale, 1)); }
+  html.embed .rel-foot button {
+    height: calc(28px / var(--ui-scale, 1));
+    padding: 0 calc(11px / var(--ui-scale, 1));
+    font-size: calc(12px / var(--ui-scale, 1));
+  }
+  html.embed .rel-live { font-size: calc(11px / var(--ui-scale, 1)); }
+  html.embed .controls {
+    left: var(--left-x, 22px);
+    width: var(--left-w, 280px);
+    font-size: calc(12px / var(--ui-scale, 1));
+  }
+  html.embed .ctrl {
+    min-height: calc(36px / var(--ui-scale, 1));
+    padding: 0 calc(11px / var(--ui-scale, 1));
+    gap: calc(8px / var(--ui-scale, 1));
+    border-radius: calc(10px / var(--ui-scale, 1));
+    font-size: calc(12px / var(--ui-scale, 1));
+  }
+
+  /* 右侧关系面板：全部改为原生可读字号（再按舞台比例反算），不再出现 6~8px 文字。 */
+  html.embed .rel-searchbox {
+    gap: calc(6px / var(--ui-scale, 1));
+    padding: calc(14px / var(--ui-scale, 1)) calc(14px / var(--ui-scale, 1)) calc(12px / var(--ui-scale, 1));
+  }
+  html.embed .rel-searchbox input {
+    height: calc(36px / var(--ui-scale, 1));
+    padding: 0 calc(11px / var(--ui-scale, 1));
+    border-radius: calc(9px / var(--ui-scale, 1));
+    font-size: calc(13px / var(--ui-scale, 1));
+  }
+  html.embed .rel-searchbox button {
+    height: calc(36px / var(--ui-scale, 1));
+    padding: 0 calc(13px / var(--ui-scale, 1));
+    border-radius: calc(9px / var(--ui-scale, 1));
+    font-size: calc(12.5px / var(--ui-scale, 1));
+  }
+  html.embed .rel-body {
+    padding: calc(14px / var(--ui-scale, 1)) calc(16px / var(--ui-scale, 1)) calc(18px / var(--ui-scale, 1));
+  }
+  html.embed .rel-kicker { font-size: calc(10.5px / var(--ui-scale, 1)); letter-spacing: .06em; }
+  html.embed .rel-kicker em { font-size: calc(10px / var(--ui-scale, 1)); }
+  html.embed .rel-title {
+    margin-top: calc(8px / var(--ui-scale, 1));
+    font-size: calc(20px / var(--ui-scale, 1));
+    line-height: 1.35;
+  }
+  html.embed .rel-type {
+    margin-top: calc(8px / var(--ui-scale, 1));
+    padding: calc(4px / var(--ui-scale, 1)) calc(9px / var(--ui-scale, 1));
+    font-size: calc(12px / var(--ui-scale, 1));
+  }
+  html.embed .rel-dot {
+    width: calc(7px / var(--ui-scale, 1));
+    height: calc(7px / var(--ui-scale, 1));
+  }
+  html.embed .rel-meta {
+    margin-top: calc(8px / var(--ui-scale, 1));
+    font-size: calc(12px / var(--ui-scale, 1));
+    line-height: 1.65;
+  }
+  html.embed .rel-sec {
+    gap: calc(8px / var(--ui-scale, 1));
+    margin-top: calc(16px / var(--ui-scale, 1));
+    padding-top: calc(12px / var(--ui-scale, 1));
+    font-size: calc(12px / var(--ui-scale, 1));
+    letter-spacing: .06em;
+  }
+  html.embed .rel-sec em { font-size: calc(10px / var(--ui-scale, 1)); }
+  html.embed .rel-drop,
+  html.embed .rel-note,
+  html.embed .rel-empty {
+    margin-top: calc(8px / var(--ui-scale, 1));
+    font-size: calc(12.5px / var(--ui-scale, 1));
+    line-height: 1.75;
+  }
+  html.embed .rel-chips {
+    gap: calc(6px / var(--ui-scale, 1));
+    margin-top: calc(10px / var(--ui-scale, 1));
+  }
+  html.embed .rel-chip {
+    gap: calc(5px / var(--ui-scale, 1));
+    height: calc(30px / var(--ui-scale, 1));
+    padding: 0 calc(10px / var(--ui-scale, 1));
+    font-size: calc(12px / var(--ui-scale, 1));
+  }
+  html.embed .rel-chip em { font-size: calc(11px / var(--ui-scale, 1)); }
+  html.embed .rel-reltypes {
+    gap: calc(6px / var(--ui-scale, 1));
+    margin-top: calc(10px / var(--ui-scale, 1));
+  }
+  html.embed .rel-reltype {
+    gap: calc(5px / var(--ui-scale, 1));
+    padding: calc(5px / var(--ui-scale, 1)) calc(9px / var(--ui-scale, 1));
+    font-size: calc(11.5px / var(--ui-scale, 1));
+  }
+  html.embed .rel-reltype em { font-size: calc(10.5px / var(--ui-scale, 1)); }
+  html.embed .rel-edot {
+    width: calc(6px / var(--ui-scale, 1));
+    height: calc(6px / var(--ui-scale, 1));
+  }
+  html.embed .rel-node { padding: calc(10px / var(--ui-scale, 1)) 0; }
+  html.embed .rel-node-name { font-size: calc(13px / var(--ui-scale, 1)); line-height: 1.5; }
+  html.embed .rel-node-sub {
+    gap: calc(6px / var(--ui-scale, 1));
+    margin-top: calc(5px / var(--ui-scale, 1));
+    font-size: calc(11px / var(--ui-scale, 1));
+    flex-wrap: wrap;
+  }
+  html.embed .rel-tag {
+    padding: calc(2px / var(--ui-scale, 1)) calc(6px / var(--ui-scale, 1));
+    font-size: calc(10.5px / var(--ui-scale, 1));
+  }
+  html.embed .rel-bar { height: calc(3px / var(--ui-scale, 1)); }
+  html.embed .rel-doc {
+    gap: calc(8px / var(--ui-scale, 1));
+    padding: calc(9px / var(--ui-scale, 1)) 0;
+  }
+  html.embed .rel-doc-name { font-size: calc(12.5px / var(--ui-scale, 1)); line-height: 1.5; }
+  html.embed .rel-doc-go { font-size: calc(11px / var(--ui-scale, 1)); }
+  html.embed .rel-actions {
+    gap: calc(8px / var(--ui-scale, 1));
+    margin-top: calc(14px / var(--ui-scale, 1));
+  }
+  html.embed .rel-btn {
+    height: calc(34px / var(--ui-scale, 1));
+    padding: 0 calc(13px / var(--ui-scale, 1));
+    border-radius: calc(9px / var(--ui-scale, 1));
+    font-size: calc(12.5px / var(--ui-scale, 1));
+  }
+  html.embed .rel-dir { font-size: calc(12px / var(--ui-scale, 1)); }
+  html.embed .rel-dir em { font-size: calc(11px / var(--ui-scale, 1)); }
+
+  /* 默认面板的统计与「显示更多」 */
+  html.embed .rel-stat-line {
+    margin-top: calc(8px / var(--ui-scale, 1));
+    font-size: calc(13.5px / var(--ui-scale, 1));
+    line-height: 1.55;
+    color: var(--g-ink);
+  }
+  html.embed .rel-stat-line b { color: var(--g-ink); font-weight: 600; }
+  html.embed .rel-stat-sub {
+    margin-top: calc(4px / var(--ui-scale, 1));
+    font-size: calc(11.5px / var(--ui-scale, 1));
+    line-height: 1.6;
+    color: var(--g-ink-3);
+  }
+  html.embed .rel-more {
+    display: flex;
+    flex-direction: column;
+    align-items: flex-start;
+    gap: calc(8px / var(--ui-scale, 1));
+    margin-top: calc(14px / var(--ui-scale, 1));
+    font-size: calc(11.5px / var(--ui-scale, 1));
+    line-height: 1.6;
+    color: var(--g-ink-3);
+  }
+}
+
+@media (min-width: 901px) {
+  /* 默认面板压缩到一屏内：不出现半句截断；详细内容在点节点后滚动查看。 */
+  html.embed .rel-sec {
+    margin-top: calc(12px / var(--ui-scale, 1));
+    padding-top: calc(10px / var(--ui-scale, 1));
+  }
+  html.embed .rel-body { padding-bottom: calc(12px / var(--ui-scale, 1)); }
+  html.embed .rel-more { margin-top: calc(10px / var(--ui-scale, 1)); }
+}
+
+@media (min-width: 901px) {
+  html.embed .rel-default .rel-title { margin-top: 0; }
+  html.embed .rel-default .rel-chips {
+    display: grid;
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    gap: calc(6px / var(--ui-scale, 1));
+  }
+  html.embed .rel-default .rel-chip {
+    justify-content: center;
+    padding: 0 calc(4px / var(--ui-scale, 1));
+  }
+  html.embed .rel-more {
+    flex-direction: row;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: calc(8px / var(--ui-scale, 1));
+  }
+}
+@media (max-width: 900px) {
+  html.embed .m-rel-more {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 8px;
+    margin: 10px 4px 0;
+    font-size: 11px;
+    line-height: 1.5;
+  }
+  html.embed .m-rel-more .m-rel-btn { min-height: 34px; }
+}
+
+@media (min-width: 901px) {
+  /* 观测侧栏同样按原生尺寸显示，避免点开 Panels 仍是 6~8px 字。 */
+  html.embed .panel-head {
+    gap: calc(12px / var(--ui-scale, 1));
+    padding: calc(16px / var(--ui-scale, 1)) calc(18px / var(--ui-scale, 1)) calc(13px / var(--ui-scale, 1));
+  }
+  html.embed .panel-kicker { font-size: calc(10px / var(--ui-scale, 1)); }
+  html.embed .panel-kicker em { font-size: calc(9.5px / var(--ui-scale, 1)); }
+  html.embed .panel-title { margin-top: calc(6px / var(--ui-scale, 1)); font-size: calc(18px / var(--ui-scale, 1)); }
+  html.embed .panel-close { width: calc(32px / var(--ui-scale, 1)); height: calc(32px / var(--ui-scale, 1)); }
+  html.embed .panel-close svg { width: calc(13px / var(--ui-scale, 1)); height: calc(13px / var(--ui-scale, 1)); }
+  html.embed .panel-scroll { padding: calc(4px / var(--ui-scale, 1)) calc(18px / var(--ui-scale, 1)) calc(18px / var(--ui-scale, 1)); }
+  html.embed .side-section { padding: calc(14px / var(--ui-scale, 1)) 0; }
+  html.embed .side-title { font-size: calc(12px / var(--ui-scale, 1)); }
+  html.embed .side-title em { font-size: calc(10px / var(--ui-scale, 1)); }
+  html.embed .side-panel .legend-row { padding-top: calc(9px / var(--ui-scale, 1)); }
+  html.embed .side-panel .legend-name { font-size: calc(12.5px / var(--ui-scale, 1)); }
+  html.embed .side-panel .legend-name em { font-size: calc(10px / var(--ui-scale, 1)); }
+  html.embed .side-panel .legend-count { font-size: calc(12px / var(--ui-scale, 1)); }
+  html.embed .side-panel .legend-toggles { font-size: calc(11px / var(--ui-scale, 1)); }
+  html.embed .side-panel .metric { padding: calc(10px / var(--ui-scale, 1)) 0 calc(4px / var(--ui-scale, 1)); }
+  html.embed .side-panel .metric-label { font-size: calc(11px / var(--ui-scale, 1)); }
+  html.embed .side-panel .metric-value { margin-top: calc(6px / var(--ui-scale, 1)); font-size: calc(22px / var(--ui-scale, 1)); }
+  html.embed .side-panel .ap-chart-wrap { height: calc(96px / var(--ui-scale, 1)); }
+  html.embed .side-panel .ap-headline { margin-top: calc(12px / var(--ui-scale, 1)); font-size: calc(14px / var(--ui-scale, 1)); }
+  html.embed .side-panel .ap-copy { font-size: calc(12px / var(--ui-scale, 1)); line-height: 1.65; }
+  html.embed .side-panel .ap-tag { font-size: calc(11px / var(--ui-scale, 1)); }
+  html.embed .side-panel .ask { height: calc(38px / var(--ui-scale, 1)); padding-left: calc(14px / var(--ui-scale, 1)); gap: calc(9px / var(--ui-scale, 1)); }
+  html.embed .side-panel .ask input { font-size: calc(12.5px / var(--ui-scale, 1)); }
+  html.embed .side-panel .ask button { width: calc(30px / var(--ui-scale, 1)); height: calc(30px / var(--ui-scale, 1)); }
+  html.embed .ask-answer {
+    padding: calc(10px / var(--ui-scale, 1)) calc(12px / var(--ui-scale, 1));
+    min-height: calc(56px / var(--ui-scale, 1));
+    font-size: calc(12px / var(--ui-scale, 1));
+    line-height: 1.7;
+  }
+  html.embed .side-panel .chips { font-size: calc(11.5px / var(--ui-scale, 1)); gap: calc(8px / var(--ui-scale, 1)); flex-wrap: wrap; white-space: normal; }
+}
+
+@media (min-width: 901px) {
+  /* 顶部嵌入导航（总览/图谱/文档/对话）按原生尺寸，不再被舞台缩成 7px 小字。 */
+  html.embed .primary-nav {
+    top: calc(12px / var(--ui-scale, 1));
+    gap: calc(2px / var(--ui-scale, 1));
+    padding: calc(4px / var(--ui-scale, 1)) calc(5px / var(--ui-scale, 1));
+  }
+  html.embed .nav-tab {
+    width: calc(88px / var(--ui-scale, 1));
+    height: calc(42px / var(--ui-scale, 1));
+    gap: calc(3px / var(--ui-scale, 1));
+  }
+  html.embed .nav-tab svg { width: calc(14px / var(--ui-scale, 1)); height: calc(14px / var(--ui-scale, 1)); }
+  html.embed .nav-tab .zh { font-size: calc(12px / var(--ui-scale, 1)); }
+  html.embed .nav-tab .en { font-size: calc(8px / var(--ui-scale, 1)); }
 }

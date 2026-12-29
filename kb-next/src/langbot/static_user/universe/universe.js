@@ -26,6 +26,7 @@
   var canvas = document.getElementById('space');
   var ctx = canvas.getContext('2d');
   var STAGE_SCALE = 1;
+  var EMBED_LAYOUT = null;
   var dpr = Math.min(window.devicePixelRatio || 1, 1.5);
   canvas.width = W * dpr; canvas.height = H * dpr;
   ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
@@ -41,6 +42,59 @@
     stage.style.transform = 'scale(' + scale + ')';
     /* 只给界面文字用：CSS 按同一比例反向放大菜单字号，舞台和图形坐标不变。 */
     stage.style.setProperty('--ui-scale', String(scale));
+    layoutEmbedStage();
+  }
+
+  /* S-738：嵌入浅色外壳时，舞台仍按 1440×900 等比缩放，但右侧面板/左栏/图卡
+     几何按「真实 CSS 像素」重算并写进 CSS 变量：
+       - 右栏宽度 272~336 CSS px（随内容区宽度伸缩），不再被 0.75 倍的舞台压成 250px；
+       - 图卡占据左栏与右栏之间剩余空间，面板不再压住图，也不会超出固定高度；
+       - 面板/左栏文字用 --ui-scale 反比例放大，落到屏幕上是正常 12~13px。 */
+  function layoutEmbedStage() {
+    var de = document.documentElement;
+    if (!de.classList.contains('embed')) return;
+    var w = window.innerWidth, h = window.innerHeight;
+    if (w <= 900) { EMBED_LAYOUT = null; return; }
+    var s = STAGE_SCALE || 1;
+    var offX = (w - W * s) / 2, offY = (h - H * s) / 2;
+    var pad = 16, gap = 14;
+    var leftW = Math.max(176, Math.min(246, w * 0.19));
+    var rightW = Math.max(272, Math.min(336, w * 0.29));
+    /* 舞台在 iframe 里上下/左右居中，会留下 offY/offX 的留白；顶部嵌入导航
+       跟着舞台一起下移，所以图卡和面板的顶部/底部要按 offY 让开导航，不能固定 92px。 */
+    var xInset = Math.max(pad, offX + 6);
+    var topCss = Math.max(100, offY + 88);
+    var bottomCss = Math.max(62, offY + 20);
+    var frameL = (xInset - offX + leftW + gap) / s;
+    var frameR = (xInset - offX + rightW + gap) / s;
+    var frameT = Math.max(6, (topCss - offY) / s);
+    var frameB = Math.max(6, (bottomCss - offY) / s);
+    if (frameL < 6) frameL = 6;
+    if (frameR < 6) frameR = 6;
+    if (W - frameL - frameR < 200) {
+      frameL = Math.max(6, Math.min(frameL, W * 0.32));
+      frameR = Math.max(6, Math.min(frameR, W * 0.36));
+    }
+    EMBED_LAYOUT = {
+      scale: s,
+      frame: { x: frameL, y: frameT, w: Math.max(120, W - frameL - frameR), h: Math.max(120, H - frameT - frameB) }
+    };
+    function v(name, val) { stage.style.setProperty(name, val.toFixed(2) + 'px'); }
+    v('--frame-left', frameL);
+    v('--frame-right', frameR);
+    v('--frame-top', frameT);
+    v('--frame-bottom', frameB);
+    v('--left-x', Math.max(4, (xInset - offX) / s));
+    v('--left-w', leftW / s);
+    v('--panel-w', rightW / s);
+    v('--panel-r', Math.max(4, (xInset - offX) / s));
+    v('--panel-t', frameT);
+    v('--panel-b', frameB);
+    v('--tools-r', (xInset - offX + rightW + gap + 12) / s);
+    v('--tools-t', frameT + 12 / s);
+    v('--foot-l', frameL);
+    v('--foot-b', Math.max(4, (bottomCss - 36 - offY) / s));
+    v('--crumb-t', Math.max(4, 64 / s));
   }
 
   var CLUSTERS = window.KH_CLUSTERS;
@@ -72,8 +126,17 @@
     byDegree: [], cruise: false, cruiseStops: null, cruiseIdx: 0, cruisePhase: 'hold',
     cruiseT: 0, cruiseCur: null, cruiseFrom: null, cruiseTo: null, cruiseIdx2: 0,
     growth: null, pendingSelect: null, pendingSelectMobile: false,
-    kpagesRaw: [], kpagesSig: ''
+    kpagesRaw: [], kpagesSig: '',
+    displayLimit: 150, displayLimitMobile: 90
   };
+  /* S-738：默认只画可读的小子图（约 150 节点 / 300 线），不再把 800+ 点全摊上来；
+     其余节点经搜索、点邻居或「显示更多节点」查看。 */
+  var REL_DEFAULT_NODES = 150;
+  var REL_MORE_STEP = 150;
+  var REL_DEFAULT_LINKS = 300;
+  var REL_DEFAULT_NODES_MOBILE = 90;
+  var REL_MORE_STEP_MOBILE = 90;
+  var REL_DEFAULT_LINKS_MOBILE = 150;
   /* 总览 / 文档星团也有自己的镜头：浅色外壳里的深色图卡、缩放、平移和巡航。
      切换页签时重置，避免回到关系图时停在上一处缩放。 */
   var STAR = {
@@ -986,6 +1049,7 @@
   function embedDesktopFrame() {
     /* 嵌入浅色外壳的固定图框（1440×900 设计坐标）：四档共用同一位置与大小，
        左右分别是文字信息列与详情/观测面板，框本身不再被面板遮住。 */
+    if (EMBED_LAYOUT && EMBED_LAYOUT.frame) return EMBED_LAYOUT.frame;
     return { x: 344, y: 150, w: 730, h: 580 };
   }
   function relViewport(mobile) {
@@ -1529,7 +1593,7 @@
       /* 聚焦邻居时，按直接邻居的度数选标签，而不是继续沿用全图 hub 名单。 */
       ids = nodes.slice().sort(function (a, b) { return b.degree - a.degree; })
         .map(function (n) { return n.id; });
-    } else if (cam.zoom > 1.12) {
+    } else if (cam.zoom > 1.25) {
       /* 放大后只从当前视口里的节点按度数取标签，缩放才有信息增量。 */
       ids = (REL.byDegree || []).map(function (n) { return n.id; });
     }
@@ -1583,8 +1647,9 @@
         fmtN(m.total_nodes || 0) + '</b> 个节点 / <b>' + fmtN(m.total_edges || 0) + '</b> 条关系。';
     } else {
       el.innerHTML = '图中 <b>' + fmtN(nodes.length) + '</b> 个节点 / <b>' + fmtN(links.length) +
-        '</b> 条关系' + filt + '；全库 <b>' + fmtN(m.total_nodes || 0) + '</b> 个节点 / <b>' +
-        fmtN(m.total_edges || 0) + '</b> 条关系。<br>箭头 = 有向关系，没有箭头的线是双向关系；越粗权重越高；点节点进入它的关联网络。';
+        '</b> 条关系' + filt + '（抽样自 ' + fmtN(REL.nodes.length) + ' 个节点）；全库 <b>' +
+        fmtN(m.total_nodes || 0) + '</b> 个节点 / <b>' + fmtN(m.total_edges || 0) +
+        '</b> 条关系。<br>箭头 = 有向关系，没有箭头的线是双向关系；越粗权重越高；点节点看它的直接关系，可搜索或「显示更多节点」。';
     }
     placeLeftControls();
   }
@@ -1743,7 +1808,7 @@
       var active = on.indexOf(t.id) >= 0;
       h += '<button type="button" class="' + cls + (active ? ' is-on' : '') + '" data-rel-type="' + escHtml(t.id) + '">' +
         '<i class="rel-dot" style="color:' + t.color + ';background:' + t.color + '"></i>' +
-        escHtml(t.name) + '<em>' + fmtN(REL.counts[t.id] || 0) + '</em></button>';
+        escHtml(t.name) + '</button>';
     });
     return h;
   }
@@ -1936,10 +2001,12 @@
     return h;
   }
   function relLinkTypesHTML(mobile) {
-    var map = REL.linkTypes || {}, keys = Object.keys(map);
+    var map = {};
+    relDisplayLinks(mobile).forEach(function (e) { map[e.t] = (map[e.t] || 0) + 1; });
+    var keys = Object.keys(map);
     if (!keys.length) return '';
     keys.sort(function (a, b) { return map[b] - map[a]; });
-    var top = keys.slice(0, 8);
+    var top = keys.slice(0, mobile ? 6 : 6);
     (REL.edgeFocus || []).forEach(function (t) { if (map[t] && top.indexOf(t) < 0) top.push(t); });
     var cls = mobile ? 'm-reltype' : 'rel-reltype';
     var active = !!(REL.edgeFocus && REL.edgeFocus.length);
@@ -1958,31 +2025,48 @@
     h += '</div>';
     return h;
   }
+  function relMoreHTML(mobile) {
+    var limit = mobile ? REL.displayLimitMobile : REL.displayLimit;
+    if (!limit) limit = mobile ? REL_DEFAULT_NODES_MOBILE : REL_DEFAULT_NODES;
+    limit = Math.min(REL.nodes.length, limit);
+    var shown = relDisplayNodes(mobile).length;
+    var h = '<div class="' + (mobile ? 'm-rel-more' : 'rel-more') + '">';
+    if (limit < REL.nodes.length) {
+      h += '<button type="button" class="' + (mobile ? 'm-rel-btn warm' : 'rel-btn is-warm') +
+        '" data-rel-more="' + (mobile ? 'mobile' : 'desktop') + '">显示更多节点</button>' +
+        '<span>已显示 ' + fmtN(shown) + ' / ' + fmtN(REL.nodes.length) + ' 个抽样节点</span>';
+    } else {
+      h += '<span>已显示全部 ' + fmtN(shown) + ' 个抽样节点；全库其余节点可在上方检索</span>';
+    }
+    return h + '</div>';
+  }
   function relDefaultHTML(mobile) {
     var h = '';
+    var nodes = relDisplayNodes(mobile), links = relDisplayLinks(mobile);
+    var meta = REL.meta || {};
     if (mobile) {
-      h += '<div class="m-rel-card"><div class="m-rel-count">图中 ' + fmtN(relDisplayNodes(true).length) +
-        ' 个节点 / ' + fmtN(relDisplayLinks(true).length) +
-        ' 条关系<br>全库 ' + fmtN((REL.meta || {}).total_nodes || 0) + ' 个节点 / ' +
-        fmtN((REL.meta || {}).total_edges || 0) + ' 条关系</div>' +
-        '<div class="m-rel-note"><b>点 = 一个知识节点</b>（实体 / 概念 / 文档 / 对话 / 决策 / 想法）。<br>' +
-        '<b>线 = 两个节点之间的真实知识关系</b>（提到 / 共现 / 属于 / 负责 / 支撑…）；越粗，权重越高。箭头 = 方向，无箭头的线是双向关系。</div>' +
-        '<div class="m-rel-sec">类型高亮</div><div class="m-rel-chips">' + relTypeChips(true) + '</div>' +
+      h += '<div class="m-rel-card"><div class="m-rel-count">图中 ' + fmtN(nodes.length) +
+        ' 个节点 / ' + fmtN(links.length) +
+        ' 条关系<br>全库 ' + fmtN(meta.total_nodes || 0) + ' 个节点 / ' +
+        fmtN(meta.total_edges || 0) + ' 条关系</div>' +
+        '<div class="m-rel-note"><b>点 = 一个知识节点</b>，<b>线 = 两个节点之间的真实关系</b>；颜色区分类型，越粗权重越高，箭头表示方向。</div>' +
+        '<div class="m-rel-sec">节点类型</div><div class="m-rel-chips">' + relTypeChips(true) + '</div>' +
         (REL.note ? '<div class="m-rel-note">' + escHtml(REL.note) + '</div>' : '') +
         relLinkTypesHTML(true) +
         relClusterListHTML(true) +
-        '<div class="m-rel-note">手机端画关联最多的节点和最近新增的节点（合计约 200 个）；点一颗星，图上只留下它和直接邻居，按方向分组看它指向谁、谁指向它；点邻居继续走，点「返回全图」或「全图」回到整张网络。每 30 秒检查新知识，有新增会在图上亮一下。</div></div>';
+        relMoreHTML(true) +
+        '<div class="m-rel-note">默认只画关联最多的一批节点和最近新增；点一颗星，图上只留下它和直接邻居，可继续点邻居。每 30 秒检查新知识。</div></div>';
       return h;
     }
-    h += '<div class="rel-kicker">WHAT YOU SEE<em>图里是什么</em></div>' +
-      '<h2 class="rel-title">每一颗星，<br>都是一个真实节点。</h2>' +
-      '<div class="rel-drop">颜色区分 6 类知识节点；线是两节点之间的真实知识关系（提到/共现/属于/负责/支撑…），权重越高线越粗。点节点进入它的关联网络，箭头表示方向；无箭头的线是双向关系。</div>' +
-      '<div class="rel-sec">类型高亮<em>HIGHLIGHT</em></div><div class="rel-chips">' + relTypeChips(false) + '</div>' +
+    h += '<div class="rel-default"><h2 class="rel-title">知识关系网络</h2>' +
+      '<div class="rel-stat-line">图中 <b>' + fmtN(nodes.length) + '</b> 个节点 · <b>' +
+      fmtN(links.length) + '</b> 条关系</div>' +
+      '<div class="rel-sec">节点类型<em>LEGEND</em></div><div class="rel-chips">' + relTypeChips(false) + '</div>' +
       (REL.note ? '<div class="rel-note">' + escHtml(REL.note) + '</div>' : '') +
       relLinkTypesHTML(false) +
       relClusterListHTML(false) +
-      '<div class="rel-sec">怎么用<em>HOW TO</em></div>' +
-      '<div class="rel-empty">拖动平移、滚轮缩放；点节点或在右上检索进入它的直接关系网络，箭头指向关系终点；点邻居继续走，点「全图」回到整张网络。图谱每 30 秒自动检查，发现新节点/关系会亮一下并显示数量。</div>';
+      relMoreHTML(false) +
+      '</div>';
     return h;
   }
   function relRenderPanel() {
@@ -2056,6 +2140,89 @@
     var lo = a < b ? a : b, hi = a < b ? b : a;
     return lo + '|' + hi + '|' + String(e.t || 'related');
   }
+  /* S-738：从已拿到的抽样图里再取一份「画得清楚」的默认子图。
+     优先高度数节点（保留少量最近新增），边先保证每个点至少有一条，再按权重补满预算。 */
+  function relPickSubset(limit, linkLimit, recentQuota) {
+    var sorted = REL.byDegree || [];
+    var chosen = [], picked = {};
+    function addNode(n) {
+      if (!n || picked[n.id]) return;
+      picked[n.id] = 1; chosen.push(n);
+    }
+    var i;
+    if (recentQuota) {
+      var recentN = 0;
+      for (i = 0; i < sorted.length && recentN < recentQuota; i++) {
+        if (sorted[i].recent && !picked[sorted[i].id]) { addNode(sorted[i]); recentN++; }
+      }
+    }
+    for (i = 0; i < sorted.length && chosen.length < limit; i++) addNode(sorted[i]);
+    var cand = REL.links.filter(function (e) { return picked[e.from] && picked[e.to]; });
+    cand.sort(function (a, b) { return b.w - a.w; });
+    var gotEdge = {}, outLinks = [], has = {};
+    function addEdge(e) {
+      var k = relLinkKey(e);
+      if (gotEdge[k]) return false;
+      gotEdge[k] = 1; outLinks.push(e);
+      has[e.from] = 1; has[e.to] = 1;
+      return true;
+    }
+    var byNode = {};
+    cand.forEach(function (e) {
+      (byNode[e.from] = byNode[e.from] || []).push(e);
+      (byNode[e.to] = byNode[e.to] || []).push(e);
+    });
+    /* 每个点先保住一条边：避免出现没有关系的孤星。 */
+    var byDeg = chosen.slice().sort(function (a, b) { return b.degree - a.degree; });
+    byDeg.forEach(function (n) {
+      if (has[n.id] || outLinks.length >= linkLimit) return;
+      var list = byNode[n.id] || [];
+      for (var j = 0; j < list.length; j++) {
+        if (addEdge(list[j])) break;
+      }
+    });
+    for (i = 0; i < cand.length && outLinks.length < linkLimit; i++) {
+      if (!gotEdge[relLinkKey(cand[i])]) addEdge(cand[i]);
+    }
+    var nodes = chosen.filter(function (n) { return has[n.id] || !cand.length; });
+    var keep = {};
+    nodes.forEach(function (n) { keep[n.id] = 1; });
+    var links = outLinks.filter(function (e) { return keep[e.from] && keep[e.to]; });
+    var pulses = links.slice().sort(function (a, b) { return b.w - a.w; }).slice(0, 60);
+    return { nodes: nodes, links: links, pulses: pulses };
+  }
+  function relRebuildDisplay() {
+    var total = REL.nodes.length;
+    var dLimit = Math.max(1, Math.min(total || 1, REL.displayLimit || REL_DEFAULT_NODES));
+    var mLimit = Math.max(1, Math.min(total || 1, REL.displayLimitMobile || REL_DEFAULT_NODES_MOBILE));
+    var dLinks = Math.max(REL_DEFAULT_LINKS, Math.round(REL_DEFAULT_LINKS * dLimit / REL_DEFAULT_NODES));
+    var mLinks = Math.max(REL_DEFAULT_LINKS_MOBILE, Math.round(REL_DEFAULT_LINKS_MOBILE * mLimit / REL_DEFAULT_NODES_MOBILE));
+    REL.display = {
+      desktop: relPickSubset(dLimit, Math.min(REL.links.length, dLinks), 8),
+      mobile: relPickSubset(mLimit, Math.min(REL.links.length, mLinks), 6)
+    };
+    var glow = {};
+    REL.display.desktop.nodes.forEach(function (n) { glow[n.id] = 1; });
+    REL.display.mobile.nodes.forEach(function (n) { glow[n.id] = 1; });
+    REL.glowSet = glow;
+    REL.hubs.desktop = REL.display.desktop.nodes.slice(0, 48).map(function (n) { return n.id; });
+    REL.hubs.mobile = REL.display.mobile.nodes.slice(0, 36).map(function (n) { return n.id; });
+  }
+  function relShowMore(mobile) {
+    relStopCruise();
+    var key = mobile ? 'displayLimitMobile' : 'displayLimit';
+    var step = mobile ? REL_MORE_STEP_MOBILE : REL_MORE_STEP;
+    var cur = REL[key] || (mobile ? REL_DEFAULT_NODES_MOBILE : REL_DEFAULT_NODES);
+    if (cur >= REL.nodes.length) return;
+    REL[key] = Math.min(REL.nodes.length, cur + step);
+    relRebuildDisplay();
+    REL.cam[mobile ? 'mobile' : 'desktop'] = null;
+    hideRelTip();
+    relRenderPanel();
+    renderMobile();
+    needsRedraw = true;
+    relUpdateZoomUI();
+  }
   function relApplyGraphData(d) {
     var first = !REL.loaded;
     var oldNodesById = {}, oldLinksByKey = {};
@@ -2105,18 +2272,6 @@
       (adj[l.to] = adj[l.to] || []).push({ id: l.from, w: w, t: t, dir: sym ? 'both' : 'in' });
     });
     var sorted = nodes.slice().sort(function (a, b) { return b.degree - a.degree; });
-    var mobileNodes = sorted.slice(0, 160);
-    var mobileSeen = {};
-    mobileNodes.forEach(function (n) { mobileSeen[n.id] = 1; });
-    sorted.filter(function (n) { return n.recent; }).slice(0, 40).forEach(function (n) {
-      if (!mobileSeen[n.id]) { mobileSeen[n.id] = 1; mobileNodes.push(n); }
-    });
-    for (var mf = 0; mf < sorted.length && mobileNodes.length < 200; mf++) {
-      if (!mobileSeen[sorted[mf].id]) { mobileSeen[sorted[mf].id] = 1; mobileNodes.push(sorted[mf]); }
-    }
-    var mobileSet = {};
-    mobileNodes.forEach(function (n) { mobileSet[n.id] = 1; });
-    var mobileLinks = links.filter(function (e) { return mobileSet[e.from] && mobileSet[e.to]; });
     var maxDeg = 1;
     nodes.forEach(function (n) { if (n.degree > maxDeg) maxDeg = n.degree; });
     var ext = relExtent(nodes);
@@ -2144,19 +2299,7 @@
     REL.types = types; REL.counts = counts; REL.meta = d.meta || {};
     REL.maxDeg = maxDeg; REL.maxW = maxW;
     REL.minX = ext.minX; REL.maxX = ext.maxX; REL.minY = ext.minY; REL.maxY = ext.maxY;
-    var pulsesAll = links.slice().sort(function (a, b) { return b.w - a.w; }).slice(0, 90);
-    var glowSet = {};
-    sorted.slice(0, 380).forEach(function (n) { glowSet[n.id] = 1; });
-    REL.glowSet = glowSet;
-    REL.display = {
-      desktop: { nodes: nodes, links: links, pulses: pulsesAll },
-      mobile: {
-        nodes: mobileNodes, links: mobileLinks,
-        pulses: pulsesAll.filter(function (e) { return mobileSet[e.from] && mobileSet[e.to]; }).slice(0, 40)
-      }
-    };
-    REL.hubs.desktop = sorted.slice(0, 48).map(function (n) { return n.id; });
-    REL.hubs.mobile = mobileNodes.slice(0, 36).map(function (n) { return n.id; });
+    relRebuildDisplay();
     if (first || !REL.cam.desktop) REL.cam.desktop = null;
     if (first || !REL.cam.mobile) REL.cam.mobile = null;
     if (!first) {
@@ -2181,7 +2324,8 @@
       REL.growth = null;
     }
     relUpdateZoomUI();
-    if (first && REL.nodes.length && relCanAutoCruise()) {
+    /* 默认停在「适应全图」，不自动扎进高倍局部；手机端保留既有的轻巡航。 */
+    if (first && REL.nodes.length && mobileGraphActive() && relCanAutoCruise()) {
       relStartCruise(true);
     }
     return { first: first, nodes: newNodes.length, links: newLinks.length,
@@ -2818,7 +2962,14 @@
     /* 桌面常驻标签：按屏幕距离挑出不重叠的枢纽；手机用 DOM 标签（可点）。 */
     if (!mobile) {
       var gzoom = relCameraFor(false).zoom;
-      var hubs = relHubNodes(false, REL.selectedId ? 8 : (gzoom > 2.2 ? 18 : gzoom > 1.35 ? 14 : 8), focusId);
+      var labelLimit;
+      if (REL.selectedId) labelLimit = 8;
+      else if (gzoom <= 1.05) labelLimit = 6;
+      else if (gzoom <= 1.4) labelLimit = 10;
+      else if (gzoom <= 1.9) labelLimit = 14;
+      else if (gzoom <= 2.6) labelLimit = 20;
+      else labelLimit = 30;
+      var hubs = relHubNodes(false, labelLimit, focusId);
       var rects = [];
       hubs.forEach(function (hn) {
         if (hn._sx == null) return;
@@ -3686,6 +3837,12 @@
       relToggleEdgeType(edgeBtn.getAttribute('data-rel-edge'));
       return;
     }
+    var moreBtn = t.closest('[data-rel-more]');
+    if (moreBtn) {
+      evt.preventDefault();
+      relShowMore(moreBtn.getAttribute('data-rel-more') === 'mobile');
+      return;
+    }
     var hitBtn = t.closest('[data-rel-hit]');
     if (hitBtn) {
       evt.preventDefault();
@@ -3936,6 +4093,10 @@
   });
   window.addEventListener('resize', function () {
     fitStage();
+    if (document.documentElement.classList.contains('embed') && window.innerWidth > 900) {
+      REL.cam.desktop = null;
+      if (REL.loaded) relFitView();
+    }
     placeLeftControls();
     setupMobileCanvas();
     measureFanTargets();
@@ -4583,6 +4744,9 @@
       return {
         loaded: REL.loaded, loading: REL.loading, error: REL.error,
         nodes: REL.nodes.length, links: REL.links.length,
+        displayNodes: REL.display.desktop ? REL.display.desktop.nodes.length : 0,
+        displayLinks: REL.display.desktop ? REL.display.desktop.links.length : 0,
+        displayLimit: REL.displayLimit,
         shownNodes: relDisplayNodes(false).length, shownLinks: relDisplayLinks(false).length,
         selected: REL.selectedId, hover: REL.hoverId,
         typeFocus: REL.typeFocus ? REL.typeFocus.slice() : null,
@@ -4628,6 +4792,7 @@
       return { x: p.x, y: p.y, r: relNodeRadius(n, !!mobile), label: n.label };
     },
     relSelect: function (id) { relSelectNode(id, { center: true }); },
+    relShowMore: function () { relShowMore(false); },
     relTop: function (limit) {
       limit = Math.max(1, Math.min(100, Number(limit) || 10));
       return REL.nodes.slice().sort(function (a, b) { return b.degree - a.degree; }).slice(0, limit).map(function (n) {

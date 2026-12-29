@@ -141,6 +141,25 @@ INNER = r"""() => {
     mOverflow: de.scrollWidth - innerWidth,
     mTabs: [...document.querySelectorAll('#m-tabs button')].map(b => (b.textContent || '').trim()),
     rel: rel,
+    panel: (() => {
+      const p = document.querySelector('#rel-panel');
+      if (!p) return null;
+      const r = p.getBoundingClientRect();
+      const body = document.querySelector('#rel-body');
+      const title = document.querySelector('.rel-title');
+      const chip = document.querySelector('.rel-chip');
+      const sum = document.querySelector('#rel-summary');
+      const sc = stage ? stage.getBoundingClientRect().width / 1440 : 1;
+      return {
+        w: Math.round(r.width), h: Math.round(r.height),
+        right: Math.round(r.right), bottom: Math.round(r.bottom),
+        titleFs: title ? parseFloat(getComputedStyle(title).fontSize) * sc : 0,
+        chipFs: chip ? parseFloat(getComputedStyle(chip).fontSize) * sc : 0,
+        summaryFs: sum ? parseFloat(getComputedStyle(sum).fontSize) * sc : 0,
+        bodyScroll: body ? body.scrollHeight : 0,
+        bodyClient: body ? body.clientHeight : 0,
+      };
+    })(),
   };
 }"""
 
@@ -192,12 +211,26 @@ def check_desktop_theme(w: int, i: dict[str, Any]) -> None:
     check(f'{w} 右侧关系面板为浅色',
           '255, 254, 252' in (i.get('relBg') or '') and i.get('relTitleColor') == 'rgb(31, 37, 45)',
           f"bg={i.get('relBg','')[:80]} title={i.get('relTitleColor')}")
-    check(f'{w} 仅关系图画布为深色图区', '150px 366px 170px 344px' in (i.get('clip') or '') and i.get('mobileDisplay') == 'none',
+    clip = i.get('clip') or ''
+    check(f'{w} 仅关系图画布为深色图区', clip.startswith('inset(') and 'round' in clip and i.get('mobileDisplay') == 'none',
           f"clip={i.get('clip')} mobile={i.get('mobileDisplay')}")
     check(f'{w} 图谱数据已加载',
           bool((i.get('rel') or {}).get('loaded')) and (i.get('rel') or {}).get('nodes', 0) > 0
           and (i.get('rel') or {}).get('links', 0) > 0, i.get('rel'))
     check(f'{w} 图谱无横向溢出', i.get('mOverflow', 99) <= 1, i.get('mOverflow'))
+    panel = i.get('panel') or {}
+    check(f'{w} 右侧关系面板按原生宽度显示（≥270px）',
+          panel.get('w', 0) >= 270 and panel.get('right', 9999) <= i.get('vw', 0) + 1
+          and panel.get('bottom', 9999) <= i.get('vh', 0) + 1, panel)
+    check(f'{w} 右栏文字为可读字号（标题≥18 / 胶囊≥11 / 摘要≥11）',
+          panel.get('titleFs', 0) >= 18 and panel.get('chipFs', 0) >= 11
+          and panel.get('summaryFs', 0) >= 11, panel)
+    rel0 = i.get('rel') or {}
+    check(f'{w} 默认只画可读子图（≤160 节点 / ≤320 线）',
+          0 < rel0.get('displayNodes', 0) <= 160 and rel0.get('displayLinks', 0) <= 320
+          and rel0.get('shownNodes') == rel0.get('displayNodes'), rel0)
+    check(f'{w} 默认面板内容完整不截断',
+          panel.get('bodyScroll', 1) <= panel.get('bodyClient', 0) + 4, panel)
 
 
 def check_mobile_theme(w: int, i: dict[str, Any]) -> None:
@@ -222,6 +255,23 @@ def check_graph_interactions(page: Any, fr: Any, shot_path: str | None = None) -
     if not rel or not rel.get('loaded') or not rel.get('nodes'):
         print('  info 图谱无节点数据，跳过聚焦/筛选交互断言')
         return
+
+    check('1440 默认停在适应全图（不自动巡航扎进局部）',
+          abs((rel.get('zoom') or 0) - 1) < .02 and not rel.get('cruise'),
+          f"zoom={rel.get('zoom')} cruise={rel.get('cruise')}")
+
+    # 显示更多：默认 150 左右，点一次应增加且仍不超过抽样总数。
+    more = fr.evaluate("""() => {
+      const b = [...document.querySelectorAll('[data-rel-more]')].find(x => x.offsetParent);
+      if (!b) return null;
+      b.click();
+      return true;
+    }""")
+    page.wait_for_timeout(900)
+    st = fr.evaluate("() => window.__KHUniverse.rel()")
+    check('1440 显示更多节点会扩充可读子图',
+          bool(more) and st.get('displayNodes', 0) > rel.get('displayNodes', 0)
+          and st.get('displayNodes', 0) <= st.get('nodes', 0), st)
 
     # 关系类型筛选：点第一个可见的非「全部」按钮，边数应收窄；再点全部还原。
     picked = fr.evaluate("""() => {
@@ -274,7 +324,8 @@ def check_graph_interactions(page: Any, fr: Any, shot_path: str | None = None) -
     page.wait_for_timeout(700)
     st = fr.evaluate("() => window.__KHUniverse.rel()")
     check('1440 全图还原整张网络',
-          not st.get('selected') and not st.get('edgeFocus') and st.get('shownNodes') == st.get('nodes'), st)
+          not st.get('selected') and not st.get('edgeFocus')
+          and st.get('shownNodes') == st.get('displayNodes'), st)
 
     # 缩放控件与自动巡航：按钮真实可点，镜头变化，用户接管后巡航停止。
     _click_visible(fr, '[data-rel-zoom="fit"]')
@@ -551,7 +602,8 @@ def check_star_views(browser: Any) -> None:
         check(f'{label}页签切到{label}且自动巡航',
               st.get('view') == view and bool((st.get('star') or {}).get('cruise')), st.get('star'))
         check(f'{label}页浅色页面/深色图卡',
-              st.get('bodyBg') == 'rgb(246, 243, 237)' and '150px 366px 170px 344px' in (st.get('clip') or ''),
+              st.get('bodyBg') == 'rgb(246, 243, 237)'
+              and (st.get('clip') or '').startswith('inset(') and 'round' in (st.get('clip') or ''),
               f"bg={st.get('bodyBg')} clip={st.get('clip')}")
         check(f'{label}页标题在浅色区域可读', st.get('titleColor') == 'rgb(31, 37, 45)', st.get('titleColor'))
         check(f'{label}页缩放工具与巡航按钮可见',
@@ -646,7 +698,7 @@ def check_star_views(browser: Any) -> None:
     pg.wait_for_timeout(700)
     clips['chats'] = fr.evaluate("() => getComputedStyle(document.querySelector('.space')).clipPath")
     check('总览/文档/图谱/对话四档图框一致', len(set(clips.values())) == 1
-          and '150px 366px 170px 344px' in clips.get('overview', ''), clips)
+          and clips.get('overview', '').startswith('inset(') and 'round' in clips.get('overview', ''), clips)
 
     # 切到对话（关系图一个筛选页签），再切回图谱：镜头重置并继续巡航。
     fr.click('#nav-chats')
@@ -758,7 +810,10 @@ def main() -> int:
                     pass
                 pg.wait_for_timeout(700)
                 r0 = fr.evaluate("() => window.__KHUniverse.rel()")
-                if w in (1440, 390) and r0 and r0.get('loaded') and r0.get('nodes', 0) > 0:
+                if w == 1440 and r0 and r0.get('loaded') and r0.get('nodes', 0) > 0:
+                    check('1440 默认停在适应全图', not r0.get('cruise') and abs((r0.get('zoom') or 0) - 1) < .02,
+                          f"cruise={r0.get('cruise')} zoom={r0.get('zoom')}")
+                if w == 390 and r0 and r0.get('loaded') and r0.get('nodes', 0) > 0:
                     check(f'{w} 默认自动巡航', bool(r0.get('cruise')), r0.get('cruise'))
                 if r0 and r0.get('loaded') and r0.get('nodes', 0) > 0:
                     _click_visible(fr, '[data-rel-cruise]')
