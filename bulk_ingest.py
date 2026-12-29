@@ -457,6 +457,14 @@ def configure_paddle():
         _PADDLE_READY = True
         log(f'[thread] macOS 走 Vision OCR，跳过 paddle 线程设置（OCR_THREADS={THREADS}）')
         return
+    import ocr_engine
+    if ocr_engine.ocr_backend() == 'rapidocr':
+        # Linux ARM64（飞牛 ARM 版）：paddle 3.x 在这类机器上推理会 SIGSEGV，
+        # 改走 RapidOCR(ONNX)。ONNX Runtime 的线程数由 OCR_THREADS（OMP）约束。
+        os.environ.setdefault('OMP_NUM_THREADS', str(THREADS))
+        _PADDLE_READY = True
+        log(f'[thread] Linux ARM64 走 RapidOCR(ONNX)，跳过 paddle（OCR_THREADS={THREADS}）')
+        return
     try:
         import paddle
     except Exception as e:

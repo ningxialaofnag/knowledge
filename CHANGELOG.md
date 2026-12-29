@@ -15,6 +15,18 @@
 - 从目录清单里移除某个来源后，它已入库的文档怎么处理（现在只是标记“来源不存在”）
 - 安装器配置页的多目录交互，需要真机再点一遍
 
+## [2.0.85] - 2026-12-29
+
+### 修复
+
+- 飞牛应用中心版（FPK）装的扫描版 PDF 永远不入库：服务端依赖 `deploy/requirements-server.txt` 没有 OCR 组件，venv 里无 `paddle`，扫描件一进 OCR 队列就报 `No module named 'paddle'`，状态停在 `engine_error`（2.0.84 飞牛实测 21 份扫描件长期排队）。按架构补齐依赖：Linux x86_64 保持 `paddlepaddle==3.3.1 + paddleocr==3.8.0`；Linux aarch64 用 `rapidocr-onnxruntime==1.4.4`（复用 `onnxruntime`）。
+- 飞牛 ARM64 上 Paddle 3.x 推理会 SIGSEGV：实测 `paddlepaddle==3.2.2` 加载检测模型即 `SaveOrLoadPirParameters` 段错误，`3.1.1` 模型能加载但 `predict` 时 SIGSEGV。新增 `ocr_engine.ocr_backend()` 按平台分派：macOS→Vision，Linux aarch64/arm64→RapidOCR(ONNX)，其余→PaddleOCR（`KB_OCR_BACKEND` 可覆盖）；`_RapidOCRAdapter` 把 RapidOCR 结果适配成 `rec_texts` 结构；`bulk_ingest.configure_paddle()` 在 RapidOCR 后端跳过 paddle 导入。
+
+### 验证
+
+- 新增 `tests/test_ocr_backend.py` 9 项全过（平台分派、覆盖开关、适配器、空结果）；`py_compile ocr_engine.py bulk_ingest.py` 通过。
+- 飞牛 aarch64（venv Python 3.11.2）实测：安装 `rapidocr-onnxruntime==1.4.4` 后卸载会崩的 paddle；正式 `ocr_engine.get_ocr()` 返回 `_RapidOCRAdapter`，加载 0.2s、单页识别 0.6s、输出 399 字；原 OCR 队列 21 份扫描件全部成功入库、失败 0。
+
 ## [2.0.84] - 2026-12-29
 
 ### 修复

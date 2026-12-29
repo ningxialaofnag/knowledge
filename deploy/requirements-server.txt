@@ -43,3 +43,15 @@ markdown==3.11.4
 # 手机配对二维码（qrcode 需要 Pillow）
 qrcode[pil]==8.2
 Pillow==13.0.0
+
+# 扫描版 PDF / 图片型 Word 的 OCR（bulk_ingest → ocr_engine.get_ocr → PaddleOCR / RapidOCR）。
+# 之前服务端依赖完全没有这两行：从飞牛应用中心（FPK）装的机器 venv 里没有 paddle，
+# 扫描件一进 OCR 队列就报 No module named 'paddle'，状态停在 engine_error（2026-12-29
+# 飞牛实测 21 份扫描件排队、永远不入库）。
+# 版本按架构区分：paddlepaddle 3.3.1 只有 x86_64 轮子；aarch64（飞牛 ARM 版）
+# 上 Paddle 3.x 推理会 SIGSEGV（实测 3.2.2 加载即崩、3.1.1 predict 崩），
+# 改用 RapidOCR 1.4.4（ONNX Runtime，与向量模型同一个推理后端，已在飞牛 ARM
+# 实测 0.1s 加载模型、0.8s 识别一页）。分派见 ocr_engine.ocr_backend()。
+paddlepaddle==3.3.1; platform_system == "Linux" and platform_machine == "x86_64"
+paddleocr==3.8.0; platform_system == "Linux" and platform_machine == "x86_64"
+rapidocr-onnxruntime==1.4.4; platform_system == "Linux" and platform_machine == "aarch64"

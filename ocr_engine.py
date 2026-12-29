@@ -1,6 +1,7 @@
 #!/usr/bin/env python3
 """OCR 引擎 - 处理扫描件PDF/图片型Word"""
 import os, sys, tempfile, shutil, signal, threading, time
+import platform
 os.environ['FLAGS_use_mkldnn'] = '0'
 os.environ['FLAGS_enable_pir_api'] = '0'
 os.environ.setdefault('OMP_NUM_THREADS', os.environ.get('OCR_THREADS', '6'))
@@ -30,9 +31,49 @@ THREADS = int(os.environ.get('OCR_THREADS', '6'))
 OCR_DPI = int(os.environ.get('RAG_OCR_DPI', '150'))
 
 
+def ocr_backend():
+    """扫描件 OCR 用哪个引擎。
+
+    macOS   → Vision（ocr_mac.py，系统自带，不依赖 paddle）
+    Linux aarch64/arm64 → RapidOCR（ONNX Runtime）。飞牛 ARM 版实测：
+        paddlepaddle 3.2.2 加载模型时 SIGSEGV（SaveOrLoadPirParameters），
+        3.1.1 模型能加载但 predict 时 SIGSEGV；RapidOCR 1.4.4 用已有
+        onnxruntime，0.1s 加载模型、单页 0.8s 识别，稳定可用。
+    其余（x86_64 Linux / Windows x64）→ PaddleOCR（原路径不变）。
+    KB_OCR_BACKEND=paddle|rapidocr 可显式覆盖（排障用）。
+    """
+    override = (os.environ.get('KB_OCR_BACKEND') or '').strip().lower()
+    if override in ('paddle', 'rapidocr'):
+        return override
+    if plat.IS_MAC:
+        return 'vision'
+    if plat.IS_LINUX and (platform.machine() or '').lower() in ('aarch64', 'arm64'):
+        return 'rapidocr'
+    return 'paddle'
+
+
+class _RapidOCRAdapter:
+    """把 RapidOCR 的 [[box, text, score], ...] 适配成 PaddleOCR.predict 的结构。"""
+
+    def __init__(self, engine):
+        self._engine = engine
+
+    def predict(self, path):
+        result, _elapse = self._engine(path)
+        texts = []
+        for item in result or []:
+            if isinstance(item, (list, tuple)) and len(item) >= 3 and item[1]:
+                texts.append(str(item[1]).strip())
+        return [{'rec_texts': texts}]
+
+
 def get_ocr():
     global _ocr
     if _ocr is None:
+        if ocr_backend() == 'rapidocr':
+            from rapidocr_onnxruntime import RapidOCR
+            _ocr = _RapidOCRAdapter(RapidOCR())
+            return _ocr
         # S-686：Windows ARM64 的 x64 模拟层没有 AVX。先在导入 Paddle 前挡住，
         # 否则 libpaddle.pyd 的初始化失败会把进程留在半初始化状态并触发
         # 0xC0000005 退出（实测扫描件上传后 app 服务直接消失）。
