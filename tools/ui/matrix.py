@@ -12,8 +12,8 @@ WEB_BASE = os.environ.get('KB_WEB_BASE', 'http://127.0.0.1:8765').rstrip('/')
 OUT = os.path.join(BASE, 'docs/shots/ui-matrix')
 # 2026-12-21 合并后的菜单：工作台/知识/管理共八项；旧 extlib/conv/graph 已下线，
 # 知识图谱统一为 nebula（走主站 iframe）。
-PAGES = [('dash','知识概览'),('agent','智能写作'),('upload','上传文章'),('docs','文档库'),
-         ('wiki','知识页'),('nebula','知识图谱'),('eval','评估优化'),('settings','系统设置')]
+PAGES = [('dash','知识概览'),('agent','智能写作'),('upload','上传文章'),('docs','文档管理'),
+         ('wiki','Wiki知识'),('nebula','知识图谱'),('eval','评估优化'),('settings','系统设置')]
 # 当前所有页面都从主站 go() 进入；保留空表以兼容下面的旧分支结构。
 DEEPLINK = {}
 PROBE = """() => {

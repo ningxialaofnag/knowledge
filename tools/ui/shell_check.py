@@ -13,7 +13,7 @@ import sys
 from playwright.sync_api import sync_playwright
 
 BASE = os.environ.get('KB_WEB_BASE', 'http://127.0.0.1:8765')
-EXPECTED = ['智能写作', '知识概览', '上传文章', '知识页', '文档管理', '知识图谱', '评估优化', '系统设置']
+EXPECTED = ['智能写作', '知识概览', '上传文章', '文档管理', 'Wiki知识', '知识图谱', '对话记录', '评估优化', '系统设置']
 FAILS: list[str] = []
 
 
@@ -76,8 +76,8 @@ def main() -> int:
         pg.wait_for_timeout(2400)
         s = nav_snapshot(pg)
         check('1440 三组菜单', s['groups'] == ['工作台', '知识', '管理'], str(s['groups']))
-        check('1440 八个可见入口', [x['label'] for x in s['items']] == EXPECTED, str([x['label'] for x in s['items']]))
-        check('1440 八项均用线性 SVG', all(x['svg'] for x in s['items']))
+        check('1440 九个可见入口', [x['label'] for x in s['items']] == EXPECTED, str([x['label'] for x in s['items']]))
+        check('1440 九项均用线性 SVG', all(x['svg'] for x in s['items']))
         check('1440 主入口是智能写作', s['items'][0]['page'] == 'agent' and s['items'][0]['primary'])
         check('1440 主入口不是当前页高亮', not s['items'][0]['active'])
         check('1440 侧栏 232px', s['sideW'] == 232, str(s['sideW']))

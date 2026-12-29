@@ -29,8 +29,8 @@ URL = os.environ.get('KB_WEB_BASE', 'http://127.0.0.1:8765/').rstrip('/') + '/'
 
 # 菜单口径（2026-12-21 合并后）：工作台/知识/管理共八项；旧 extlib/conv/graph/nexus
 # 已不在菜单中（/nebula 已统一为知识星图 iframe）。
-PAGES = [('dash', '知识概览'), ('agent', '智能写作'), ('upload', '上传文章'), ('docs', '文档库'),
-         ('wiki', '知识页'), ('nebula', '知识图谱'),
+PAGES = [('dash', '知识概览'), ('agent', '智能写作'), ('upload', '上传文章'), ('docs', '文档管理'),
+         ('wiki', 'Wiki知识'), ('nebula', '知识图谱'),
          ('eval', '评估优化'), ('settings', '系统设置')]
 
 # S-595：界面审计只需要静态布局，默认关 GPU 合成、冻结 CSS 动画并把 rAF 降到约 2 帧/秒。

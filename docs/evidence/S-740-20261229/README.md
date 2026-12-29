@@ -45,8 +45,14 @@ cd kb-next && .venv/bin/python -m pytest   tests/product/test_step16_user_shell.
 - 两文件内联脚本 `node --check` → 0 bad
 - `./scripts/kb_ver.sh --check` → 版本一致 2.0.99
 
+## 追加（同一提交）
+
+- 新增 `kb-next/tests/product/test_single_shell.py`：静态回归，锁住「旧壳是唯一壳」「9 个入口保留（上传文章替换语义检索）」「新壳独立侧栏/顶栏/重复视图已删除」「组件跨页导航交主壳」「产品 `/` 路由已删除」——合并进上述 5 个测试文件后 **53 passed**。
+- 工具口径回到旧壳：`tools/ui/shell_check.py` 期望 9 项（智能写作/知识概览/上传文章/文档管理/Wiki知识/知识图谱/对话记录/评估优化/系统设置）；`audit.py`/`matrix.py`/`a11y_check.py`/`theme_check.py` PAGES 同步；`capture_release_screenshots.py` 检索页回到 `/?page=search`。
+- 删除 `tools/ui/upload_nav_check.py`（S-737 新壳独立页专用，选择器已不存在；旧壳上传/检索验收待浏览器实测时改写到旧壳 DOM 上）。
+
 ## 未做 / 边界
 
 - **飞牛仍为 2.0.93，未覆盖、未重启、未删数据**；等用户明确同意后再部署。
-- 未启动本机预览实例、未跑浏览器 `tools/ui/audit.py` UI 审计（用户取消了上一条命令；等用户同意后在隔离端口跑，并同步更新 `tools/ui` 的旧壳选择器）。
+- 未启动本机预览实例、未跑浏览器 `tools/ui/audit.py` / `shell_check.py` UI 审计（上一条命令被用户取消；等用户同意后在隔离端口用旧壳跑）。
 - 未推送 Gitee/GitHub，未打安装包。
