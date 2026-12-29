@@ -15,3 +15,11 @@
 - `kb-next/tests/kb_core/test_upload_history.py`：4 passed（新增 `test_upload_rejects_unsupported_file_types`：`.zip/.jpg/.exe/.rtf/.json/.py/.DS_Store` 全部被拒且不落盘；`.docx/.pdf/.pptx/.xlsx/.md/.txt/.wps` 正常保存）。
 - `py_compile` 通过。
 - 飞牛实机：部署 2.0.82 文件后按上述接口验证。
+
+## 飞牛实机（2.0.82，2026-12-29 11:41）
+- 用 2.0.82 正式 FPK 载荷整体覆盖 `/vol1/@appcenter/kb-agent/kb` 并重启；`/api/version` → `2.0.82`；主页 HTML 含 `UP_EXTS`/`上传整个文件夹` 新脚本。
+- 直传实测（经 8765，带 X-KB-Shell:1）：
+  - 上传 `坏文件.zip` → `ok=false`，`rejected=[{path:坏文件.zip, error:不支持的文件类型，已跳过（仅支持 DOC/DOCX/PDF/PPT/PPTX/XLS/XLSX/WPS/MD/TXT/CSV/HTML）}]`，未落盘。
+  - 上传 `上传白名单自检.txt` → `ok=true`，写入 `/vol1/知识中枢资料/原件库/我的文档/上传白名单自检.txt`；验证后已删除该临时文件。
+- `/api/update/status`（应用中心版）→ `mode=unsupported, supported=false, can_apply=false, reason=飞牛应用中心版请通过应用中心更新 FPK 安装包（不支持应用内自升级）`，误判已消除。
+- Gitee/GitHub 发行版均回读 `v2.0.82` 三附件（FPK 83.7MB / DMG 56.0MB / Windows ZIP 51.8MB），旧 v2.0.81 发行版已清理；下载页已更新为 2.0.82。
