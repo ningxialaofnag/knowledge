@@ -181,7 +181,8 @@ def main():
         before_src = open(os.path.join(home_a, 'projects', 'p1', sid + '.jsonl'), 'rb').read()
         org1 = organizer.organize_conversations(root=root)
         check('整理出三个来源会话副本', org1.get('sessions') == 3, org1)
-        folder = os.path.join(root, '整理库', '对话记录', str(datetime.fromtimestamp(ts / 1000).year))
+        folder = os.path.join(root, '整理库', '对话记录', 'WorkBuddy',
+                              str(datetime.fromtimestamp(ts / 1000).year))
         names = sorted(x for x in os.listdir(folder) if x.endswith('.md'))
         check('三份副本文件存在', len(names) == 3, names)
         custom_name = [x for x in names if '老版里的预算讨论' in x]
@@ -243,7 +244,8 @@ def main():
         with open(sp, 'w', encoding='utf-8') as f:
             json.dump([row_old, row_new], f, ensure_ascii=False)
         so1 = organizer.organize_conversations(root=root_stale)
-        s_folder = os.path.join(root_stale, '整理库', '对话记录', str(datetime.fromtimestamp(ts / 1000).year))
+        s_folder = os.path.join(root_stale, '整理库', '对话记录', 'WorkBuddy',
+                                str(datetime.fromtimestamp(ts / 1000).year))
         s_names1 = [x for x in os.listdir(s_folder) if x.endswith('.md')]
         row_old['origin_id'] = 'wb-local:test'
         row_old['origin_label'] = '测试本机'
@@ -292,7 +294,7 @@ def main():
         ids = {m.get('origin_id') for m in arr}
         check('DSH 消息区分本机与 NAS 来源', len(arr) == 4 and len(ids) == 2, (len(arr), ids))
         check('NAS 来源显示用户起的名字', conv_labels.annotate_detail(list(arr), root=root) and
-              any(m['origin_id'] == 'rs:' + rid and m['origin_label'] == 'NAS 的 DSH · bucket' for m in arr), arr[:1])
+              any(m['origin_id'] == 'rs:' + rid and m['origin_label'] == 'NAS 的 DSH' for m in arr), arr[:1])
         check('DSH 状态按来源分开记录', any(k.startswith('rs:' + rid + ':') for k in state['sessions']), state['sessions'])
         _, newn2 = dsh.sync_sessions(state, verbose=False)
         check('DSH 重复同步不重复', newn2 == 0, newn2)

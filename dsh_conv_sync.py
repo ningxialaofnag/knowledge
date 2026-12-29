@@ -269,7 +269,8 @@ def app_label_from_session_path(path):
     DSH 把工作目录编码成 sessions/--Users-kevin-~XXXX...--/ 的目录名：
     ~XXXX 是 Unicode 码点（看谱软件 → ~770B~8C31~8F6F~4EF6），'-' 代表 '/'。
     取 /Users/kevin/<项目> 的第一段作为软件名；Aria Music Server 归到用户叫的
-    Apple Music；识别不出时返回空串（整理时保留旧的年份目录，不硬塞）。
+    Apple Music；临时目录（/tmp、/private/tmp）、家目录根、隐藏目录这些不是
+    软件名，返回空串（整理时归到 DSH 文件夹，不硬塞 test/kevin/dsh 之类的目录）。
     """
     parts = os.path.normpath(str(path or '')).split(os.sep)
     if 'sessions' not in parts:
@@ -283,15 +284,16 @@ def app_label_from_session_path(path):
     dec = re.sub(r'~([0-9A-Fa-f]{4})', lambda m: chr(int(m.group(1), 16)), raw)
     path_txt = dec.replace('-', '/')
     app = ''
-    if 'Users/kevin/' in path_txt:
+    if path_txt.startswith('Users/kevin/'):
         rel = path_txt.split('Users/kevin/', 1)[1]
         segs = [x for x in rel.split('/') if x]
         app = segs[0] if segs else ''
-        if app in ('Documents', 'Downloads', 'Desktop') and len(segs) > 1:
-            app = segs[1]
+        if app in ('Documents', 'Downloads', 'Desktop'):
+            app = segs[1] if len(segs) > 1 else ''
     else:
-        segs = [x for x in path_txt.split('/') if x]
-        app = segs[-1] if segs else ''
+        app = ''
+    if app.startswith('.'):
+        app = ''
     app = _APP_ALIASES.get(app, app)
     app = re.sub(r'[\\/:*?"<>|\x00-\x1f]+', '-', app).strip('. ')[:40]
     return app or ''

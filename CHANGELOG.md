@@ -15,6 +15,19 @@
 - 从目录清单里移除某个来源后，它已入库的文档怎么处理（现在只是标记“来源不存在”）
 - 安装器配置页的多目录交互，需要真机再点一遍
 
+## [2.0.90] - 2026-12-29
+
+### 修复
+
+- 对话记录归档没完全按来源软件分文件夹：2.0.88 只给 DSH 会话按工作目录写 `app_label`，豆包和 WorkBuddy 会话仍留在 `整理库/对话记录/<年份>/`，和 `2026` 年文件夹混在一起；DSH 在临时目录（`/tmp`、`/private/tmp`）、家目录根或隐藏目录里的会话还会生成 `test`、`kevin`、`dsh` 之类的假软件目录；会话副本的来源行会把软件名写两遍（`本机 Mac · DSH · 文砚 · 文砚`）。现在 `organizer.organize_conversations()` 给没有 `app_label` 的会话按来源分组（豆包→`豆包/`，小蜜/WorkBuddy/总线→`WorkBuddy/`，DSH 识别不出→`DSH/`，未知→`其他/`），`dsh_conv_sync.app_label_from_session_path()` 对临时目录/家目录根/隐藏目录返回空串，来源行已有软件名时不重复追加；`conv_sources.classify()` 把 `workbuddy:` 前缀也归到 WorkBuddy。旧年份目录里的副本重新整理时自动迁入对应软件目录并删除旧副本。
+
+### 验证
+
+- `tests/test_organizer.py`：31 passed, 0 failed（新增 DSH 来源软件目录、认不出归 DSH、来源行不重复软件名）。
+- `tests/test_organizer_manage.py`：35 passed, 0 failed；`tests/test_conv_labels.py`：50 passed, 0 failed；`tests/test_conv_sources.py`：ALL PASS。
+- 飞牛实盘（2.0.89 迁移后）旧年份目录只剩豆包/WorkBuddy 会话，重新整理后迁入 `豆包/`、`WorkBuddy/`（见 release-2.0.90 证据）。
+
+
 ## [2.0.89] - 2026-12-29
 
 ### 修复

@@ -519,6 +519,15 @@ def _organize_conversations_locked(root=None):
         fname = _fit_name('%s %s (%s).md' % (
             first.strftime('%Y-%m-%d'), _safe_component(title, 60), short))
         app_label = str(g.get('app_label') or '').strip()
+        if not app_label:
+            # 非 DSH 会话没有项目/软件信息，按来源分组：豆包 / WorkBuddy（巴比）/ 其他
+            try:
+                import conv_sources
+                app_label = {'doubao': '豆包', 'babi': 'WorkBuddy',
+                             'dsh': 'DSH', 'other': '其他'}.get(
+                                 conv_sources.classify(sid), '其他')
+            except Exception:
+                app_label = '其他'
         base_folder = os.path.join(root, '整理库', '对话记录')
         if app_label:
             base_folder = os.path.join(base_folder, _safe_component(app_label, 40))
@@ -545,12 +554,15 @@ def _organize_conversations_locked(root=None):
         if old_rel:
             claimed.add(old_rel)
         role_name = {'user': '我', 'assistant': '助手', 'system': '系统'}
+        src_line = g.get('origin_label') or '对话记录'
+        src_parts = [x.strip() for x in src_line.split('·')]
+        if app_label and app_label not in src_parts:
+            src_line = (src_line + ' · ' + app_label) if src_line else app_label
         lines = [
             '# ' + title,
             '',
-            '> 来源：%s%s；会话：`%s`；开始：%s；消息数：%d' % (
-                g.get('origin_label') or '对话记录',
-                (' · ' + app_label) if app_label else '', sid,
+            '> 来源：%s；会话：`%s`；开始：%s；消息数：%d' % (
+                src_line, sid,
                 first.strftime('%Y-%m-%d %H:%M:%S'), len(msgs)),
             '',
         ]

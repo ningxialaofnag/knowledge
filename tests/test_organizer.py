@@ -115,11 +115,16 @@ def main():
         ], ensure_ascii=False))
         c1 = organizer.organize_conversations(root=root)
         check('对话会话整理两份', c1['sessions'] == 2, c1)
-        conv_md = os.path.join(root, '整理库', '对话记录', '2026')
-        names = [x for x in os.listdir(conv_md) if x.endswith('.md')] if os.path.isdir(conv_md) else []
+        conv_root = os.path.join(root, '整理库', '对话记录')
+        conv_md = os.path.join(conv_root, 'WorkBuddy', '2026')
+        check('对话按来源软件分文件夹（WorkBuddy / 豆包）',
+              os.path.isdir(conv_md) and os.path.isdir(os.path.join(conv_root, '豆包', '2026')),
+              sorted(os.listdir(conv_root)))
+        names = [os.path.join(dp, x) for dp, _dn, fs in os.walk(conv_root)
+                 for x in fs if x.endswith('.md')]
         names = [x for x in names if ('怎么整理知识库' in x or '另一个会话' in x)]
         check('对话 Markdown 落盘', len(names) == 2, names)
-        one = [os.path.join(conv_md, x) for x in names if '怎么整理知识库' in x]
+        one = [x for x in names if '怎么整理知识库' in x]
         check('对话文件名带标题', len(one) == 1, names)
         if one:
             body = open(one[0], encoding='utf-8').read()
@@ -140,11 +145,35 @@ def main():
                  'ts': 1798000100000, 'time': '10:02:00'},
             ], f, ensure_ascii=False)
         c3 = organizer.organize_conversations(root=root)
-        names2 = [x for x in os.listdir(conv_md) if x.endswith('.md')]
+        names2 = [os.path.join(dp, x) for dp, _dn, fs in os.walk(conv_root)
+                  for x in fs if x.endswith('.md')]
         names2 = [x for x in names2 if ('怎么整理知识库' in x or '另一个会话' in x)]
         check('会话增长只更新原文件', c3['sessions'] == 1 and len(names2) == 2, (c3, names2))
         if one:
             check('增长后的新消息进入整理副本', '新增一句' in open(one[0], encoding='utf-8').read())
+
+        # DSH 会话：认出来源软件进 <软件>/<年>/，认不出归 DSH/，来源行不重复软件名
+        put(os.path.join(conv_dir, '2026-12-27.json'), json.dumps([
+            {'session': 'dsh:aaaa11112222', 'role': 'user', 'text': '看谱项目对话',
+             'ts': 1798100000000, 'time': '09:00:00', 'origin_id': 'dsh-local:x',
+             'origin_label': '本机 Mac · DSH · 看谱软件', 'app_label': '看谱软件'},
+            {'session': 'dsh:bbbb33334444', 'role': 'user', 'text': '临时目录对话',
+             'ts': 1798100100000, 'time': '09:01:40', 'origin_id': 'dsh-local:x',
+             'origin_label': '本机 Mac · DSH'},
+        ], ensure_ascii=False))
+        c4 = organizer.organize_conversations(root=root)
+        gp = os.path.join(conv_root, '看谱软件', '2026')
+        ds = os.path.join(conv_root, 'DSH', '2026')
+        gfiles = os.listdir(gp) if os.path.isdir(gp) else []
+        dfiles = os.listdir(ds) if os.path.isdir(ds) else []
+        check('DSH 会话按来源软件进文件夹', c4.get('sessions') == 2 and
+              any('看谱项目对话' in x for x in gfiles) and any('临时目录对话' in x for x in dfiles),
+              (c4, gfiles, dfiles))
+        if any('看谱项目对话' in x for x in gfiles):
+            body = open(os.path.join(gp, [x for x in gfiles if '看谱项目对话' in x][0]),
+                        encoding='utf-8').read()
+            check('来源行不重复软件名', '> 来源：本机 Mac · DSH · 看谱软件；' in body
+                  and '看谱软件 · 看谱软件' not in body, body[:160])
 
         # 批量整理 + 外部采集
         ext = put(os.path.join(root, '外部采集', 'files', 'std', 'nea', '新型储能项目管理规范__abc.html'),

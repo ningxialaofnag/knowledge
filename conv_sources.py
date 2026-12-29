@@ -56,7 +56,7 @@ def classify(session) -> str:
         return 'doubao'
     if s.startswith('dsh:'):
         return 'dsh'
-    if s == 'bus' or s.startswith('xiaomi'):
+    if s == 'bus' or s.startswith('xiaomi') or s.startswith('workbuddy'):
         return 'babi'
     if _UUID.match(s):
         return 'babi'
