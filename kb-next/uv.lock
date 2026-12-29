@@ -1604,7 +1604,7 @@ wheels = [
 
 [[package]]
 name = "knowledgehub"
-version = "2.0.94"
+version = "2.0.95"
 source = { editable = "." }
 dependencies = [
     { name = "aiocqhttp" },

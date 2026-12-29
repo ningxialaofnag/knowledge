@@ -227,6 +227,13 @@ def ext_metrics(pg) -> dict:
       const rows = body ? [...body.querySelectorAll('tr')].filter(r => r.querySelector('td')) : [];
       const first = rows[0];
       const sc = q('#docsPaneExt .table-scroll');
+      const sub = q('#docsPaneExt .ext-subtab');
+      const tab = q('#docsTabExt');
+      const head = q('#docsPaneExt .ext-head');
+      const tabs = q('#v-docs .docs-tabs');
+      const sb = sub ? sub.getBoundingClientRect() : null;
+      const tb = tab ? tab.getBoundingClientRect() : null;
+      const hb = head ? head.getBoundingClientRect() : null;
       return {
         docOverflow: document.documentElement.scrollWidth - innerWidth,
         active: q('.docs-pane.active') ? q('.docs-pane.active').id : '',
@@ -242,6 +249,11 @@ def ext_metrics(pg) -> dict:
         scW: sc ? sc.clientWidth : 0, scSW: sc ? sc.scrollWidth : 0,
         filesHidden: q('#docsPaneFiles') ? q('#docsPaneFiles').hidden : null,
         dirsHidden: q('#docsPaneDirs') ? q('#docsPaneDirs').hidden : null,
+        subH: sb ? Math.round(sb.height) : 0,
+        tabH: tb ? Math.round(tb.height) : 0,
+        joinGap: hb && tb ? Math.round(hb.top - tb.bottom) : null,
+        headRadiusTop: head ? cs(head).borderTopLeftRadius : '',
+        tabsMarginBottom: tabs ? cs(tabs).marginBottom : '',
       };
     }""")
 
@@ -323,6 +335,13 @@ def main() -> int:
         u = ext_metrics(pg)
         check('1440 外部采集为独立分区', u['active'] == 'docsPaneExt' and u['activeTab'] == 'ext' and u['filesHidden'] and u['dirsHidden'], f"{u['active']} {u['activeTab']} filesHidden={u['filesHidden']} dirsHidden={u['dirsHidden']}")
         check('1440 外部采集有四个二级分栏', u['subtabs'] == ['行业标准', '学术文献', '法律法规', '技术规范'], str(u['subtabs']))
+        check('1440 外部采集二级按钮比主分区页签矮一截',
+              0 < u['subH'] <= 34 and u['subH'] <= u['tabH'] - 12,
+              f"sub={u['subH']} tab={u['tabH']}")
+        check('1440 外部采集按钮框与外部采集页签连成一体',
+              u['joinGap'] is not None and abs(u['joinGap']) <= 1
+              and u['headRadiusTop'] == '0px' and u['tabsMarginBottom'] == '0px',
+              f"gap={u['joinGap']} radius={u['headRadiusTop']} mb={u['tabsMarginBottom']}")
         check('1440 外部采集默认行业标准', u['activeSub'] == 'std' and u['scope'] == '行业标准', f"{u['activeSub']} {u['scope']}")
         check('1440 外部采集可列出文档并查看原文', u['rows'] > 0 and u['hasView'], f"rows={u['rows']} {u['firstText'][:60]}")
         check('1440 外部采集表不横向滚动', u['scSW'] <= u['scW'] + 1 and u['docOverflow'] <= 0, f"{u['scSW']}>{u['scW']} doc={u['docOverflow']}")

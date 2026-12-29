@@ -21,6 +21,7 @@
 - 样式 `kb-next/src/langbot/static_user/ui-v2/docs.css`：外部采集二级分栏/表格/详情与移动端卡片样式，并纳入其它分区同样的贴底 flex 布局。
 - 巡检同步：`tools/ui/docs_check.py`（上传断言改为外部采集断言，并保存预览截图）、`tools/ui/docs_embed_check.py`（TABS 改 ext）、`tools/ui/capture_release_screenshots.py`（改截外部采集）。`docs_check.py` 里已迁到「系统设置 → 资料目录」的 `#dsPanel` 旧断言改为仅旧布局出现时才查。
 - 版本 2.0.94，CHANGELOG / README / README.en 同步。
+- **2.0.95（用户验收反馈）**：`docs.css` 把四个二级分类按钮从三行压成 32px 单行（名称 + 篇数胶囊，说明改 `title` 悬停提示），选中「外部采集」时页签下沿与按钮框无缝相接（`body.docs-tab-ext`：tabs 下边距 0、选中页签去底边框/底圆角并向下叠 1px、按钮框去顶圆角），mobile 保持 2×2；docs.css 资源版本 `20261229a`；`docs_check.py` 新增「二级按钮比主分区页签矮一截」「按钮框与外部采集页签连成一体」断言。
 
 ## 验证（隔离 dev 实例 127.0.0.1:18765，kbp.sh dev；数据副本：lancedb 91M + 12 份示例文档，不动生产）
 
@@ -29,6 +30,7 @@
 - `KB_WEB_BASE=http://127.0.0.1:18765 ./venv/bin/python tools/ui/docs_check.py` → **== DOCS: OK ==**（docs-check.log；覆盖 1440/1024/390/320，检查页签顺序、四分类、默认行业标准、列表、原文弹窗、无横向溢出、无控制台报错）。
 - `tools/ui/audit.py --quick --pages docs` → **== FAIL: 0 ==**（audit-docs.log，6 档 × 文档页）。
 - 截图（docs/shots 同步归档在本目录）：`docs-ext-1440.png`、`docs-ext-detail-1440.png`、`docs-ext-390.png`。
+- **2.0.95 复验**：dev 18765 `docs_check.py` → **== DOCS: OK ==**（`docs-check-2.0.95.log`，含新增两条断言）；`audit.py --quick --pages docs` → **== FAIL: 0 ==**（`audit-docs-2.0.95.log`）。
 
 ## 未做 / 边界
 

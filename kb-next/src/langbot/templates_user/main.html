@@ -15,7 +15,7 @@
 <link rel="stylesheet" href="/static/ui-v2/content-light.css?v=20261223a">
 <link rel="stylesheet" href="/static/ui-v2/dash.css">
 <link rel="stylesheet" href="/static/ui-v2/search.css">
-<link rel="stylesheet" href="/static/ui-v2/docs.css?v=20261223d">
+<link rel="stylesheet" href="/static/ui-v2/docs.css?v=20261229a">
 <link rel="stylesheet" href="/static/ui-v2/settings.css">
 <link rel="stylesheet" href="/static/ui-v2/a11y.css">
 <link rel="stylesheet" href="/static/ui-v2/premium.css">
@@ -512,16 +512,16 @@
             <div class="ext-page" id="extWrap">
               <div class="card ext-head">
                 <div class="ext-subtabs" role="tablist" aria-label="外部采集分类">
-                  <button type="button" class="ext-subtab active" data-ext-cat="std" role="tab" aria-selected="true" onclick="extCat('std')">
+                  <button type="button" class="ext-subtab active" data-ext-cat="std" role="tab" aria-selected="true" title="行业标准 · 国标 / 行标" onclick="extCat('std')">
                     <b>行业标准</b><small>国标 / 行标</small><span class="ext-sub-n" id="extCatNStd">—</span>
                   </button>
-                  <button type="button" class="ext-subtab" data-ext-cat="lit" role="tab" aria-selected="false" onclick="extCat('lit')">
+                  <button type="button" class="ext-subtab" data-ext-cat="lit" role="tab" aria-selected="false" title="学术文献 · 论文 / 研究报告" onclick="extCat('lit')">
                     <b>学术文献</b><small>论文 / 研究报告</small><span class="ext-sub-n" id="extCatNLit">—</span>
                   </button>
-                  <button type="button" class="ext-subtab" data-ext-cat="law" role="tab" aria-selected="false" onclick="extCat('law')">
+                  <button type="button" class="ext-subtab" data-ext-cat="law" role="tab" aria-selected="false" title="法律法规 · 法律 / 法规 / 政策" onclick="extCat('law')">
                     <b>法律法规</b><small>法律 / 法规 / 政策</small><span class="ext-sub-n" id="extCatNLaw">—</span>
                   </button>
-                  <button type="button" class="ext-subtab" data-ext-cat="spec" role="tab" aria-selected="false" onclick="extCat('spec')">
+                  <button type="button" class="ext-subtab" data-ext-cat="spec" role="tab" aria-selected="false" title="技术规范 · 技术规范 / 导则" onclick="extCat('spec')">
                     <b>技术规范</b><small>技术规范 / 导则</small><span class="ext-sub-n" id="extCatNSpec">—</span>
                   </button>
                 </div>
@@ -2553,6 +2553,7 @@ function docsTab(name){
   if(name==='wps'&&!WPS.enabled)name='files';
   DOCS_TAB=name;
   document.body.classList.toggle('docs-files', name==='files');
+  document.body.classList.toggle('docs-tab-ext', name==='ext');
   $$('.docs-tab').forEach(b=>{
     const on=b.dataset.docsTab===name;
     b.classList.toggle('active',on);

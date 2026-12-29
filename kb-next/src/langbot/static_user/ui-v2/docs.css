@@ -575,16 +575,20 @@ body:not(.graph-page) #v-docs .fs-tools { background: transparent; }
   .wps-head-acts{width:100%}
 }
 
-/* 外部采集分区：四类二级分栏 + 只读文档表。 */
-.ext-head{padding:10px 12px;margin-bottom:12px}
-.ext-subtabs{display:flex;gap:8px;flex-wrap:nowrap;overflow-x:auto;scrollbar-width:none}
-.ext-subtabs::-webkit-scrollbar{display:none}
-.ext-subtab{flex:1 1 0;min-width:118px;display:flex;flex-direction:column;align-items:flex-start;gap:1px;border:1px solid var(--lt-line);background:#fff;border-radius:10px;padding:8px 12px;cursor:pointer;text-align:left;color:var(--dim);transition:border-color .15s,background .15s}
-.ext-subtab:hover{border-color:rgba(228,191,116,.55);background:#FFFDF8}
-.ext-subtab.active{border-color:rgba(228,191,116,.75);background:linear-gradient(180deg,#FFFDF8,#FFF8EA);color:var(--txt)}
-.ext-subtab b{font-size:12.5px;font-weight:600;color:var(--txt)}
-.ext-subtab small{font-size:10px;color:var(--dim2);white-space:nowrap}
-.ext-sub-n{margin-top:2px;font-size:10px;color:#8A6420}
+/* 外部采集分区：四个二级分栏做成从「外部采集」页签下沿垂下来的紧凑按钮组（S-736 用户验收反馈）。 */
+#v-docs #docsPaneExt .ext-head{padding:7px 8px;margin-bottom:10px}
+#v-docs #docsPaneExt .ext-subtabs{display:flex;gap:6px;flex-wrap:nowrap;overflow-x:auto;scrollbar-width:none}
+#v-docs #docsPaneExt .ext-subtabs::-webkit-scrollbar{display:none}
+#v-docs #docsPaneExt .ext-subtab{flex:1 1 0;min-width:0;height:32px;display:flex;flex-direction:row;align-items:center;justify-content:center;gap:6px;border:1px solid var(--lt-line);background:#fff;border-radius:8px;padding:0 10px;cursor:pointer;text-align:center;color:var(--dim);transition:border-color .15s,background .15s}
+#v-docs #docsPaneExt .ext-subtab:hover{border-color:rgba(228,191,116,.55);background:#FFFDF8}
+#v-docs #docsPaneExt .ext-subtab.active{border-color:rgba(228,191,116,.75);background:linear-gradient(180deg,#FFFDF8,#FFF8EA);color:var(--txt)}
+#v-docs #docsPaneExt .ext-subtab b{font-size:12px;font-weight:600;color:var(--txt);white-space:nowrap}
+#v-docs #docsPaneExt .ext-subtab small{display:none}
+#v-docs #docsPaneExt .ext-sub-n{font-size:10px;line-height:1.5;color:#8A6420;background:rgba(228,191,116,.14);border:1px solid rgba(228,191,116,.28);border-radius:999px;padding:1px 6px;white-space:nowrap}
+/* 选中外部采集时：主分区页签与下方按钮框连成一体，像页签垂下来的四个按钮，不再是两块分开的卡片。 */
+body.docs-tab-ext #v-docs .docs-tabs{margin-bottom:0}
+body.docs-tab-ext #v-docs .docs-tab.active[data-docs-tab="ext"]{position:relative;z-index:2;margin-bottom:-1px;border-bottom-color:transparent;border-bottom-left-radius:0;border-bottom-right-radius:0;background:linear-gradient(180deg,#FFFDF8,var(--card));box-shadow:0 4px 14px rgba(228,191,116,.10)}
+body.docs-tab-ext #v-docs #docsPaneExt .ext-head{margin-top:0;border-top-left-radius:0;border-top-right-radius:0;background:var(--card)}
 .ext-article-table{table-layout:fixed;width:100%}
 #v-docs .fs-main .ext-article-table thead th,
 #v-docs .fs-main .ext-article-table tbody td{overflow-wrap:anywhere}
@@ -624,8 +628,8 @@ body:not(.graph-page) #v-docs .fs-tools { background: transparent; }
     padding-left:0 !important;white-space:normal !important
   }
   #v-docs .fs-main .ext-article-table tbody td[colspan]{grid-column:1 / -1;grid-row:1;text-align:left}
-  .ext-subtabs{flex-wrap:wrap}
-  .ext-subtab{flex:1 1 calc(50% - 4px);min-width:calc(50% - 4px)}
+  #v-docs #docsPaneExt .ext-subtabs{flex-wrap:wrap}
+  #v-docs #docsPaneExt .ext-subtab{flex:1 1 calc(50% - 3px);min-width:calc(50% - 3px)}
 }
 .ext-src-btn{display:inline-flex;align-items:center;text-decoration:none}
 .ext-detail-title{font-size:15px;font-weight:600;color:var(--txt);line-height:1.55;margin-bottom:8px}
