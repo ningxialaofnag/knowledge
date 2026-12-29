@@ -261,6 +261,8 @@ def check_docs(ver):
         (re.compile(r"kb-agent_(\d+\.\d+\.\d+)_all"), "附件名"),
         (re.compile(r"知识中枢-(\d+\.\d+\.\d+)-Windows-x64"), "Windows 附件名"),
         (re.compile(r"^(?:\*\*)?(\d+\.\d+\.\d+)（", re.M), "项目状态"),
+        (re.compile(r"当前版本[：:]\s*(?:\*\*)?(\d+\.\d+\.\d+)"), "README 当前版本"),
+        (re.compile(r"Current version[:：]\s*(?:\*\*)?(\d+\.\d+\.\d+)"), "README current version"),
     )
     stale = []
     for name in ("README.md", "README.en.md", "docs/下载.md"):

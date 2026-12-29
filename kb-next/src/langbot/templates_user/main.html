@@ -543,6 +543,13 @@
                     <span class="ip-num" id="ipText">—</span>
                   </div>
                   <div class="ip-sub" id="ipSub">正在读取入库进度…</div>
+                  <div class="ip-actions" style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin-top:8px">
+                    <span class="ds-badge" id="ipCtlState">—</span>
+                    <button type="button" class="btn sm" id="ipPauseBtn" onclick="ipPause()" title="暂停新的解析入库与知识编译；已入库内容不受影响">暂停入库</button>
+                    <button type="button" class="btn sm primary" id="ipResumeBtn" onclick="ipResume()" title="清除暂停并立即检查新文档">恢复入库</button>
+                    <button type="button" class="btn sm" id="ipKickBtn" onclick="ipKick()" title="立即扫描文档库，把新同步/上传的文档送入入库">立即检查入库</button>
+                  </div>
+                  <div class="ip-sub" id="ipCtlNote" style="margin-top:4px"></div>
                 </div>
                 <div class="ds-hd">
                   <div class="ds-title"><span class="ds-badge on">目录</span> 资料目录 <span class="ds-count" id="dsCount">—</span></div>
@@ -658,7 +665,7 @@
 
           <div class="set-panel" data-set="gen">
             <div class="card set-card">
-              <div class="set-row"><div class="set-label"><b>自动入库</b><small>上传后由知识维护 worker 自动解析、切块入库。</small></div><div class="set-control"><label class="check"><input type="checkbox" id="cfg_upload_auto"> 开启</label></div></div>
+              <div class="set-row"><div class="set-label"><b>自动入库</b><small>上传/同步进来的文档自动解析、切块入库；暂停/恢复/立即检查在「文档管理 → 入库进度」。</small></div><div class="set-control"><label class="check"><input type="checkbox" id="cfg_upload_auto"> 开启</label></div></div>
               <div class="set-row"><div class="set-label"><b>保留上传原件</b><small>入库后保留原始文件；关闭后只保留处理结果。</small></div><div class="set-control"><label class="check"><input type="checkbox" id="cfg_upload_keep"> 保留</label></div></div>
               <div class="set-row"><div class="set-label"><b>生成温度</b><small>知识页与写作的采样温度（0~2）。</small></div><div class="set-control"><input type="number" id="cfg_ai_temp" min="0" max="2" step="0.1"></div></div>
               <div class="set-row"><div class="set-label"><b>生成最大 token</b><small>单次模型调用上限（256~32000）。</small></div><div class="set-control"><input type="number" id="cfg_ai_tokens" min="256" max="32000" step="1"></div></div>
@@ -1528,6 +1535,7 @@ async function fsEnsure(){
 /* =====================================================================
    文档管理 —— 入库进度与资料目录（统一入口：复制入库 / 只读引用）
    ===================================================================== */
+let IP_CTL=null;
 let DS=null, AR=null, DS_EDIT='', DS_POLL=null, DS_INGEST=null,
     DS_BR={path:'',parent:'',dirs:[]}, DS_ADD_KIND='sync';
 function dsFreqText(m){
@@ -1591,7 +1599,31 @@ async function ipLoad(){
   const c=d.compile||{};
   if(c.total)bits.push('知识编译 '+(c.percent||0)+'%'+(c.backlog?'（积压 '+c.backlog+'）':''));
   if(sub)sub.textContent=bits.join(' · ');
+  try{IP_CTL=await api('/api/ingest/control');}catch(e){IP_CTL=null;}
+  const ctl=IP_CTL||{}, paused=!!ctl.paused;
+  const st=$('#ipCtlState'), pb=$('#ipPauseBtn'), rb=$('#ipResumeBtn'), kb=$('#ipKickBtn'), note=$('#ipCtlNote');
+  if(st){st.textContent=paused?'入库已暂停':(ctl.running?'正在入库':'入库空闲');st.className='ds-badge'+(paused?'':' on');}
+  if(pb)pb.disabled=paused;
+  if(rb)rb.disabled=!paused;
+  if(kb)kb.disabled=paused;
+  if(note)note.textContent=paused
+    ?('暂停于 '+((ctl.flag&&ctl.flag.since_text)||'刚才')+'；暂停期间新同步/上传的文档暂不入库，已入库内容仍可检索。点「恢复入库」继续。')
+    :('同步/上传进来的文档会自动检查入库；刚同步完一批可点「立即检查入库」不用等定时任务。'+(ctl.running?' 当前后台分片 '+ctl.ingest_processes+' 个。':''));
 }
+async function ipCtlAct(path, okMsg){
+  try{
+    await api(path,{method:'POST',headers:{'Content-Type':'application/json'},body:'{}'});
+    toast(okMsg,'ok');
+  }catch(e){toast((e&&e.message)||'操作失败','err');}
+  await ipLoad();
+  if(typeof dsSchedule==='function')dsSchedule();
+}
+async function ipPause(){
+  if(!await kbConfirm('暂停后新同步/上传的文档暂不入库、不编译，已入库内容仍可检索。\n确认暂停？','暂停入库'))return;
+  await ipCtlAct('/api/ingest/pause','已暂停入库');
+}
+async function ipResume(){await ipCtlAct('/api/ingest/resume','已恢复入库并立即检查');}
+async function ipKick(){await ipCtlAct('/api/ingest/kick','已开始检查新文档并入队入库');}
 async function dsLoad(){
   try{
     const both=await Promise.all([api('/api/dirsync'),api('/api/agentroots')]);

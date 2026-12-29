@@ -25,6 +25,30 @@ def _env(env: Mapping[str, str], name: str, default: str) -> str:
     return value if value not in (None, "") else default
 
 
+def _configured_knowledge_root(env: Mapping[str, str]) -> str:
+    """统一知识存储根（S-616），与 kb_core.config / 旧 config.py 同口径。
+
+    设置根目录后，知识数据固定在「系统数据 / 原件库 / 导出」下；不能再让
+    KB_SOURCES_DIR 等环境变量把同步目标带回旧的 @appdata/sources。
+    """
+    for name in ("KB_KNOWLEDGE_ROOT", "KB_STORAGE_ROOT"):
+        value = str(env.get(name) or "").strip()
+        if value:
+            return os.path.realpath(os.path.abspath(os.path.expanduser(value)))
+    pointer = str(env.get("KB_STORAGE_ROOT_FILE") or "").strip()
+    if not pointer:
+        pointer = str(repo_root().parent / "知识存储位置.txt")
+    try:
+        with open(pointer, encoding="utf-8") as f:
+            for line in f:
+                raw = line.strip()
+                if raw and not raw.startswith("#"):
+                    return os.path.realpath(os.path.abspath(os.path.expanduser(raw)))
+    except OSError:
+        pass
+    return ""
+
+
 def _shared_output_candidates() -> list[Path]:
     parents = [Path("/vol2/1000/输出文件")]
     try:
@@ -161,6 +185,7 @@ def load_settings(
         default_output = str(dev / "outputs")
 
     kb_root = Path(_env(env, "KB_ROOT", default_kb_root)).expanduser()
+    knowledge_root = _configured_knowledge_root(env)
     if chosen_profile == "prod":
         kb_data_dir = Path(_env(env, "KB_DATA_DIR", str(kb_root / "data")))
         kb_sources_dir = Path(_env(env, "KB_SOURCES_DIR", str(kb_root / "sources")))
@@ -170,6 +195,20 @@ def load_settings(
         kb_sources_dir = Path(_env(env, "KB_SOURCES_DIR", str(kb_root / "sources")))
         langbot_data_root = Path(_env(env, "LANGBOT_DATA_ROOT", str(dev / "langbot-data")))
 
+    kb_output_dir = (
+        Path(default_output).expanduser()
+        if chosen_profile != "prod"
+        else _default_output_dir(env, kb_root, kb_data_dir, Path(default_kb_root) / "exports")
+    )
+    kb_materials_dir = Path(
+        _env(env, "KB_MATERIALS_DIR", str(langbot_data_root / "materials"))
+    ).expanduser()
+    if chosen_profile == "prod" and knowledge_root:
+        kb_data_dir = Path(knowledge_root) / "系统数据"
+        kb_sources_dir = Path(knowledge_root) / "原件库"
+        kb_output_dir = Path(knowledge_root) / "导出"
+        kb_materials_dir = Path(knowledge_root) / "系统数据" / "agent_materials"
+
     settings = ProductSettings(
         profile=chosen_profile,
         host=host if host is not None else _env(env, "PRODUCT_HOST", default_host),
@@ -177,16 +216,8 @@ def load_settings(
         kb_root=kb_root,
         kb_data_dir=kb_data_dir,
         kb_sources_dir=kb_sources_dir,
-        kb_output_dir=(
-            Path(default_output).expanduser()
-            if chosen_profile != "prod"
-            else _default_output_dir(
-                env, kb_root, kb_data_dir, Path(default_kb_root) / "exports"
-            )
-        ),
-        kb_materials_dir=Path(
-            _env(env, "KB_MATERIALS_DIR", str(langbot_data_root / "materials"))
-        ).expanduser(),
+        kb_output_dir=kb_output_dir,
+        kb_materials_dir=kb_materials_dir,
         langbot_data_root=langbot_data_root,
         repo_root=repo_root(),
     )

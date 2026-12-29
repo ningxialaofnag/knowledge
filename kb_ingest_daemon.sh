@@ -14,7 +14,7 @@ mkdir -p "$KB_LOG_DIR"
 exec >>"$LOG" 2>&1
 ts(){ date '+%Y-%m-%d %H:%M:%S'; }
 
-[ -f data/.maintenance ] && { echo "$(ts) [SKIP] 维护/暂停窗口(data/.maintenance)"; exit 0; }
+[ -f "$KB_DATA_DIR/.maintenance" ] && { echo "$(ts) [SKIP] 维护/暂停窗口($KB_DATA_DIR/.maintenance)"; exit 0; }
 
 # 2026-12-07 11:10 加：防 cron 15 分钟一轮与上一轮重叠。
 # 分片本身有 running_shard 去重，但末尾的 compact_db --if-needed 是前台跑的，
@@ -32,7 +32,7 @@ fi
 # 「不占满机器」靠的是 bulk_ingest 自己的 CPU 水位让路 + nice + 绑核，跟几点没关系；温度保护不变。
 # 这一轮最长跑到窗口切换为止，到点自己退，下一轮 cron 按新的模式重新拉起。
 MODE=day; WSTART=18:00; WEND=08:30; LEFT=0
-read -r MODE WSTART WEND LEFT < <(./venv/bin/python tools/kb_window.py 2>/dev/null) || true
+read -r MODE WSTART WEND LEFT < <("$KB_VENV" tools/kb_window.py 2>/dev/null) || true
 case "$MODE" in night|day) ;; *) MODE=day; LEFT=0 ;; esac      # 读不到口径：按轻量处理
 case "$LEFT" in ''|*[!0-9]*) LEFT=0 ;; esac
 if [ "$MODE" = night ]; then THREADS_NOW="$OCR_THREADS"; SHARDS_NOW="$KB_SHARDS"
@@ -67,13 +67,13 @@ start_shard(){
   local n=$1 cpus=$2 cur
   cur=$(running_shard "$n"); case "$cur" in (''|*[!0-9]*) cur=0;; esac
   if [ "$cur" -gt 0 ]; then echo "$(ts) [SKIP] 分片${n} 已在跑"; return 0; fi
-  setsid nohup nice -n 15 taskset -c "$cpus" ./venv/bin/python bulk_ingest.py \
+  setsid nohup nice -n 15 taskset -c "$cpus" "$KB_VENV" bulk_ingest.py \
     --limit 0 --minutes "$RUN_MIN" --threads "$THREADS_NOW" --cpus "$cpus" \
     --shards "$KB_SHARDS" --shard "$n" \
     --cpu-watermark "${KB_CPU_WATERMARK:-65}" \
     --cool-temp "$KB_COOL_TEMP" --resume-temp "$KB_RESUME_TEMP" \
     --temp-limit "$KB_TEMP_LIMIT" --temp-raw-abort "$KB_TEMP_RAW_ABORT" \
-    >> "logs/bulk_ingest.s${n}.log" 2>&1 < /dev/null &
+    >> "$KB_LOG_DIR/bulk_ingest.s${n}.log" 2>&1 < /dev/null &
   echo "$(ts) [START] 分片${n} 已拉起 (核${cpus}, ${THREADS_NOW}线程, CPU水位${KB_CPU_WATERMARK:-65}%, 限时${RUN_MIN}min, 温度${TEMP}°C)"
 }
 
@@ -84,5 +84,5 @@ start_shard(){
 # 向量库碎片合并（Q-56）：每写一份资料就多一个 fragment，大批量入库期间碎片
 # 一天能涨几千个，检索计划要挨个扫小碎片。这里挂着 --if-needed：内部有 3 小时
 # 闸门 + 阈值判断（自上次合并后写了 400 份才动手），平时一行字跳过。
-./venv/bin/python tools/compact_db.py --if-needed >> "$KB_LOG_DIR/optimize.log" 2>&1 || true
+"$KB_VENV" tools/compact_db.py --if-needed >> "$KB_LOG_DIR/optimize.log" 2>&1 || true
 exit 0

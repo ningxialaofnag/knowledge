@@ -352,7 +352,18 @@ class WpsSyncManager:
         self.settings = settings
         self.data_dir = Path(settings.kb_data_dir) / "wps_sync"
         self.sources_dir = Path(settings.kb_sources_dir)
+        # 统一知识存储根下文档库是「原件库/我的文档」，不是 sources/workdocs；
+        # 已配根目录时按 kb_core.config 的最终 workdocs（含 知识库位置.txt 覆盖）。
+        self._knowledge_root = ""
         self.workdocs_dir = self.sources_dir / "workdocs"
+        try:
+            from kb_core import config as _kb_config
+
+            if getattr(_kb_config, "KNOWLEDGE_ROOT", ""):
+                self._knowledge_root = str(_kb_config.KNOWLEDGE_ROOT)
+                self.workdocs_dir = Path(_kb_config.KB_WORKDOCS_DIR)
+        except Exception:  # noqa: BLE001 - 独立测试可用简易 settings 对象
+            pass
         self.config_path = self.data_dir / "config.json"
         self.state_path = self.data_dir / "state.json"
         self.manifest_path = self.data_dir / "manifest.json"
@@ -1339,7 +1350,11 @@ class WpsSyncManager:
             },
             "target": {
                 "label": cfg.get("target_dir") or "WPSDCS",
-                "relative": f"sources/workdocs/{cfg.get('target_dir') or 'WPSDCS'}",
+                "relative": (
+                    f"原件库/我的文档/{cfg.get('target_dir') or 'WPSDCS'}"
+                    if self._knowledge_root
+                    else f"sources/workdocs/{cfg.get('target_dir') or 'WPSDCS'}"
+                ),
             },
             "rules": {
                 "min_interval_minutes": MIN_INTERVAL,

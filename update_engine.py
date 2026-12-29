@@ -229,6 +229,12 @@ def installation_info(base=None, preferred_remote=None):
     except UpdateError:
         inside = ''
     if inside != 'true':
+        # 飞牛应用中心版：包里也带 mac/、windows/ 目录，若不先拦住会被误判成
+        # archive 模式，页面的「应用内升级」会下载源码归档覆盖 @appcenter 程序，
+        # 绕过应用中心的升级流程。这里明确交给应用中心升级 FPK。
+        if _is_fnos_appcenter(base):
+            out['reason'] = '飞牛应用中心版请通过应用中心更新 FPK 安装包（不支持应用内自升级）'
+            return out
         # macOS 安装包版（DMG）和 Windows 源码安装包都没有 .git：前者有 mac/kbctl，
         # 后者有 windows/kbctl.py + windows/setup.py。都走 Gitee 的 vX.Y.Z 标签升级：
         # 下载源码归档、只换程序文件（数据/运行时不动）。
@@ -460,6 +466,18 @@ def _is_mac_package(base):
     return (os.path.isfile(os.path.join(base, 'mac', 'kbctl')) and
             os.path.isfile(os.path.join(base, 'mac', 'env.mac.sh')) and
             os.path.isfile(os.path.join(base, 'mac', 'install.sh')))
+
+
+def _is_fnos_appcenter(base):
+    """飞牛应用中心（FPK）安装目录。
+
+    应用中心把代码放 @appcenter/<app>/kb，数据放 @appdata，升级由应用中心替换
+    FPK；不能在应用内下载源码归档覆盖程序文件（会绕过应用中心的属主/版本登记）。
+    """
+    if os.environ.get('TRIM_APPNAME') and os.environ.get('TRIM_PKGVAR'):
+        return True
+    rp = os.path.realpath(base or '')
+    return '/@appcenter/' in rp or rp.rstrip('/').endswith('/@appcenter')
 
 
 def _is_windows_package(base):

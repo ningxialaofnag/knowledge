@@ -16,7 +16,9 @@
 set -uo pipefail
 cd "$(dirname "$0")" || exit 1
 source ./env.sh 2>/dev/null || true
-PY=./venv/bin/python
+PY="${KB_VENV:-./venv/bin/python}"
+KB_DATA="${KB_DATA_DIR:-$PWD/data}"
+KB_LOGS="${KB_LOG_DIR:-$PWD/logs}"
 API="${KB_API_URL:-http://127.0.0.1:${RAG_API_PORT:-8766}}"
 
 case "${1:-doctor}" in
@@ -45,29 +47,29 @@ print(f\"-- {len(d.get('results',[]))} 条, 耗时 {d.get('elapsed_ms')}ms\")"
   queue)
     $PY - "$@" <<'EOF'
 import json,sys,os
-os.chdir(os.environ.get('KB_ROOT') or os.getcwd())
-q=json.load(open('data/ocr_queue.json')); f=json.load(open('data/failed_docs.json'))['failed']
+dd = os.environ.get('KB_DATA_DIR') or os.path.join(os.getcwd(), 'data')
+q=json.load(open(os.path.join(dd,'ocr_queue.json'))); f=json.load(open(os.path.join(dd,'failed_docs.json')))['failed']
 print('待OCR %d 份 | 失败 %d 条' % (q.get('count',0), len(f)))
 n=int(sys.argv[2]) if len(sys.argv)>2 and sys.argv[2].isdigit() else 8
 for k,v in list(f.items())[:n]: print('  ✗', k[:70], '|', str((v or {}).get('error',''))[:50])
 EOF
     ;;
-  logs) tail -n "${2:-40}" logs/ingest_daemon.log; echo "--- 分片"; tail -n 6 logs/bulk_ingest.s1.log ;;
-  pause) touch data/.maintenance; pkill -f "bulk_ingest[.]py" 2>/dev/null; echo "已暂停（data/.maintenance）" ;;
-  resume) rm -f data/.maintenance; bash kb_ingest_daemon.sh >/dev/null 2>&1; echo "已恢复，分片将由守护拉起" ;;
+  logs) tail -n "${2:-40}" "$KB_LOGS/ingest_daemon.log"; echo "--- 分片"; tail -n 6 "$KB_LOGS/bulk_ingest.s1.log" ;;
+  pause) touch "$KB_DATA/.maintenance"; pkill -f "bulk_ingest[.]py" 2>/dev/null; echo "已暂停（$KB_DATA/.maintenance）" ;;
+  resume) rm -f "$KB_DATA/.maintenance"; bash kb_ingest_daemon.sh >/dev/null 2>&1; echo "已恢复，分片将由守护拉起" ;;
   stability)
     # ./kb.sh stability         → 终端报表
     # ./kb.sh stability md      → 额外写一份 Markdown 到 logs/stability-report.md
     # ./kb.sh stability 7       → 只看最近 7 天
     if [ "${2:-14}" = "md" ]; then
-      OUT=logs/stability-report.md
+      OUT="$KB_LOGS/stability-report.md"
       $PY stability.py --report "${3:-14}" --md "$OUT"
       echo "终端报表："
       $PY stability.py --report "${3:-14}"
     else
       exec $PY stability.py --report "${2:-14}"
     fi ;;
-  restart) touch data/.maintenance; pkill -f "bulk_ingest[.]py" 2>/dev/null; sleep 3; rm -f data/.maintenance; bash kb_ingest_daemon.sh >/dev/null 2>&1; echo "已重启" ;;
+  restart) touch "$KB_DATA/.maintenance"; pkill -f "bulk_ingest[.]py" 2>/dev/null; sleep 3; rm -f "$KB_DATA/.maintenance"; bash kb_ingest_daemon.sh >/dev/null 2>&1; echo "已重启" ;;
   compact) exec $PY tools/compact_db.py ${2:-} ;;
   *) sed -n '2,16p' "$0" | sed 's/^# \{0,1\}//' ;;
 esac

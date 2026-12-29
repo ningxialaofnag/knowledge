@@ -15,6 +15,27 @@
 - 从目录清单里移除某个来源后，它已入库的文档怎么处理（现在只是标记“来源不存在”）
 - 安装器配置页的多目录交互，需要真机再点一遍
 
+## [2.0.81] - 2026-12-29
+
+### 修复
+
+- 飞牛应用中心版（FPK）安装/升级后只有开机自启与对话同步两条 cron，自动入库、知识编译、知识页、旧格式重灌、资料目录同步、网页采集、附件同步、向量库合并全部没登记；旧守护脚本写死 `./venv/bin/python` 与相对 `data/`/`logs/`，应用中心布局（代码在 @appcenter、venv/数据在 @appdata）下即使登记也会静默失败。新增 `deploy/cron_task.sh` 统一入口，`deploy/cron.sh --services start,sync,pipeline --env-file …` 登记全套任务（安装与升级回调都登记）；`env.sh` 与 `kb_ingest_daemon.sh`、`kb_kpage_daemon.sh`、`kb_reingest_daemon.sh`、`kb.sh`、`night_run.sh` 改为按 `KB_VENV/KB_DATA_DIR/KB_LOG_DIR` 取路径。
+- 统一知识存储根目录（`KB_KNOWLEDGE_ROOT`）下，旧 env 仍把 `KB_SOURCES_DIR/KB_DATA_DIR` 指向 @appdata，导致 WPS 云文档同步写到 `@appdata/sources/workdocs/WPSDCS`，而「文档管理」与入库流水线看的是 `知识中枢资料/原件库/我的文档`，同步文件永远不入库。`env.sh` 与产品 settings 改为与 `config.py`/`kb_core.config` 同一口径（系统数据/原件库/导出），WPS 同步目标改到 `原件库/我的文档/WPSDCS`；升级时把已同步文件、manifest 与授权状态一起迁移。
+- 「文档管理 → 入库进度」新增入库控制条：显示暂停/运行状态，提供暂停入库、恢复入库、立即检查入库按钮（`GET /api/ingest/control`、`POST /api/ingest/pause|resume|kick`），复用既有 `.maintenance` 标记与入库守护，不新增常驻进程/端口。
+- 更新检查把飞牛应用中心版误判为 macOS/Windows 安装包（archive）模式，错误开放应用内升级并可能用 Gitee 源码归档覆盖 @appcenter 程序。现在应用中心版明确不支持应用内自升级，提示通过应用中心更新 FPK。
+- 版本与发行版漂移：本地代码 2.0.80、README 仍写 2.0.72、Gitee/GitHub 只有 v2.0.77 标签与发行版。本版统一到 2.0.81 并发布三平台包；`kb_release.py --check-docs` 增加对 README「当前版本 / Current version」的检查。
+
+### 新增
+
+- `deploy/cron_task.sh`：裸机版/应用中心版共用的 cron 任务入口（ingest / compile / kpage / reingest / dirsync / collect / extlib / wbfiles / compact）。
+- 文档管理页的入库控制（暂停 / 恢复 / 立即检查）与 `/api/ingest/*` 控制接口。
+
+### 验证
+
+- `bash -n` 8 个 shell 脚本通过；`py_compile` 通过；`kb-next` 的 WPS/资料目录路由测试 24 passed；`tests/test_update_engine.py` 11 passed、`test_archive_update.py` 24 passed、`test_self_update.py` 5 passed（三个文件需分别运行，`test_cron_watch.py` 的全局 open mock 会污染同进程后续用例，属既有问题）。
+- 模拟 `KB_KNOWLEDGE_ROOT` 校验：`kb_data_dir=/…/系统数据`、`kb_sources_dir=/…/原件库`、`workdocs=/…/原件库/我的文档`；WPS 同步目标一致。
+- 飞牛实机部署验证结果见 `docs/evidence/release-2.0.81-20261229/`。
+
 ## [2.0.80] - 2026-12-29
 
 ### 修复

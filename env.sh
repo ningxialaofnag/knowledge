@@ -37,6 +37,7 @@ fi
 # 「备份出来是空的」正是这么来的。这里补上：有这个文件就读，后读的覆盖先读的。
 KB_ENV_CAND="${KB_ENV_FILE:-}"
 [ -n "$KB_ENV_CAND" ] || KB_ENV_CAND="$(dirname "$KB_ROOT")/etc/kb-agent.env"
+[ -n "$KB_ENV_CAND" ] || { [ -n "${TRIM_PKGETC:-}" ] && KB_ENV_CAND="${TRIM_PKGETC}/kb-agent.env"; }
 if [ -f "$KB_ENV_CAND" ]; then
   set -a
   # shellcheck disable=SC1090
@@ -109,13 +110,43 @@ export KB_TEMP_LIMIT="${KB_TEMP_LIMIT:-79}"      # 硬上限
 export KB_TEMP_RAW_ABORT="${KB_TEMP_RAW_ABORT:-88}"  # 峰值强制中止
 
 # ---------- 路径 ----------
-export KB_LOG_DIR="$KB_ROOT/logs"
-export KB_DATA_DIR="${RAG_DATA_DIR:-$KB_ROOT/data}"
-export KB_VENV="$KB_ROOT/venv/bin/python"
+# 统一知识存储根（S-616）：设了 KB_KNOWLEDGE_ROOT/KB_STORAGE_ROOT 或应用目录
+# 指针文件后，知识数据全部跟根走，必须与 config.py / kb_core.config 同一套口径。
+# 以前这里只认 RAG_DATA_DIR，导致脚本的 .maintenance / 日志 与 Python 的配置
+# 分属两个目录（飞牛上就是 @appdata 与「知识中枢资料」各一套），任务互相看不见。
+_KB_KNOW="${KB_KNOWLEDGE_ROOT:-${KB_STORAGE_ROOT:-}}"
+if [ -z "$_KB_KNOW" ] && [ -f "$KB_ROOT/知识存储位置.txt" ]; then
+  _KB_KNOW="$(sed -n '/^[[:space:]]*#/d;/^[[:space:]]*$/d;s/^[[:space:]]*//;s/[[:space:]]*$//;p' "$KB_ROOT/知识存储位置.txt" 2>/dev/null | head -n 1)"
+fi
+if [ -n "$_KB_KNOW" ] && [ -d "$_KB_KNOW" ]; then
+  export KB_LOG_DIR="$_KB_KNOW/日志"
+  export KB_DATA_DIR="$_KB_KNOW/系统数据"
+  export KB_SOURCES_DIR="$_KB_KNOW/原件库"
+  export KB_WORKDOCS_DIR="${KB_WORKDOCS_DIR:-$_KB_KNOW/原件库/我的文档}"
+  export KB_INBOX_DIR="${KB_INBOX_DIR:-$_KB_KNOW/收件箱}"
+  export KB_OUTPUT_DIR="${KB_OUTPUT_DIR:-$_KB_KNOW/导出}"
+else
+  export KB_LOG_DIR="${RAG_LOG_DIR:-$KB_ROOT/logs}"
+  export KB_DATA_DIR="${RAG_DATA_DIR:-$KB_ROOT/data}"
+  export KB_SOURCES_DIR="${RAG_SOURCES_DIR:-$KB_ROOT/sources}"
+fi
+# 应用中心版：代码在 @appcenter/<app>/kb，venv 在 @appdata/<app>/venv，
+# 数据在 @appdata/<app>/data。venv 不能写死成 $KB_ROOT/venv（旧裸机布局）。
+# 优先用数据目录的同级 venv；找不到再退回代码目录/runtime venv，最后系统 python3。
+_kb_py="${KB_PY:-${KB_OLD_PY:-}}"
+if [ -z "$_kb_py" ] || [ ! -x "$_kb_py" ]; then
+  for _c in "${TRIM_PKGVAR:+$TRIM_PKGVAR/venv/bin/python}" \
+            "${RAG_DATA_DIR:+$(dirname "$RAG_DATA_DIR")/venv/bin/python}" \
+            "$KB_ROOT/venv/bin/python" "$KB_ROOT/runtime/venv/bin/python"; do
+    [ -n "$_c" ] && [ -x "$_c" ] && { _kb_py="$_c"; break; }
+  done
+fi
+[ -n "$_kb_py" ] || _kb_py="$(command -v python3 || true)"
+export KB_VENV="$_kb_py"
+unset _kb_py _c
 mkdir -p "$KB_LOG_DIR" 2>/dev/null
 
 # ---------- 资料目录与备份目录（备份/恢复/手册共用这一处口径）----------
-export KB_SOURCES_DIR="${RAG_SOURCES_DIR:-$KB_ROOT/sources}"
 # 备份目录优先级：KB_BACKUP_ROOT（.env 或环境变量）> <数据目录>/.backup_root > <数据目录同级>/kb-backups
 # 为什么不默认放脚本旁边：应用中心版代码在 target/（升级整个替换），数据在 var/，
 # 备份只能落在 var/ 那边，否则升级一次备份就跟着代码一起没了。

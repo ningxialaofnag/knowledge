@@ -6,6 +6,7 @@
 #   ./deploy/cron.sh remove       # 只删本脚本登记的那一块，手工条目不动
 #   ./deploy/cron.sh install --home /opt/kb --dry-run
 #   ./deploy/cron.sh install --services start --boot-cmd './run.sh start'   # 应用中心版
+#   ./deploy/cron.sh install --services start,sync,pipeline --env-file /vol1/@appconf/kb-agent/kb-agent.env
 #   ./deploy/cron.sh install --user kbuser   # 写到别的用户的 crontab（应用中心版用，需 root）
 #
 # 为什么需要它：install.sh 只负责「把服务拉起来一次」。装到别人机器上以后，
@@ -26,6 +27,7 @@ SERVICES="start,guard,ledger"
 SEEN_SERVICES=0
 SEEN_BOOT=0
 CRON_USER=""
+ENV_FILE=""
 BEGIN_MARK="# >>> kb-agent managed cron (T4.2) — deploy/cron.sh 生成，勿手改 >>>"
 END_MARK="# <<< kb-agent managed cron <<<"
 
@@ -35,6 +37,7 @@ while [ $# -gt 0 ]; do
     --home) HOME_DIR="${2:-}"; shift ;;
     --boot-cmd) BOOT_CMD="${2:-}"; SEEN_BOOT=1; shift ;;
     --services) SERVICES="${2:-}"; SEEN_SERVICES=1; shift ;;
+    --env-file) ENV_FILE="${2:-}"; shift ;;
     --user) CRON_USER="${2:-}"; shift ;;
     --dry-run|-n) DRY=1 ;;
     -h|--help) sed -n '2,18p' "$0"; exit 0 ;;
@@ -59,6 +62,10 @@ wants() {  # $1=start|guard|ledger
   return 1
 }
 entry_rows() {
+  local envp=""
+  if [ -n "$ENV_FILE" ]; then
+    envp="KB_ENV_FILE='$ENV_FILE' "
+  fi
   if wants guard; then
     echo "自愈守护|*/2 * * * *|cd $HOME_DIR && ./health_guard.sh >> $HOME_DIR/logs/cron.log 2>&1"
   fi
@@ -70,6 +77,19 @@ entry_rows() {
   fi
   if wants sync; then
     echo "对话自动同步|* * * * *|cd $HOME_DIR && ./deploy/conv_sync_cron.sh"
+  fi
+  # 应用中心版补齐的数据管线：旧版这些只在裸机 /etc/cron.d/trim-kb 模板里，
+  # 打包成 FPK 后一条都没登记 → 装完看起来能用，实际入库/编译/采集全停。
+  if wants pipeline; then
+    echo "自动入库|*/15 * * * *|cd $HOME_DIR && ${envp}./deploy/cron_task.sh ingest"
+    echo "知识编译|*/10 * * * *|cd $HOME_DIR && ${envp}./deploy/cron_task.sh compile"
+    echo "知识页补生成|7 * * * *|cd $HOME_DIR && ${envp}./deploy/cron_task.sh kpage"
+    echo "老格式重入库|23,43 * * * *|cd $HOME_DIR && ${envp}./deploy/cron_task.sh reingest"
+    echo "资料目录同步|*/10 * * * *|cd $HOME_DIR && ${envp}./deploy/cron_task.sh dirsync"
+    echo "资料采集|*/10 * * * *|cd $HOME_DIR && ${envp}./deploy/cron_task.sh collect"
+    echo "外部采集|*/10 * * * *|cd $HOME_DIR && ${envp}./deploy/cron_task.sh extlib"
+    echo "附件同步|*/10 * * * *|cd $HOME_DIR && ${envp}./deploy/cron_task.sh wbfiles"
+    echo "向量库合并|15 * * * *|cd $HOME_DIR && ${envp}./deploy/cron_task.sh compact"
   fi
 }
 row_name() { printf '%s' "$1" | cut -d'|' -f1; }
@@ -84,6 +104,8 @@ row_script() {
     *health_guard.sh*) echo health_guard.sh ;;
     *stability.py*)    echo stability.py ;;
     *conv_sync_cron.sh*) echo deploy/conv_sync_cron.sh ;;
+    *cron_task.sh*)
+        printf 'deploy/cron_task.sh %s\n' "$(row_cmd "$1" | sed -E 's/.*cron_task\.sh[[:space:]]+([a-z_]+).*/\1/')" ;;
     *start.sh*)        echo start.sh ;;
     *run.sh*)          echo run.sh ;;
     *)                 echo "" ;;
@@ -228,8 +250,19 @@ do_install() {
 
   if [ "$added" = 0 ]; then
     if printf '%s\n' "$cur" | grep -qxF -- "$BEGIN_MARK"; then
-      printf '%s\n' "$base" | trim_tail | write_crontab || return 1
-      echo "[cron] 三条都已由既有条目承担（$kept 条），已清掉旧的登记块"
+      local candidate2
+      candidate2="$( {
+        printf '%s\n' "$base" | trim_tail
+        printf '%s\n' "$BEGIN_MARK"
+        printf '# kb-agent: services=%s boot=%s env=%s\n' "$SERVICES" "$BOOT_CMD" "$ENV_FILE"
+        printf '%s\n' "$END_MARK"
+      } )"
+      if [ "$candidate2" = "$(printf '%s\n' "$cur" | trim_tail)" ]; then
+        echo "[cron] 登记内容与现状一致，不写入"
+        return 0
+      fi
+      printf '%s\n' "$candidate2" | write_crontab || return 1
+      echo "[cron] 全部已由既有条目承担（$kept 条），已同步登记块元数据"
     else
       echo "[cron] 三条都已有着落（$kept 条既有条目），不写入"
     fi
@@ -239,7 +272,7 @@ do_install() {
   candidate="$( {
     printf '%s\n' "$base" | trim_tail
     printf '%s\n' "$BEGIN_MARK"
-    printf '# kb-agent: services=%s boot=%s\n' "$SERVICES" "$BOOT_CMD"
+    printf '# kb-agent: services=%s boot=%s env=%s\n' "$SERVICES" "$BOOT_CMD" "$ENV_FILE"
     printf '%s' "$block"
     printf '%s\n' "$END_MARK"
   } )"
@@ -248,7 +281,7 @@ do_install() {
     return 0
   fi
   printf '%s\n' "$candidate" | write_crontab || return 1
-  echo "[cron] 已登记 $added 条（三条保障：崩溃自愈 / 台账采样 / 开机自启）"
+  echo "[cron] 已登记 $added 条（\($SERVICES\)）"
   return 0
 }
 
@@ -271,11 +304,13 @@ case "$_conf" in
   '# kb-agent:'*)
     _svc="${_conf#*services=}"; _svc="${_svc%% *}"
     _boot="${_conf#*boot=}"
+    _env="${_conf#*env=}"
     [ "$SEEN_SERVICES" = 1 ] || [ -z "$_svc" ] || SERVICES="$_svc"
     [ "$SEEN_BOOT" = 1 ] || [ -z "$_boot" ] || BOOT_CMD="$_boot"
+    [ -z "$ENV_FILE" ] && [ -n "${_env:-}" ] && ENV_FILE="$_env"
     ;;
 esac
-unset _cur _conf _svc _boot
+unset _cur _conf _svc _boot _env
 
 case "$ACTION" in
   install) do_install; exit $? ;;

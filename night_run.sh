@@ -20,6 +20,8 @@ export HF_HUB_OFFLINE=1
 # 不在程序目录。优先用环境变量（mac/env.mac.sh / env.sh），没有时问 config。
 if [ -n "${KB_PY:-}" ] && [ -x "$KB_PY" ]; then
   PY="$KB_PY"
+elif [ -n "${KB_VENV:-}" ] && [ -x "$KB_VENV" ]; then
+  PY="$KB_VENV"
 elif [ -x "$HERE/runtime/venv/bin/python" ]; then
   PY="$HERE/runtime/venv/bin/python"
 elif [ -x "$HERE/venv/bin/python" ]; then

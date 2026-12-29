@@ -14,15 +14,15 @@
 #   3) 温度阈值改读 env.sh（唯一配置源），原来硬编码 70。
 cd "$(dirname "${BASH_SOURCE[0]}")" || exit 1   # 被 source 或软链调用时 $0 不可靠
 source ./env.sh >/dev/null 2>&1 || exit 1
-LOG="./logs/reingest_doc.log"
-mkdir -p logs
+LOG="$KB_LOG_DIR/reingest_doc.log"
+mkdir -p "$KB_LOG_DIR"
 exec >>"$LOG" 2>&1
 ts(){ date '+%Y-%m-%d %H:%M:%S'; }
 
-[ -f data/.maintenance ] && { echo "$(ts) [SKIP] 维护窗口"; exit 0; }
+[ -f "$KB_DATA_DIR/.maintenance" ] && { echo "$(ts) [SKIP] 维护窗口"; exit 0; }
 
 # 自己上一轮还没跑完就别再起（cron 20 分钟一轮，单轮上限 18 分钟）
-exec 8>>logs/.reingest.lock
+exec 8>>"$KB_LOG_DIR/.reingest.lock"
 if ! flock -n 8; then
   echo "$(ts) [SKIP] 上一轮重入库还在跑（锁 held），本轮不叠加"
   exit 0
@@ -36,7 +36,7 @@ fi
 
 # 全速 / 轻量只看设置页的夜间窗口（tools/kb_window.py）；读不到口径按轻量处理
 MODE=day
-read -r MODE _W1 _W2 _LEFT < <(./venv/bin/python tools/kb_window.py 2>/dev/null) || true
+read -r MODE _W1 _W2 _LEFT < <("$KB_VENV" tools/kb_window.py 2>/dev/null) || true
 case "$MODE" in night|day) ;; *) MODE=day ;; esac
 LIMIT=30; [ "$MODE" = night ] && LIMIT=150
 
@@ -55,8 +55,8 @@ fi
 # 2026-12-07 审计：「文本过短 / 文件不存在」的来源只进 failed 不进 done，而这里只数 done，
 # 于是 515/524 永远追不上 —— 每 20 分钟起一次进程、把那 9 份重转一遍、0/0 退出，无限空转。
 # 「处理过」的口径是 done + failed（failed 里的要么解析不出正文，要么文件已不在盘上）。
-DONE=$(./venv/bin/python -c "import json;d=json.load(open('data/reingest_doc_state.json'));print(len(d.get('done',[]))+len(d.get('failed',{}) or {}))" 2>/dev/null || echo 0)
-LIB=$(./venv/bin/python -c "import wiki_engine as w;print(len([x for x in w.all_sources() if str(x).lower().endswith(('.doc','.wps'))]))" 2>/dev/null)
+DONE=$("$KB_VENV" -c "import json,os;d=json.load(open(os.path.join('$KB_DATA_DIR','reingest_doc_state.json')));print(len(d.get('done',[]))+len(d.get('failed',{}) or {}))" 2>/dev/null || echo 0)
+LIB=$("$KB_VENV" -c "import wiki_engine as w;print(len([x for x in w.all_sources() if str(x).lower().endswith(('.doc','.wps'))]))" 2>/dev/null)
 case "${LIB:-}" in
   ''|*[!0-9]*)
     # 读不到库内数量 = 引擎/数据库有问题。猜一个默认值会让守护永远空转，直接跳过。
@@ -71,12 +71,12 @@ fi
 echo "$(ts) [START] 重入库开始, 已完成${DONE}/${LIB}, 温度${TEMP}°C"
 # timeout 是兜底：单轮上限 18 分钟 < cron 20 分钟间隔，防止某份文档解析卡死拖到
 # 下一轮（那样又变成两个进程同时写表）。正常情况 --limit 150 自己会结束。
-timeout 1080 nice -n 12 ./venv/bin/python tools/reingest_legacy_doc.py --limit "$LIMIT"
+timeout 1080 nice -n 12 "$KB_VENV" tools/reingest_legacy_doc.py --limit "$LIMIT"
 RC=$?
 [ "$RC" -eq 124 ] && echo "$(ts) [TIMEOUT] 本轮超过 18 分钟被终止"
 echo "$(ts) [END] 本轮结束 rc=${RC}"
 # 2026-12-07 12:49：重入库救活的文档，还要从知识页/图谱的「失败次数已满」黑名单里
 # 放出来，否则正文洗干净了、库也进新版本了，却永远不会再生成知识页和图谱（半程白干）。
 # 对方进程在跑时它会自己放弃（rc=3），不影响本轮结果。
-./venv/bin/python tools/unblock_retry.py >> ./logs/unblock.log 2>&1 || true
+"$KB_VENV" tools/unblock_retry.py >> "$KB_LOG_DIR/unblock.log" 2>&1 || true
 exit 0

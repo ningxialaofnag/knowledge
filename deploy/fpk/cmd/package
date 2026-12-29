@@ -322,18 +322,18 @@ install_init() {
     return 0
 }
 
-# 开机自启：应用中心版只登记 @reboot 一条（入口 run.sh）。
-# 自愈守护与台账采样依赖裸机版目录布局（venv 在包根），应用中心版把 venv 放在
-# var/ 下，等 T4.1 在真机确认后再开 —— 宁可不装，也不能装一条起不来的任务。
+# 开机自启 + 数据管线：@reboot 拉起入口 run.sh；对话同步每分钟；入库/编译/
+# 知识页/旧格式重灌/资料目录同步/网页采集/附件同步/向量库合并由 cron_task.sh
+# 统一入口按 app-center 布局（venv 在 @appdata、配置在 @appconf）调度。
 _cron_install() {
     [ -x "${TARGET}/deploy/cron.sh" ] || { print_log "包内没有 deploy/cron.sh，跳过开机自启"; return 0; }
     local u="${TRIM_RUN_USERNAME:-}"
-    local args=(install --home "${TARGET}" --services start,sync --boot-cmd "./run.sh start")
+    local args=(install --home "${TARGET}" --services start,sync,pipeline --env-file "${ENVFILE}" --boot-cmd "./run.sh start")
     if [ -n "$u" ] && [ "$(id -u)" = "0" ]; then
         args+=(--user "$u")
     fi
     if bash "${TARGET}/deploy/cron.sh" "${args[@]}"; then
-        print_log "已登记开机自启与对话自动同步（${u:-当前用户} 的 crontab：@reboot + 每分钟检查）"
+        print_log "已登记开机自启、对话同步、自动入库/编译/采集/资料目录同步等定时任务（${u:-当前用户} 的 crontab）"
     else
         print_log "开机自启登记失败（不影响使用）：手动跑 ${TARGET}/deploy/cron.sh install"
     fi
