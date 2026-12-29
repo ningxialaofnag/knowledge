@@ -18,7 +18,7 @@ from typing import Any
 from playwright.sync_api import sync_playwright
 
 BASE = os.environ.get('KB_WEB_BASE', 'http://127.0.0.1:8765')
-PAGES = ['dash', 'agent', 'search', 'docs', 'wiki', 'conv', 'eval', 'settings', 'extlib']
+PAGES = ['dash', 'agent', 'upload', 'docs', 'wiki', 'nebula', 'eval', 'settings']
 FAILS: list[str] = []
 TOTAL = 0
 

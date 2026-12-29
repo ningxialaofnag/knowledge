@@ -14,7 +14,7 @@
 <link rel="stylesheet" href="/static/ui-v2/shell.css?v=20261222a">
 <link rel="stylesheet" href="/static/ui-v2/content-light.css?v=20261223a">
 <link rel="stylesheet" href="/static/ui-v2/dash.css">
-<link rel="stylesheet" href="/static/ui-v2/search.css">
+<link rel="stylesheet" href="/static/ui-v2/search.css?v=20261229b">
 <link rel="stylesheet" href="/static/ui-v2/docs.css?v=20261229a">
 <link rel="stylesheet" href="/static/ui-v2/settings.css">
 <link rel="stylesheet" href="/static/ui-v2/a11y.css">
@@ -243,7 +243,7 @@
       <button type="button" class="nav-item primary" data-page="agent" onclick="go('agent')" aria-label="智能写作" title="智能写作：对话、检索、放素材、写文件都在这一个对话里"><span class="ic"><svg class="ui-ic" viewBox="0 0 24 24" aria-hidden="true"><use href="#i-pen"></use></svg></span><span class="nav-label">智能写作</span></button>
       <div class="nav-group">知识</div>
       <button type="button" class="nav-item" data-page="dash" onclick="go('dash')" aria-label="知识概览" title="知识概览"><span class="ic"><svg class="ui-ic" viewBox="0 0 24 24" aria-hidden="true"><use href="#i-grid"></use></svg></span><span class="nav-label">知识概览</span></button>
-      <button type="button" class="nav-item" data-page="search" onclick="go('search')" aria-label="语义检索" title="语义检索"><span class="ic"><svg class="ui-ic" viewBox="0 0 24 24" aria-hidden="true"><use href="#i-search"></use></svg></span><span class="nav-label">语义检索</span></button>
+      <button type="button" class="nav-item" data-page="upload" onclick="go('upload')" aria-label="上传文章" title="上传文章：选文件或整个文件夹，指定目录后上传"><span class="ic"><svg class="ui-ic" viewBox="0 0 24 24" aria-hidden="true"><use href="#i-upload"></use></svg></span><span class="nav-label">上传文章</span></button>
       <button type="button" class="nav-item" data-page="wiki" onclick="go('wiki')" aria-label="知识页" title="Wiki 知识页"><span class="ic"><svg class="ui-ic" viewBox="0 0 24 24" aria-hidden="true"><use href="#i-book"></use></svg></span><span class="nav-label">知识页</span></button>
       <button type="button" class="nav-item" data-page="docs" onclick="go('docs')" aria-label="文档管理" title="知识库文档的添加与下架：上传/整理原始文件，下架并看入库状态"><span class="ic"><svg class="ui-ic" viewBox="0 0 24 24" aria-hidden="true"><use href="#i-folder"></use></svg></span><span class="nav-label">文档管理</span><span class="cnt" id="navDocCnt">-</span></button>
       <button type="button" class="nav-item" data-page="nebula" onclick="go('nebula')" aria-label="知识图谱" title="知识图谱（关系网络与知识星图）"><span class="ic"><svg class="ui-ic" viewBox="0 0 24 24" aria-hidden="true"><use href="#i-graph"></use></svg></span><span class="nav-label">知识图谱</span></button>
@@ -288,7 +288,7 @@
             <p class="lead">资料、节点与关系汇成一页；需要写作或查证时，从这里一步出发。</p>
             <div class="hero-actions">
               <button type="button" class="btn primary" onclick="go('agent')">继续写作 <span aria-hidden="true">→</span></button>
-              <button type="button" class="btn" onclick="go('search')">语义检索</button>
+              <button type="button" class="btn" onclick="go('nebula',{tab:'search'})">语义检索</button>
             </div>
           </div>
           <div class="grid g4" id="dashKpis">
@@ -303,25 +303,42 @@
         </div>
       </section>
 
-      <!-- 语义检索 -->
-      <section class="view" id="v-search">
+      <!-- 上传文章（S-737：从文档管理页签移到左侧母菜单，复用原上传整块） -->
+      <section class="view" id="v-upload">
         <div class="page-pad">
           <div class="page-head">
-            <div class="pk"><span class="pk-num">02</span> SEMANTIC SEARCH</div>
-            <h1>查证，<em>有据可依</em></h1>
-            <p class="lead">直接检索知识库原文，或让对话助手基于证据回答问题。</p>
+            <div class="pk"><span class="pk-num">02</span> UPLOAD DOCUMENTS</div>
+            <h1>上传，<em>把文章放进知识库</em></h1>
+            <p class="lead">先选好目标文件夹，再选文件或整个文件夹，也可以直接拖进来；上传完成后在「文档管理」查找、改名或删除。</p>
           </div>
-          <div class="card">
-            <div class="search-bar">
-              <input class="input" id="searchInput" type="search" placeholder="输入问题或关键词…" aria-label="检索问题" autocomplete="off">
-              <button type="button" class="btn primary" id="searchBtn" onclick="runSearch()">检索</button>
-              <button type="button" class="btn" id="askBtn" onclick="runAsk()">问答</button>
+          <div class="up-page" id="uploadWrap">
+            <div class="card up-card">
+              <div class="fs-dest" id="fsDest">
+                <div class="fs-dest-l">
+                  <span class="fs-dest-label">上传到</span>
+                  <span class="fs-dest-path" id="upTargetPath">文档库</span>
+                  <span class="fs-dest-tag" id="upTargetTag">文档库</span>
+                </div>
+                <div class="fs-dest-acts">
+                  <button class="btn sm" type="button" onclick="upPickTarget()">更改上传文件夹…</button>
+                  <button class="btn sm" type="button" id="upTargetReset" onclick="upTargetReset()" style="display:none">回到文档库</button>
+                </div>
+              </div>
+              <div class="up-hero">
+                <div class="up-hero-ico" aria-hidden="true"><svg class="ui-ic" viewBox="0 0 24 24" aria-hidden="true"><use href="#i-upload"></use></svg></div>
+                <h3>上传文章到文档库</h3>
+                <p>先选好目标文件夹，再选文件或整个文件夹；也可以把文件、文件夹直接拖进这个区域。</p>
+                <div class="up-actions">
+                  <button class="btn primary" type="button" onclick="fsPickFiles()"><svg class="ui-ic" viewBox="0 0 24 24" aria-hidden="true"><use href="#i-plus"></use></svg>选择文件</button>
+                  <button class="btn" type="button" onclick="fsPickFolder()"><svg class="ui-ic" viewBox="0 0 24 24" aria-hidden="true"><use href="#i-upload"></use></svg>上传整个文件夹</button>
+                </div>
+                <p class="up-hint">支持多选；上传后去「文档管理」查找、改名或删除。</p>
+              </div>
+              <div class="fs-drop" id="fsDrop">松开即上传到 <b id="fsDropPath">文档库</b></div>
             </div>
-            <div class="info-note">检索只返回知识库片段；问答由对话助手基于检索证据生成，不保证覆盖知识库以外的信息。</div>
           </div>
-          <div class="search-block" id="searchStatus"></div>
-          <div id="searchResults"></div>
-          <div id="askResults"></div>
+          <input type="file" id="fsFileInput" multiple hidden accept=".doc,.docx,.pdf,.ppt,.pptx,.xls,.xlsx,.wps,.md,.markdown,.txt,.csv,.html,.htm" onchange="fsUploadFiles(this)">
+          <input type="file" id="fsDirInput" webkitdirectory directory multiple hidden onchange="fsUploadFolder(this)">
         </div>
       </section>
 
@@ -555,7 +572,36 @@
 
       <!-- 知识图谱 -->
       <section class="view" id="v-nebula">
-        <div class="iframe-wrap"><iframe id="nebulaFrame" title="知识图谱" scrolling="auto" src="about:blank"></iframe></div>
+        <div class="nebula-subtabs" role="tablist" aria-label="知识图谱与语义检索">
+          <button type="button" class="nebula-subtab active" id="nebulaTabGraph" data-nebula-tab="graph" role="tab" aria-selected="true" aria-controls="nebulaPaneGraph" onclick="nebulaTab('graph')"><svg class="ui-ic" viewBox="0 0 24 24" aria-hidden="true"><use href="#i-graph"></use></svg>知识图谱</button>
+          <button type="button" class="nebula-subtab" id="nebulaTabSearch" data-nebula-tab="search" role="tab" aria-selected="false" aria-controls="nebulaPaneSearch" onclick="nebulaTab('search')"><svg class="ui-ic" viewBox="0 0 24 24" aria-hidden="true"><use href="#i-search"></use></svg>语义检索</button>
+        </div>
+        <div class="nebula-pane active" id="nebulaPaneGraph" role="tabpanel" aria-labelledby="nebulaTabGraph">
+          <div class="iframe-wrap"><iframe id="nebulaFrame" title="知识图谱" scrolling="auto" src="about:blank"></iframe></div>
+        </div>
+        <div class="nebula-pane" id="nebulaPaneSearch" role="tabpanel" aria-labelledby="nebulaTabSearch" hidden>
+          <!-- 语义检索（S-737：从母菜单并入知识图谱页，保留检索与问答） -->
+          <div id="v-search" class="search-merged">
+            <div class="page-pad">
+              <div class="page-head">
+                <div class="pk"><span class="pk-num">02</span> SEMANTIC SEARCH</div>
+                <h1>查证，<em>有据可依</em></h1>
+                <p class="lead">直接检索知识库原文，或让对话助手基于证据回答问题。</p>
+              </div>
+              <div class="card">
+                <div class="search-bar">
+                  <input class="input" id="searchInput" type="search" placeholder="输入问题或关键词…" aria-label="检索问题" autocomplete="off">
+                  <button type="button" class="btn primary" id="searchBtn" onclick="runSearch()">检索</button>
+                  <button type="button" class="btn" id="askBtn" onclick="runAsk()">问答</button>
+                </div>
+                <div class="info-note">检索只返回知识库片段；问答由对话助手基于检索证据生成，不保证覆盖知识库以外的信息。</div>
+              </div>
+              <div class="search-block" id="searchStatus"></div>
+              <div id="searchResults"></div>
+              <div id="askResults"></div>
+            </div>
+          </div>
+        </div>
       </section>
 
       <!-- 知识页 -->
@@ -1082,16 +1128,17 @@
   const PAGES = {
     agent: {title:'智能写作', sub:'AI 写作 · 审稿', group:'工作台'},
     dash: {title:'知识概览', sub:'资料 · 图谱 · 知识页', group:'知识'},
-    search: {title:'语义检索', sub:'检索与基于证据的问答', group:'知识'},
-    docs: {title:'文档管理', sub:'文章 · 目录 · 上传', group:'知识'},
+    upload: {title:'上传文章', sub:'选文件 · 指定目录 · 上传', group:'知识'},
+    docs: {title:'文档管理', sub:'文章 · 目录 · 采集', group:'知识'},
     wiki: {title:'知识页', sub:'主题 · 来源 · 要点', group:'知识'},
-    nebula: {title:'知识图谱', sub:'关系网络与知识星图', group:'知识'},
+    nebula: {title:'知识图谱', sub:'关系网络 · 语义检索', group:'知识'},
     eval: {title:'评估优化', sub:'质量 · 覆盖 · 风险', group:'管理'},
     settings: {title:'系统设置', sub:'知识生成、采集同步与图谱参数', group:'管理'},
     unavailable: {title:'入口暂缓', sub:'该页面尚未接入或已按计划暂缓', group:'提示'}
   };
   const SET_TITLES = {general:'概览', gen:'生成设置', graph:'知识图谱', task:'自动任务', dirsync:'资料目录', wps:'WPS同步', classify:'分类设置', agent_model:'模型', agent_chat:'对话助手', agent_channels:'机器人渠道', agent_flow:'流程与角色', agent_ext:'插件与技能', agent_policy:'权限与出站', about:'关于与版权'};
   let current = 'agent';
+  let NEBULA_TAB = 'graph';
   let cfg = null;
   let inflight = false;
   let kpageRows = [];
@@ -1132,6 +1179,9 @@
   }
   function go(page, opts){
     const requested = page;
+    opts = opts || {};
+    /* S-737：语义检索不再占母菜单，旧 ?page=search 链接仍落到知识图谱页的检索二级页。 */
+    if (page === 'search') { page = 'nebula'; opts = Object.assign({}, opts, {tab: 'search'}); }
     if (!PAGES[page]){
       page = 'unavailable';
       const msg = $('#unavailableMsg');
@@ -1153,31 +1203,57 @@
         frame.src = '/writing?embed=1';
       }
     }
-    if (page === 'nebula'){
-      const frame = $('#nebulaFrame');
-      if (frame && (!frame.dataset.loaded || (opts && opts.reload))){
-        frame.dataset.loaded = '1';
-        frame.src = '/nebula/universe/?embed=1';
-      }
-    }
+    if (page === 'nebula') nebulaTab(opts.tab === 'search' ? 'search' : 'graph', true, opts.reload);
     if (page === 'dash') loadDash();
     if (page === 'wiki') loadKpages();
     if (page === 'eval') loadEval();
-    if (page === 'search') setTimeout(() => { const i = $('#searchInput'); if (i) i.focus(); }, 30);
+    if (page === 'upload') { fsBindDrop(); upRenderTarget(); }
     if (page === 'docs') loadDocs();
     if (page === 'settings' && !ONLY_SECTION) loadSettings();
     if (window.innerWidth <= 900) toggleSide(false);
-    if (!EMBED) try { history.replaceState(null, '', location.pathname + '?page=' + page + location.hash); } catch(e){}
+    if (!EMBED) try { history.replaceState(null, '', location.pathname + '?page=' + page + (page === 'nebula' && NEBULA_TAB === 'search' ? '&tab=search' : '') + location.hash); } catch(e){}
+  }
+  function nebulaEnsureFrame(reload){
+    const frame = $('#nebulaFrame');
+    if (frame && (!frame.dataset.loaded || reload)){
+      frame.dataset.loaded = '1';
+      frame.src = '/nebula/universe/?embed=1';
+    }
+  }
+  function nebulaTab(tab, fromGo, reload){
+    tab = tab === 'search' ? 'search' : 'graph';
+    NEBULA_TAB = tab;
+    $$('.nebula-subtab').forEach(b => {
+      const on = b.dataset.nebulaTab === tab;
+      b.classList.toggle('active', on);
+      b.setAttribute('aria-selected', on ? 'true' : 'false');
+    });
+    $$('.nebula-pane').forEach(p => {
+      const on = p.id === (tab === 'graph' ? 'nebulaPaneGraph' : 'nebulaPaneSearch');
+      p.classList.toggle('active', on); p.hidden = !on;
+    });
+    if (current === 'nebula'){
+      const t = $('#pageTitle'), s = $('#pageSub');
+      if (t) t.textContent = tab === 'graph' ? '知识图谱' : '语义检索';
+      if (s) s.textContent = tab === 'graph' ? '关系网络 · 语义检索' : '检索与基于证据的问答';
+    }
+    if (tab === 'graph'){
+      nebulaEnsureFrame(!!reload);
+    } else if (current === 'nebula'){
+      setTimeout(() => { const i = $('#searchInput'); if (i) i.focus(); }, 30);
+    }
+    if (!fromGo && current === 'nebula' && !EMBED){
+      try { history.replaceState(null, '', location.pathname + '?page=nebula' + (tab === 'search' ? '&tab=search' : '') + location.hash); } catch(e){}
+    }
   }
   function refreshPage(){
     if (current === 'agent') go('agent', {reload:true});
-    else if (current === 'nebula') go('nebula', {reload:true});
+    else if (current === 'nebula') { if (NEBULA_TAB === 'search') runSearch(); else go('nebula', {reload:true}); }
     else if (current === 'dash') loadDash();
     else if (current === 'docs') loadDocs();
     else if (current === 'wiki') loadKpages();
     else if (current === 'eval') loadEval();
     else if (current === 'settings') loadSettings();
-    else if (current === 'search') runSearch();
   }
 
   async function api(path, options){
@@ -2280,7 +2356,7 @@ function upSetTarget(path){
 function dirUploadHere(){
   UP_TARGET=FS.path||'';
   upRenderTarget();
-  docsTab('upload');
+  go('upload');
   toast('上传目标已设为 '+(UP_TARGET||'文档库'),'ok');
 }
 /* ---------- 外部采集：按四类只读查看采集文档（与旧站 extlib 同一份数据） ---------- */
@@ -2706,8 +2782,10 @@ function upDur(sec){
   return m+' 分'+(s?` ${s} 秒`:'');
 }
 function upGoto(){
-  if(UP.dir!==undefined&&UP.dir!==null){docsShowFiles(UP.dir);}
+  const dir=(UP.dir!==undefined&&UP.dir!==null)?UP.dir:'';
   upHide();
+  if(typeof go==='function')go('docs');
+  docsShowFiles(dir);
 }
 function upCancel(){
   UP.cancel=true;
@@ -3340,7 +3418,7 @@ Object.assign(window, {
   dsPickHere, dsSave, dsKindChange, dsEstimate, arLoad, arRemove,
   wdLoad, wdRender, wdPick, wdSave,
   wpsDocsLoad, wpsDocsMore, wpsDocsSyncNow, wpsDocsSettings, wpsDocsGuide, onWpsDocSearch,
-  extCat, extRefresh, extView, extOpen
+  extCat, extRefresh, extView, extOpen, nebulaTab
 });
 
   window.go = go; window.toggleSide = toggleSide; window.refreshPage = refreshPage;
@@ -3362,8 +3440,9 @@ Object.assign(window, {
     if (!EMBED) health();
     const params = new URLSearchParams(location.search);
     let page = params.get('page') || (location.hash ? 'settings' : '') || 'agent';
+    const tab = params.get('tab') || '';
     if (ONLY_SECTION) page = 'settings';
-    go(page);
+    go(page, tab ? {tab: tab} : undefined);
     if (page === 'settings') {
       const fallback = ONLY_SECTION === 'agent' ? 'agent_model' : (ONLY_SECTION === 'wps' ? 'wps' : 'general');
       const key = (location.hash || ('#' + fallback)).replace(/^#/, '') || fallback;

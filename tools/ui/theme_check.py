@@ -13,7 +13,7 @@ import sys
 from playwright.sync_api import sync_playwright
 
 BASE = os.environ.get('KB_WEB_BASE', 'http://127.0.0.1:8765')
-PAGES = ['dash', 'agent', 'docs', 'wiki', 'eval', 'search', 'settings']
+PAGES = ['dash', 'agent', 'docs', 'wiki', 'eval', 'upload', 'settings']
 SIZES = [(1440, 900), (1024, 768), (390, 844)]
 FAILS: list[str] = []
 
@@ -251,8 +251,8 @@ def main() -> int:
                 errs.clear()
                 pg.goto(f'{BASE}/?page=dash', wait_until='domcontentloaded', timeout=90000)
                 pg.wait_for_timeout(2000)
-                # 当前壳 9 个入口：除主入口「智能写作」和当前页「知识概览」外其余 7 个都查 hover。
-                labels = ['语义检索', '文档管理', 'Wiki知识', '知识图谱', '对话记录',
+                # 当前壳 8 个入口：除主入口「智能写作」和当前页「知识概览」外其余 6 个都查 hover。
+                labels = ['上传文章', '知识页', '文档管理', '知识图谱',
                           '评估优化', '系统设置']
                 hover_bgs = set()
                 for label in labels:

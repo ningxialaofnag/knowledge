@@ -29,7 +29,7 @@ URL = os.environ.get('KB_WEB_BASE', 'http://127.0.0.1:8765/').rstrip('/') + '/'
 
 # 菜单口径（2026-12-21 合并后）：工作台/知识/管理共八项；旧 extlib/conv/graph/nexus
 # 已不在菜单中（/nebula 已统一为知识星图 iframe）。
-PAGES = [('dash', '知识概览'), ('agent', '智能写作'), ('search', '语义检索'), ('docs', '文档库'),
+PAGES = [('dash', '知识概览'), ('agent', '智能写作'), ('upload', '上传文章'), ('docs', '文档库'),
          ('wiki', '知识页'), ('nebula', '知识图谱'),
          ('eval', '评估优化'), ('settings', '系统设置')]
 

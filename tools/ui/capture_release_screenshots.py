@@ -99,7 +99,7 @@ def capture_desktop(browser, base: str, out: Path) -> None:
     shot(pg, out, "01-overview.jpg")
 
     # 02 semantic search (demo query with hits)
-    goto(pg, base, "/?page=search", width, height, 1500)
+    goto(pg, base, "/?page=nebula&tab=search", width, height, 1500)
     pg.locator("#searchInput").fill("系统音量")
     pg.locator("#searchBtn").click()
     try:

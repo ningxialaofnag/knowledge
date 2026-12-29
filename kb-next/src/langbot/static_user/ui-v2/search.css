@@ -11,6 +11,69 @@ body:not(.graph-page) #v-search .search-shell {
   margin: 0 auto;
 }
 
+/* S-737：语义检索并入知识图谱页（二级切换「知识图谱 / 语义检索」），不再占左侧母菜单。 */
+#v-nebula.active {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  height: calc(100vh - 112px);
+  height: calc(100dvh - 112px);
+  min-height: 420px;
+}
+#v-nebula .nebula-subtabs {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  align-self: flex-start;
+  flex: 0 0 auto;
+  padding: 4px;
+  background: var(--lt-card);
+  border: 1px solid var(--lt-line);
+  border-radius: 11px;
+}
+#v-nebula .nebula-subtab {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  height: 32px;
+  padding: 0 14px;
+  border: 0;
+  background: transparent;
+  border-radius: 8px;
+  font-size: 12.5px;
+  color: var(--lt-ink-2);
+  cursor: pointer;
+  white-space: nowrap;
+}
+#v-nebula .nebula-subtab .ui-ic { width: 15px; height: 15px; }
+#v-nebula .nebula-subtab:hover { background: #FFFDF8; color: var(--lt-ink); }
+#v-nebula .nebula-subtab.active {
+  background: linear-gradient(180deg, #FFFDF8, #FFF8EA);
+  color: var(--lt-ink);
+  font-weight: 600;
+  box-shadow: 0 1px 3px rgba(228, 191, 116, .28);
+}
+#v-nebula .nebula-pane {
+  flex: 1 1 auto;
+  min-height: 0;
+  display: none;
+  flex-direction: column;
+}
+#v-nebula .nebula-pane.active { display: flex; }
+#v-nebula .nebula-pane .iframe-wrap {
+  flex: 1 1 auto;
+  height: auto;
+  min-height: 0;
+}
+#nebulaPaneSearch.active { overflow-y: auto; }
+#nebulaPaneSearch .page-head { margin-bottom: 14px; }
+@media (max-width: 900px) {
+  #v-nebula.active {
+    height: calc(100vh - 80px);
+    height: calc(100dvh - 80px);
+  }
+}
+
 /* ---------- 搜索区 ---------- */
 body:not(.graph-page) #v-search .search-hero {
   margin-bottom: 16px;
