@@ -57,6 +57,7 @@ cd kb-next && .venv/bin/python -m pytest   tests/product/test_step16_user_shell.
 - `kb-next/tests/product/test_single_shell.py` 增加两条交叉一致性测试（导航→视图/运行环境路由；内嵌设置分节）；`test_step16_user_shell.py` 增加上传组件页 200 断言；修正 `tests/test_first_use.py` 的过期按钮文案断言（「配置资料目录」）。
 - 清理：删除可再生的旧构建目录 `deploy/.build`（约 240MB，`deploy/build_fpk.sh` 每次构建开始会重建）与已登记为废弃备份的 `docs/tools/md2docx.py.bak`；`dist/` 保留 2.0.93 一套作为飞牛回退兜底（待 2.0.99 部署确认后替换/清理）。
 - 验证：`pytest tests/product/{test_single_shell,test_step16_user_shell,test_dev_core,test_step12_retirement,test_wps_sync,test_gateway}.py` → **55 passed**；旧壳离线回归 `tests/test_first_use.py`、`test_ux_polish.py`、`test_visual_copy.py`、`test_api_stability.py` 全部通过，`test_conv_sync_simplify.py` 35 项 / 0 失败；`ruff`、`py_compile`、`git diff --check` 通过；`./scripts/kb_ver.sh --check` → 版本一致 2.0.99。
+- 旧壳页面后端追加回归（Round 3）：`tests/test_search_relevance.py`、`test_libraries.py` 全部通过；`test_extlib_kpage.py` 67 项、`test_extlib_zh.py` 77 项全部通过（均为离线/临时目录，不写正式数据）。
 
 ## 未做 / 边界
 
