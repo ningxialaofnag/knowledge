@@ -62,6 +62,7 @@ def test_gateway_routes_new_shell_docs_api_only_with_shell_header() -> None:
         b'/api/docs/delete', b'/api/docs/unlisted', b'/api/agentroots',
         b'/api/agentroots/add', b'/api/dirsync', b'/api/dirsync/scan',
         b'/api/ingest/progress', b'/api/reprocess',
+        b'/api/extlib/docs', b'/api/extlib/stats', b'/api/extlib/doc',
     ):
         assert module.is_shell_docs_api(path, b'1'), path
         assert not module.is_shell_docs_api(path, b''), path

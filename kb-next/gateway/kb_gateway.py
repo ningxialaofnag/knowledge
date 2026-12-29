@@ -147,6 +147,10 @@ def is_shell_docs_api(path: bytes, shell: bytes) -> bool:
         return True
     if path == b"/api/reprocess":
         return True
+    # 文档管理 → 外部采集（只读查看四库）：只接管带 X-KB-Shell: 1 的新壳请求，
+    # 旧站外部采集页的 /api/extlib/*（含采集/审核/删除）仍走旧站。
+    if path == b"/api/extlib" or path.startswith(b"/api/extlib/"):
+        return True
     return False
 
 

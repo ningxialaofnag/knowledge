@@ -15,6 +15,18 @@
 - 从目录清单里移除某个来源后，它已入库的文档怎么处理（现在只是标记“来源不存在”）
 - 安装器配置页的多目录交互，需要真机再点一遍
 
+## [2.0.94] - 2026-12-29
+
+### 修复
+
+- 文档管理页签由「文章管理 / 目录管理 / WPS文档 / 上传文章」改为「文章管理 / 目录管理 / WPS文档 / 外部采集」：「上传文章」入口移出文档管理（后续按 S-737 移到左侧母菜单），上传的 `/api/fs/upload` 接口与已上传文件保留不动。新的「外部采集」按行业标准、学术文献、法律法规、技术规范四个二级分栏只读查看采集回来的文档、篇数、标准号/发布方/实施日期/状态，并可点「查看原文」在页内读入库正文或打开来源页。
+- 新壳后端新增只读接口 `GET /api/extlib/docs|stats|doc`（`kb-next/src/langbot/pkg/product/web_user/routes_extlib.py`，复用 `extlib.store.list_docs/stats/doc_detail`，读失败返回 503 可读错误）；网关只对带 `X-KB-Shell: 1` 的新壳请求放行 `/api/extlib/*`，旧站外部采集页（含采集/审核/删除）不受影响。文档管理里文章/目录的空状态与页脚文案不再指向已移除的「上传文章」页签。同步更新 `tools/ui/docs_check.py`、`docs_embed_check.py`、`capture_release_screenshots.py` 的断言与文案。
+
+### 验证
+
+- `kb-next/tests/product/test_extlib_docs_routes.py` + `test_gateway.py`：12 passed。
+- 隔离 dev 实例（18765，数据副本，四库 std 53 / lit 20 / law 38 / spec 23 篇）：`tools/ui/docs_check.py` `== DOCS: OK ==`；`tools/ui/audit.py --quick --pages docs` `== FAIL: 0 ==`。证据 `docs/evidence/S-736-20261229/`。
+
 ## [2.0.93] - 2026-12-29
 
 ### 修复

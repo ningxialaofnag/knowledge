@@ -575,6 +575,67 @@ body:not(.graph-page) #v-docs .fs-tools { background: transparent; }
   .wps-head-acts{width:100%}
 }
 
+/* 外部采集分区：四类二级分栏 + 只读文档表。 */
+.ext-head{padding:10px 12px;margin-bottom:12px}
+.ext-subtabs{display:flex;gap:8px;flex-wrap:nowrap;overflow-x:auto;scrollbar-width:none}
+.ext-subtabs::-webkit-scrollbar{display:none}
+.ext-subtab{flex:1 1 0;min-width:118px;display:flex;flex-direction:column;align-items:flex-start;gap:1px;border:1px solid var(--lt-line);background:#fff;border-radius:10px;padding:8px 12px;cursor:pointer;text-align:left;color:var(--dim);transition:border-color .15s,background .15s}
+.ext-subtab:hover{border-color:rgba(228,191,116,.55);background:#FFFDF8}
+.ext-subtab.active{border-color:rgba(228,191,116,.75);background:linear-gradient(180deg,#FFFDF8,#FFF8EA);color:var(--txt)}
+.ext-subtab b{font-size:12.5px;font-weight:600;color:var(--txt)}
+.ext-subtab small{font-size:10px;color:var(--dim2);white-space:nowrap}
+.ext-sub-n{margin-top:2px;font-size:10px;color:#8A6420}
+.ext-article-table{table-layout:fixed;width:100%}
+#v-docs .fs-main .ext-article-table thead th,
+#v-docs .fs-main .ext-article-table tbody td{overflow-wrap:anywhere}
+#v-docs .fs-main .ext-article-table thead th:nth-child(1){width:auto;min-width:0}
+#v-docs .fs-main .ext-article-table thead th:nth-child(2){width:126px}
+#v-docs .fs-main .ext-article-table thead th:nth-child(3){width:140px}
+#v-docs .fs-main .ext-article-table thead th:nth-child(4){width:92px}
+#v-docs .fs-main .ext-article-table thead th:nth-child(5){width:74px}
+#v-docs .fs-main .ext-article-table thead th:nth-child(6){width:152px}
+@media (min-width: 761px){
+  #v-docs .fs-main .ext-article-table thead th:nth-child(2),
+  #v-docs .fs-main .ext-article-table tbody td:nth-child(2),
+  #v-docs .fs-main .ext-article-table thead th:nth-child(3),
+  #v-docs .fs-main .ext-article-table tbody td:nth-child(3),
+  #v-docs .fs-main .ext-article-table thead th:nth-child(4),
+  #v-docs .fs-main .ext-article-table tbody td:nth-child(4),
+  #v-docs .fs-main .ext-article-table thead th:nth-child(5),
+  #v-docs .fs-main .ext-article-table tbody td:nth-child(5),
+  #v-docs .fs-main .ext-article-table thead th:nth-child(6),
+  #v-docs .fs-main .ext-article-table tbody td:nth-child(6){display:table-cell !important}
+}
+@media (min-width: 761px) and (max-width: 900px){
+  #v-docs .fs-main .ext-article-table thead th:nth-child(3),
+  #v-docs .fs-main .ext-article-table tbody td:nth-child(3),
+  #v-docs .fs-main .ext-article-table thead th:nth-child(4),
+  #v-docs .fs-main .ext-article-table tbody td:nth-child(4){display:none !important}
+}
+@media (max-width: 760px){
+  #v-docs .fs-main .ext-article-table tbody tr{grid-template-columns:minmax(0,1fr)}
+  #v-docs .fs-main .ext-article-table tbody td:nth-child(1){grid-column:1 / -1;grid-row:1;text-align:left}
+  #v-docs .fs-main .ext-article-table tbody td:nth-child(2),
+  #v-docs .fs-main .ext-article-table tbody td:nth-child(3),
+  #v-docs .fs-main .ext-article-table tbody td:nth-child(4),
+  #v-docs .fs-main .ext-article-table tbody td:nth-child(5){display:none}
+  #v-docs .fs-main .ext-article-table tbody td:nth-child(6){
+    grid-column:1 / -1;grid-row:2;display:flex;flex-wrap:wrap;gap:6px;
+    padding-left:0 !important;white-space:normal !important
+  }
+  #v-docs .fs-main .ext-article-table tbody td[colspan]{grid-column:1 / -1;grid-row:1;text-align:left}
+  .ext-subtabs{flex-wrap:wrap}
+  .ext-subtab{flex:1 1 calc(50% - 4px);min-width:calc(50% - 4px)}
+}
+.ext-src-btn{display:inline-flex;align-items:center;text-decoration:none}
+.ext-detail-title{font-size:15px;font-weight:600;color:var(--txt);line-height:1.55;margin-bottom:8px}
+.ext-detail-meta{display:flex;flex-wrap:wrap;gap:6px 16px;font-size:11.5px;line-height:1.6;color:var(--dim);margin-bottom:10px}
+.ext-detail-meta b{color:var(--txt);font-weight:600}
+.ext-detail-src{margin-bottom:4px;font-size:12px}
+.ext-detail-src a{color:#8A6420}
+.ext-detail-sec{font-size:11px;color:var(--dim2);margin:12px 0 6px;padding-top:10px;border-top:1px solid var(--lt-line)}
+.ext-detail-chunk{font-size:12.5px;line-height:1.85;color:var(--txt);background:#FBFAF7;border:1px solid var(--lt-line);border-radius:8px;padding:10px 12px;margin-bottom:8px;white-space:pre-wrap;overflow-wrap:anywhere}
+
 /* 上传文章独立入口：目标选择 + 大拖拽区，不再和文章列表混在一起。 */
 .up-page{padding-bottom:4px}
 .up-card{position:relative;overflow:hidden}
@@ -737,13 +798,20 @@ body:not(.graph-page) #v-docs .page-head.docs-head .ph-actions {
   }
   /* 目录/WPS/上传同样吃满视口：WPS 用列表内部滚动，上传用页面内部滚动。 */
   body:not(.graph-page).docs-page.kb-next #v-docs .docs-pane.active > .wps-page,
-  body:not(.graph-page).docs-page.kb-next #v-docs .docs-pane.active > .up-page {
+  body:not(.graph-page).docs-page.kb-next #v-docs .docs-pane.active > .up-page,
+  body:not(.graph-page).docs-page.kb-next #v-docs .docs-pane.active > .ext-page {
     display: flex;
     flex: 1 1 auto;
     flex-direction: column;
     min-height: 0;
   }
   body:not(.graph-page).docs-page.kb-next #v-docs .docs-pane.active > .wps-page > .wps-head { flex: 0 0 auto; }
+  body:not(.graph-page).docs-page.kb-next #v-docs .docs-pane.active > .ext-page > .ext-head { flex: 0 0 auto; }
+  body:not(.graph-page).docs-page.kb-next #v-docs .docs-pane.active > .ext-page > .fs-main {
+    flex: 1;
+    height: auto;
+    min-height: 0;
+  }
   body:not(.graph-page).docs-page.kb-next #v-docs .docs-pane.active > .wps-page > .fs-main {
     flex: 1;
     height: auto;
@@ -871,7 +939,8 @@ html.embed body:not(.graph-page).docs-page.kb-next #contentArea { padding-bottom
     overflow: auto;
   }
   html.embed body:not(.graph-page).docs-page.kb-next #v-docs .docs-pane.active > .wps-page,
-  html.embed body:not(.graph-page).docs-page.kb-next #v-docs .docs-pane.active > .up-page {
+  html.embed body:not(.graph-page).docs-page.kb-next #v-docs .docs-pane.active > .up-page,
+  html.embed body:not(.graph-page).docs-page.kb-next #v-docs .docs-pane.active > .ext-page {
     display: flex;
     flex: 1 1 auto;
     flex-direction: column;
@@ -881,6 +950,14 @@ html.embed body:not(.graph-page).docs-page.kb-next #contentArea { padding-bottom
     flex: 0 0 auto;
   }
   html.embed body:not(.graph-page).docs-page.kb-next #v-docs .docs-pane.active > .wps-page > .fs-main {
+    flex: 1;
+    height: auto;
+    min-height: 0;
+  }
+  html.embed body:not(.graph-page).docs-page.kb-next #v-docs .docs-pane.active > .ext-page > .ext-head {
+    flex: 0 0 auto;
+  }
+  html.embed body:not(.graph-page).docs-page.kb-next #v-docs .docs-pane.active > .ext-page > .fs-main {
     flex: 1;
     height: auto;
     min-height: 0;

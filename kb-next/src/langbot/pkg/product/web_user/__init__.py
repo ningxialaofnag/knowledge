@@ -22,6 +22,7 @@ def register_user_shell(app, ap=None, *, settings=None) -> None:
     from .routes_classify import register_routes as register_classify
     from .routes_dirsync import register_routes as register_dirsync
     from .routes_docs import register_routes as register_docs
+    from .routes_extlib import register_routes as register_extlib
     from .routes_graph import register_routes as register_graph
     from .routes_ingest_control import register_routes as register_ingest_control
     from .routes_knowledge import register_routes as register_knowledge
@@ -31,6 +32,7 @@ def register_user_shell(app, ap=None, *, settings=None) -> None:
 
     register_shell(app, ap, settings=settings)
     register_docs(app, ap)
+    register_extlib(app, ap)
     register_dirsync(app, ap)
     register_agentroots(app, ap)
     register_knowledge(app, ap)

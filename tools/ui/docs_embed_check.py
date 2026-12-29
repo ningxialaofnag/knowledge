@@ -4,13 +4,12 @@
 用户反馈的入口是旧壳（8770）→ /agent-settings?embed=1&page=docs（8765）：
 外层 .content 被 premium.css 的 52px 底部内边距撑开，内层嵌入页再留 18px，
 文章列表卡片离视口底边差了约 70px。S-472 把同一套贴底布局推广到
-目录管理、WPS文档和上传文章，避免切分区时有的贴底、有的留一大块空白。
+目录管理、WPS文档和外部采集（S-736 起取代上传文章），避免切分区时有的贴底、有的留一大块空白。
 
 本检查同时验证：
   1. 8770 旧壳：.content 底部内边距为 0，iframe 底边贴住内容区底边；
   2. 按旧壳实际 iframe 尺寸打开 8765 嵌入页，四个分区都吃满视口：
-     文章/目录/WPS 卡片底部距视口 6~12px；上传页吃满并能内部滚动，
-     滚到底时最后一张卡片同样贴底。
+     文章/目录/WPS/外部采集卡片底部距视口 6~12px。
 
 用法:
     ./venv/bin/python tools/ui/docs_embed_check.py
@@ -65,7 +64,7 @@ TABS = (
     ('files', '文章管理', '#docsTabFiles'),
     ('dirs', '目录管理', '#docsTabDirs'),
     ('wps', 'WPS文档', '#docsTabWps'),
-    ('upload', '上传文章', '#docsTabUpload'),
+    ('ext', '外部采集', '#docsTabExt'),
 )
 
 TAB_JS = """() => {
@@ -74,7 +73,7 @@ TAB_JS = """() => {
   const cards = pane ? [...pane.querySelectorAll('.card')].filter(e => e.getClientRects().length) : [];
   const last = cards.length ? cards[cards.length - 1] : null;
   const c = q('#contentArea');
-  const up = q('#docsPaneUpload .up-page');
+  const ext = q('#docsPaneExt .ext-page');
   const tree = q('#dirWrap .fs-tree');
   const sc = pane ? pane.querySelector('.table-scroll') : null;
   return {
@@ -82,9 +81,9 @@ TAB_JS = """() => {
     vh: innerHeight,
     gap: last ? Math.round(innerHeight - last.getBoundingClientRect().bottom) : null,
     treeGap: tree ? Math.round(innerHeight - tree.getBoundingClientRect().bottom) : null,
-    upGap: up ? Math.round(innerHeight - up.getBoundingClientRect().bottom) : null,
-    upScroll: up ? up.scrollHeight : null,
-    upClient: up ? up.clientHeight : null,
+    extGap: ext ? Math.round(innerHeight - ext.getBoundingClientRect().bottom) : null,
+    extScroll: ext ? ext.scrollHeight : null,
+    extClient: ext ? ext.clientHeight : null,
     contentPadBottom: c ? getComputedStyle(c).paddingBottom : null,
     docScroll: document.documentElement.scrollHeight - innerHeight,
     tableScroll: sc ? sc.scrollHeight : null,
@@ -149,23 +148,17 @@ def main() -> int:
                     wait_rows(pg, '#dirBody')
                 elif key == 'wps':
                     wait_rows(pg, '#wpsDocBody')
+                elif key == 'ext':
+                    wait_rows(pg, '#extBody')
                 m = pg.evaluate(TAB_JS)
                 tag = f'{w}/{o["frameW"]}×{o["frameH"]} {label}'
                 check(f'{tag} 嵌入页无横向溢出', m['overflowX'] <= 0, m)
                 check(f'{tag} 嵌入页无整页滚动', m['docScroll'] <= 0, m)
-                if key == 'upload':
-                    check(f'{tag} 上传页吃满视口底部', m['upGap'] is not None and 6 <= m['upGap'] <= 12, m)
-                    if m['upScroll'] > m['upClient'] + 2:
-                        pg.evaluate("() => { const e = document.querySelector('#docsPaneUpload .up-page'); e.scrollTop = e.scrollHeight; }")
-                        pg.wait_for_timeout(200)
-                        m2 = pg.evaluate(TAB_JS)
-                        check(f'{tag} 滚到底后最后一张卡片贴底', 6 <= m2['gap'] <= 12, m2)
-                    else:
-                        check(f'{tag} 最后一张卡片贴底', 6 <= m['gap'] <= 12, m)
-                else:
-                    check(f'{tag} 卡片底部贴底 6~12px', 6 <= m['gap'] <= 12, m)
-                    if key == 'dirs':
-                        check(f'{tag} 左侧目录树同样贴底', 6 <= m['treeGap'] <= 12, m)
+                if key == 'ext':
+                    check(f'{tag} 外部采集页吃满视口底部', m['extGap'] is not None and 6 <= m['extGap'] <= 12, m)
+                check(f'{tag} 卡片底部贴底 6~12px', 6 <= m['gap'] <= 12, m)
+                if key == 'dirs':
+                    check(f'{tag} 左侧目录树同样贴底', 6 <= m['treeGap'] <= 12, m)
             ctx.close()
         browser.close()
 

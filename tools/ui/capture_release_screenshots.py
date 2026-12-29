@@ -126,9 +126,9 @@ def capture_desktop(browser, base: str, out: Path) -> None:
         pg.locator("#docsTabWps").click()
         pg.wait_for_timeout(1500)
         shot(pg, out, "37-docs-wps.jpg")
-    pg.locator("#docsTabUpload").click()
+    pg.locator("#docsTabExt").click()
     pg.wait_for_timeout(1400)
-    shot(pg, out, "16-docs-upload.jpg")
+    shot(pg, out, "16-docs-external.jpg")
 
     # 04 Wiki library + detail page
     goto(pg, base, "/?page=wiki", width, height, 1800)
