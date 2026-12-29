@@ -8,7 +8,8 @@ import config
 import wiki_engine as wiki
 import rag_utils as ru
 
-EXTS = ('.pdf', '.docx', '.doc', '.pptx', '.xlsx', '.md', '.markdown', '.txt', '.html')
+EXTS = ('.pdf', '.docx', '.doc', '.pptx', '.ppt', '.xlsx', '.xls', '.md',
+        '.markdown', '.txt', '.html', '.htm')
 
 
 def convert_pdf_mineru(path):
@@ -203,6 +204,93 @@ def _pdf_direct_text(path):
         return ''
 
 
+def _html_text(path):
+    """HTML/HTM 直读正文：markitdown 不在最小依赖里，不能只靠它。"""
+    import re as _re
+    try:
+        raw = ru.read_text(path, '')
+    except Exception:
+        return ''
+    raw = _re.sub(r'(?is)<(script|style).*?</\1>', ' ', raw)
+    raw = _re.sub(r'(?s)<[^>]+>', ' ', raw)
+    return html.unescape(_re.sub(r'\s+', ' ', raw)).strip()
+
+
+def _xls_text(path):
+    """老版 Excel（.xls / OLE2）直读：xlrd 读单元格。"""
+    try:
+        import xlrd
+        book = xlrd.open_workbook(path, on_demand=True)
+    except Exception as e:
+        ru.log.info('XLS 解析失败 %s: %s', os.path.basename(path), str(e)[:120])
+        return ''
+    parts = []
+    try:
+        for wt in range(book.nsheets):
+            sh = book.sheet_by_index(wt)
+            rows = []
+            for r in range(min(sh.nrows, 2000)):
+                vals = [str(v).strip() for v in sh.row_values(r) if str(v).strip()]
+                if vals:
+                    rows.append(' | '.join(vals))
+            if rows:
+                parts.append(f'## {sh.name}\n' + '\n'.join(rows))
+    except Exception as e:
+        ru.log.info('XLS 读取失败 %s: %s', os.path.basename(path), str(e)[:120])
+    finally:
+        try:
+            book.release_resources()
+        except Exception:
+            pass
+    return '\n\n'.join(parts)
+
+
+_PPT_PLACEHOLDER = {
+    '单击此处编辑母版标题样式', '编辑母版文本样式', '单击此处编辑母版副标题样式',
+    '第二级', '第三级', '第四级', '第五级', '*',
+}
+
+
+def _ppt_text(path):
+    """老版 PowerPoint（.ppt / OLE2）直读：olefile 扫 PowerPoint Document 流。"""
+    try:
+        import olefile
+        import struct
+        ole = olefile.OleFileIO(path)
+        try:
+            data = ole.openstream('PowerPoint Document').read()
+        finally:
+            try:
+                ole.close()
+            except Exception:
+                pass
+    except Exception as e:
+        ru.log.info('PPT 解析失败 %s: %s', os.path.basename(path), str(e)[:120])
+        return ''
+    parts, n, i = [], len(data), 0
+    while i + 8 <= n:
+        if data[i] == 0 and data[i + 1] == 0 and data[i + 2] in (0xA0, 0xA8) and data[i + 3] == 0x0F:
+            rtype = data[i + 2] | (data[i + 3] << 8)
+            rlen = struct.unpack_from('<I', data, i + 4)[0]
+            if 0 < rlen <= n - (i + 8) and rlen < 5_000_000:
+                raw = data[i + 8:i + 8 + rlen]
+                if rtype == 4000 and rlen % 2 == 0:
+                    txt = raw.decode('utf-16le', errors='ignore')
+                else:
+                    try:
+                        txt = raw.decode('utf-8')
+                    except UnicodeDecodeError:
+                        txt = raw.decode('gbk', errors='replace')
+                lines = [ln.strip() for ln in txt.replace('\r', '\n').splitlines()
+                         if ln.strip() and ln.strip() not in _PPT_PLACEHOLDER]
+                if lines:
+                    parts.append('\n'.join(lines))
+                i += 8 + rlen
+                continue
+        i += 1
+    return '\n\n'.join(parts)
+
+
 def ocr_fallback(path):
     """OCR兜底: 处理扫描件"""
     try:
@@ -238,6 +326,12 @@ def convert_to_md(path, allow_ocr=True):
         direct = _pdf_direct_text(path)
         if len(direct.strip()) > len((text or '').strip()):
             text = direct
+    if ext in ('.html', '.htm') and len((text or '').strip()) < 100:
+        text = _html_text(path) or text
+    if ext == '.xls' and len((text or '').strip()) < 100:
+        text = _xls_text(path) or text
+    if ext == '.ppt' and len((text or '').strip()) < 100:
+        text = _ppt_text(path) or text
     if ext in ('.doc', '.wps') and len(text.strip()) < 100:
         text = _legacy_doc_text(path) or text
     # 格式与后缀不符 / zip 损坏 / markitdown 崩溃 -> 直读 OOXML 部件

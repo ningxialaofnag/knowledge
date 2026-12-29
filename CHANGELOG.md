@@ -15,6 +15,18 @@
 - 从目录清单里移除某个来源后，它已入库的文档怎么处理（现在只是标记“来源不存在”）
 - 安装器配置页的多目录交互，需要真机再点一遍
 
+## [2.0.86] - 2026-12-29
+
+### 修复
+
+- 支持类型文档入库/编译有遗漏：上传白名单与目录/索引都认 `.xls`、`.ppt`、`.htm`，但自动入库 `bulk_ingest.EXTS`、夜间编译 `night_worker.collect_docs`、快速编译 `fast_compile.EXTS`、`doc_pipeline.EXTS` 都漏了这三种扩展名。飞牛 `我的文档` 实盘 4017 个支持类型文件中 `bulk_ingest` 只扫到 3911 个，漏 106 个（`.xls` 98 + `.ppt` 8）。
+- 补齐三种格式的正文抽取：旧版 `.xls`（OLE2）用 `xlrd` 读单元格；旧版 `.ppt`（OLE2）用已有 `olefile` 读 `PowerPoint Document` 流里的 `TextCharsAtom`（UTF-16LE）与 `TextBytesAtom`（GBK/ANSI），并过滤母版占位文字；`.htm` 与 `.html` 同样去 script/style 与标签。入库（`bulk_ingest.extract_text`）、编译与知识页（`doc_pipeline.convert_to_md`）、快速编译（`fast_compile.read_text`）统一生效，不引入新依赖、不开子进程。
+
+### 验证
+
+- 新增 `tests/test_legacy_formats.py` **16 项全过**（四处扩展名清单、`night_worker.collect_docs` 实扫临时目录、`.htm` 去标签、旧 `.ppt` UTF-16LE/GBK 与占位词过滤）；`tests/test_ocr_backend.py` 9 项全过；`py_compile` 通过。
+- 飞牛 aarch64 真实文件实测（部署前用 `/tmp` 副本加载新模块）：`.xls` 5562 / 22458 字（`bulk_ingest`）与 5149 字（`doc_pipeline.convert_to_md`）；`.ppt` 544 字与 `convert_to_md` 574 字；96 个 `.xls` + 8 个 `.ppt` 全部可解析。部署后 `bulk_ingest` `[scan] workdocs 文件总数` 由 3911 变为 **4017**，106 个文件进入待入库队列。
+
 ## [2.0.85] - 2026-12-29
 
 ### 修复

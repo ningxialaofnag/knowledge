@@ -441,8 +441,8 @@ def collect_docs(limit):
     root = config.WORKDOCS_DIR
     # S-700：与上传白名单/compile_one 的支持范围对齐；此前 md/txt/csv/html
     # 已能上传也能被 bulk_ingest 入库，却永远进不了编译候选。
-    exts = ('.docx', '.doc', '.pdf', '.xlsx', '.pptx', '.wps',
-            '.md', '.markdown', '.txt', '.csv', '.html')
+    exts = ('.docx', '.doc', '.pdf', '.xlsx', '.xls', '.pptx', '.ppt', '.wps',
+            '.md', '.markdown', '.txt', '.csv', '.html', '.htm')
     out = []
     # 2026-12-07 审计：下架名单以前只挡入库、不挡编译 —— 网页上删掉的文档，夜里又会被编回图谱。
     skip = _unlisted()

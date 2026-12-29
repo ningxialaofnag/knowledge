@@ -27,8 +27,8 @@ BASE = os.path.dirname(os.path.abspath(__file__))
 STATE = os.path.join(config.DATA_DIR, 'night_state.json')
 LOCK = os.path.join(config.DATA_DIR, '.night_worker.lock')
 LOG = os.path.join(config.LOG_DIR, 'fast_compile.log')
-EXTS = ('.docx', '.pdf', '.xlsx', '.pptx',
-        '.md', '.markdown', '.txt', '.csv', '.html')
+EXTS = ('.docx', '.doc', '.pdf', '.xlsx', '.xls', '.pptx', '.ppt', '.wps',
+        '.md', '.markdown', '.txt', '.csv', '.html', '.htm')
 WORKERS = int(os.environ.get('RAG_COMPILE_WORKERS', '3'))
 MAX_ATTEMPTS = 3
 
@@ -57,7 +57,7 @@ def read_text(path):
                 return f.read()
         except OSError:
             return ''
-    if ext == '.html':
+    if ext in ('.html', '.htm'):
         try:
             with open(path, 'r', encoding='utf-8', errors='replace') as f:
                 raw = f.read()

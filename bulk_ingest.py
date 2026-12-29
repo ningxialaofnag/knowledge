@@ -123,11 +123,11 @@ THERMAL_ZONE = '/sys/class/thermal/thermal_zone1/temp'
 # 时走 plat.py（它自带平台兜底）。
 MACHINE_CPUS = os.cpu_count() or 8
 
-EXTS = ('.pdf', '.docx', '.doc', '.pptx', '.xlsx', '.wps',
-        '.md', '.markdown', '.txt', '.csv', '.html')
-PRIORITY = {'.docx': 0, '.doc': 1, '.xlsx': 2, '.pptx': 3, '.wps': 4,
-            '.md': 5, '.markdown': 5, '.txt': 5, '.csv': 5, '.html': 5,
-            '.pdf': 9}
+EXTS = ('.pdf', '.docx', '.doc', '.pptx', '.ppt', '.xlsx', '.xls', '.wps',
+        '.md', '.markdown', '.txt', '.csv', '.html', '.htm')
+PRIORITY = {'.docx': 0, '.doc': 1, '.xlsx': 2, '.xls': 2, '.pptx': 3, '.ppt': 3,
+            '.wps': 4, '.md': 5, '.markdown': 5, '.txt': 5, '.csv': 5,
+            '.html': 5, '.htm': 5, '.pdf': 9}
 MIN_CHARS = 30
 MAX_TEXT_CHARS_DEFAULT = 300_000      # 解析阶段文本上限，防止超大表格拖死
 # 0 = 不限块数（默认）。长文档不能再按 70 块截断：检索/RAG 必须覆盖全文。
@@ -906,6 +906,62 @@ def extract_xls(path, limit):
     return '\n\n'.join(parts)
 
 
+_PPT_PLACEHOLDER = {
+    '单击此处编辑母版标题样式', '编辑母版文本样式', '单击此处编辑母版副标题样式',
+    '第二级', '第三级', '第四级', '第五级', '*',
+}
+
+
+def extract_legacy_ppt(path, limit):
+    """老版 PowerPoint（.ppt / OLE2）：读 PowerPoint Document 流里的文本记录。
+
+    2026-12-29：上传白名单与目录/索引都认 .ppt，但自动入库 EXTS 漏了它，
+    且环境里没有 catppt / libreoffice。旧 .ppt 的正文存在 TextCharsAtom
+    (UTF-16LE) 与 TextBytesAtom (ANSI/GBK) 里，用已有的 olefile 直接扫记录即可，
+    不引入新依赖、不开子进程。母版占位文字（单击此处编辑母版…）过滤掉。
+    """
+    import olefile
+    import struct
+    ole = olefile.OleFileIO(path)
+    try:
+        data = ole.openstream('PowerPoint Document').read()
+    finally:
+        try:
+            ole.close()
+        except Exception:
+            pass
+    parts, n, i = [], len(data), 0
+    while i + 8 <= n:
+        if data[i] == 0 and data[i + 1] == 0 and data[i + 2] in (0xA0, 0xA8) and data[i + 3] == 0x0F:
+            rtype = data[i + 2] | (data[i + 3] << 8)
+            rlen = struct.unpack_from('<I', data, i + 4)[0]
+            if 0 < rlen <= n - (i + 8) and rlen < 5_000_000:
+                raw = data[i + 8:i + 8 + rlen]
+                if rtype == 4000 and rlen % 2 == 0:
+                    txt = raw.decode('utf-16le', errors='ignore')
+                else:
+                    try:
+                        txt = raw.decode('utf-8')
+                    except UnicodeDecodeError:
+                        txt = raw.decode('gbk', errors='replace')
+                txt = txt.replace('\r', '\n')
+                lines = [ln.strip() for ln in txt.splitlines()
+                         if ln.strip() and ln.strip() not in _PPT_PLACEHOLDER]
+                if lines:
+                    parts.append('\n'.join(lines))
+                i += 8 + rlen
+                continue
+        i += 1
+    size, out = 0, []
+    for p in parts:
+        if size + len(p) > limit:
+            out.append(p[:max(0, limit - size)])
+            break
+        out.append(p)
+        size += len(p) + 1
+    return '\n'.join(out)[:limit]
+
+
 def _extract_by_ext(path, ext, limit):
     if ext == '.docx':
         return extract_docx(path, limit)
@@ -913,10 +969,14 @@ def _extract_by_ext(path, ext, limit):
         return extract_legacy_doc(path, limit)
     if ext == '.xlsx':
         return extract_xlsx(path, limit)
+    if ext == '.xls':
+        return extract_xls(path, limit)
     if ext == '.pptx':
         return extract_pptx(path, limit)
+    if ext == '.ppt':
+        return extract_legacy_ppt(path, limit)
     text = ru.read_text(path, '')
-    if ext == '.html':
+    if ext in ('.html', '.htm'):
         text = re.sub(r'(?is)<(script|style).*?</\1>', ' ', text)
         text = re.sub(r'(?s)<[^>]+>', ' ', text)
     return text[:limit]
@@ -938,6 +998,8 @@ def extract_text(path, ext, max_text_chars, max_pdf_pages):
             return extract_legacy_doc(path, limit), 0
         if ext in ('.xlsx', '.xls'):
             return extract_xls(path, limit), 0
+        if ext == '.ppt':
+            return extract_legacy_ppt(path, limit), 0
     doc_repair.patch_openpyxl()
     text, err = '', None
     try:
