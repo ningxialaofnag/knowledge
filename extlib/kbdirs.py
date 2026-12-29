@@ -89,14 +89,20 @@ def ensure_dirs() -> list[str]:
 
 
 def _source_label(source_key: str, source_name: str = '') -> str:
-    name = str(source_name or '').strip()
+    # 预置源用注册表里的中文显示名；只有自定义站点/未知源才用传入的名字。
+    # （collector 传来的 source_name 对预置源是 key 本身，不能拿它当目录名。）
+    name = ''
+    try:
+        import extlib.sources as sources
+        info = (sources.SOURCE_REGISTRY or {}).get(source_key) or {}
+        name = str(info.get('name') or '')
+        # 注册表名形如「国家能源局 · 法律法规」，目录名取前半段更清爽
+        if ' · ' in name:
+            name = name.split(' · ', 1)[0]
+    except Exception:
+        name = ''
     if not name:
-        try:
-            import extlib.sources as sources
-            info = (sources.SOURCE_REGISTRY or {}).get(source_key) or {}
-            name = str(info.get('name') or '')
-        except Exception:
-            name = ''
+        name = str(source_name or '').strip()
     if not name:
         name = str(source_key or '来源').split(':', 1)[-1]
     return _safe(name, '来源', 40)
@@ -187,7 +193,7 @@ def mirror_existing() -> dict:
     import extlib.archive as archive
     made = ensure_dirs()
     out = {'ok': True, 'dirs': len(made), 'mirrored': 0, 'created': 0,
-           'skipped': 0, 'failed': 0}
+           'skipped': 0, 'failed': 0, 'skipped_irrelevant': 0}
     for cat in cfg.CATEGORIES:
         cdir = archive.cat_dir(cat)
         if not os.path.isdir(cdir):
@@ -202,14 +208,38 @@ def mirror_existing() -> dict:
             items = man.get('items') if isinstance(man, dict) else None
             if not isinstance(items, dict):
                 continue
+            node = cfg.cat_settings(cat)
+            kws = node.get('keywords') or cfg.DEFAULT_KEYWORDS.get(cat) or []
+            must = node.get('must_include') or []
             for url, ent in items.items():
                 if not isinstance(ent, dict):
                     continue
                 src = str(ent.get('file') or '')
                 if not src or not os.path.isfile(src):
                     continue
+                title = str(ent.get('title') or '')
+                # 补同步也守相关性：默认关键词看标题（arXiv/GitHub 允许看正文）；
+                # 用户明确配了必须包含/排除条件时按完整规则判。
+                try:
+                    if must or node.get('exclude'):
+                        text = archive.text_of(ent)[:5000]
+                        rej = cfg.relevance_reject(
+                            {'title': title, 'text': text, 'source_name': source}, node)
+                    elif kws:
+                        hay = title
+                        if source in ('arxiv', 'github'):
+                            hay = title + '\n' + archive.text_of(ent)[:5000]
+                        hay_l = hay.lower()
+                        rej = '' if any(str(k).lower() in hay_l for k in kws) else '标题未命中领域词'
+                    else:
+                        rej = ''
+                except Exception:
+                    rej = ''
+                if rej:
+                    out['skipped_irrelevant'] = out.get('skipped_irrelevant', 0) + 1
+                    continue
                 rec = mirror_file(cat, source, src,
-                                  title=ent.get('title') or '',
+                                  title=title,
                                   source_url=url,
                                   archived_at=ent.get('fetched_at') or '')
                 if rec.get('ok'):

@@ -419,10 +419,20 @@ def run(*, trigger: str = 'manual', categories: list[str] | None = None,
             # 命中就丢弃并记原因，页面上能看见「为什么不采这条」。
             # 用户没单独填「必须包含」时，把「采什么（关键词）」也当作相关性条件：
             # 不相关的采进来没有用（2026-12-29 用户明确要求）。关键词为空才不限。
+            # 站点栏目页的正文/页脚常带「国家能源局」等导航链接，全文匹配会误放行
+            # 环保/医疗等不相关文件，所以中文站点看标题；arXiv/GitHub 英文内容
+            # 标题可能不含词，允许看摘要/正文。
             rel_node = dict(node)
-            if not (rel_node.get('must_include') or []):
-                rel_node['must_include'] = list(kw or [])
-            reject = cfg.relevance_reject(item, rel_node)
+            reject = ''
+            if not (rel_node.get('must_include') or []) and kw:
+                hay = item['title']
+                if str(item.get('source_name') or '') in ('arxiv', 'github'):
+                    hay = hay + '\n' + item['text'][:5000]
+                hay_l = hay.lower()
+                if not any(str(k).lower() in hay_l for k in kw):
+                    reject = '标题未命中知识库领域词（%s）' % '/'.join(str(k) for k in kw[:4])
+            else:
+                reject = cfg.relevance_reject(item, rel_node)
             if reject:
                 filtered += 1
                 log_lines.append('%s  source=%s 按相关性丢弃: %s（%s）'

@@ -330,7 +330,7 @@ def test_collector_incremental():
 
         def stub_fetch(limit=20):
             calls['n'] += 1
-            return [{**_doc(title='采集文档', url='https://example.com/c1',
+            return [{**_doc(title='电力采集文档', url='https://example.com/c1',
                             text=LONG_TEXT + '\n\n采集正文。', doc_type='html'),
                      'source_name': 'stub'}]
 
@@ -377,7 +377,7 @@ def test_collector_failure_retry():
 
         # 一个源崩了，另一个源照常入库（不许一棵树倒带崩整片）
         def good_fetch(limit=20):
-            return [{**_doc(title='幸存的文档', url='https://example.com/ok',
+            return [{**_doc(title='电力幸存文档', url='https://example.com/ok',
                             text=LONG_TEXT + '\n\n正常正文。', doc_type='html'),
                      'source_name': 'good'}]
 
@@ -408,7 +408,7 @@ def test_runs_json_persisted():
     print('\n== runs.json / 按天日志落盘 ==')
     with Env():
         def stub_fetch(limit=20):
-            return [{**_doc(title='落盘文档', url='https://example.com/r1',
+            return [{**_doc(title='电力落盘文档', url='https://example.com/r1',
                             text=LONG_TEXT + '\n\n正文。', doc_type='html'),
                      'source_name': 'stub'}]
 
@@ -643,6 +643,7 @@ def test_custom_sources_and_relevance():
         st = cfg.load_state()
         st['std']['custom_sources'] = [{'name': '测试站', 'url': 'https://mine.example/sec'}]
         st['std']['exclude'] = ['招聘']
+        st['std']['keywords'] = ['技术规范']
         st['std']['sources'] = []
         cfg.save_state(st)
 

@@ -99,7 +99,7 @@ DEFAULT_KEYWORDS = {
     # 文体词——它们会让任何一份法规、任何一份环保/医疗标准都算「相关」。
     'std': ['电力', '能源', '电网', '储能', '新能源', '网络安全', '工控', '数字化',
             'power system', 'power grid', 'smart grid', 'electricity',
-            'energy storage', 'SCADA', 'substation', 'microgrid'],
+            'energy storage', 'SCADA', 'substation', 'microgrid', 'ics-security'],
     'lit': ['power system', 'smart grid', 'energy storage', 'SCADA', 'microgrid',
             'electric vehicle', 'distribution network'],
     'law': ['电力', '能源', '电网', '储能', '新能源', '可再生能源', '安全生产',
