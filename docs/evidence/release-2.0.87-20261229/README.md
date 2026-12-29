@@ -42,3 +42,11 @@
 - **入库进行中**：13:45 时 `total=5103`（较 4100 多出 1003，因期间有新文件被扫描进来），`running=true`；13:38 前 `completed=3450` 左右，队列仍在继续，需以之后 `/api/ingest/progress` 为准。
 - **发行**：GitHub 与 Gitee v2.0.87 三平台包齐全（GitHub 3 个附件；Gitee 5 个附件含源码归档），旧版 v2.0.85 发行版已清理；`docs/下载.md` 自动生成到 2.0.87 且 `--check` 通过；Gitee / GitHub `main` 一致。
 - **文档**：修复 HANDOFF 中 4 处字面 `\n\n` 挤行（恢复为独立段落）；HANDOFF 2.0.87 条目补失败清单核对结论。
+
+## 后续手动全量采集与最终入库（2026-12-29 13:39–14:49）
+
+- **采集运行**（`runs.json`）：std `fetched=1161/ingested=1139/skipped=6/failed=1源`（openstd 997、nea 130、github 12；sgcc 源被拦截失败）；lit arXiv `fetched=1000/ingested=936`（上限 20 页×50 条、只存摘要，耗时约 54 分钟）；spec `fetched=11/ingested=5/failed=1源`（openstd_spec 被拦截）；law 67 条全部 cached。
+- **外部库最终**：`/api/extlib/stats` 统计 std 1146 / lit 939 / law 67 / spec 11（共 2163 条）；知识库目录 `我的文档/外部采集/` 共 2167 份（行业标准 1146 / 学术文献 942 / 法律法规 67 / 技术规范 12），`/api/doc_inventory` 全部 `completed`。
+- **入库流程**：14:00 与 14:45 的 ingest cron 自动接续新队列（14:45 轮 118 份全部成功、状态 finished）；入库总数走到 6184，失败仍为 `failed_docs.json` 的 10 条解析异常。
+- **主检索抽检**：搜「GB 1094.1-1996 电力变压器 总则」返回 6/6 来自 `外部采集/行业标准/全国标准信息公共服务平台/`；搜标准号「GB-T 25122.1-2018 轨道交通 机车车辆用电力变流器」前 3 命中外部采集目录；搜已入库 arXiv 论文完整标题「Service-Aware Hosting Capacity Assessment of Edge Data Centers」在入库结束、BM25 刷新后以 `kw=122.41` 排第 1（入库/OCR 运行期间 BM25 刷新被跳过，期间暂不可召回，属预期）。
+- **口径差异（已登记 S-735，本次未改）**：入库总数 6184 时，旧站 `/api/ingest/progress` 与 `/api/docs` 显示完成 6174 / 待处理 10 / 99.84%；带 `X-KB-Shell: 1` 的新壳 `/api/ingest/progress`（kb-next `kb_core.stats.inventory`）显示完成 5640 / 待处理 544 / 91.2%。差 534 份是 `外部采集/` 下的同内容重复文件：根 `insights.inventory()` 有 S-642 判重标完成，kb-next 版本没有。离线复现两者来源集合均 11165，`kb_core.stats.inventory(force=True)`→5640/544，`insights.inventory(force=True)`→6174/10。
