@@ -79,6 +79,30 @@
   - `kb-next` 产品回归 7 个文件 → **59 passed**。
     证据：`offline-tests.txt`、`product-tests.txt`。
 
+## 上线同步（2026-12-29 22:20–22:24）
+
+- **版本/仓库**：`2.1.0`；提交 `beb32ffe9`（功能+测试+证据）→ `343377972`（重建 macOS KBShell 为 2.1.0）。
+  Gitee / GitHub `main` 与 tag `v2.1.0` 同步；`kb_release.py` 上传三包并清理旧发行版 `v2.0.99`
+  （GitHub release 502496735 / Gitee release 1539767，两站只留 v2.1.0）。
+- **安装包**（`dist/` 已删 2.0.99 旧包，只留 2.1.0 三包 + 用户手册.pdf）：
+  - `kb-agent_2.1.0_all.fpk` sha256 `0c4ea8bc98d8dba7…`（包内 config `KB_VERSION 2.1.0`、含 `extlib/fulltext.py`）
+  - `知识中枢-2.1.0-macOS.dmg` sha256 `527665d6f99cf4f8…`
+  - `知识中枢-2.1.0-Windows-x64.zip` sha256 `2d57fa9bb333de03…`（4497 文件、含 `extlib/fulltext.py`）
+- **本机 8765**：经应用内自升级 2.0.99 → **2.1.0**（commit `34337797211b`，`/api/version`、`/api/about` 2.1.0，`/api/health` ok），
+  8 个页面均 200；中文查询 `AI 电力系统教育 个性化学习` 第 1 条为外部采集学术文献；app 日志确认
+  「外文全文翻译队列监视线程已启动（每次最多 10 篇）」；证据 `macos-update-result.json`、`macos_update_2100.py`。
+- **飞牛（LFNAS，经 2222/18765）**：备份 2.0.99 程序 → 官方 `appcenter-cli install-fpk` 与上次一样只返回
+  installed、不覆盖旧代码；改为用 2.1.0 FPK 的 `app.tgz` 以 kb-agent 用户覆盖 `/vol1/@appcenter/kb-agent`，
+  `KB_VERSION=2.1.0`，`appcenter-cli stop/start kb-agent`。经 18765：`/api/version`/`/api/about`=**2.1.0**，
+  8 个页面 200；中文查询 `薛定谔桥 水网污染追踪` 第 1 条为
+  `外部采集/学术文献/不完全信息薛定谔桥问题的近端方法及水网污染追踪应用`（kind=zh）；
+  - **飞牛真实全文翻译试点**：doc `cf76fdc9b052078a`（`https://arxiv.org/abs/2604.06078v1`），
+    80,570 字符 → 91 段（64 段可译/27 段跳过），22:22:04 启动 → 22:23:20 完成（约 76 秒，含下载/抽取），
+    中文全文检索命中 `kind=zh_full`（exact True），列表 `has_fulltext=True`，`/api/extlib/doc` 原文摘要不变。
+  - 备份 `/tmp/kb-backup-2099.tgz` 与临时 FPK/载荷在验证后已删除；飞牛 `/tmp` 无本项目残留。
+- **清理**：隔离预览 18875/18876/18880/18881 已停、端口无监听，`/private/tmp/kb-preview-2100`（1.0G 副本）已删；
+  本机临时载荷/构建日志已删。`dist/` 只留 2.1.0；Gitee/GitHub 只留 v2.1.0。
+
 ## 未做 / 边界
 
 - **存量 939 篇没有自动批量补全文**：升级后只对「新采集入库的外文文献」自动入队；
