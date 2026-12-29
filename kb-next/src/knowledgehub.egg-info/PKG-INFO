@@ -1,6 +1,6 @@
 Metadata-Version: 2.4
 Name: knowledgehub
-Version: 2.0.98
+Version: 2.0.99
 Summary: 知识中枢 · 智能体改版（kb-next）
 License-Expression: MIT
 Requires-Python: <4,>=3.12

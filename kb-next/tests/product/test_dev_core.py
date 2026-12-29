@@ -94,8 +94,11 @@ async def test_admin_mounts_but_minimal_shell_omits_native_control_plane(app):
         assert data["error"] == "not_found"
 
 
-async def test_root_has_no_upstream_brand(app):
-    response = await app.test_client().get("/")
+async def test_component_page_has_no_upstream_brand(app):
+    # 独立新壳入口已删除：产品只提供旧壳内嵌的文档/上传/设置组件页。
+    root = await app.test_client().get("/")
+    assert root.status_code == 404
+    response = await app.test_client().get("/agent-settings?embed=1&page=docs")
     html = await response.get_data(as_text=True)
     assert response.status_code == 200
     assert "知识中枢" in html

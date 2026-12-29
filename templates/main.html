@@ -1663,9 +1663,20 @@ html,body{background:var(--bg)}
 
 /* 知识图谱整页内嵌：去掉重复的 nb-bar，iframe 占满顶栏以下全部高度（C1） */
 body.graph-page .content{padding:0;overflow:hidden}
-body.graph-page #v-nebula{height:100%}
-body.graph-page #nebulaFrame{height:calc(100vh - 62px);height:calc(100dvh - 62px);min-height:0;border-radius:0;background:#050403;display:block}
-@media (max-width:900px){body.graph-page #nebulaFrame{height:calc(100vh - 54px);height:calc(100dvh - 54px)}}
+body.graph-page #v-nebula{height:100%;display:flex;flex-direction:column}
+body.graph-page #v-nebula>.nb-page-tabs{flex:0 0 auto}
+body.graph-page #v-nebula>.nb-page-pane{flex:1 1 auto;min-height:0;display:flex}
+body.graph-page #nebulaFrame{height:auto;flex:1 1 auto;width:100%;min-height:0;border-radius:0;background:#050403;display:block}
+body.upload-page .content{padding:0;overflow:hidden}
+body.upload-page #v-upload{height:100%}
+#uploadFrame{display:block;width:100%;height:100%;min-height:0;border:0;border-radius:0;background:var(--bg)}
+.nb-page-tabs{display:flex;align-items:center;gap:6px;flex:0 0 auto}
+.nb-page-tab{display:inline-flex;align-items:center;gap:6px;padding:7px 14px;border:1px solid var(--line);border-radius:8px;background:var(--card);color:var(--dim);font-size:12.5px;cursor:pointer;line-height:1.2}
+.nb-page-tab:hover{color:var(--txt);border-color:var(--line2)}
+.nb-page-tab.on{background:linear-gradient(135deg,#2E4F6F 0%,#1B3249 100%);color:#FFFDF7;border-color:transparent}
+.nb-page-tab .ui-ic{width:15px;height:15px}
+#v-nebula>.nb-page-tabs{padding:8px 12px;border-bottom:1px solid var(--line);background:var(--bg)}
+#v-search>.nb-page-tabs{margin:0 0 12px}
 
 /* 智能写作接入主站统一外壳（P2-T2）：iframe 占满顶栏以下全部高度，外壳/菜单/任务栏由主站负责 */
 body.agent-page .content{padding:0;overflow:hidden}
@@ -1787,7 +1798,7 @@ body.docs-page:not(.graph-page):not(.agent-page) .content{padding-bottom:0}
       <button type="button" class="nav-item primary" data-page="agent" onclick="go('agent',this)" aria-label="智能写作" title="智能写作 / 智能助手：问答、放素材、写文件都在这一个对话里（带技能，能读写 Word/PPT/Excel）"><span class="ic"><svg class="ui-ic" viewBox="0 0 24 24" aria-hidden="true"><use href="#i-pen"></use></svg></span><span class="nav-label">智能写作</span></button>
       <div class="nav-group">知识</div>
       <button type="button" class="nav-item" data-page="dash" onclick="go('dash',this)" aria-label="知识概览" title="知识概览：入库进度、文档与知识块数量、知识库健康度"><span class="ic"><svg class="ui-ic" viewBox="0 0 24 24" aria-hidden="true"><use href="#i-grid"></use></svg></span><span class="nav-label">知识概览</span></button>
-      <button type="button" class="nav-item" data-page="search" onclick="go('search',this)" aria-label="语义检索" title="语义检索"><span class="ic"><svg class="ui-ic" viewBox="0 0 24 24" aria-hidden="true"><use href="#i-search"></use></svg></span><span class="nav-label">语义检索</span></button>
+      <button type="button" class="nav-item" data-page="upload" onclick="go('upload',this)" aria-label="上传文章" title="上传文章：选文件或整个文件夹，指定目录后上传"><span class="ic"><svg class="ui-ic" viewBox="0 0 24 24" aria-hidden="true"><use href="#i-upload"></use></svg></span><span class="nav-label">上传文章</span></button>
       <button type="button" class="nav-item" data-page="docs" aria-label="文档管理" title="知识库文档的添加与下架：上传/同步原始文件，勾选移出库并看入库状态" onclick="go('docs',this)"><span class="ic"><svg class="ui-ic" viewBox="0 0 24 24" aria-hidden="true"><use href="#i-folder"></use></svg></span><span class="nav-label">文档管理</span><span class="cnt" id="navDocCnt">-</span></button>
       <button type="button" class="nav-item" data-page="wiki" aria-label="Wiki知识" title="知识库列表：私有文档库 / 行业标准库 / 学术文献库 / 对话记录库，进入后可读页面并让 LLM 实时更新" onclick="go('wiki',this)"><span class="ic"><svg class="ui-ic" viewBox="0 0 24 24" aria-hidden="true"><use href="#i-book"></use></svg></span><span class="nav-label">Wiki知识</span><span class="cnt" id="navWikiCnt">-</span></button>
       <button type="button" class="nav-item" data-page="nebula" onclick="go('nebula',this)" aria-label="知识图谱" title="知识图谱（知识星图）：总览 → 星团引力场 → 文档星团内部，三档连续聚焦"><span class="ic"><svg class="ui-ic" viewBox="0 0 24 24" aria-hidden="true"><use href="#i-graph"></use></svg></span><span class="nav-label">知识图谱</span></button>
@@ -1881,7 +1892,7 @@ body.docs-page:not(.graph-page):not(.agent-page) .content{padding-bottom:0}
             <p class="lead">资料、节点与关系汇成一页；需要写作或查证时，从这里一步出发。</p>
             <div class="ph-actions">
               <button type="button" class="btn primary" onclick="go('agent',document.querySelector('.nav-item[data-page=agent]'))">继续写作 <span aria-hidden="true">→</span></button>
-              <button type="button" class="btn" onclick="go('search',document.querySelector('.nav-item[data-page=search]'))">语义检索</button>
+              <button type="button" class="btn" onclick="nbTab('search')">语义检索</button>
             </div>
           </div>
         </div>
@@ -2004,6 +2015,11 @@ body.docs-page:not(.graph-page):not(.agent-page) .content{padding-bottom:0}
             </div>
           </div>
         </div>
+      </section>
+
+      <!-- ============================================================ 上传文章（新壳上传页组件，旧壳内嵌） -->
+      <section class="view" id="v-upload">
+        <iframe id="uploadFrame" src="about:blank" title="上传文章" loading="eager"></iframe>
       </section>
 
       <!-- ============================================================ 2. 文档管理 -->
@@ -2141,9 +2157,13 @@ body.docs-page:not(.graph-page):not(.agent-page) .content{padding-bottom:0}
 
       <!-- ============================================================ 4. 知识图谱（新版云图 + 知识神经图） -->
       <section class="view" id="v-nebula">
-        <!-- 知识图谱的标题与视图切换都在 iframe 内：主站顶栏只保留「知识图谱」，
-             不再叠第二层 nb-bar。星云 / 星链 / 关系网 / 神经图是同一行 tab。 -->
-        <iframe id="nebulaFrame" src="about:blank" title="知识图谱" scrolling="auto"></iframe>
+        <div class="nb-page-tabs" role="tablist" aria-label="知识图谱与语义检索">
+          <button type="button" class="nb-page-tab on" role="tab" aria-selected="true" onclick="nbTab('graph')"><svg class="ui-ic" viewBox="0 0 24 24" aria-hidden="true"><use href="#i-graph"></use></svg>知识图谱</button>
+          <button type="button" class="nb-page-tab" role="tab" aria-selected="false" onclick="nbTab('search')"><svg class="ui-ic" viewBox="0 0 24 24" aria-hidden="true"><use href="#i-search"></use></svg>语义检索</button>
+        </div>
+        <div class="nb-page-pane">
+          <iframe id="nebulaFrame" src="about:blank" title="知识图谱" scrolling="auto"></iframe>
+        </div>
       </section>
 
       <!-- ============================================================ 4. 知识图谱 -->
@@ -2800,6 +2820,10 @@ body.docs-page:not(.graph-page):not(.agent-page) .content{padding-bottom:0}
 
       <!-- ============================================================ 扩展：语义检索 -->
       <section class="view" id="v-search">
+        <div class="nb-page-tabs" role="tablist" aria-label="知识图谱与语义检索">
+          <button type="button" class="nb-page-tab" role="tab" aria-selected="false" onclick="nbTab('graph')"><svg class="ui-ic" viewBox="0 0 24 24" aria-hidden="true"><use href="#i-graph"></use></svg>知识图谱</button>
+          <button type="button" class="nb-page-tab on" role="tab" aria-selected="true" onclick="nbTab('search')"><svg class="ui-ic" viewBox="0 0 24 24" aria-hidden="true"><use href="#i-search"></use></svg>语义检索</button>
+        </div>
         <div class="search-shell">
           <div class="page-head">
             <div class="ph-copy">
@@ -2915,7 +2939,7 @@ body.docs-page:not(.graph-page):not(.agent-page) .content{padding-bottom:0}
 /* =====================================================================
    全局状态与工具
    ===================================================================== */
-const TITLES={agent:['智能写作','AI 写作 · 审稿'],dash:['知识概览','Knowledge Overview'],docs:['文档管理','原始文件 · Raw Files'],wiki:['Wiki知识','知识库列表 · Libraries'],graph:['知识图谱','Knowledge Graph'],eval:['评估优化','Quality & Evaluation'],settings:['系统设置','System Settings'],conv:['对话记录','Conversation Archive'],extlib:['外部采集库','External Collection'],search:['语义检索','Semantic Search'],nebula:['知识图谱','Knowledge Graph · Universe']};
+const TITLES={agent:['智能写作','AI 写作 · 审稿'],dash:['知识概览','Knowledge Overview'],upload:['上传文章','Upload Documents'],docs:['文档管理','原始文件 · Raw Files'],wiki:['Wiki知识','知识库列表 · Libraries'],graph:['知识图谱','Knowledge Graph'],eval:['评估优化','Quality & Evaluation'],settings:['系统设置','System Settings'],conv:['对话记录','Conversation Archive'],extlib:['外部采集库','External Collection'],search:['语义检索','Semantic Search'],nebula:['知识图谱','Knowledge Graph · Universe']};
 const COLORS={source:'#c98fa0',entity:'#e5bf79',concept:'#8fbf9d',conversation:'#b08f6a',decision:'#b9a6c7',idea:'#d49a7e'};
 const TYPE_NAMES={source:'文档',entity:'实体',concept:'概念',conversation:'对话',decision:'决策',idea:'想法'};
 const TYPE_ICONS={source:'▤',entity:'◈',concept:'◇',conversation:'◷',decision:'◆',idea:'✦'};
@@ -3185,10 +3209,11 @@ function go(id,el){
   document.body.classList.toggle('graph-page',id==='nebula');
   document.body.classList.toggle('agent-page',id==='agent');
   document.body.classList.toggle('docs-page',id==='docs');
+  document.body.classList.toggle('upload-page',id==='upload');
   const view=$('v-'+id);if(!view)return;
   view.classList.add('active');
   if(el&&el.classList)el.classList.add('active');
-  else{document.querySelectorAll('.nav-item').forEach(n=>{if(n.dataset.page===id)n.classList.add('active');});}
+  else{const _navId=(id==='search')?'nebula':id;document.querySelectorAll('.nav-item').forEach(n=>{if(n.dataset.page===_navId)n.classList.add('active');});}
   $('pageTitle').textContent=TITLES[id][0];
   $('pageSub').textContent=TITLES[id][1];
   var _grp=document.getElementById('crumbGroup');
@@ -3199,6 +3224,7 @@ function go(id,el){
   syncGraphPoll();  $('contentArea').scrollTop=0;
   setTopbarTucked(false);
   if(id==='docs'){const f=$('docsFrame');if(f&&f.src.indexOf('embed=1')<0)f.src=KB_ROOT+'agent-settings?embed=1&page=docs';}
+  if(id==='upload'){const f=$('uploadFrame');if(f&&f.src.indexOf('embed=1')<0)f.src=KB_ROOT+'agent-settings?embed=1&page=upload'+(window.KB_UPLOAD_TARGET?'&target='+encodeURIComponent(window.KB_UPLOAD_TARGET):'');}
   if(id==='search')setTimeout(()=>{const q=$('q');if(q){q.focus({preventScroll:true});if(q.value)q.select();}},90);
   if(id==='extlib'){const f=$('extlibFrame');if(f&&f.src.indexOf('extlib')<0)f.src='extlib?embed=1';}
   if(id==='nebula')nebulaView(APP_NB_VIEW||'graph');
@@ -3223,6 +3249,7 @@ function refreshPage(){
   if(id==='dash'){loadStats();loadDashboard();loadIngestProgress();}
   else if(id==='agent'){const f=$('agentFrame');if(f&&f.contentWindow)f.contentWindow.location.reload();}
   else if(id==='docs'){const f=$('docsFrame');if(f&&f.contentWindow)f.contentWindow.location.reload();}
+  else if(id==='upload'){const f=$('uploadFrame');if(f&&f.contentWindow)f.contentWindow.location.reload();}
   else if(id==='wiki'){loadLibraries();if(WLIB.key)openLib(WLIB.key);}
   else if(id==='graph'){api('/api/config').then(c=>{APP_CFG=c;applyGraphConfig(c);syncGraphPoll();loadGraph(true);}).catch(()=>loadGraph(true));}
   else if(id==='eval')loadEval(true);
@@ -8686,6 +8713,31 @@ function nebulaView(k){
     if(s)s.textContent=k==='neural'?'Knowledge Neural Map':'Knowledge Graph · Universe';
   }
 }
+/* 文档/上传组件内嵌后的跨页导航：由主壳统一切页，避免在 iframe 里再套一层重复界面 */
+window.KB_UPLOAD_TARGET='';
+function kbOpenUpload(path){
+  window.KB_UPLOAD_TARGET=(path==null?'':String(path));
+  const f=$('uploadFrame');
+  if(f)f.src=KB_ROOT+'agent-settings?embed=1&page=upload'+(window.KB_UPLOAD_TARGET?'&target='+encodeURIComponent(window.KB_UPLOAD_TARGET):'');
+  go('upload',document.querySelector('.nav-item[data-page="upload"]'));
+}
+function kbOpenDocsDir(dir){
+  go('docs',document.querySelector('.nav-item[data-page="docs"]'));
+  var tries=0;
+  (function openDir(){
+    var f=$('docsFrame');
+    try{
+      if(f&&f.contentWindow&&typeof f.contentWindow.docsShowFiles==='function'){ f.contentWindow.docsShowFiles(dir||''); return; }
+    }catch(e){}
+    if(++tries<25)setTimeout(openDir,150);
+  })();
+}
+/* 知识图谱页的两个页签：知识图谱 / 语义检索（语义检索不再占左侧母菜单） */
+function nbTab(tab){
+  if(tab==='search'){go('search');return;}
+  APP_NB_VIEW='graph';
+  go('nebula',document.querySelector('.nav-item[data-page="nebula"]'));
+}
 /* 外部采集库已并入系统设置：从设置页进入，左侧保持「系统设置」高亮，不另开窗口 */
 function openExtlib(){
   const el=document.querySelector('.nav-item[data-page=settings]');
@@ -9765,7 +9817,7 @@ window.addEventListener('resize',function(){if(window.innerWidth>900){closeSide(
     if(c.run){c.run();return;}
     if(c.k==='nebula'){APP_NB_VIEW='graph';go('nebula',document.querySelector('.nav-item[data-page="nebula"]'));return;}
     if(c.k==='extlib'){openExtlib();return;}
-    go(c.k,document.querySelector('.nav-item[data-page="'+c.k+'"]'));
+    go(c.k,document.querySelector('.nav-item[data-page="'+(c.k==='search'?'nebula':c.k)+'"]'));
     if(c.k==='search')setTimeout(()=>{const q=$('q');if(q){q.focus();q.select();}},60);
   }
   function fill(){
@@ -9778,7 +9830,7 @@ window.addEventListener('resize',function(){if(window.innerWidth>900){closeSide(
       // 命令优先、检索兜底：输入“图谱”回车先跳页面；只有想搜原文时才选最后一条
       list.push({
         ic:'⌕',t:'搜索知识库：'+input.value.trim(),s:'在全部知识库中检索这段文字',keys:'',
-        run:()=>{ const qq=input.value.trim(); go('search',document.querySelector('.nav-item[data-page="search"]'));
+        run:()=>{ const qq=input.value.trim(); go('search');
           setTimeout(()=>{const el=$('q');if(el){el.value=qq;el.focus();}searchRun(qq);},60); }
       });
     }

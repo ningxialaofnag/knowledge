@@ -490,7 +490,7 @@ async def test_wps_routes_and_new_shell_embed(tmp_path: Path, monkeypatch):
     actions = {__import__("json").loads(line)["action"] for line in lines}
     assert {"wps.settings", "wps.sync", "wps.auth.cancel"} <= actions
 
-    html = await (await http.get("/")).get_data(as_text=True)
+    html = await (await http.get("/agent-settings?embed=1&only=wps")).get_data(as_text=True)
     assert 'data-set="wps"' in html
     assert "/static/ui-v2/settings-wps.js" in html
     assert "WPS同步" in html

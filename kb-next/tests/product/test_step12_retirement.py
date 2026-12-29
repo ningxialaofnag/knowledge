@@ -149,7 +149,7 @@ def test_product_entry_still_branded_and_license_kept() -> None:
             )
             app = create_app(settings, knowledge=_Knowledge())
             client = app.test_client()
-            root = await client.get('/')
+            root = await client.get('/agent-settings?embed=1&page=docs')
             html = await root.get_data(as_text=True)
             assert '知识中枢' in html and 'LangBot' not in html
             about = await client.get('/api/about')

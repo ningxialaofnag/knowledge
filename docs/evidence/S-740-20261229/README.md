@@ -1,0 +1,52 @@
+# S-740 工程记录（2026-12-29）：清理双壳，只留旧壳，合并 S-736~S-739 三处改动
+
+## 背景
+
+用户 2026-12-29 指出飞牛上看到的 2.0.93 是旧壳（含 Wiki知识 / 对话记录 / 运行环境），
+而 S-736~S-739 全改在 `kb-next` 的 8 页新壳上；且 S-736~S-739 预览临时占用 18765，
+让用户看到另一套界面。用户明确指令：
+
+1. 两套清理掉，只留一套（用户在用的旧壳）；
+2. 下午改的 3 个界面（上传文章进母菜单、语义检索并入知识图谱、知识图谱版式）保留并合并进来；
+3. 清干净、弄成完整闭环，别再折腾；飞牛未确认前不动。
+
+## 改了什么
+
+- `kb-next/src/langbot/pkg/product/web_user/routes_shell.py`
+  - 删除产品 `/` 路由（独立新壳入口）；保留 `/agent-settings`（旧壳内嵌组件）与 `/writing`（旧壳智能写作 iframe）。
+- `kb-next/src/langbot/templates_user/main.html`
+  - 删除 `<aside class="side">`、`<header class="topbar">`、移动端侧栏遮罩与遮罩样式；
+  - 删除重复视图 `v-agent / v-dash / v-wiki / v-eval / v-nebula / v-unavailable`，只保留 `v-upload / v-docs / v-settings`；
+  - `EMBED=true`、`PAGES` 收敛为 upload/docs/settings；`go()` 不再有独立壳 fallback；
+  - 删除独立页死代码：`loadDash/fmtSize/runSearch/runAsk/loadKpages/selectKpage/readKpageSource/loadEval/scheduleKpageSearch/nebulaTab/toggleSide/health/setLive` 及对应 window 暴露与窗口监听；
+  - 内嵌组件跨页动作交主壳：`openWikiById`→`parent.openWikiById`；`dirUploadHere`→`parent.kbOpenUpload`；`upGoto`→`parent.kbOpenDocsDir`；`wpsDocsSettings`→`parent.go('settings')+setSec('wps')`；上传页支持 `?target=` 预设目标。
+- `templates/main.html`（旧壳，唯一保留界面）
+  - 左侧母菜单「语义检索」→「上传文章」（`data-page="upload"`，复用 `#i-upload` 图标）；新增 `#v-upload` 内嵌 `uploadFrame`；
+  - 知识图谱视图 `#v-nebula` 顶部新增「知识图谱 / 语义检索」二级页签；`#v-search` 顶部同样两个页签（`nbTab`），不再占母菜单；
+  - 知识概览「语义检索」按钮、命令面板的检索项改走知识图谱检索页签，左侧高亮知识图谱；
+  - 新增 `kbOpenUpload(path)`、`kbOpenDocsDir(dir)` 供组件调用主壳切页，`go('upload')` 支持 `KB_UPLOAD_TARGET` 预设目标。
+- 测试
+  - `kb-next/tests/product/test_step16_user_shell.py`：`/` 期望 404；断言组件页无侧栏/顶栏/重复视图；
+  - `test_dev_core.py`、`test_step12_retirement.py`、`test_wps_sync.py`：不再请求产品 `/`，改 `/agent-settings?...`。
+- 清理
+  - `templates/` 下 18 个未入库 `*.bak*` 旧备份删除；
+  - `dist/` 删除 2.0.72~2.0.92 共 72 个旧包（FPK/DMG/ZIP/SHA256），只保留 2.0.93 一套（FPK/DMG/Windows ZIP+SHA256）与《用户手册.pdf》；`dist/` 3.5G → 192M。
+- 版本
+  - `./scripts/kb_ver.sh` 统一升到 **2.0.99**（跨版本号只报这一版；2.0.94~2.0.98 只是历史提交）。
+
+## 验证（本机）
+
+```text
+cd kb-next && .venv/bin/python -m pytest   tests/product/test_step16_user_shell.py tests/product/test_dev_core.py   tests/product/test_step12_retirement.py tests/product/test_wps_sync.py   tests/product/test_gateway.py -q
+→ 49 passed, 10 warnings
+```
+- `kb-next/.venv/bin/ruff check kb-next/src/langbot/pkg/product/web_user/routes_shell.py` → All checks passed
+- `git diff --check` → rc=0
+- 两文件内联脚本 `node --check` → 0 bad
+- `./scripts/kb_ver.sh --check` → 版本一致 2.0.99
+
+## 未做 / 边界
+
+- **飞牛仍为 2.0.93，未覆盖、未重启、未删数据**；等用户明确同意后再部署。
+- 未启动本机预览实例、未跑浏览器 `tools/ui/audit.py` UI 审计（用户取消了上一条命令；等用户同意后在隔离端口跑，并同步更新 `tools/ui` 的旧壳选择器）。
+- 未推送 Gitee/GitHub，未打安装包。

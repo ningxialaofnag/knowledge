@@ -138,12 +138,6 @@ def register_routes(app, ap=None, *, settings=None) -> None:
         response.headers.pop('Access-Control-Allow-Origin', None)
         return response
 
-    @app.get('/')
-    async def user_shell_index():
-        if request.args.get('page') == 'graph':
-            return redirect('nebula', code=302)
-        return templates.render('main.html')
-
     @app.get('/writing')
     async def user_shell_writing():
         return templates.render('writing.html')
@@ -158,7 +152,7 @@ def register_routes(app, ap=None, *, settings=None) -> None:
     @app.get('/agent-settings')
     async def user_shell_agent_settings():
         # 旧知识中枢系统设置内嵌用的设置页；页面本身按 ?embed=1&only=agent
-        # 收起新壳导航，只显示智能写作六个设置节之一。入口由旧站 iframe 使用。
+        # 只显示文档、上传或智能写作设置节。入口由旧站 iframe 使用，不再有独立新壳。
         return templates.render('main.html')
 
     @app.get('/agent')

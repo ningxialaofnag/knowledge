@@ -108,22 +108,37 @@ def client(tmp_path: Path):
 
 async def test_shell_pages_and_removed_entries(client):
     http, _fake = client
+    # 独立的 2.0 新壳入口已删除：产品只向旧壳内嵌提供文档 / 上传 / 设置组件。
     response = await http.get('/')
+    assert response.status_code == 404
+
+    response = await http.get('/agent-settings?embed=1&page=docs')
     html = await response.get_data(as_text=True)
     assert response.status_code == 200
-    assert '知识中枢' in html and '智能写作' in html
+    assert '知识中枢' in html and '文档管理' in html
     assert '智能体' not in html
-    assert '/writing?embed=1' in html
-    assert '/api/knowledge/overview' in html
+    assert 'id="v-docs"' in html
+    assert 'id="v-upload"' in html
+    assert 'id="v-settings"' in html
+    assert 'class="side"' not in html
+    assert '<header class="topbar">' not in html
+    assert 'fsEnsure' in html
     assert 'LangBot' not in html
     assert '/admin/' not in html
     assert 'data-sec="model"' not in html
     assert 'data-sec="skills"' not in html
     assert 'data-sec="mobile"' not in html
-    assert '知识页' in html and '评估优化' in html
+    assert '<section class="view" id="v-dash">' not in html
+    assert '<section class="view" id="v-wiki">' not in html
+    assert '<section class="view" id="v-nebula">' not in html
     assert response.headers.get('X-Content-Type-Options') == 'nosniff'
     assert response.headers.get('X-Frame-Options') == 'SAMEORIGIN'
     assert 'Access-Control-Allow-Origin' not in response.headers
+
+    response = await http.get('/agent-settings?embed=1&page=upload')
+    upload_html = await response.get_data(as_text=True)
+    assert response.status_code == 200
+    assert 'id="v-upload"' in upload_html and '上传文章' in upload_html
 
     response = await http.get('/agent-settings?embed=1&only=agent')
     settings_html = await response.get_data(as_text=True)
@@ -275,13 +290,12 @@ async def test_knowledge_config_whitelist(client, tmp_path: Path, monkeypatch):
 
 async def test_prefix_rewrite_and_static(client):
     http, _fake = client
-    response = await http.get('/', headers={'X-Forwarded-Prefix': '/kb'})
+    response = await http.get('/agent-settings?embed=1&page=docs', headers={'X-Forwarded-Prefix': '/kb'})
     html = await response.get_data(as_text=True)
     assert response.status_code == 200
     assert '/kb/static/' in html
     assert '/kb/api/' in html
-    assert '/kb/writing' in html
-    assert '/kb/nebula/' in html
+    assert 'id="v-docs"' in html
 
     response = await http.get('/agent-settings', headers={'X-Forwarded-Prefix': '/kb'})
     settings_html = await response.get_data(as_text=True)
