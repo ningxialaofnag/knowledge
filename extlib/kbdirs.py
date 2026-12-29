@@ -430,14 +430,19 @@ def mirror_existing() -> dict:
     return out
 
 
-def migrate_legacy_layout() -> dict:
+def migrate_legacy_layout(sync_index: bool = True) -> dict:
     """把旧版 我的文档/外部采集/<分类>/<来源>/<文件> 迁到顶层分类目录。
 
     不丢数据：能移动就移动；同名同内容（核验大小与 SHA-256）的旧副本视为重复跳过；
     同名不同内容加 __<sha8> 后缀。旧来源台账按文件合并进新分类目录的台账。
+
+    sync_index=True 时，迁移完把向量库 / 知识页 / 图谱 / 下架名单里的旧路径同步成
+    新路径（fileops._retag），避免 2000 多份文件搬完后索引里全是“来源不存在”。
+    测试或离线核对目录结构可传 False，不去碰知识索引。
     """
     wd = _workdocs()
-    out = {'ok': False, 'moved': 0, 'deduped': 0, 'failed': 0, 'dirs': 0}
+    out = {'ok': False, 'moved': 0, 'deduped': 0, 'failed': 0, 'dirs': 0,
+           'moves': [], 'deduped_old': [], 'index': {}}
     if not wd or not os.path.isdir(wd):
         out['error'] = '文档库目录不可用'
         return out
@@ -487,6 +492,7 @@ def migrate_legacy_layout() -> dict:
                 src = os.path.join(src_dir, fn)
                 if not os.path.isfile(src):
                     continue
+                old_rel = os.path.relpath(src, wd).replace(os.sep, '/')
                 meta = old_led.get('%s/%s/%s' % (sub, name, fn))
                 if not isinstance(meta, dict):
                     meta = old_led.get('%s/%s' % (name, fn))
@@ -512,6 +518,7 @@ def migrate_legacy_layout() -> dict:
                                 out['failed'] += 1
                                 continue
                             out['deduped'] += 1
+                            out['deduped_old'].append(old_rel)
                             _led(target_sub)[clean] = dict(
                                 meta, category=cat, category_dir=target_sub)
                             continue
@@ -527,6 +534,7 @@ def migrate_legacy_layout() -> dict:
                                     out['failed'] += 1
                                     continue
                                 out['deduped'] += 1
+                                out['deduped_old'].append(old_rel)
                                 _led(target_sub)[alt_name] = dict(
                                     meta, category=cat, category_dir=target_sub)
                                 continue
@@ -544,6 +552,8 @@ def migrate_legacy_layout() -> dict:
                     out['failed'] += 1
                     continue
                 out['moved'] += 1
+                out['moves'].append((old_rel,
+                                     os.path.relpath(dst, wd).replace(os.sep, '/')))
                 _led(target_sub)[os.path.basename(dst)] = dict(
                     meta, category=cat, category_dir=target_sub)
             try:
@@ -567,5 +577,56 @@ def migrate_legacy_layout() -> dict:
         os.rmdir(old_root)
     except OSError:
         pass
+    if sync_index and (out['moves'] or out['deduped_old']):
+        out['index'] = _sync_index_after_migration(out['moves'], out['deduped_old'])
     out['ok'] = True
     return out
+
+
+def _sync_index_after_migration(moves, deduped_old) -> dict:
+    """迁移文件后同步索引：改 source（不重解析）、改知识页/图谱路径、清重复旧来源。
+
+    与 app.py 里改名/移动后的处理保持一致；单条失败只记数，不影响文件已迁移的事实。
+    """
+    res = {'retagged': 0, 'deleted': 0, 'graph': 0, 'errors': 0}
+    try:
+        import fileops
+        fileops.invalidate()
+    except Exception as e:  # noqa: BLE001
+        ru.log.warning('extlib 迁移后刷新文件缓存失败: %s', e)
+        fileops = None
+    for old, new in moves:
+        if fileops is not None:
+            try:
+                fileops._retag(old, new)
+                res['retagged'] += 1
+            except Exception as e:  # noqa: BLE001
+                res['errors'] += 1
+                ru.log.warning('extlib 迁移后改索引失败 %s -> %s: %s', old, new, e)
+        try:
+            import graph_tools
+            res['graph'] += int(graph_tools.notify_moved(old, new) or 0)
+        except Exception:  # noqa: BLE001
+            pass
+        try:
+            import unlisted as _unl
+            if old in _unl.load(force=True):
+                _unl.remove([old])
+                _unl.add([new], by='目录迁移')
+        except Exception:  # noqa: BLE001
+            pass
+    for old in deduped_old:
+        try:
+            import wiki_engine as wiki
+            wiki.delete_source(old)
+            res['deleted'] += 1
+        except Exception as e:  # noqa: BLE001
+            res['errors'] += 1
+            ru.log.warning('extlib 迁移后删重复旧来源失败 %s: %s', old, e)
+    try:
+        import insights
+        insights.inventory(force=True)
+        insights._cache['ts'] = 0
+    except Exception:  # noqa: BLE001
+        pass
+    return res

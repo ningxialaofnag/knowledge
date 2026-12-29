@@ -324,6 +324,15 @@ def run(*, trigger: str = 'manual', categories: list[str] | None = None,
     run_id = started_dt.strftime('%Y%m%d_%H%M%S') + '_' + uuid.uuid4().hex[:6]
     try:
         import extlib.kbdirs as kbdirs
+        # 2.0.87 的旧布局（我的文档/外部采集/<类>/<来源>/<文件>）在首次采集前迁到
+        # 顶层分类目录并同步索引；没有旧目录时立即返回。解析/采集中忙，单列 try。
+        if os.path.isdir(os.path.join(kbdirs.base_dir(), '外部采集')):
+            mig = kbdirs.migrate_legacy_layout(sync_index=True)
+            if mig.get('moved') or mig.get('deduped') or mig.get('failed'):
+                ru.log.info(
+                    'extlib 旧分类目录迁移：移动 %s、去重 %s、失败 %s、索引 %s',
+                    mig.get('moved'), mig.get('deduped'), mig.get('failed'),
+                    mig.get('index'))
         kbdirs.ensure_dirs()
     except Exception as e:                 # 目录没建好不能挡采集
         ru.log.warning('extlib 建知识库分类目录失败: %s', e)

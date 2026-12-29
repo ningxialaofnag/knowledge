@@ -1102,9 +1102,15 @@ def test_kbdirs_mirror():
         with open(os.path.join(wd, '外部采集', '法律法规', '_来源台账.json'), 'w', encoding='utf-8') as f:
             json.dump({'法律法规/国家能源局/电力供应与使用条例__11112222.html': {
                 'title': '电力供应与使用条例', 'source_url': 'https://example.com/law'}}, f, ensure_ascii=False)
-        mrec = kbdirs.migrate_legacy_layout()
+        mrec = kbdirs.migrate_legacy_layout(sync_index=False)
         check('旧布局迁移完成且不丢文件', mrec.get('ok') and mrec.get('failed') == 0
               and mrec.get('moved') == 2, mrec)
+        check('迁移返回旧→新路径映射（供索引同步）',
+              sorted(tuple(m) for m in mrec.get('moves') or []) == sorted([
+                  ('外部采集/行业标准/国家能源局/旧标准__abcdef12.pdf', '行业标准/旧标准.pdf'),
+                  ('外部采集/法律法规/国家能源局/电力供应与使用条例__11112222.html',
+                   '法律法规/电力供应与使用条例.html'),
+              ]), mrec.get('moves'))
         check('旧文件迁到顶层分类目录并去哈希名',
               os.path.isfile(os.path.join(wd, '行业标准', '旧标准.pdf'))
               and os.path.isfile(os.path.join(wd, '法律法规', '电力供应与使用条例.html')))
