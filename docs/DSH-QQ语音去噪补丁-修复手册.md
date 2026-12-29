@@ -64,6 +64,27 @@ launchctl list | grep com.kevin.dsh-im-voice-guard
 证据：`docs/evidence/qq-voice-clean-20261226/README.md` 与同目录 `realtime-e2e-20261226.txt`。
 问题台账：`docs/ISSUES.md` 的 **S-636**。
 
+## 2026-12-29 再次恢复记录
+
+2026-12-29 18:50 用户反馈 `[voice]` 前缀和 `<dsh_im_files>` 清单又出现了。排查发现：
+
+- 插件仍是 `@xmanrui/dsh-im` 5.16.0，但 `src/channels/qq/qq-bridge.mjs` 与 `lib/index.js`
+  都已是 npm 原文（`[voice]` 前缀回来、带 URL 的语音重新被当附件落盘）。
+- `~/Documents/DSH-QQ语音去噪补丁/` 目录还在但被清空（12-27 22:06）；
+  `~/Library/Application Support/dsh-guardian/im-voice-guard/`、
+  LaunchAgent `com.kevin.dsh-im-voice-guard` 都已不在 —— 看护也丢了，所以没人自动重打。
+- 唯一残留是 `cordis.patch.yml` 末尾那次旧的 `# dsh-im-voice-guard reload:` 注释。
+
+处理：按本手册原方案重新生成 `~/Documents/DSH-QQ语音去噪补丁/` 下的
+`im_voice_guard.py`、`install.sh`、`verify.mjs`、`README.md`，执行 `install.sh`
+（打补丁 + 改写 reload 注释触发插件热重载 + 重新注册 15 秒 LaunchAgent）。
+结果：`state=ok, version=5.16.0`（18:54:09 看护已自动巡检一次仍 ok），
+`verify.mjs` 源码 7/7 + 运行时 lib 7/7 全过（`ALL VOICE-CLEAN CHECKS PASSED`）。
+证据：`docs/evidence/qq-voice-clean-20261229/README.md`。
+
+> 教训：这个看护是装在 `~/Documents` 与 `~/Library` 里的，不在 git 仓库里；
+> 任何「清理旧文件/临时文件」动作都不要动 `~/Documents/DSH-QQ语音去噪补丁/`、`~/Library/Application Support/dsh-guardian/` 和 `~/Library/LaunchAgents/com.kevin.dsh-im-voice-guard.plist`。
+
 ## 这次修法的可复用要点
 
 1. 先找真正被运行时加载的产物（这里是 `lib/index.js`），不要只改源码；
