@@ -35,7 +35,16 @@
     设计稿的 1440×900 画，统一用一个 transform 等比缩到能完整放下；这样所有
      手绘坐标、命中圈和光丝锚点都不用重算（指针坐标按同一比例还原）。 */
   function fitStage() {
-    var scale = Math.min(window.innerWidth / W, window.innerHeight / H);
+    var embed = document.documentElement.classList.contains('embed');
+    var scale;
+    if (embed && window.innerWidth > 900) {
+      /* S-739：桌面嵌入改成「等比铺满」内容区（cover），不再为了完整放下
+         1440×900 而在顶部/底部留下上百像素空白。铺满后只会裁到舞台两侧的
+         空白边，左栏/图卡/右栏的几何仍按可见区域由 layoutEmbedStage 计算。 */
+      scale = Math.max(window.innerWidth / W, window.innerHeight / H);
+    } else {
+      scale = Math.min(window.innerWidth / W, window.innerHeight / H);
+    }
     if (!isFinite(scale) || scale <= 0) scale = 1;
     STAGE_SCALE = scale;
     stage.style.transformOrigin = '50% 50%';
@@ -45,26 +54,29 @@
     layoutEmbedStage();
   }
 
-  /* S-738：嵌入浅色外壳时，舞台仍按 1440×900 等比缩放，但右侧面板/左栏/图卡
-     几何按「真实 CSS 像素」重算并写进 CSS 变量：
-       - 右栏宽度 272~336 CSS px（随内容区宽度伸缩），不再被 0.75 倍的舞台压成 250px；
-       - 图卡占据左栏与右栏之间剩余空间，面板不再压住图，也不会超出固定高度；
-       - 面板/左栏文字用 --ui-scale 反比例放大，落到屏幕上是正常 12~13px。 */
+  /* S-738/S-739：嵌入浅色外壳时，舞台按 1440×900 等比铺满内容区（cover），
+     右侧面板/左栏/图卡几何按可见内容区的「真实 CSS 像素」重算并写进 CSS 变量：
+       - 右栏宽度 272~336 CSS px（随内容区宽度伸缩）；
+       - 图卡占据左栏与右栏之间剩余空间，高度用满内容区（上下只留导航与底栏位置）；
+       - 面板/左栏文字用 --ui-scale 反比例放大，落到屏幕上是正常 12~13px；
+       - 舞台被裁边时（offX/offY 为负），顶部导航、面包屑、底部按钮按可见边缘换算，
+         不会跑到视口外或被图框压住。 */
   function layoutEmbedStage() {
     var de = document.documentElement;
-    if (!de.classList.contains('embed')) return;
+    if (!de.classList.contains('embed')) { EMBED_LAYOUT = null; return; }
     var w = window.innerWidth, h = window.innerHeight;
     if (w <= 900) { EMBED_LAYOUT = null; return; }
     var s = STAGE_SCALE || 1;
     var offX = (w - W * s) / 2, offY = (h - H * s) / 2;
     var pad = 16, gap = 14;
-    var leftW = Math.max(176, Math.min(246, w * 0.19));
+    var leftW = Math.max(196, Math.min(246, w * 0.19));
     var rightW = Math.max(272, Math.min(336, w * 0.29));
-    /* 舞台在 iframe 里上下/左右居中，会留下 offY/offX 的留白；顶部嵌入导航
-       跟着舞台一起下移，所以图卡和面板的顶部/底部要按 offY 让开导航，不能固定 92px。 */
+    /* 以下 topCss/bottomCss/crumbCss/navCss/footCss 都是「可见内容区里的 CSS 像素」，
+       再按 (x - offX) / s 换算回 1440×900 舞台坐标写进变量。 */
     var xInset = Math.max(pad, offX + 6);
-    var topCss = Math.max(100, offY + 88);
-    var bottomCss = Math.max(62, offY + 20);
+    var topCss = 100;
+    var bottomCss = 62;
+    var navCss = 12, crumbCss = 60, footCss = 24;
     var frameL = (xInset - offX + leftW + gap) / s;
     var frameR = (xInset - offX + rightW + gap) / s;
     var frameT = Math.max(6, (topCss - offY) / s);
@@ -93,8 +105,9 @@
     v('--tools-r', (xInset - offX + rightW + gap + 12) / s);
     v('--tools-t', frameT + 12 / s);
     v('--foot-l', frameL);
-    v('--foot-b', Math.max(4, (bottomCss - 36 - offY) / s));
-    v('--crumb-t', Math.max(4, 64 / s));
+    v('--foot-b', Math.max(4, (footCss - offY) / s));
+    v('--crumb-t', Math.max(4, (crumbCss - offY) / s));
+    v('--nav-t', Math.max(4, (navCss - offY) / s));
   }
 
   var CLUSTERS = window.KH_CLUSTERS;
@@ -1646,10 +1659,17 @@
         '。箭头 = 有向关系；没有箭头的线为双向关系；点邻居可继续走，点「全图」回到整张网络。<br>全库 <b>' +
         fmtN(m.total_nodes || 0) + '</b> 个节点 / <b>' + fmtN(m.total_edges || 0) + '</b> 条关系。';
     } else {
-      el.innerHTML = '图中 <b>' + fmtN(nodes.length) + '</b> 个节点 / <b>' + fmtN(links.length) +
-        '</b> 条关系' + filt + '（抽样自 ' + fmtN(REL.nodes.length) + ' 个节点）；全库 <b>' +
-        fmtN(m.total_nodes || 0) + '</b> 个节点 / <b>' + fmtN(m.total_edges || 0) +
-        '</b> 条关系。<br>箭头 = 有向关系，没有箭头的线是双向关系；越粗权重越高；点节点看它的直接关系，可搜索或「显示更多节点」。';
+      if (document.documentElement.classList.contains('embed') && window.innerWidth > 900) {
+        /* S-739：嵌入桌面版左栏较窄，说明压成两段短句，避免 196px 宽时堆成八九行。 */
+        el.innerHTML = '图中 <b>' + fmtN(nodes.length) + '</b> 节点 / <b>' + fmtN(links.length) +
+          '</b> 关系' + filt + '；<br>全库 <b>' + fmtN(m.total_nodes || 0) + '</b> 节点 / <b>' +
+          fmtN(m.total_edges || 0) + '</b> 关系。<br>点节点看直接关系；其余可检索或「显示更多节点」。';
+      } else {
+        el.innerHTML = '图中 <b>' + fmtN(nodes.length) + '</b> 个节点 / <b>' + fmtN(links.length) +
+          '</b> 条关系' + filt + '（抽样自 ' + fmtN(REL.nodes.length) + ' 个节点）；全库 <b>' +
+          fmtN(m.total_nodes || 0) + '</b> 个节点 / <b>' + fmtN(m.total_edges || 0) +
+          '</b> 条关系。<br>箭头 = 有向关系，没有箭头的线是双向关系；越粗权重越高；点节点看它的直接关系，可搜索或「显示更多节点」。';
+      }
     }
     placeLeftControls();
   }
@@ -4096,6 +4116,9 @@
     if (document.documentElement.classList.contains('embed') && window.innerWidth > 900) {
       REL.cam.desktop = null;
       if (REL.loaded) relFitView();
+      /* 图框尺寸随内容区变化，总览/文档的星团镜头也要按新图框重新适应。 */
+      STAR.cam.desktop = null;
+      STAR.cam.mobile = null;
     }
     placeLeftControls();
     setupMobileCanvas();

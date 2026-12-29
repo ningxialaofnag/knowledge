@@ -160,6 +160,33 @@ INNER = r"""() => {
         bodyClient: body ? body.clientHeight : 0,
       };
     })(),
+    frame: (() => {
+      if (!stage) return null;
+      const sr = stage.getBoundingClientRect();
+      const cs = getComputedStyle(stage);
+      const px = k => parseFloat(cs.getPropertyValue(k)) || 0;
+      const sc = sr.width / 1440;
+      return {
+        l: Math.round(sr.left + px('--frame-left') * sc),
+        t: Math.round(sr.top + px('--frame-top') * sc),
+        r: Math.round(sr.right - px('--frame-right') * sc),
+        b: Math.round(sr.bottom - px('--frame-bottom') * sc),
+      };
+    })(),
+    stageRect: stage ? (() => { const b = stage.getBoundingClientRect(); return {
+      l: Math.round(b.left), t: Math.round(b.top), rr: Math.round(b.right), b: Math.round(b.bottom) }; })() : null,
+    navRect: (() => { const e = document.querySelector('.primary-nav'); if (!e) return null;
+      const b = e.getBoundingClientRect(); return { t: Math.round(b.top), b: Math.round(b.bottom),
+      l: Math.round(b.left), r: Math.round(b.right) }; })(),
+    crumbRect: (() => { const e = document.querySelector('.view-focus .breadcrumb'); if (!e) return null;
+      const b = e.getBoundingClientRect(); return { t: Math.round(b.top), b: Math.round(b.bottom),
+      l: Math.round(b.left), r: Math.round(b.right) }; })(),
+    footRect: (() => { const e = document.querySelector('.view-focus .rel-foot'); if (!e) return null;
+      const b = e.getBoundingClientRect(); return { t: Math.round(b.top), b: Math.round(b.bottom),
+      l: Math.round(b.left), r: Math.round(b.right) }; })(),
+    ctrlRect: (() => { const e = document.querySelector('.controls'); if (!e) return null;
+      const b = e.getBoundingClientRect(); return { t: Math.round(b.top), b: Math.round(b.bottom),
+      l: Math.round(b.left), r: Math.round(b.right) }; })(),
   };
 }"""
 
@@ -218,6 +245,28 @@ def check_desktop_theme(w: int, i: dict[str, Any]) -> None:
           bool((i.get('rel') or {}).get('loaded')) and (i.get('rel') or {}).get('nodes', 0) > 0
           and (i.get('rel') or {}).get('links', 0) > 0, i.get('rel'))
     check(f'{w} 图谱无横向溢出', i.get('mOverflow', 99) <= 1, i.get('mOverflow'))
+    sr = i.get('stageRect') or {}
+    fr = i.get('frame') or {}
+    nv = i.get('navRect') or {}
+    cb = i.get('crumbRect') or {}
+    ft = i.get('footRect') or {}
+    ct = i.get('ctrlRect') or {}
+    vh, vw = i.get('vh', 0), i.get('vw', 0)
+    check(f'{w} 舞台等比铺满内容区（无上下留白）',
+          sr.get('l', 99) <= 1 and sr.get('t', 99) <= 1
+          and sr.get('rr', 0) >= vw - 1 and sr.get('b', 0) >= vh - 1, sr)
+    check(f'{w} 图框顶部留导航、底部留控制条且尺寸用满',
+          abs(fr.get('t', -1) - 100) <= 2 and abs(fr.get('b', -1) - (vh - 62)) <= 2
+          and fr.get('l', -1) >= -1 and fr.get('r', 99999) <= vw + 1, fr)
+    check(f'{w} 内部导航与面包屑在图框上方且完整可见',
+          bool(nv) and nv.get('t', -1) >= 0 and nv.get('b', 999) <= fr.get('t', 0) + 1
+          and bool(cb) and cb.get('t', -1) >= 0 and cb.get('b', 9999) <= fr.get('t', 0) + 1, f'nav={nv} crumb={cb} frame={fr}')
+    check(f'{w} 全图/巡航/同步在图框下方且不被切',
+          bool(ft) and ft.get('t', -1) >= fr.get('b', 9999) - 1 and ft.get('b', 99999) <= vh + 1
+          and ft.get('l', -1) >= fr.get('l', 0) - 2, f'foot={ft} frame={fr}')
+    if vh >= 620:
+        check(f'{w} 左栏说明与控制卡完整在视口内',
+              bool(cb) and cb.get('t', -1) >= 0 and bool(ct) and ct.get('b', 99999) <= vh + 1, ct)
     panel = i.get('panel') or {}
     check(f'{w} 右侧关系面板按原生宽度显示（≥270px）',
           panel.get('w', 0) >= 270 and panel.get('right', 9999) <= i.get('vw', 0) + 1
@@ -821,6 +870,18 @@ def main() -> int:
                     _click_visible(fr, '[data-rel-zoom="fit"]')
                     pg.wait_for_timeout(250)
                 i = fr.evaluate(INNER)
+                if os.environ.get('KB_NEBULA_DEBUG'):
+                    dbg = fr.evaluate("""() => {
+                      const q = s => document.querySelector(s);
+                      const r = e => { if (!e) return null; const b = e.getBoundingClientRect();
+                        return {l: Math.round(b.left), t: Math.round(b.top), rr: Math.round(b.right), b: Math.round(b.bottom), w: Math.round(b.width), h: Math.round(b.height)}; };
+                      const st = q('#stage'), cs = getComputedStyle(st);
+                      const vars = ['--frame-left','--frame-right','--frame-top','--frame-bottom','--left-x','--left-w','--panel-w','--panel-t','--panel-b','--foot-l','--foot-b','--crumb-t','--ui-scale'];
+                      return {vw: innerWidth, vh: innerHeight, stage: r(st), nav: r(q('.primary-nav')),
+                        head: r(q('.rel-head')), panel: r(q('#rel-panel')), foot: r(q('.rel-foot')),
+                        space: r(q('.space')), vars: Object.fromEntries(vars.map(k => [k, cs.getPropertyValue(k).trim()]))};
+                    }""")
+                    print(f'  DBG {w}x{h} shell={s.get("frame")} inner={dbg}')
                 check(f'{w} 图谱处于嵌入模式', bool(i.get('embed')), i.get('vw'))
                 if i.get('vw', 0) > 900:
                     check_desktop_theme(w, i)

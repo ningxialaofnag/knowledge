@@ -995,7 +995,7 @@ html.embed .star-card-body .sc-row em { color: var(--g-gold-2); }
 @media (min-width: 901px) {
   /* 顶部嵌入导航（总览/图谱/文档/对话）按原生尺寸，不再被舞台缩成 7px 小字。 */
   html.embed .primary-nav {
-    top: calc(12px / var(--ui-scale, 1));
+    top: var(--nav-t, calc(12px / var(--ui-scale, 1)));
     gap: calc(2px / var(--ui-scale, 1));
     padding: calc(4px / var(--ui-scale, 1)) calc(5px / var(--ui-scale, 1));
   }
@@ -1007,4 +1007,44 @@ html.embed .star-card-body .sc-row em { color: var(--g-gold-2); }
   html.embed .nav-tab svg { width: calc(14px / var(--ui-scale, 1)); height: calc(14px / var(--ui-scale, 1)); }
   html.embed .nav-tab .zh { font-size: calc(12px / var(--ui-scale, 1)); }
   html.embed .nav-tab .en { font-size: calc(8px / var(--ui-scale, 1)); }
+}
+
+
+/* ── 2026-12-29 S-739：铺满内容区后的细节 ───────────────────────── */
+@media (min-width: 901px) {
+  /* 面包屑后面的「L1 · 真实关系」与下方 eyebrow 重复，去掉一行，顶部更干净。 */
+  html.embed .breadcrumb em { display: none; }
+  /* 图卡下方的「全图 / 巡航 / 实时」与图框留出间距，不再压在圆角边上。 */
+  html.embed .rel-foot,
+  html.embed .star-foot { align-items: center; }
+  html.embed .rel-foot button,
+  html.embed .star-foot button { flex: 0 0 auto; }
+}
+
+@media (min-width: 901px) {
+  /* 右侧关系面板：默认态按内容收口（不再拉满整条图框高度留一大片空白）；
+     点节点/检索后内容变长时仍封顶在图框内，由 #rel-body 滚动。 */
+  html.embed .rel-panel {
+    bottom: auto;
+    max-height: calc(100% - var(--panel-t, 150px) - var(--panel-b, 170px));
+  }
+}
+
+@media (min-width: 901px) {
+  /* 1280×800 这类内容区高度约 630px 时，默认面板离一屏完整显示只差几像素：
+     把默认态的分节间距再收一点，避免出现滚动条。 */
+  html.embed .rel-default .rel-sec {
+    margin-top: calc(10px / var(--ui-scale, 1));
+    padding-top: calc(8px / var(--ui-scale, 1));
+  }
+  html.embed .rel-default .rel-body {
+    padding-top: calc(12px / var(--ui-scale, 1));
+    padding-bottom: calc(10px / var(--ui-scale, 1));
+  }
+  html.embed .rel-default .rel-more { margin-top: calc(8px / var(--ui-scale, 1)); }
+}
+
+@media (min-width: 901px) {
+  /* 提示语只在空格/分隔点处换行，避免把「点节点」「关系。」拆成半截词。 */
+  html.embed .rel-hint { word-break: keep-all; }
 }
