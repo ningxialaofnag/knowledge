@@ -477,14 +477,14 @@ def _organize_conversations_locked(root=None):
     legacy_group_sids = {sid for (oid, sid) in groups if oid in legacy_oids}
     mergeable_sids = {sid for (oid, sid) in groups if oid not in legacy_oids}
     active_paths = set()
-    session_paths = {}       # (origin_id, session) -> 最新台账
+    session_paths = {}       # (origin_id, session) -> [台账行]（旧版可能留下多份副本）
     legacy_paths = {}        # 旧台账只有 session，按首次认领给一个分组
     for row in idx.values():
         if not (row.get('session') and row.get('organized_path')):
             continue
         prior_oid = str(row.get('origin_id') or '')
         if prior_oid:
-            session_paths[(prior_oid, str(row['session']))] = row
+            session_paths.setdefault((prior_oid, str(row['session'])), []).append(row)
         else:
             legacy_paths.setdefault(str(row['session']), []).append(row)
     claimed = set()
@@ -503,18 +503,9 @@ def _organize_conversations_locked(root=None):
         title = display_name or title
         title = re.sub(r'[#*`>\[\]()]', '', title)[:80].strip() or sid
         # 同一会话首次整理的路径复用；不因内容增长而改名。
-        prev = session_paths.get((oid, sid))
-        old_rel = prev.get('organized_path') if prev else ''
-        if not old_rel:
-            candidates = legacy_paths.get(sid) or []
-            for row in candidates:
-                rel = row.get('organized_path') or ''
-                if rel and rel not in claimed:
-                    prev = row
-                    old_rel = rel
-                    break
-        old_abs = os.path.join(root, old_rel) if old_rel else ''
-        old_exists = bool(old_abs and os.path.isfile(old_abs))
+        prev_rows = session_paths.get((oid, sid)) or []
+        prev = prev_rows[-1] if prev_rows else None
+        old_rel = str(prev.get('organized_path') or '') if prev else ''
         short = hashlib.sha1((oid + '|' + sid).encode('utf-8')).hexdigest()[:6]
         fname = _fit_name('%s %s (%s).md' % (
             first.strftime('%Y-%m-%d'), _safe_component(title, 60), short))
@@ -532,6 +523,25 @@ def _organize_conversations_locked(root=None):
         if app_label:
             base_folder = os.path.join(base_folder, _safe_component(app_label, 40))
         base_folder = os.path.join(base_folder, first.strftime('%Y'))
+        # 2.0.92：旧版来源软件名/来源行变化时同一会话曾被写成多份、各有一份台账。
+        # 优先沿用规范文件名那份，其余副本在下面统一清理，文件名不再越叠越多个 (2)。
+        canonical_abs = os.path.join(base_folder, fname)
+        for row in prev_rows:
+            rel0 = str(row.get('organized_path') or '')
+            if rel0 and os.path.realpath(os.path.join(root, rel0)) == os.path.realpath(canonical_abs) \
+                    and os.path.isfile(os.path.join(root, rel0)):
+                prev, old_rel = row, rel0
+                break
+        if not old_rel:
+            candidates = legacy_paths.get(sid) or []
+            for row in candidates:
+                rel0 = row.get('organized_path') or ''
+                if rel0 and rel0 not in claimed:
+                    prev = row
+                    old_rel = rel0
+                    break
+        old_abs = os.path.join(root, old_rel) if old_rel else ''
+        old_exists = bool(old_abs and os.path.isfile(old_abs))
         # 只有用户自定义名（或从自定义名恢复默认）才改文件名；普通内容增长不改名。
         want_rename = bool(old_exists and (display_name or (prev and prev.get('custom_title'))))
         if old_exists and not want_rename:
@@ -647,6 +657,30 @@ def _organize_conversations_locked(root=None):
                 stale_removed += 1
             except OSError:
                 pass
+    # 2.0.92：同一会话的其他受管副本（旧版按不同来源软件名/来源行各写一份）一律清掉，
+    # 只留本次激活的那一份；只动 整理库/对话记录 下、有台账的副本。
+    active_keys = set(groups.keys())
+    for row in idx.values():
+        prior_oid = str(row.get('origin_id') or '')
+        sid = str(row.get('session') or '')
+        rel = row.get('organized_path') or ''
+        if not rel or (prior_oid, sid) not in active_keys or rel in active_paths:
+            continue
+        p = os.path.realpath(os.path.join(root, rel))
+        if p.startswith(managed_root + os.sep) and os.path.isfile(p):
+            try:
+                os.unlink(p)
+                stale_removed += 1
+            except OSError:
+                pass
+    # 清掉清完后留下的空目录（旧年份目录、空软件目录），不删 对话记录 根目录本身。
+    for dp, _dn, _fn in os.walk(managed_root, topdown=False):
+        if os.path.realpath(dp) == managed_root:
+            continue
+        try:
+            os.rmdir(dp)
+        except OSError:
+            pass
     return {'ok': True, 'sessions': done, 'skipped': skipped,
             'groups': len(groups), 'stale_removed': stale_removed}
 

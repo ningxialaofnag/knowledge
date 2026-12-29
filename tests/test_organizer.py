@@ -195,6 +195,29 @@ def main():
               c5.get('sessions', 0) >= 1 and os.path.isfile(wb_src) and not os.path.exists(wb_old),
               (c5, os.path.exists(wb_src), os.path.exists(wb_old)))
 
+        # 2.0.92：同一会话在旧版留下的多份台账副本（(2) 等）统一后只留规范文件名一份，
+        # 清空的软件目录一并删掉
+        mrows = [json.loads(x) for x in open(manifest, encoding='utf-8') if x.strip()]
+        dsh_rows = [r for r in mrows if r.get('session') == 'dsh:aaaa11112222'
+                    and r.get('organized_path', '').startswith('整理库/对话记录/看谱软件/')]
+        if dsh_rows and os.path.isdir(gp):
+            canon = os.path.join(gp, [x for x in os.listdir(gp) if '看谱项目对话' in x and '(2)' not in x][0])
+            dup_rel = os.path.relpath(os.path.join(gp, os.path.basename(canon)[:-3] + ' (2).md'), root)
+            os.makedirs(os.path.dirname(os.path.join(root, dup_rel)), exist_ok=True)
+            open(os.path.join(root, dup_rel), 'w', encoding='utf-8').write(
+                open(canon, encoding='utf-8').read())
+            fake_row = dict(dsh_rows[0], doc_id='sha256:dupdupdup', organized_path=dup_rel)
+            with open(manifest, 'a', encoding='utf-8') as f:
+                f.write(json.dumps(fake_row, ensure_ascii=False) + '\n')
+            empty_fake = os.path.join(conv_root, 'test', '2026')
+            os.makedirs(empty_fake, exist_ok=True)
+            c6 = organizer.organize_conversations(root=root)
+            left = [x for x in os.listdir(gp) if '看谱项目对话' in x]
+            check('同一会话重复台账副本只留规范文件名一份',
+                  len(left) == 1 and '(2)' not in left[0] and not os.path.exists(os.path.join(root, dup_rel)),
+                  (c6, left))
+            check('整理后空软件目录被清掉', not os.path.exists(os.path.join(conv_root, 'test')), c6)
+
         # 批量整理 + 外部采集
         ext = put(os.path.join(root, '外部采集', 'files', 'std', 'nea', '新型储能项目管理规范__abc.html'),
                   '<html><body>新型储能项目管理规范 2026</body></html>')
