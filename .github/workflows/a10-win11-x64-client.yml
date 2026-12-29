@@ -1,4 +1,4 @@
-name: A10 Windows 11 x64 client desktop (KVM guest) official 2.0.77 verification
+name: A10 Windows 11 x64 client desktop (KVM guest) official 2.0.87 verification
 
 on:
   push:
@@ -49,13 +49,13 @@ jobs:
           echo '=== python.org x64 Python 3.12.10 ==='
           curl -fL --retry 4 --retry-delay 5 -m 600 -o python-3.12.10-amd64.exe \
             'https://www.python.org/ftp/python/3.12.10/python-3.12.10-amd64.exe'
-          echo '=== public 2.0.77 Windows ZIP ==='
-          curl -fL --retry 4 --retry-delay 5 -m 600 -o KnowledgeHub-2.0.77-Windows-x64.zip \
-            'https://github.com/ningxialaofnag/knowledge/releases/download/v2.0.77/KnowledgeHub-2.0.77-Windows-x64.zip'
-          echo '4b42d5fef1c92f679fea6ae65f2157ee042f82dbb8256fbaf5a9688b048333ba  KnowledgeHub-2.0.77-Windows-x64.zip' | sha256sum -c -
+          echo '=== public 2.0.87 Windows ZIP ==='
+          curl -fL --retry 4 --retry-delay 5 -m 600 -o KnowledgeHub-2.0.87-Windows-x64.zip \
+            'https://github.com/ningxialaofnag/knowledge/releases/download/v2.0.87/KnowledgeHub-2.0.87-Windows-x64.zip'
+          echo '54793b7b23275514cee2826b2b992807bd9c0060cbef75b0c215966fda9b567e  KnowledgeHub-2.0.87-Windows-x64.zip' | sha256sum -c -
           cp "$GITHUB_WORKSPACE/.github/ci/a10_win11_x64_guest.py" "$GITHUB_WORKSPACE/.github/ci/provision.ps1" "$GITHUB_WORKSPACE/.github/ci/autounattend.xml" "$D/"
           cp "$GITHUB_WORKSPACE/docs/evidence/audit-20261227/a10-windows-x64-ci-20261227/verify/ocr-scan-ci.pdf" "$D/"
-          ls -l win11.iso python-3.12.10-amd64.exe KnowledgeHub-2.0.77-Windows-x64.zip ocr-scan-ci.pdf
+          ls -l win11.iso python-3.12.10-amd64.exe KnowledgeHub-2.0.87-Windows-x64.zip ocr-scan-ci.pdf
           sha256sum win11.iso python-3.12.10-amd64.exe ocr-scan-ci.pdf | tee "$D/downloads.sha256"
 
       - name: Build unattend seed ISO and KBOUT exchange disk
@@ -77,7 +77,7 @@ jobs:
           sudo mkfs.vfat -F 32 -n KBOUT "${LODEV}p1" > /dev/null
           sudo mkdir -p /mnt/kbout
           sudo mount -t vfat -o uid=$(id -u),gid=$(id -g) "${LODEV}p1" /mnt/kbout
-          cp provision.ps1 a10_win11_x64_guest.py python-3.12.10-amd64.exe KnowledgeHub-2.0.77-Windows-x64.zip ocr-scan-ci.pdf /mnt/kbout/
+          cp provision.ps1 a10_win11_x64_guest.py python-3.12.10-amd64.exe KnowledgeHub-2.0.87-Windows-x64.zip ocr-scan-ci.pdf /mnt/kbout/
           sync
           ls -la /mnt/kbout
           sudo umount /mnt/kbout
@@ -132,6 +132,7 @@ jobs:
           import socket
           import sys
           import time
+          from PIL import Image
 
           sock_path, probe = sys.argv[1], sys.argv[2]
           s = None
@@ -165,13 +166,37 @@ jobs:
 
           start = time.time()
           keys = 0
-          # 固定窗口连发按键：BIOS 的「Press any key to boot from CD or DVD」
-          # 提示约在 30~40 秒出现，只按黑屏猜时机曾把提示误判成安装界面而停键。
-          while time.time() - start < 100:
-              ok = cmd('sendkey spc')
-              keys += 1
-              print('t=%.0fs sendkey spc #%d ok=%s' % (time.time() - start, keys, ok), flush=True)
-              time.sleep(2)
+          blue_streak = 0
+          # 只有画面还是黑底（BIOS/UEFI/「Press any key to boot from CD or DVD」提示）
+          # 时才发空格越过 CD 启动提示；Windows 安装界面（纯蓝底 RGB≈(0,90,158)）一出现
+          # 就永久停键。曾固定连发 100 秒把安装界面的 Cancel 按了出来，卡在退出确认框。
+          while time.time() - start < 150:
+              if not cmd('screendump ' + probe):
+                  time.sleep(2)
+                  continue
+              time.sleep(0.8)
+              try:
+                  im = Image.open(probe).convert('RGB').resize((64, 40))
+                  px = list(im.getdata())
+                  blue = sum(1 for r, g, b in px if r < 45 and 60 < g < 130 and 125 < b < 195) / len(px)
+                  mean = sum((r + g + b) / 3 for r, g, b in px) / len(px)
+              except Exception as exc:
+                  print('probe error %r' % (exc,), flush=True)
+                  time.sleep(2)
+                  continue
+              print('t=%.0fs mean=%.1f blue=%.3f' % (time.time() - start, mean, blue), flush=True)
+              if blue >= 0.25:
+                  blue_streak += 1
+                  if blue_streak >= 2:
+                      print('setup UI visible (blue=%.2f), stop keys permanently (sent %d)' % (blue, keys), flush=True)
+                      break
+              else:
+                  blue_streak = 0
+                  if keys < 80:
+                      ok = cmd('sendkey spc')
+                      keys += 1
+                      print('t=%.0fs sendkey spc #%d ok=%s' % (time.time() - start, keys, ok), flush=True)
+              time.sleep(1.2)
           print('keyloop exit keys=%d' % keys, flush=True)
           PY
           qemu-system-x86_64 \
@@ -248,7 +273,7 @@ jobs:
           sync
           sudo umount /mnt/kbout || true
           sudo losetup -d "$LODEV" || true
-          rm -f out/python-3.12.10-amd64.exe out/KnowledgeHub-2.0.77-Windows-x64.zip out/provision.ps1 out/a10_win11_x64_guest.py out/ocr-scan-ci.pdf
+          rm -f out/python-3.12.10-amd64.exe out/KnowledgeHub-2.0.87-Windows-x64.zip out/provision.ps1 out/a10_win11_x64_guest.py out/ocr-scan-ci.pdf
           echo '=== out files ==='
           ls -la out || true
           if [ -f out/result.json ]; then
@@ -290,7 +315,7 @@ jobs:
         if: always()
         uses: actions/upload-artifact@v4
         with:
-          name: a10-win11-x64-client-guest-2072-evidence
+          name: a10-win11-x64-client-guest-2087-evidence
           path: |
             ${{ runner.temp }}/kbvm/out
             ${{ runner.temp }}/kbvm/shots
