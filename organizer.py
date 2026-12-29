@@ -524,14 +524,33 @@ def _organize_conversations_locked(root=None):
             base_folder = os.path.join(base_folder, _safe_component(app_label, 40))
         base_folder = os.path.join(base_folder, first.strftime('%Y'))
         # 2.0.92：旧版来源软件名/来源行变化时同一会话曾被写成多份、各有一份台账。
-        # 优先沿用规范文件名那份，其余副本在下面统一清理，文件名不再越叠越多个 (2)。
+        # 优先复用已经存在的规范文件名那份（台账行可能指向早已迁走的旧路径，不认它），
+        # 其次用指向仍存在文件的台账行；都没有才给新名字，避免每次整理都新增 (N)。
         canonical_abs = os.path.join(base_folder, fname)
+        canonical_rel = _rel(root, canonical_abs)
+        picked = None
         for row in prev_rows:
             rel0 = str(row.get('organized_path') or '')
-            if rel0 and os.path.realpath(os.path.join(root, rel0)) == os.path.realpath(canonical_abs) \
-                    and os.path.isfile(os.path.join(root, rel0)):
-                prev, old_rel = row, rel0
+            if rel0 and os.path.realpath(os.path.join(root, rel0)) == os.path.realpath(canonical_abs):
+                picked = row
                 break
+        if picked is not None:
+            prev, old_rel = picked, str(picked.get('organized_path') or '')
+        elif os.path.isfile(canonical_abs):
+            prev, old_rel = None, canonical_rel
+        else:
+            existing = [r for r in prev_rows
+                        if r.get('organized_path')
+                        and os.path.isfile(os.path.join(root, r['organized_path']))]
+            in_dir = [r for r in existing
+                      if os.path.realpath(os.path.dirname(os.path.join(root, r['organized_path'])))
+                      == os.path.realpath(base_folder)]
+            if existing:
+                prev = (in_dir or existing)[-1]
+                old_rel = str(prev.get('organized_path') or '')
+            elif prev_rows:
+                prev = prev_rows[-1]
+                old_rel = str(prev.get('organized_path') or '')
         if not old_rel:
             candidates = legacy_paths.get(sid) or []
             for row in candidates:
@@ -673,6 +692,35 @@ def _organize_conversations_locked(root=None):
                 stale_removed += 1
             except OSError:
                 pass
+    # 台账按 doc_id 索引，同一内容的多个旧副本在 idx 里只看到最后一条；再按整理副本
+    # 头部的“会话：`<sid>`”扫一遍文件系统：属于本次激活会话、却不在 active_paths 的
+    # 受管副本一律清掉（PDF 转写等没有会话头的文件不动，来源无法判断的旧副本也不动）。
+    active_real = {os.path.realpath(os.path.join(root, p)) for p in active_paths}
+    active_sids = {sid for (_o, sid) in groups}
+    conv_sid_re = re.compile(r'会话：`([^`]+)`')
+    try:
+        for dp, _dn, fns in os.walk(managed_root):
+            for fn in fns:
+                if not fn.endswith('.md'):
+                    continue
+                fp = os.path.join(dp, fn)
+                if os.path.realpath(fp) in active_real:
+                    continue
+                try:
+                    with open(fp, encoding='utf-8') as fh:
+                        head = fh.read(1500)
+                except OSError:
+                    continue
+                m = conv_sid_re.search(head)
+                if not m or m.group(1) not in active_sids:
+                    continue
+                try:
+                    os.unlink(fp)
+                    stale_removed += 1
+                except OSError:
+                    pass
+    except OSError:
+        pass
     # 清掉清完后留下的空目录（旧年份目录、空软件目录），不删 对话记录 根目录本身。
     for dp, _dn, _fn in os.walk(managed_root, topdown=False):
         if os.path.realpath(dp) == managed_root:

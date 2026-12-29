@@ -217,6 +217,22 @@ def main():
                   len(left) == 1 and '(2)' not in left[0] and not os.path.exists(os.path.join(root, dup_rel)),
                   (c6, left))
             check('整理后空软件目录被清掉', not os.path.exists(os.path.join(conv_root, 'test')), c6)
+            # 台账行仍指向早已不存在的旧软件目录：复用现有规范副本，不新增 (2)，旧 (N) 被清
+            mrows2 = [json.loads(x) for x in open(manifest, encoding='utf-8') if x.strip()]
+            for r in mrows2:
+                if r.get('session') == 'dsh:aaaa11112222':
+                    r['organized_path'] = '整理库/对话记录/dsh/2026/' + os.path.basename(canon)
+            with open(manifest, 'w', encoding='utf-8') as f:
+                for r in mrows2:
+                    f.write(json.dumps(r, ensure_ascii=False) + '\n')
+            os.makedirs(os.path.join(gp), exist_ok=True)
+            dup2 = os.path.join(gp, os.path.basename(canon)[:-3] + ' (2).md')
+            open(dup2, 'w', encoding='utf-8').write(open(canon, encoding='utf-8').read())
+            c7 = organizer.organize_conversations(root=root)
+            left2 = [x for x in os.listdir(gp) if '看谱项目对话' in x]
+            check('旧台账指向不存在的目录时复用规范副本不新增 (2)',
+                  len(left2) == 1 and '(2)' not in left2[0] and left2[0] == os.path.basename(canon),
+                  (c7, left2))
 
         # 批量整理 + 外部采集
         ext = put(os.path.join(root, '外部采集', 'files', 'std', 'nea', '新型储能项目管理规范__abc.html'),
