@@ -29,3 +29,14 @@
 
 - 本地回归：`tests/test_extlib.py` **240 项全过**（含新增：默认 24 小时 + 旧状态迁移、每源 0=不限且相关全部入库、不相关 1 条被过滤、显式上限 2 生效、知识库 4 个中文分类目录创建、重复同步幂等、来源台账记录 URL/标题/发布机构）；`test_extlib_kpage.py` 67 项、`test_extlib_zh.py` 77 项、`test_web_ext.py` 30 项全过；`tests/test_legacy_formats.py` 97 项、`tests/test_ocr_backend.py` 9 项全过；`py_compile` 通过。
 - 飞牛 2.0.87 实机验证：`/api/extlib/settings` 返回 schedule `{freq: interval, interval_hours: 24}`、`next_run=2026-12-30T12:39`；四库 `max_per_source=0`；关键词迁移为新领域词（law 无 办法/条例/规定）。通过 `/api/libraries/refresh`（用户点的知识库卡片「立即采集」）触发 law：extlib 日志 `run=20261229_125440_162bdb trigger=manual categories=law limit=None`，`fetched=67 ingested=64 skipped=3 filtered=0 failed=0`；`/api/extlib/stats` law docs 6 → 70。`我的文档/外部采集/` 建出 行业标准/学术文献/法律法规/技术规范 四个目录，`法律法规/` 下同步 64 份原件（另有 `_来源台账.json`）。
+
+## 收尾实测与发行状态（2026-12-29 13:00–13:20）
+
+- **采集设置**：飞牛 `/api/extlib/settings` 的 schedule 已是 `interval/24h`（`next_run` 2026-12-30T12:39），四库 `max_per_source=0`，默认关键词迁移为领域词；kb-agent 的 crontab 有 `*/10 * * * * ... deploy/cron_task.sh extlib`（`extlib.collector --if-due --trigger cron`）。手动跑 `--if-due` 返回 `{"ok": true, "skipped": true, "reason": "未到点"}`，不会重复采集。
+- **法规库立即采集**：通过 `/api/libraries/refresh` 触发 `law`，`fetched=67 ingested=64 skipped=3 failed=0`；清理 3 条旧不相关法规后 `law=67`。
+- **存量清理**：清理旧不相关条目共 7 条（含 `整理库` 副本 7 份）。
+- **知识库目录同步**：补同步后 `我的文档/外部采集/` 四类目录共 83 份，与外部库 83 条一致（行业标准 7 / 学术文献 3 / 法律法规 67 / 技术规范 6）；每类有 `_来源台账.json`（不入库）。
+- **主入库**：`bulk_ingest` 扫描总数 4017 → 4100（新增 83 份外部采集文件；`.txt/.html/.htm` 在 `EXTS` 中，`docroots.walk()` 递归 `我的文档`）。
+- **失败清单核对**（`failed_docs.json` 8 条）：6 个无文字层图片型 docx（解析 0~21 字）＋ 1 个扩展名 `.xls`、实际为 xlsx 容器的文件（xlrd 报 `Excel xlsx file; not supported`）＋ 1 个加密 `.xls`（`Workbook is encrypted`）；**无外部采集条目失败**。按铁律未扩范围修改解析器，登记为 `docs/ISSUES.md` S-734。
+- **发行**：GitHub 与 Gitee v2.0.87 三平台包齐全（GitHub 3 个附件；Gitee 5 个附件含源码归档），旧版 v2.0.85 发行版已清理；`docs/下载.md` 自动生成到 2.0.87 且 `--check` 通过；Gitee / GitHub `main` 一致。
+- **文档**：修复 HANDOFF 中 4 处字面 `\n\n` 挤行（恢复为独立段落）；HANDOFF 2.0.87 条目补失败清单核对结论。
