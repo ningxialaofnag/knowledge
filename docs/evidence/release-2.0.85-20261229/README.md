@@ -14,3 +14,14 @@
 - `venv/bin/python -m py_compile ocr_engine.py bulk_ingest.py`：通过。
 - 飞牛 NAS（Debian 12 aarch64，venv Python 3.11.2）：`pip install rapidocr-onnxruntime==1.4.4`（+ opencv-python 5.1.0.95），卸载 paddlepaddle/paddleocr/paddlex；正式 `ocr_engine.get_ocr()` 返回 `_RapidOCRAdapter`，加载 0.2s、单页识别 0.6s / 399 字；随后恢复入库，OCR 队列 21 份全部识别成功（0 失败），最后一个 `ocr_queue` 见 ../release-2.0.85 部署验证。
 - 备注：验证期间用户正在上传 `知识资料-去重/`，为避免打断上传，2.0.85 FPK 的覆盖重启延后到上传结束。
+
+## 飞牛 2.0.85 正式升级验证（12:33）
+- 用 FPK 2.0.85 覆盖 `/vol1/@appcenter/kb-agent/kb` 并重启应用后，`GET /api/version` 返回 `"version":"2.0.85"`。
+- `GET /api/ingest/control`（带 `X-KB-Shell: 1`）：`paused=false, running=true, ingest_processes=1`；venv 内 `import rapidocr_onnxruntime` 成功。
+- OCR 队列实机结果：21 份扫描版 PDF 全部 `✓`，`[done] 成功=21 失败=0 OCR排队=0`，`ocr_queue=0`。
+- 入库进度：`completed=839, pending=3072, failed=0`，`current_file=知识资料-去重/...docx`，持续处理中。
+
+## 用户误传清理（12:31–12:33，用户明确要求只保留 知识资料-去重）
+- 通过产品接口 `POST /api/docs/delete {"paths":[目录],"delete_files":true}` 删除 13 个误传目录（桌面文件/项目审核/2022年信息化项目/基层单位/方志宁/宁夏新能源/葛永东 等），共 **1924 个文件**、失败 0。
+- 删除后文档库仅剩：`知识资料-去重`（3450 个文件 / 6.5 GB）、`SynologyDrive`（650）、`办公文件同步`（3）；磁盘可用 20 GB。
+- 向量库核对：被删 13 个前缀 `deleted_prefix_remaining=0`；下架名单 `unlisted=1924`。
