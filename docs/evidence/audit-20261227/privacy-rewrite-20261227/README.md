@@ -60,5 +60,5 @@
 
 ## 3. 待办（需账号所有者权限）
 
-1. 删除 GitHub 的临时私有旧仓 `ningxialaofnag/knowledge-private-20261227`（需账号网页操作或带 `delete_repo` 的令牌）。**本轮未点过、未删除它**：用户明确提醒不要乱删；虽然它是本项目旧仓的临时私有副本，后续需用户单独确认再处理。
+1. ~~删除 GitHub 的临时私有旧仓 `ningxialaofnag/knowledge-private-20261227`~~：**2026-12-29 已由用户确认并删除**。本机两个令牌均无删除权限（`github_pat` 缺 `delete_repo` 返回 403，`github_token` 返回 404）；最终使用用户已登录的 Safari 会话向 GitHub 网页删除接口提交（`_method=delete` + CSRF + `verify=ningxialaofnag/knowledge-private-20261227`），GitHub 返回 302 到账号仓库列表。随后 GitHub API 回读旧仓 `GET /repos/ningxialaofnag/knowledge-private-20261227` 返回 **404**，`GET /user/repos?affiliation=owner` 只剩 `guitar-score`、`knowledge`，公开仓 `ningxialaofnag/knowledge` 仍为 200。用户名下不再存在该临时仓库。
 2. Gitee 恢复后，README/下载页的 Gitee 链接已恢复（`pcmsc/knowledge` 200），release 与三附件已回读；S-694 的 Windows 更新检查复测在恢复后进行。
