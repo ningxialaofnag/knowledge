@@ -1931,6 +1931,10 @@ let AF={files:[],total:0,allTotal:0,counts:{},dir:'',q:'',status:'',sort:'time',
 let DOCS_TAB='files';
 /* 上传目标始终是明确的一个文件夹；'' 表示文档库根目录。 */
 let UP_TARGET='', UT_PATH='';
+try{
+  const _savedTarget=localStorage.getItem('kb.uploadTarget')||'';
+  if(_savedTarget&&_savedTarget.length<=500)UP_TARGET=_savedTarget;
+}catch(e){}
 const fsEnc=p=>encodeURIComponent(p||'');
 const fsDec=p=>{try{return decodeURIComponent(p||'')}catch(e){return ''}};
 
@@ -2243,7 +2247,7 @@ function fileSelUI(){
 
 /* ---- 上传目标：一个明确的目标文件夹；'' 表示文档库根目录 ---- */
 function upTarget(){return String(UP_TARGET||'');}
-function upTargetLabel(){return upTarget()||'文档库';}
+function upTargetLabel(){return upTarget()?('文档库 / '+upTarget()):'文档库';}
 function upTargetIsCustom(){return !!upTarget();}
 function upRenderTarget(){
   setText('upTargetPath',upTargetLabel());
@@ -2258,6 +2262,8 @@ function upRenderTarget(){
   const reset=$('#upTargetReset');if(reset)reset.style.display=upTargetIsCustom()?'':'none';
   const drop=$('#fsDropPath');if(drop)drop.textContent=upTargetLabel();
   const where=$('#fsWhere');if(where)where.textContent='上传到：'+upTargetLabel()+'（也可以把文件/文件夹拖进来）';
+  /* 记住用户选过的上传目标，刷新/重开页面后仍显示并使用同一个文件夹。 */
+  try{localStorage.setItem('kb.uploadTarget',UP_TARGET||'');}catch(e){}
 }
 function upTargetReset(){UP_TARGET='';upRenderTarget();toast('上传目标已回到文档库','ok');}
 async function upPickTarget(path){
@@ -2493,12 +2499,13 @@ function fsUploadFolder(inp){
   if(!all.length)return;
   const files=all.filter(f=>upSupported(f.name));
   const skipped=all.length-files.length;
+  const totalBytes=files.reduce((a,f)=>a+(f.size||0),0);
   if(skipped)toast(`文件夹里 ${skipped} 个不支持的文件已跳过（压缩包/图片/程序等不上传）`,'ok');
   if(!files.length){toast(`这个文件夹里没有可上传的文档：只支持 ${UP_EXT_HINT}`,'err');return;}
   const first=files[0].webkitRelativePath||files[0].name;
   const root=first.split('/')[0]||'文件夹';
   openModal('上传整个文件夹',`
-    <div class="ds-note">把文件夹 <b>${esc(root)}</b> 中 <b>${files.length}</b> 个支持的文档上传到：<b>${esc(upTargetLabel())}</b>${skipped?`<br>已跳过 <b>${skipped}</b> 个不支持的文件（压缩包/图片/音视频/程序等）。`:''}</div>
+    <div class="ds-note">把文件夹 <b>${esc(root)}</b> 中 <b>${files.length}</b> 个支持的文档（共 <b>${upStr(totalBytes)}</b>）上传到：<b>${esc(upTargetLabel())}</b>${skipped?`<br>已跳过 <b>${skipped}</b> 个不支持的文件（压缩包/图片/音视频/程序等）。`:''}</div>
     <div class="ds-note" style="margin-top:7px">只上传：${UP_EXT_HINT}；其余类型不会上传，也不会进入文档库。</div>
     <label style="display:flex;gap:7px;align-items:center;font-size:12px;color:var(--txt);margin-top:12px;cursor:pointer">
       <input type="checkbox" id="upKeepFolder" checked> 在目标目录下保留文件夹「${esc(root)}」
