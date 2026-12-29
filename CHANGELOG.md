@@ -17,9 +17,15 @@
 
 ## [2.0.92] - 2026-12-29
 
-### 新增
+### 修复
 
-- 
+- 2.0.90/2.0.91 统一来源软件名后，同一会话在旧版（来源行里来源软件名不同、sha 各不同）会留下多份台账副本：飞牛实盘 `DSH/2026/` 里 6 个会话共多出 6 份内容完全相同的 `(2)(3)(4)` 副本，空的 `dsh/kevin/node/test/test2/2025` 目录也没删。现在 `organizer.organize_conversations()` 对同一 `(origin_id, session)` 优先沿用规范文件名那份，写完后把其余受管副本一并清掉；整理结束清掉 `整理库/对话记录` 下清完留下的空目录。
+
+### 验证
+
+- `tests/test_organizer.py`：34 passed, 0 failed（新增“同一会话重复台账副本只留规范文件名一份”“整理后空软件目录被清掉”）。
+- `tests/test_organizer_manage.py`、`tests/test_conv_labels.py`、`tests/test_conv_sources.py` 回归。
+- 飞牛实盘（2.0.91 已部署并强制同步）：豆包归 `豆包/` 23 份、WorkBuddy 2 份、DSH 14 份；剩 `2026/`、`未标日期/` 各 1 份是 WPS 收藏助手来的 PDF 转写 `.pdf.md`（非会话副本，另记 ISSUES）。
 
 ## [2.0.91] - 2026-12-29
 
