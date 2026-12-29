@@ -1006,6 +1006,18 @@ def test_collect_all_new_and_relevance():
         check('旧默认每源 20 → 0=不限', st2['std']['max_per_source'] == 0, st2['std'])
         check('旧状态默认定时 → 每 24 小时', st2['schedule']['freq'] == 'interval'
               and st2['schedule']['interval_hours'] == 24, st2['schedule'])
+        # 旧默认关键词迁移：law 旧默认（含 办法/条例/规定）→ 新领域词
+        with open(cfg.state_path(), 'w', encoding='utf-8') as f:
+            json.dump({'law': {'keywords': list(cfg.OLD_DEFAULT_KEYWORDS['law'])}}, f, ensure_ascii=False)
+        st3 = cfg.load_state()
+        check('旧默认关键词迁移为领域词（去掉 办法/条例/规定）',
+              '办法' not in st3['law']['keywords'] and '条例' not in st3['law']['keywords']
+              and '电力' in st3['law']['keywords'], st3['law']['keywords'])
+        # 用户自己改过的关键词不动
+        with open(cfg.state_path(), 'w', encoding='utf-8') as f:
+            json.dump({'law': {'keywords': ['我的自定词']}}, f, ensure_ascii=False)
+        st4 = cfg.load_state()
+        check('用户自定关键词不迁移', st4['law']['keywords'] == ['我的自定词'], st4['law']['keywords'])
 
 
 def test_kbdirs_mirror():

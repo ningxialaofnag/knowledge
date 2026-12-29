@@ -85,6 +85,15 @@ DEFAULT_CAT_SETTINGS = {
 }
 
 # 每个库的默认关键词（用户反馈「采集什么知识也没地方输入」→ 这里是可改的默认值）
+# 2.0.86 及以前的默认关键词（含文体词）——只用于旧状态迁移识别，
+# 用户自己改过的关键词（不等于旧默认）不会被覆盖。
+OLD_DEFAULT_KEYWORDS = {
+    'std': ['电力', '能源', '电网', '储能', '新能源', '网络安全', '工控', '标准'],
+    'lit': ['power grid', 'smart grid', 'energy storage', 'SCADA'],
+    'law': ['电力', '能源', '安全生产', '数据安全', '网络安全', '办法', '条例', '规定', '意见', '决定'],
+    'spec': ['电力', '能源', '技术规范', '设计规程', '验收', '安全防护'],
+}
+
 DEFAULT_KEYWORDS = {
     # 2026-12-29：关键词只放「知识库领域词」，不再放「办法/条例/规定/标准」这类
     # 文体词——它们会让任何一份法规、任何一份环保/医疗标准都算「相关」。
@@ -298,6 +307,10 @@ def _merge_state(raw) -> dict:
         # v1 → v2：旧默认「每源每次 20 条」迁移为 0=不限（用户明确要求有新的都采）。
         if old_rev < 2 and st[cat].get('max_per_source') == 20:
             st[cat]['max_per_source'] = 0
+        # v1 → v2：旧默认关键词（含办法/条例/规定/技术规范等文体词）迁移到
+        # 只是知识库领域词的新默认；用户自己改过的关键词保持原样。
+        if old_rev < 2 and list(st[cat].get('keywords') or []) == list(OLD_DEFAULT_KEYWORDS.get(cat) or []):
+            st[cat]['keywords'] = list(DEFAULT_KEYWORDS.get(cat) or [])
     sch = raw.get('schedule')
     if isinstance(sch, dict):
         m = dict(DEFAULT_SCHEDULE)
