@@ -2223,27 +2223,28 @@ LIB_REFRESH = {
         ('sync', [sys.executable, 'dsh_conv_sync.py', '--quiet']),
         ('import', [sys.executable, 'conv_import_doubao.py']),
     ],
-    # 每个外部库只采自己那一类，且单源限量 3 条：页面上的「立即采集」是
-    # 补几条新鲜内容，不是全量抓取（全量由定时任务跑）。
+    # 每个外部库只采自己那一类。2026-12-29 用户明确要求：只要来源里有新的、
+    # 与知识库相关的都采，不许再写死每源 3 条——按该库设置的「每源每次」执行
+    # （0 = 不限，全部新增；已入库的自动跳过）。
     'std': [
         ('collect', [sys.executable, '-c',
                      'import extlib.collector as c; '
-                     'c.run(trigger="manual", categories=["std"], limit_per_source=3)']),
+                     'c.run(trigger="manual", categories=["std"])']),
     ],
     'lit': [
         ('collect', [sys.executable, '-c',
                      'import extlib.collector as c; '
-                     'c.run(trigger="manual", categories=["lit"], limit_per_source=3)']),
+                     'c.run(trigger="manual", categories=["lit"])']),
     ],
     'law': [
         ('collect', [sys.executable, '-c',
                      'import extlib.collector as c; '
-                     'c.run(trigger="manual", categories=["law"], limit_per_source=3)']),
+                     'c.run(trigger="manual", categories=["law"])']),
     ],
     'spec': [
         ('collect', [sys.executable, '-c',
                      'import extlib.collector as c; '
-                     'c.run(trigger="manual", categories=["spec"], limit_per_source=3)']),
+                     'c.run(trigger="manual", categories=["spec"])']),
     ],
 }
 LIB_LINKS = {

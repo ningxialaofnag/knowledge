@@ -45,7 +45,8 @@ logger = logging.getLogger('extlib.web')
 
 BASE_DIR = os.path.dirname(os.path.abspath(__file__))
 FALLBACK_CATEGORIES = {'std': '行业标准库', 'lit': '学术文献库'}
-DEFAULT_SCHEDULE = {'enabled': True, 'weekday': 6, 'hour': 1, 'minute': 0}
+DEFAULT_SCHEDULE = {'enabled': True, 'freq': 'interval', 'weekday': 6,
+                    'monthday': 1, 'hour': 1, 'minute': 0, 'interval_hours': 24}
 
 bp = Blueprint('extlib_web', __name__, template_folder='templates')
 
@@ -465,7 +466,7 @@ def api_extlib_settings_post():
             if isinstance(node.get('keywords'), (list, str)):
                 n['keywords'] = node['keywords']
             if 'max_per_source' in node:
-                n['max_per_source'] = _range_int(node.get('max_per_source'), 'max_per_source', 1, 100)
+                n['max_per_source'] = _range_int(node.get('max_per_source'), 'max_per_source', 0, 100000)
             # 用户自加站点：地址必须是 http(s)，名称为空就用域名（config 里归一）
             if 'custom_sources' in node:
                 n['custom_sources'] = cfg.norm_custom_sources(node.get('custom_sources'))

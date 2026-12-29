@@ -8670,7 +8670,7 @@ function openExtlib(){
 let EXT=null, EXT_EDIT=null, EXT_TAB='', EXT_FILES=null, EXT_DIRTY=false, EXT_BOUND=false;
 const EXT_FREQ=[['daily','每天'],['weekly','每周'],['monthly','每月'],['interval','每隔几小时']];
 const EXT_WEEK=['周日','周一','周二','周三','周四','周五','周六'];
-const EXT_SCH_DEF={enabled:true,freq:'weekly',weekday:6,monthday:1,hour:1,minute:0,interval_hours:24};
+const EXT_SCH_DEF={enabled:true,freq:'interval',weekday:6,monthday:1,hour:1,minute:0,interval_hours:24};
 
 function xpost(path,body){
   return api(path,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(body||{})});
@@ -8700,7 +8700,7 @@ function extNorm(data){
       key:c.key, name:c.name, icon:c.icon||'', desc:c.desc||'',
       enabled:c.enabled!==false, mode:c.mode==='manual'?'manual':'auto',
       sources:(c.sources||[]).slice(), keywords:(c.keywords||[]).slice(),
-      max_per_source:Number(c.max_per_source)||20,
+      max_per_source:(c.max_per_source==null?0:Number(c.max_per_source)),
       custom_sources:(c.custom_sources||[]).slice(),
       must_include:(c.must_include||[]).slice(), exclude:(c.exclude||[]).slice(),
       min_chars:Number(c.min_chars)||0, max_age_days:Number(c.max_age_days)||0,
@@ -8779,8 +8779,8 @@ function extCardRange(cat){
     +'<div class="set-row" style="margin-top:10px"><div class="set-label">采集方式</div><div class="set-control">'
       +'<select data-sel="mode"><option value="auto"'+(cat.mode==='auto'?' selected':'')+'>定时自动采集</option><option value="manual"'+(cat.mode==='manual'?' selected':'')+'>只手动采集</option></select>'
       +'<span style="font-size:10.5px;color:var(--dim2)">每源每次</span>'
-      +'<input type="number" min="1" max="100" value="'+cat.max_per_source+'" data-num="max_per_source" style="width:64px">'
-      +'<span style="font-size:10.5px;color:var(--dim2)">条</span></div></div>'
+      +'<input type="number" min="0" max="100000" value="'+cat.max_per_source+'" data-num="max_per_source" title="0 = 不限，有新的相关条目都采" style="width:76px">'
+      +'<span style="font-size:10.5px;color:var(--dim2)">条（0=不限，有新的相关条目都采）</span></div></div>'
     +'<div class="set-row"><div class="set-label">启用检索 <small>关掉只是不进检索，已采到的条目不动</small></div>'
       +'<div class="set-control"><div class="switch '+(cat.enabled?'on':'')+'" data-tgl="enabled"></div></div></div>'
     +'</div>';
@@ -8934,7 +8934,7 @@ function extSel(el){
 }
 function extNum(el){
   const v=el.dataset.num;
-  const caps={max_per_source:[1,100],min_chars:[0,20000],max_age_days:[0,3650],recheck_days:[0,365],interval_hours:[1,168]};
+  const caps={max_per_source:[0,100000],min_chars:[0,20000],max_age_days:[0,3650],recheck_days:[0,365],interval_hours:[1,168]};
   const c=caps[v]||[0,999999];
   let n=Number(el.value); if(!isFinite(n))n=c[0];
   n=Math.max(c[0],Math.min(c[1],Math.round(n)));

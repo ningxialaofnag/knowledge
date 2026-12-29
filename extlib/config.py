@@ -68,7 +68,8 @@ DEFAULT_CAT_SETTINGS = {
     'mode': 'auto',                 # auto=跟定时任务跑；manual=只在页面点「立即采集」
     'sources': None,                # None → 用 CATEGORIES[cat]['sources']
     'keywords': [],
-    'max_per_source': 20,           # 单个源每次最多入库几条
+    # 单个源每次最多入库几条；0 = 不限（有新的、相关的都采，2026-12-29 用户要求）。
+    'max_per_source': 0,
     # 用户自加站点（2026-12-13 用户要求「采集哪些东西我要能自己设定」）：
     # [{'name': '国家发改委价格司', 'url': 'https://...'}]，可以是列表页也可以是单篇文章
     'custom_sources': [],
@@ -85,16 +86,24 @@ DEFAULT_CAT_SETTINGS = {
 
 # 每个库的默认关键词（用户反馈「采集什么知识也没地方输入」→ 这里是可改的默认值）
 DEFAULT_KEYWORDS = {
-    'std': ['电力', '能源', '电网', '储能', '新能源', '网络安全', '工控', '标准'],
-    'lit': ['power grid', 'smart grid', 'energy storage', 'SCADA'],
-    'law': ['电力', '能源', '安全生产', '数据安全', '网络安全', '办法', '条例', '规定', '意见', '决定'],
-    'spec': ['电力', '能源', '技术规范', '设计规程', '验收', '安全防护'],
+    # 2026-12-29：关键词只放「知识库领域词」，不再放「办法/条例/规定/标准」这类
+    # 文体词——它们会让任何一份法规、任何一份环保/医疗标准都算「相关」。
+    'std': ['电力', '能源', '电网', '储能', '新能源', '网络安全', '工控', '数字化',
+            'power system', 'power grid', 'smart grid', 'electricity',
+            'energy storage', 'SCADA', 'substation', 'microgrid'],
+    'lit': ['power system', 'smart grid', 'energy storage', 'SCADA', 'microgrid',
+            'electric vehicle', 'distribution network'],
+    'law': ['电力', '能源', '电网', '储能', '新能源', '可再生能源', '安全生产',
+            '数据安全', '网络安全', '信息化', '数字化', '煤炭', '石油', '天然气'],
+    'spec': ['电力', '能源', '电网', '储能', '新能源', '火电', '水电', '风电',
+             '光伏', '核电', '煤炭', '安全防护', '工控', '数字化'],
 }
 
 # 定时：支持 每天 / 每周 / 每月 / 每 N 小时。
 # weekday 用 Python 口径（Monday=0，6=周日）；monthday 1-28（避开月末缺日）。
+# 2026-12-29 用户要求：默认 24 小时采集一次，用户可在设置里改。
 DEFAULT_SCHEDULE = {
-    'enabled': True, 'freq': 'weekly', 'weekday': 6, 'monthday': 1,
+    'enabled': True, 'freq': 'interval', 'weekday': 6, 'monthday': 1,
     'hour': 1, 'minute': 0, 'interval_hours': 24,
 }
 FREQS = ('daily', 'weekly', 'monthly', 'interval')
@@ -138,7 +147,7 @@ def log_dir() -> str:
 # 状态读写
 # --------------------------------------------------------------------------
 def default_state() -> dict:
-    """缺省状态：四个库都开、自动采集、周日 01:00、还没跑过。"""
+    """缺省状态：四个库都开、自动采集、每 24 小时一次、每源不限条数。"""
     st = {}
     for cat, meta in CATEGORIES.items():
         node = dict(DEFAULT_CAT_SETTINGS)
@@ -147,6 +156,7 @@ def default_state() -> dict:
         st[cat] = node
     st['schedule'] = dict(DEFAULT_SCHEDULE)
     st['last_run'] = None
+    st['settings_rev'] = 2
     return st
 
 
@@ -253,7 +263,7 @@ def _merge_cat(cat: str, raw) -> dict:
         node['sources'] = _strs(raw.get('sources'), limit=20)
     if isinstance(raw.get('keywords'), (list, tuple, str)):
         node['keywords'] = _strs(raw.get('keywords'), limit=40)
-    node['max_per_source'] = _int_in(raw.get('max_per_source'), 1, 100,
+    node['max_per_source'] = _int_in(raw.get('max_per_source'), 0, 100000,
                                      node['max_per_source'])
     # 自加站点与相关性条件（老状态里没有这些键 → 用默认值，不报错）
     if 'custom_sources' in raw:
@@ -279,8 +289,15 @@ def _merge_state(raw) -> dict:
     st = default_state()
     if not isinstance(raw, dict):
         return st
+    try:
+        old_rev = int(raw.get('settings_rev') or 1)
+    except (TypeError, ValueError):
+        old_rev = 1
     for cat in CATEGORIES:
         st[cat] = _merge_cat(cat, raw.get(cat))
+        # v1 → v2：旧默认「每源每次 20 条」迁移为 0=不限（用户明确要求有新的都采）。
+        if old_rev < 2 and st[cat].get('max_per_source') == 20:
+            st[cat]['max_per_source'] = 0
     sch = raw.get('schedule')
     if isinstance(sch, dict):
         m = dict(DEFAULT_SCHEDULE)
@@ -293,8 +310,16 @@ def _merge_state(raw) -> dict:
         m['hour'] = _int_in(sch.get('hour'), 0, 23, m['hour'])
         m['minute'] = _int_in(sch.get('minute'), 0, 59, m['minute'])
         m['interval_hours'] = _int_in(sch.get('interval_hours'), 1, 168, m['interval_hours'])
+        # v1 → v2：旧默认「每周日 01:00」迁移为「每 24 小时」；用户明确改过的
+        # 其他定时保持不变。v2 保存后 settings_rev=2，不再重复迁移。
+        legacy_default = (m['freq'] == 'weekly' and m['weekday'] == 6
+                          and m['hour'] == 1 and m['minute'] == 0)
+        if old_rev < 2 and legacy_default:
+            m['freq'] = 'interval'
+            m['interval_hours'] = 24
         st['schedule'] = m
     st['last_run'] = raw.get('last_run')
+    st['settings_rev'] = 2
     return st
 
 
@@ -365,17 +390,17 @@ def relevance_reject(item: dict, node: dict, now: datetime | None = None) -> str
     node = node or {}
     title = str(item.get('title') or '')
     text = str(item.get('text') or '')
-    blob = title + '\n' + text
+    blob = (title + '\n' + text).lower()
 
     excl = node.get('exclude') or []
     if excl:
         for w in excl:
-            if w and w in blob:
+            if w and str(w).lower() in blob:
                 return '命中排除词「%s」' % w
 
     must = node.get('must_include') or []
     if must:
-        hit = [w for w in must if w and w in blob]
+        hit = [w for w in must if w and str(w).lower() in blob]
         if not hit:
             return '未命中必须包含词（%s）' % '/'.join(must[:4])
 

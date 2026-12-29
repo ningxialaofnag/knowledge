@@ -1,0 +1,220 @@
+#!/usr/bin/env python3
+"""extlib.kbdirs — 把外部采集内容同步到知识库目录，按分类建目录（2026-12-29 用户要求）。
+
+用户原话：
+> 你进来以后，肯定也要在我们知识库的目录里建相应的目录，便于知识库分类。
+
+落盘位置（知识库文档库根 = config.WORKDOCS_DIR，飞牛上是
+`/vol1/知识中枢资料/原件库/我的文档`）::
+
+    我的文档/外部采集/
+        行业标准/<来源显示名>/<原归档文件名>
+        学术文献/<来源显示名>/...
+        法律法规/<来源显示名>/...
+        技术规范/<来源显示名>/...
+        _来源台账.json?  ← 每个分类目录里一份 _来源台账.json（不被入库扫描）
+        行业标准/_来源台账.json  ← 记录每份文件的标题、来源 URL、发布机构、采集时间
+
+- 文件优先硬链接到知识库目录（同一份磁盘数据，不占双份空间），失败退回复制；
+- 分类目录一进来就建好，用户在知识库的文件目录里直接看到；
+- 主入库（bulk_ingest）会扫描 我的文档，所以这些内容也会进主知识库并参与检索；
+- 原归档 `外部采集/files/<库>/<源>/` 保持不动，来源出处记录在 `_来源台账.json`。
+"""
+from __future__ import annotations
+
+import os
+import re
+import shutil
+import sys
+from datetime import datetime
+
+BASE = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+if BASE not in sys.path:
+    sys.path.insert(0, BASE)
+
+import rag_utils as ru
+import extlib.config as cfg
+
+CAT_DIRS = {
+    'std': '行业标准',
+    'lit': '学术文献',
+    'law': '法律法规',
+    'spec': '技术规范',
+}
+LEDGER_NAME = '_来源台账.json'
+
+_RE_BAD = re.compile(r'[\x00-\x1f\\/:*?"<>|]+')
+
+
+def _safe(name: str, fallback: str = 'x', max_len: int = 60) -> str:
+    s = _RE_BAD.sub('-', str(name or '')).strip().strip('.')
+    s = re.sub(r'\s+', ' ', s)
+    return (s[:max_len].strip() or fallback)
+
+
+def _workdocs() -> str:
+    try:
+        import config as root_config
+        return str(getattr(root_config, 'WORKDOCS_DIR', '') or '')
+    except Exception:
+        return ''
+
+
+def base_dir() -> str:
+    wd = _workdocs()
+    return os.path.join(wd, '外部采集') if wd else ''
+
+
+def cat_dir(cat: str) -> str:
+    base = base_dir()
+    if not base:
+        return ''
+    return os.path.join(base, CAT_DIRS.get(cat, _safe(cat, '其他')))
+
+
+def ensure_dirs() -> list[str]:
+    """在知识库文档库里建好 外部采集/<四个分类> 目录。"""
+    base = base_dir()
+    if not base or not os.path.isdir(_workdocs()):
+        return []
+    made = []
+    for cat in cfg.CATEGORIES:
+        d = cat_dir(cat)
+        try:
+            os.makedirs(d, exist_ok=True)
+            made.append(d)
+        except OSError as e:
+            ru.log.warning('extlib 建知识库分类目录失败 %s: %s', d, e)
+    return made
+
+
+def _source_label(source_key: str, source_name: str = '') -> str:
+    name = str(source_name or '').strip()
+    if not name:
+        try:
+            import extlib.sources as sources
+            info = (sources.SOURCE_REGISTRY or {}).get(source_key) or {}
+            name = str(info.get('name') or '')
+        except Exception:
+            name = ''
+    if not name:
+        name = str(source_key or '来源').split(':', 1)[-1]
+    return _safe(name, '来源', 40)
+
+
+def _ledger_path(cat: str) -> str:
+    d = cat_dir(cat)
+    return os.path.join(d, LEDGER_NAME) if d else ''
+
+
+def _update_ledger(cat: str, rel: str, meta: dict) -> None:
+    p = _ledger_path(cat)
+    if not p:
+        return
+    data = ru.read_json(p, {}) or {}
+    if not isinstance(data, dict):
+        data = {}
+    old = data.get(rel) if isinstance(data.get(rel), dict) else {}
+    merged = dict(old)
+    for k, v in meta.items():
+        # 重复同步时不能用空值覆盖已记下的发布机构/标题等出处信息
+        if v in ('', None) and old.get(k) not in ('', None):
+            continue
+        merged[k] = v
+    data[rel] = merged
+    try:
+        ru.write_json(p, data)
+    except Exception as e:
+        ru.log.warning('extlib 写来源台账失败 %s: %s', p, e)
+
+
+def mirror_file(cat: str, source_key: str, src_path: str, *,
+                title: str = '', source_url: str = '', publisher: str = '',
+                source_name: str = '', archived_at: str = '') -> dict:
+    """把一份归档原件同步进 我的文档/外部采集/<分类>/<来源>/。"""
+    if cat not in CAT_DIRS:
+        return {'ok': False, 'error': '未知分类'}
+    src = str(src_path or '')
+    if not src or not os.path.isfile(src):
+        return {'ok': False, 'error': '归档文件不存在'}
+    wd = _workdocs()
+    if not wd or not os.path.isdir(wd):
+        return {'ok': False, 'error': '文档库目录不可用'}
+    sdir = os.path.join(cat_dir(cat), _source_label(source_key, source_name))
+    try:
+        os.makedirs(sdir, exist_ok=True)
+    except OSError as e:
+        return {'ok': False, 'error': '建目录失败: %s' % e}
+    # 保留扩展名（批量入库按扩展名挑文件；截断不能把 .pdf 截掉）
+    stem, ext = os.path.splitext(os.path.basename(src))
+    ext = ext[:12]
+    name = _safe(stem, 'document', 100) + ext
+    dst = os.path.join(sdir, name)
+    created = False
+    try:
+        if os.path.exists(dst):
+            if os.path.getsize(dst) == os.path.getsize(src):
+                pass
+            else:
+                shutil.copy2(src, dst)
+                created = True
+        else:
+            try:
+                os.link(src, dst)
+            except OSError:
+                shutil.copy2(src, dst)
+            created = True
+    except OSError as e:
+        return {'ok': False, 'error': '同步失败: %s' % e}
+    rel = os.path.join(CAT_DIRS.get(cat, cat), os.path.basename(sdir), name).replace(os.sep, '/')
+    _update_ledger(cat, rel, {
+        'title': str(title or os.path.basename(src)),
+        'source_url': str(source_url or ''),
+        'publisher': str(publisher or ''),
+        'source_key': str(source_key or ''),
+        'source_name': _source_label(source_key, source_name),
+        'archived_file': src,
+        'archived_at': str(archived_at or ''),
+        'mirrored_at': datetime.now().isoformat(timespec='seconds'),
+        'category': cat,
+        'category_dir': CAT_DIRS.get(cat, cat),
+    })
+    return {'ok': True, 'path': dst, 'created': created}
+
+
+def mirror_existing() -> dict:
+    """把归档台账里已有的文件补同步进知识库目录（部署后一次性/幂等可重跑）。"""
+    import extlib.archive as archive
+    made = ensure_dirs()
+    out = {'ok': True, 'dirs': len(made), 'mirrored': 0, 'created': 0,
+           'skipped': 0, 'failed': 0}
+    for cat in cfg.CATEGORIES:
+        cdir = archive.cat_dir(cat)
+        if not os.path.isdir(cdir):
+            continue
+        try:
+            names = [n for n in os.listdir(cdir)
+                     if os.path.isdir(os.path.join(cdir, n))]
+        except OSError:
+            continue
+        for source in names:
+            man = archive._load_manifest(cat, source)
+            items = man.get('items') if isinstance(man, dict) else None
+            if not isinstance(items, dict):
+                continue
+            for url, ent in items.items():
+                if not isinstance(ent, dict):
+                    continue
+                src = str(ent.get('file') or '')
+                if not src or not os.path.isfile(src):
+                    continue
+                rec = mirror_file(cat, source, src,
+                                  title=ent.get('title') or '',
+                                  source_url=url,
+                                  archived_at=ent.get('fetched_at') or '')
+                if rec.get('ok'):
+                    out['mirrored'] += 1
+                    out['created' if rec.get('created') else 'skipped'] += 1
+                else:
+                    out['failed'] += 1
+    return out

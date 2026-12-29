@@ -112,7 +112,7 @@ def is_due(now: datetime | None = None) -> tuple[bool, str]:
 
 
 def run_if_due(trigger: str = 'schedule', *, categories=None,
-               limit_per_source: int = 20, retries: int = 3) -> dict:
+               limit_per_source: int | None = None, retries: int = 3) -> dict:
     """到点才跑 run()；没到点立刻返回 skipped（cron 每 10 分钟调它）。"""
     due, reason = is_due()
     if not due:
@@ -256,15 +256,36 @@ def _ingest_one(cat: str, item: dict, retries: int) -> tuple[str, str, str]:
 
 
 def _organize_archive(cat: str, key: str, item: dict) -> None:
-    """S-617：外部采集成品入库后，把归档原件也写出整理副本；失败不影响采集。"""
+    """S-617：外部采集成品入库后，把归档原件也写出整理副本；失败不影响采集。
+
+    2026-12-29 用户要求：同时同步进知识库目录 `我的文档/外部采集/<分类>/<来源>/`，
+    便于知识库分类（见 extlib.kbdirs）。两件事各自 try，一个失败不拖累另一个。
+    """
+    ent = {}
+    try:
+        ent = archive.lookup(cat, key, item.get('source_url') or '')
+    except Exception:
+        ent = {}
+    path = str(ent.get('file') or '')
+    if path and os.path.isfile(path):
+        try:
+            import extlib.kbdirs as kbdirs
+            kbdirs.mirror_file(
+                cat, key, path,
+                title=ent.get('title') or item.get('title') or '',
+                source_url=item.get('source_url') or '',
+                publisher=item.get('publisher') or '',
+                source_name=item.get('source_name') or '',
+                archived_at=ent.get('fetched_at') or '')
+        except Exception as e:  # noqa: BLE001
+            ru.log.warning('extlib 同步知识库目录失败 %s: %s',
+                           item.get('source_url', '')[:100], e)
     try:
         import config as root_config
         root = getattr(root_config, 'KNOWLEDGE_ROOT', '') or ''
         if not root:
             return
         import organizer
-        ent = archive.lookup(cat, key, item.get('source_url') or '')
-        path = str(ent.get('file') or '')
         if not path or not os.path.isfile(path):
             return
         rec = organizer.organize_file(
@@ -282,11 +303,20 @@ def _organize_archive(cat: str, key: str, item: dict) -> None:
 # 一轮采集
 # --------------------------------------------------------------------------
 def run(*, trigger: str = 'manual', categories: list[str] | None = None,
-        limit_per_source: int = 20, retries: int = 3) -> dict:
-    """跑一轮采集，返回契约结构（外加 duration_ms 等便于排查的字段）。"""
+        limit_per_source: int | None = None, retries: int = 3) -> dict:
+    """跑一轮采集，返回契约结构（外加 duration_ms 等便于排查的字段）。
+
+    limit_per_source 为 None → 用各库设置里的「每源每次」；设置为 0 = 不限
+    （有新的、相关的都采，2026-12-29 用户要求）。显式传数字时作为上限封顶。
+    """
     cats = [c for c in (categories or list(cfg.CATEGORIES)) if c in cfg.CATEGORIES]
     started_dt = datetime.now()
     run_id = started_dt.strftime('%Y%m%d_%H%M%S') + '_' + uuid.uuid4().hex[:6]
+    try:
+        import extlib.kbdirs as kbdirs
+        kbdirs.ensure_dirs()
+    except Exception as e:                 # 目录没建好不能挡采集
+        ru.log.warning('extlib 建知识库分类目录失败: %s', e)
     log_lines = [
         '%s  run=%s trigger=%s categories=%s limit=%s retries=%s'
         % (started_dt.isoformat(timespec='seconds'), run_id, trigger,
@@ -353,14 +383,21 @@ def run(*, trigger: str = 'manual', categories: list[str] | None = None,
     for key, info in active:
         cat = info.get('category')
         node = cat_cfg.get(cat) or {}
-        limit = max(1, min(int(limit_per_source),
-                           int(node.get('max_per_source') or limit_per_source)))
-        kw = node.get('keywords') or []
+        per_cfg = int(node.get('max_per_source') or 0)
+        if limit_per_source is None:
+            limit = per_cfg if per_cfg > 0 else 0
+        else:
+            explicit = max(1, int(limit_per_source))
+            limit = min(explicit, per_cfg) if per_cfg > 0 else explicit
+        # 0 表示「全部新增、不设小上限」。给采集源一个足够大的安全上限
+        # （防站点异常导致无限翻页），实际由站点分页用尽自然结束。
+        fetch_limit = limit if limit > 0 else 1000
+        kw = node.get('keywords') or cfg.DEFAULT_KEYWORDS.get(cat) or []
         # 抓这一层就带去重上下文：同 URL 在复查期内直接读归档原件，不联网
         try:
             with archive.scope(cat, key, int(node.get('recheck_days') or 0)):
                 cands, failed_flag, errors = _fetch_with_retry(
-                    key, info, limit, retries, log_lines, keywords=kw)
+                    key, info, fetch_limit, retries, log_lines, keywords=kw)
         except Exception as e:                 # 兜底：调度层自己也不能崩
             cands, failed_flag = [], 1
             errors = [f'{key}: 调度异常 {type(e).__name__}: {e}']
@@ -380,7 +417,12 @@ def run(*, trigger: str = 'manual', categories: list[str] | None = None,
                 continue
             # 用户设的相关性条件（必须包含 / 排除 / 最少字数 / 只看近期），
             # 命中就丢弃并记原因，页面上能看见「为什么不采这条」。
-            reject = cfg.relevance_reject(item, node)
+            # 用户没单独填「必须包含」时，把「采什么（关键词）」也当作相关性条件：
+            # 不相关的采进来没有用（2026-12-29 用户明确要求）。关键词为空才不限。
+            rel_node = dict(node)
+            if not (rel_node.get('must_include') or []):
+                rel_node['must_include'] = list(kw or [])
+            reject = cfg.relevance_reject(item, rel_node)
             if reject:
                 filtered += 1
                 log_lines.append('%s  source=%s 按相关性丢弃: %s（%s）'
@@ -534,7 +576,8 @@ def main(argv=None) -> int:
                     help='按 state.schedule 判断到点没有，到点才跑（cron 每 10 分钟调）')
     ap.add_argument('--trigger', default='manual',
                     choices=['manual', 'cron', 'schedule'], help='运行来源标记')
-    ap.add_argument('--limit', type=int, default=20, help='每个源最多取多少篇')
+    ap.add_argument('--limit', type=int, default=None,
+                    help='每个源最多取多少篇；缺省跟各库设置（0=不限，有新的都采）')
     ap.add_argument('--categories', default='',
                     help='std,lit,law,spec；缺省四个库都采（库自己的「只手动采集」仍生效）')
     ap.add_argument('--retries', type=int, default=3, help='失败重试次数')

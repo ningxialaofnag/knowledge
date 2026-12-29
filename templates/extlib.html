@@ -441,7 +441,7 @@ const STATUS_META = {
   superseded: {text: '已作废', cls: 'gray'}
 };
 const WEEK_NAMES = ['周一', '周二', '周三', '周四', '周五', '周六', '周日'];
-const DEFAULT_SCHEDULE = {enabled: true, freq: 'weekly', weekday: 6, monthday: 1,
+const DEFAULT_SCHEDULE = {enabled: true, freq: 'interval', weekday: 6, monthday: 1,
   hour: 1, minute: 0, interval_hours: 24};
 
 let libState = {};
@@ -885,7 +885,7 @@ function normSettings(data) {
         table: c.table, enabled: c.enabled !== false, mode: c.mode === 'manual' ? 'manual' : 'auto',
         sources: Array.isArray(c.sources) ? c.sources.slice() : [],
         keywords: Array.isArray(c.keywords) ? c.keywords.slice() : [],
-        max_per_source: Number(c.max_per_source) || 20,
+        max_per_source: (c.max_per_source == null ? 0 : Number(c.max_per_source)),
         custom_sources: Array.isArray(c.custom_sources) ? c.custom_sources.slice() : [],
         must_include: Array.isArray(c.must_include) ? c.must_include.slice() : [],
         exclude: Array.isArray(c.exclude) ? c.exclude.slice() : [],
@@ -997,7 +997,7 @@ function panelCat(cat) {
           '<option value="manual"' + (cat.mode === 'manual' ? ' selected' : '') + '>只手动采集</option>' +
         '</select>' +
         '<label style="min-width:auto">每源每次</label>' +
-        '<input class="num-input" type="number" min="1" max="100" value="' + cat.max_per_source + '" data-max="' + cat.key + '">' +
+        '<input class="num-input" type="number" min="0" max="100000" value="' + cat.max_per_source + '" title="0 = 不限，有新的相关条目都采" data-max="' + cat.key + '">' +
         '<span class="sub">条</span>' +
         '<span class="sp" style="flex:1"></span>' +
         '<button class="btn sm" type="button" data-runcat="' + cat.key + '">只采这个库</button>' +
@@ -1158,7 +1158,7 @@ function bindPanelEvents() {
   $$('#setPanel input[data-max]').forEach(function (el) {
     el.addEventListener('change', function () {
       const cat = catEdit(el.dataset.max); if (!cat) return;
-      cat.max_per_source = Math.max(1, Math.min(100, Number(el.value) || 20));
+      cat.max_per_source = Math.max(0, Math.min(100000, Number(el.value) || 0));
       el.value = cat.max_per_source; markSetDirty();
     });
   });

@@ -254,6 +254,8 @@ def test_config_switch():
               (st['schedule']['weekday'], st['schedule']['hour'],
                st['schedule']['minute']) == (6, 1, 0), st['schedule'])
         check('缺省定时开关开着', st['schedule']['enabled'] is True, st['schedule'])
+        check('缺省定时：每 24 小时一次', st['schedule']['freq'] == 'interval' and st['schedule']['interval_hours'] == 24, st['schedule'])
+        check('缺省每源条数 0=不限', all(st[c]['max_per_source'] == 0 for c in cfg.CATEGORIES))
         check('is_enabled std 缺省 True', cfg.is_enabled('std') is True)
 
         st = cfg.set_enabled('std', False)
@@ -445,16 +447,11 @@ def test_runs_json_persisted():
 def test_is_due():
     print('\n== is_due 定时判断 ==')
     with Env():
-        # 找一个确定的周日做基准（2026-12-06 是周日，先断言，避免日期算错）
+        # 2026-12-29 用户要求：默认每 24 小时一次；从未跑过 → 第一轮马上到点
         sunday = datetime(2026, 12, 6, 0, 30)
         check('基准日确实是周日', sunday.weekday() == 6, sunday.weekday())
-
         due, reason = collector.is_due(sunday)
-        check('未到点（周日 00:30 < 01:00）', (due, reason) == (False, '未到点'),
-              (due, reason))
-
-        due, reason = collector.is_due(datetime(2026, 12, 6, 1, 1))
-        check('到点（周日 01:01，从未跑过）', (due, reason) == (True, '到点'),
+        check('默认 24 小时 · 从未跑过 → 到点', (due, reason) == (True, '到点'),
               (due, reason))
 
         st = cfg.load_state()
@@ -462,28 +459,23 @@ def test_is_due():
                           'trigger': 'cron', 'ok': True}
         cfg.save_state(st)
         due, reason = collector.is_due(datetime(2026, 12, 6, 1, 11))
-        check('本轮已跑过（last_run 晚于应跑时刻）',
-              (due, reason) == (False, '本轮已跑过'), (due, reason))
-
-        due, reason = collector.is_due(datetime(2026, 12, 7, 12, 0))
-        check('下周一未到点（等下一个周日）', (due, reason) == (False, '未到点'),
-              (due, reason))
+        check('跑过 6 分钟后 · 未到点（等 24 小时）',
+              (due, reason) == (False, '未到点'), (due, reason))
+        due, reason = collector.is_due(datetime(2026, 12, 7, 1, 6))
+        check('满 24 小时 → 到点', (due, reason) == (True, '到点'), (due, reason))
 
         cfg.set_schedule(enabled=False)
-        due, reason = collector.is_due(datetime(2026, 12, 6, 2, 0))
+        due, reason = collector.is_due(datetime(2026, 12, 7, 2, 0))
         check('未启用定时采集', (due, reason) == (False, '未启用定时采集'),
               (due, reason))
 
-        # 改 schedule 立刻生效：周三 14:00，默认周日 → 未到点；改成周三 13:00 → 到点
+        # 用户改成「每周三 13:00」立刻生效
         wed = datetime(2026, 12, 9, 14, 0)
         check('基准日确实是周三', wed.weekday() == 2, wed.weekday())
-        cfg.save_state(cfg.default_state())        # 清掉 last_run
+        cfg.save_state(cfg.default_state())
+        cfg.set_schedule(enabled=True, freq='weekly', weekday=2, hour=13, minute=0)
         due, reason = collector.is_due(wed)
-        check('默认周日 → 周三未到点', (due, reason) == (False, '未到点'), (due, reason))
-
-        cfg.set_schedule(enabled=True, weekday=2, hour=13, minute=0)
-        due, reason = collector.is_due(wed)
-        check('改成周三 13:00 → 立刻到点', (due, reason) == (True, '到点'),
+        check('改成每周三 13:00 → 周三 14:00 到点', (due, reason) == (True, '到点'),
               (due, reason))
 
         cfg.set_schedule(hour=23, minute=0)
@@ -566,7 +558,7 @@ def test_settings_v2():
         st = cfg.load_state()
         check('旧状态迁移：std 关闭保留', st['std']['enabled'] is False, st['std'])
         check('旧状态迁移：其余库仍默认开', st['lit']['enabled'] is True, st['lit'])
-        check('旧状态迁移：频率回落每周', st['schedule']['freq'] == 'weekly', st['schedule'])
+        check('旧状态迁移：旧默认周日 01:00 → 每 24 小时', st['schedule']['freq'] == 'interval' and st['schedule']['interval_hours'] == 24, st['schedule'])
 
 
 # --------------------------------------------------------------------------
@@ -927,6 +919,7 @@ def test_archive_end_to_end_http():
             st['law'] = dict(st['law'], sources=[],
                              custom_sources=[{'name': '本机测试栏目',
                                               'url': f'http://127.0.0.1:{port}/index.html'}],
+                             keywords=['安全防护', '修订'],
                              recheck_days=7, must_include=[], exclude=[],
                              min_chars=0, max_age_days=0)
             cfg.save_state(st)
@@ -973,6 +966,90 @@ def ru_json_runs():
     return ru.read_json(cfg.runs_path(), default=[]) or []
 
 
+def test_collect_all_new_and_relevance():
+    print('\n== 采集默认不限条数 + 只收与知识库相关的条目（2026-12-29） ==')
+    with Env():
+        html = '<html><body><p>医疗机构的污水排放管理要求，本文件供医疗机构执行。</p></body></html>'
+        off = html + html
+
+        def stub(limit=20, keywords=None):
+            docs = []
+            for i in range(5):
+                docs.append(_doc(title='电力标准%d' % i, url='https://example.com/e%d' % i,
+                                 text=LONG_TEXT + '\n\n电力标准正文。', doc_type='html'))
+            docs.append(_doc(title='医疗机构水污染物排放标准', url='https://example.com/off',
+                             text=off, doc_type='html'))
+            if limit and limit < len(docs):
+                docs = docs[:limit]
+            return docs
+
+        sources.SOURCE_REGISTRY = _stub_registry(stub)
+        st = cfg.load_state()
+        st['std'] = dict(st['std'], keywords=['电力'], max_per_source=0,
+                         must_include=[], exclude=[], min_chars=0, max_age_days=0)
+        cfg.save_state(st)
+        rec = collector.run(trigger='manual', categories=['std'], retries=1)
+        check('每源 0=不限：返回的 5 条相关全部入库', rec['totals']['ingested'] == 5, rec['totals'])
+        check('不相关的 1 条被过滤掉', rec['totals']['filtered'] == 1, rec['totals'])
+        check('来源记录 fetched=6', rec['sources'][0]['fetched'] == 6, rec['sources'][0])
+
+        rec2 = collector.run(trigger='manual', categories=['std'],
+                             limit_per_source=2, retries=1)
+        check('显式上限 2 仍生效（fetched=2）', rec2['sources'][0]['fetched'] == 2,
+              rec2['sources'][0])
+        check('已入库的不重复入库', rec2['totals']['ingested'] == 0, rec2['totals'])
+
+        # 旧 state.json 无 settings_rev：旧默认「每源 20 条」迁移为 0=不限
+        with open(cfg.state_path(), 'w', encoding='utf-8') as f:
+            json.dump({'std': {'max_per_source': 20}}, f, ensure_ascii=False)
+        st2 = cfg.load_state()
+        check('旧默认每源 20 → 0=不限', st2['std']['max_per_source'] == 0, st2['std'])
+        check('旧状态默认定时 → 每 24 小时', st2['schedule']['freq'] == 'interval'
+              and st2['schedule']['interval_hours'] == 24, st2['schedule'])
+
+
+def test_kbdirs_mirror():
+    print('\n== 外部采集内容同步进知识库分类目录 + 来源台账（2026-12-29） ==')
+    import config as rootcfg
+    import extlib.kbdirs as kbdirs
+    tmp = tempfile.mkdtemp(prefix='extlib_kbdirs_')
+    wd = os.path.join(tmp, '我的文档')
+    os.makedirs(wd)
+    saved = rootcfg.WORKDOCS_DIR
+    rootcfg.WORKDOCS_DIR = wd
+    try:
+        dirs = kbdirs.ensure_dirs()
+        check('知识库目录下建出 4 个分类目录', len(dirs) == 4
+              and all(os.path.isdir(d) for d in dirs), dirs)
+        names = sorted(os.listdir(os.path.join(wd, '外部采集')))
+        check('分类目录名是中文', set(names) == {'行业标准', '学术文献', '技术规范', '法律法规'}, names)
+
+        src_dir = os.path.join(tmp, 'archive')
+        os.makedirs(src_dir)
+        src = os.path.join(src_dir, '电力标准__abcd1234.html')
+        with open(src, 'w', encoding='utf-8') as f:
+            f.write('<html><body>电力标准正文</body></html>')
+        rec = kbdirs.mirror_file('std', 'openstd', src, title='电力标准',
+                                 source_url='https://example.com/std/1',
+                                 publisher='国家标准委')
+        check('同步成功', rec.get('ok') and os.path.isfile(rec.get('path') or ''), rec)
+        p = rec.get('path') or ''
+        check('落在 我的文档/外部采集/行业标准/<来源名>/',
+              os.sep.join(p.split(os.sep)[-4:-1]) == os.path.join('外部采集', '行业标准', '全国标准信息公共服务平台'),
+              p)
+        rec2 = kbdirs.mirror_file('std', 'openstd', src, title='电力标准',
+                                  source_url='https://example.com/std/1')
+        check('重复同步不重复写', rec2.get('ok') and rec2.get('created') is False, rec2)
+        led = os.path.join(os.path.dirname(os.path.dirname(p)), '_来源台账.json')
+        data = json.load(open(led, encoding='utf-8'))
+        check('来源台账记录 URL / 标题 / 发布机构', any(
+            v.get('source_url') == 'https://example.com/std/1' and v.get('title') == '电力标准'
+            and v.get('publisher') == '国家标准委' for v in data.values()), data)
+    finally:
+        rootcfg.WORKDOCS_DIR = saved
+        shutil.rmtree(tmp, ignore_errors=True)
+
+
 TESTS = [
     test_dedupe,
     test_version_supersede,
@@ -991,6 +1068,8 @@ TESTS = [
     test_fetch_document_no_redownload,
     test_collector_archive_counts,
     test_archive_end_to_end_http,
+    test_collect_all_new_and_relevance,
+    test_kbdirs_mirror,
 ]
 
 

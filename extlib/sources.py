@@ -204,36 +204,52 @@ def fetch_openstd(limit: int = 20, keywords=None) -> list[dict]:
         for kw in ([k for k in (keywords or []) if k] or OPENSTD_QUERIES):
             if len(out) >= limit:
                 break
-            q = urllib.parse.urlencode({'searchText': kw, 'pageNumber': 1,
-                                       'pageSize': per})
-            data = fetcher.fetch_json(OPENSTD_SEARCH + '?' + q, timeout=25, retries=1)
-            if not isinstance(data, dict):
-                continue
-            for row in (data.get('rows') or []):
-                if len(out) >= limit:
+            # 2026-12-29：以前只取第 1 页 20 条（“电力”实测 total=629）。
+            # 现在按 pageNumber 翻页直到取完/达到 limit；metadata-only，开销小。
+            page = 1
+            while len(out) < limit and page <= 200:
+                q = urllib.parse.urlencode({'searchText': kw, 'pageNumber': page,
+                                           'pageSize': per})
+                data = fetcher.fetch_json(OPENSTD_SEARCH + '?' + q, timeout=25, retries=1)
+                if not isinstance(data, dict):
                     break
-                code = _plain(row.get('C_STD_CODE'))
-                name = _plain(row.get('C_C_NAME') or row.get('C_EN_NAME'))
-                std_no = _std_no(code)
-                if not std_no or not name or std_no in seen:
-                    continue
-                seen.add(std_no)
-                state = _plain(row.get('STATE'))
-                act = _plain(row.get('ACT_DATE'))
-                detail = ''
-                if row.get('id'):
-                    detail = 'https://std.samr.gov.cn/gb/search/gbDetailed?id=' + str(row['id'])
-                text = f'{std_no} {name}'
-                if state:
-                    text += f'\n状态：{state}'
-                if act:
-                    text += f'\n发布日期：{act}'
-                text += '\n来源：国家标准全文公开系统（仅元数据，全文见官网/购买）'
-                out.append(_cand(
-                    title=f'{std_no} {name}', source_url=detail or OPENSTD_HOME,
-                    publisher='国家标准化管理委员会', text=text,
-                    std_no=std_no, pub_date=_date_from(act), impl_date='',
-                    doc_type='txt', source_name='openstd'))
+                rows = data.get('rows') or []
+                if not rows:
+                    break
+                for row in rows:
+                    if len(out) >= limit:
+                        break
+                    code = _plain(row.get('C_STD_CODE'))
+                    name = _plain(row.get('C_C_NAME') or row.get('C_EN_NAME'))
+                    std_no = _std_no(code)
+                    if not std_no or not name or std_no in seen:
+                        continue
+                    seen.add(std_no)
+                    state = _plain(row.get('STATE'))
+                    act = _plain(row.get('ACT_DATE'))
+                    detail = ''
+                    if row.get('id'):
+                        detail = 'https://std.samr.gov.cn/gb/search/gbDetailed?id=' + str(row['id'])
+                    text = f'{std_no} {name}'
+                    if state:
+                        text += f'\n状态：{state}'
+                    if act:
+                        text += f'\n发布日期：{act}'
+                    text += '\n来源：国家标准全文公开系统（仅元数据，全文见官网/购买）'
+                    out.append(_cand(
+                        title=f'{std_no} {name}', source_url=detail or OPENSTD_HOME,
+                        publisher='国家标准化管理委员会', text=text,
+                        std_no=std_no, pub_date=_date_from(act), impl_date='',
+                        doc_type='txt', source_name='openstd'))
+                try:
+                    total = int(data.get('total') or 0)
+                except (TypeError, ValueError):
+                    total = 0
+                if total and page * per >= total:
+                    break
+                if len(rows) < per:
+                    break
+                page += 1
     except Exception as e:
         ru.log.warning('extlib [openstd] 采集异常: %s', e)
     return out[:limit]
@@ -434,17 +450,17 @@ def fetch_github(limit: int = 20, keywords=None) -> list[dict]:
         repos = []
         seen_repo = set()
         for q in GITHUB_QUERIES:
-            if len(repos) >= 8:
+            if len(repos) >= 15:
                 break
             data = _gh_api('/search/repositories',
-                           {'q': q, 'per_page': 6, 'sort': 'stars', 'order': 'desc'})
+                           {'q': q, 'per_page': 8, 'sort': 'stars', 'order': 'desc'})
             for item in (data or {}).get('items') or []:
                 full = item.get('full_name') or ''
                 if not full or full in seen_repo or not _repo_relevant(item):
                     continue
                 seen_repo.add(full)
                 repos.append(item)
-                if len(repos) >= 8:
+                if len(repos) >= 15:
                     break
 
         for repo in repos:
@@ -460,7 +476,7 @@ def fetch_github(limit: int = 20, keywords=None) -> list[dict]:
             files.sort(key=lambda c: _gh_file_rank(str(c.get('name') or '')))
             picked = 0
             for f in files:
-                if len(out) >= limit or picked >= 3:
+                if len(out) >= limit or picked >= 5:
                     break
                 name = str(f.get('name') or '')
                 if _gh_file_rank(name) >= 9:
@@ -522,33 +538,53 @@ def fetch_arxiv(limit: int = 20, keywords=None) -> list[dict]:
     """用 export.arxiv.org 的 Atom 接口取标题/摘要/链接；只入摘要，不下载 PDF。"""
     out: list[dict] = []
     try:
-        params = {
-            'search_query': ARXIV_QUERY,
-            'start': 0,
-            'max_results': max(1, min(int(limit), 50)),
-            'sortBy': 'submittedDate',
-            'sortOrder': 'descending',
-        }
-        url = ARXIV_API + '?' + urllib.parse.urlencode(params)
-        r = fetcher.fetch(url, timeout=30, retries=1)
-        if not r['ok']:
-            ru.log.info('extlib [arxiv] 接口未取到: %s', r.get('error') or r.get('reason') or '-')
-            return []
-        for entry in re.findall(r'(?is)<entry>(.*?)</entry>', r['text'])[:limit]:
-            title = _xml_tag(entry, 'title')
-            summary = _xml_tag(entry, 'summary')
-            link = _xml_tag(entry, 'id')
-            published = _xml_tag(entry, 'published')[:10]
-            # arXiv 的 <id> 仍是 http://arxiv.org/abs/...，统一升到 https 再入库
-            if link.startswith('http://'):
-                link = 'https://' + link[len('http://'):]
-            if not title or not summary or not link.startswith('https://'):
-                continue
-            out.append(_cand(
-                title=title, source_url=link, publisher='arXiv',
-                text=f'{title}\n\n摘要：{summary}',
-                std_no='', pub_date=published, impl_date='',
-                doc_type='txt', source_name='arxiv'))
+        # 2026-12-29：以前写死 "cyber security" 且只取 50 条，会混入非电力的
+        # 网络安全论文且总量被截断。现在用知识库领域关键词构造查询并翻页。
+        kws = [str(k).strip() for k in (keywords or []) if str(k).strip()]
+        if kws:
+            kw_clause = ' OR '.join('all:"%s"' % k.replace('"', ' ') for k in kws[:12])
+            query = '(cat:eess.SY OR cat:eess.SE OR cat:eess.PS OR cat:cs.CR) AND (' + kw_clause + ')'
+        else:
+            query = ARXIV_QUERY
+        per = max(1, min(int(limit), 50))
+        start = 0
+        for _page in range(20):
+            if len(out) >= limit:
+                break
+            params = {
+                'search_query': query,
+                'start': start,
+                'max_results': per,
+                'sortBy': 'submittedDate',
+                'sortOrder': 'descending',
+            }
+            url = ARXIV_API + '?' + urllib.parse.urlencode(params)
+            r = fetcher.fetch(url, timeout=30, retries=1)
+            if not r['ok']:
+                ru.log.info('extlib [arxiv] 接口未取到: %s', r.get('error') or r.get('reason') or '-')
+                break
+            entries = re.findall(r'(?is)<entry>(.*?)</entry>', r['text'])
+            if not entries:
+                break
+            for entry in entries:
+                if len(out) >= limit:
+                    break
+                title = _xml_tag(entry, 'title')
+                summary = _xml_tag(entry, 'summary')
+                link = _xml_tag(entry, 'id')
+                published = _xml_tag(entry, 'published')[:10]
+                if link.startswith('http://'):
+                    link = 'https://' + link[len('http://'):]
+                if not title or not summary or not link.startswith('https://'):
+                    continue
+                out.append(_cand(
+                    title=title, source_url=link, publisher='arXiv',
+                    text=f'{title}\n\n摘要：{summary}',
+                    std_no='', pub_date=published, impl_date='',
+                    doc_type='txt', source_name='arxiv'))
+            if len(entries) < per:
+                break
+            start += per
     except Exception as e:
         ru.log.warning('extlib [arxiv] 采集异常: %s', e)
     return out[:limit]
