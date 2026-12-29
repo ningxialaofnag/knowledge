@@ -5,7 +5,9 @@
   1. 落盘：data/conversations/YYYY-MM-DD.json
      —— 按天一个文件，与既有对话库同格式（session/seq/role/time/ts/text），
         OpenClaw 的对话已在里面，DSH 的追加进去（session 前缀 dsh:），互不覆盖。
-  2. 入库：按「会话×天」切成 6 条一组的块，source = 对话/dsh/{day}#{sid8}-{k}，
+  2. 入库：按「会话×天」切成 6 条一组的块，按来源分前缀（与写作取素材的
+     convfetch.SOURCE_ALIASES 对齐）：DSH → 对话/dsh/{day}#{sid8}-{k}，
+     豆包 → 对话/豆包/{day}#db{hash6}-{k}，小蜜/WorkBuddy → 对话/xiaomi/{day}#xm{sid6}-{k}。
      只用内容哈希判变化，活跃会话每次只重嵌最后 1 块。
 
 用法：
@@ -568,6 +570,26 @@ def sync_doubao(state, verbose=True):
 def chunk_and_ingest(state, verbose=True):
     """按 会话×天 切块入库；内容哈希不变就跳过。
     先算「待入库清单」（不加载模型），空则直接返回——空闲轮次 0 模型开销。"""
+    # 2.0.83 迁移：旧版把 xiaomi/bus 也写进了 对话/dsh/ 前缀，与写作检索点名的
+    # 对话/xiaomi 不一致，那些块按来源取素材时永远取不到。这里先摘掉旧块，
+    # 随后按正确前缀重新生成（内容哈希未变也会因 source 变化重新入库一遍）。
+    legacy = []
+    for key in list((state.get('chunks') or {}).keys()):
+        if not key.startswith('对话/dsh/') or '#' not in key:
+            continue
+        tag = key.split('#', 1)[1]
+        if tag.startswith('xm') or tag.startswith('bus-'):
+            legacy.append(key)
+    if legacy:
+        import wiki_engine as wiki
+        for key in legacy:
+            try:
+                wiki.delete_source(key)
+            except Exception:
+                continue
+            state['chunks'].pop(key, None)
+        save_state(state)
+
     files = sorted(glob.glob(os.path.join(CONV_DIR, '*.json')))
     pending = []
     for path in files:
@@ -582,17 +604,24 @@ def chunk_and_ingest(state, verbose=True):
             if not isinstance(m, dict):
                 continue
             sid = m.get('session') or ''
-            if not (sid.startswith('dsh:') or sid == 'bus' or sid.startswith('xiaomi')):
+            if not (sid.startswith('dsh:') or sid == 'bus'
+                    or sid.startswith('xiaomi') or sid.startswith('doubao')):
                 continue
             groups.setdefault(sid, []).append(m)
         for sid, arr in groups.items():
             arr.sort(key=lambda x: (x.get('ts') or 0, x.get('seq') or 0))
             if sid == 'bus':
                 tag = 'bus'
+                prefix = '对话/xiaomi'
             elif sid.startswith('xiaomi'):
                 tag = 'xm' + (sid.split(':', 1)[1][:6] if ':' in sid else '')
+                prefix = '对话/xiaomi'
+            elif sid.startswith('doubao'):
+                tag = 'db' + hashlib.sha1(sid.encode('utf-8')).hexdigest()[:6]
+                prefix = '对话/豆包'
             else:
                 tag = sid.replace('dsh:', '')[:8]
+                prefix = '对话/dsh'
             for k in range(0, len(arr), CHUNK_MSGS):
                 part = arr[k:k + CHUNK_MSGS]
                 text = '\n'.join(
@@ -600,7 +629,7 @@ def chunk_and_ingest(state, verbose=True):
                     for p in part)
                 if len(text.strip()) < 20:
                     continue
-                source = f'对话/dsh/{day}#{tag}-{k // CHUNK_MSGS:02d}'
+                source = f'{prefix}/{day}#{tag}-{k // CHUNK_MSGS:02d}'
                 h = hashlib.sha1(text.encode('utf-8')).hexdigest()[:16]
                 if state['chunks'].get(source) == h:
                     continue
