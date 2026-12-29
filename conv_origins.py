@@ -132,4 +132,9 @@ def message_origin(message: dict, remote_labels=None) -> tuple[str, str]:
         oid, label = _LEGACY[_session_kind(msg.get('session'))]
     elif remote_labels:
         label = remote_labels.get(oid) or label
+    # 对话记录里的来源软件（Apple Music / 看谱软件 / 知识中枢 …）：跟着会话显示，
+    # 不改来源 id，也不影响远程来源改名。
+    app = str(msg.get('app_label') or '').strip()
+    if app and app not in label:
+        label = (label + ' · ' + app) if label else app
     return oid, label

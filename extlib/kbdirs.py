@@ -7,16 +7,21 @@
 落盘位置（知识库文档库根 = config.WORKDOCS_DIR，飞牛上是
 `/vol1/知识中枢资料/原件库/我的文档`）::
 
-    我的文档/外部采集/
-        行业标准/<来源显示名>/<原归档文件名>
-        学术文献/<来源显示名>/...
-        法律法规/<来源显示名>/...
-        技术规范/<来源显示名>/...
-        _来源台账.json?  ← 每个分类目录里一份 _来源台账.json（不被入库扫描）
-        行业标准/_来源台账.json  ← 记录每份文件的标题、来源 URL、发布机构、采集时间
+    我的文档/
+        行业标准/<标题>.<ext>
+        学术文献/<标题>.<ext>
+        技术规范/<标题>.<ext>
+        法律法规/<标题>.<ext>
+        政策/<标题>.<ext>
+        制度/<标题>.<ext>
+        <分类目录>/_来源台账.json  ← 记录每份文件的标题、来源 URL、发布机构、采集时间
 
 - 文件优先硬链接到知识库目录（同一份磁盘数据，不占双份空间），失败退回复制；
-- 分类目录一进来就建好，用户在知识库的文件目录里直接看到；
+- 分类目录一进来就建好，用户在知识库的文件目录里直接看到；不再套
+  `外部采集/` 和来源名两层，文件名去掉归档用的 `__<sha8>` 后缀；
+- 法律法规库按标题再分：末尾是「法」「条例」的进 法律法规，「办法/规定/
+  细则/规则/制度/规范/标准/准则/导则/规程」进 制度，其余（通知、意见、
+  规划、计划等）进 政策；
 - 主入库（bulk_ingest）会扫描 我的文档，所以这些内容也会进主知识库并参与检索；
 - 原归档 `外部采集/files/<库>/<源>/` 保持不动，来源出处记录在 `_来源台账.json`。
 """
@@ -42,15 +47,39 @@ CAT_DIRS = {
     'law': '法律法规',
     'spec': '技术规范',
 }
+LAW_SUBDIRS = ('法律法规', '政策', '制度')
+ALL_DIRS = ('学术文献', '技术规范', '行业标准') + LAW_SUBDIRS
 LEDGER_NAME = '_来源台账.json'
 
 _RE_BAD = re.compile(r'[\x00-\x1f\\/:*?"<>|]+')
+_RE_HASH_SUFFIX = re.compile(r'__[0-9a-f]{8}$')
 
 
 def _safe(name: str, fallback: str = 'x', max_len: int = 60) -> str:
     s = _RE_BAD.sub('-', str(name or '')).strip().strip('.')
     s = re.sub(r'\s+', ' ', s)
     return (s[:max_len].strip() or fallback)
+
+
+def _clean_stem(stem: str) -> str:
+    """去掉归档文件名末尾的 __<8位sha> 去重后缀，便于直接辨认与改名。"""
+    return _RE_HASH_SUFFIX.sub('', str(stem or '').strip())
+
+
+def law_subdir(title: str = '') -> str:
+    """法律法规库按文档性质分到 法律法规 / 政策 / 制度 三个文件夹。"""
+    t = _clean_stem(os.path.splitext(os.path.basename(str(title or '')))[0])
+    if re.search(r'(办法|规定|细则|规则|制度|规范|标准|准则|导则|规程|守则)', t):
+        return '制度'
+    if re.search(r'(条例|法)$', t) or re.search(r'中华人民共和国.*法', t):
+        return '法律法规'
+    return '政策'
+
+
+def _subdir_for(cat: str, title: str = '') -> str:
+    if cat == 'law':
+        return law_subdir(title)
+    return CAT_DIRS.get(cat, _safe(cat, '其他'))
 
 
 def _workdocs() -> str:
@@ -63,24 +92,24 @@ def _workdocs() -> str:
 
 def base_dir() -> str:
     wd = _workdocs()
-    return os.path.join(wd, '外部采集') if wd else ''
+    return wd
 
 
-def cat_dir(cat: str) -> str:
+def cat_dir(cat: str, title: str = '') -> str:
     base = base_dir()
     if not base:
         return ''
-    return os.path.join(base, CAT_DIRS.get(cat, _safe(cat, '其他')))
+    return os.path.join(base, _subdir_for(cat, title))
 
 
 def ensure_dirs() -> list[str]:
-    """在知识库文档库里建好 外部采集/<四个分类> 目录。"""
+    """在知识库文档库根下建好各分类目录（每个类别一个文件夹）。"""
     base = base_dir()
     if not base or not os.path.isdir(_workdocs()):
         return []
     made = []
-    for cat in cfg.CATEGORIES:
-        d = cat_dir(cat)
+    for sub in ALL_DIRS:
+        d = os.path.join(base, sub)
         try:
             os.makedirs(d, exist_ok=True)
             made.append(d)
@@ -109,15 +138,17 @@ def _source_label(source_key: str, source_name: str = '') -> str:
     return _safe(name, '来源', 40)
 
 
-def _ledger_path(cat: str) -> str:
-    d = cat_dir(cat)
+def _ledger_path(cat: str, title: str = '') -> str:
+    d = cat_dir(cat, title)
     return os.path.join(d, LEDGER_NAME) if d else ''
 
 
 def _update_ledger(cat: str, rel: str, meta: dict) -> None:
-    p = _ledger_path(cat)
-    if not p:
+    base = _workdocs()
+    sub = str(rel or '').replace('\\', '/').split('/', 1)[0]
+    if not base or not sub:
         return
+    p = os.path.join(base, sub, LEDGER_NAME)
     data = ru.read_json(p, {}) or {}
     if not isinstance(data, dict):
         data = {}
@@ -138,7 +169,7 @@ def _update_ledger(cat: str, rel: str, meta: dict) -> None:
 def mirror_file(cat: str, source_key: str, src_path: str, *,
                 title: str = '', source_url: str = '', publisher: str = '',
                 source_name: str = '', archived_at: str = '') -> dict:
-    """把一份归档原件同步进 我的文档/外部采集/<分类>/<来源>/。"""
+    """把一份归档原件同步进 我的文档/<分类>/（文件名去掉归档哈希后缀）。"""
     if cat not in CAT_DIRS:
         return {'ok': False, 'error': '未知分类'}
     src = str(src_path or '')
@@ -147,7 +178,9 @@ def mirror_file(cat: str, source_key: str, src_path: str, *,
     wd = _workdocs()
     if not wd or not os.path.isdir(wd):
         return {'ok': False, 'error': '文档库目录不可用'}
-    sdir = os.path.join(cat_dir(cat), _source_label(source_key, source_name))
+    sdir = cat_dir(cat, title or os.path.basename(src))
+    if not sdir:
+        return {'ok': False, 'error': '文档库目录不可用'}
     try:
         os.makedirs(sdir, exist_ok=True)
     except OSError as e:
@@ -155,6 +188,7 @@ def mirror_file(cat: str, source_key: str, src_path: str, *,
     # 保留扩展名（批量入库按扩展名挑文件；截断不能把 .pdf 截掉）
     stem, ext = os.path.splitext(os.path.basename(src))
     ext = ext[:12]
+    stem = _clean_stem(stem)
     name = _safe(stem, 'document', 100) + ext
     dst = os.path.join(sdir, name)
     created = False
@@ -163,8 +197,15 @@ def mirror_file(cat: str, source_key: str, src_path: str, *,
             if os.path.getsize(dst) == os.path.getsize(src):
                 pass
             else:
-                shutil.copy2(src, dst)
-                created = True
+                h = hashlib.sha256()
+                with open(src, 'rb') as f:
+                    for chunk in iter(lambda: f.read(1 << 20), b''):
+                        h.update(chunk)
+                alt = _safe(stem, 'document', 90) + '__' + h.hexdigest()[:8] + ext
+                dst = os.path.join(sdir, alt)
+                if not os.path.exists(dst):
+                    shutil.copy2(src, dst)
+                    created = True
         else:
             try:
                 os.link(src, dst)
@@ -173,7 +214,7 @@ def mirror_file(cat: str, source_key: str, src_path: str, *,
             created = True
     except OSError as e:
         return {'ok': False, 'error': '同步失败: %s' % e}
-    rel = os.path.join(CAT_DIRS.get(cat, cat), os.path.basename(sdir), name).replace(os.sep, '/')
+    rel = os.path.join(os.path.basename(sdir), os.path.basename(dst)).replace(os.sep, '/')
     _update_ledger(cat, rel, {
         'title': str(title or os.path.basename(src)),
         'source_url': str(source_url or ''),
@@ -184,12 +225,21 @@ def mirror_file(cat: str, source_key: str, src_path: str, *,
         'archived_at': str(archived_at or ''),
         'mirrored_at': datetime.now().isoformat(timespec='seconds'),
         'category': cat,
-        'category_dir': CAT_DIRS.get(cat, cat),
+        'category_dir': os.path.basename(sdir),
     })
     return {'ok': True, 'path': dst, 'created': created}
 
 
 def _ledger(cat: str) -> dict:
+    if cat == 'law':
+        out = {}
+        for sub in LAW_SUBDIRS:
+            p = os.path.join(_workdocs(), sub, LEDGER_NAME)
+            d = ru.read_json(p, {}) if os.path.isdir(_workdocs()) else {}
+            if isinstance(d, dict):
+                for k, v in d.items():
+                    out[k if k.startswith(sub + '/') else sub + '/' + k] = v
+        return out
     p = _ledger_path(cat)
     d = ru.read_json(p, {}) if p else {}
     return d if isinstance(d, dict) else {}
@@ -213,28 +263,39 @@ def write_text_entry(cat: str, source_key: str, *, title: str, text: str,
     body = str(text or '').strip()
     if not body:
         return {'ok': False, 'error': '正文为空'}
-    sdir = os.path.join(cat_dir(cat), _source_label(source_key, source_name))
+    sdir = cat_dir(cat, title)
+    if not sdir:
+        return {'ok': False, 'error': '文档库目录不可用'}
     try:
         os.makedirs(sdir, exist_ok=True)
     except OSError as e:
         return {'ok': False, 'error': '建目录失败: %s' % e}
     sha8 = hashlib.sha256(body.encode('utf-8', 'replace')).hexdigest()[:8]
-    name = _safe(title, 'document', 80) + '__' + sha8 + '.txt'
+    now = datetime.now().isoformat(timespec='seconds')
+    head = ['# ' + title]
+    if source_url:
+        head.append('来源：' + str(source_url))
+    if publisher:
+        head.append('发布机构：' + str(publisher))
+    if pub_date:
+        head.append('发布日期：' + str(pub_date))
+    if doc_id:
+        head.append('条目 ID：' + str(doc_id))
+    head.append('采集时间：' + now)
+    content = '\n'.join(head) + '\n\n' + body + '\n'
+    name = _safe(title, 'document', 80) + '.txt'
     dst = os.path.join(sdir, name)
+    if os.path.exists(dst):
+        try:
+            with open(dst, 'r', encoding='utf-8', errors='replace') as f:
+                same = f.read() == content
+        except OSError:
+            same = False
+        if not same:
+            name = _safe(title, 'document', 80) + '__' + sha8 + '.txt'
+            dst = os.path.join(sdir, name)
     created = False
     if not os.path.exists(dst):
-        now = datetime.now().isoformat(timespec='seconds')
-        head = ['# ' + title]
-        if source_url:
-            head.append('来源：' + str(source_url))
-        if publisher:
-            head.append('发布机构：' + str(publisher))
-        if pub_date:
-            head.append('发布日期：' + str(pub_date))
-        if doc_id:
-            head.append('条目 ID：' + str(doc_id))
-        head.append('采集时间：' + now)
-        content = '\n'.join(head) + '\n\n' + body + '\n'
         tmp = dst + '.kb-tmp-%d' % os.getpid()
         try:
             with open(tmp, 'w', encoding='utf-8') as f:
@@ -247,7 +308,7 @@ def write_text_entry(cat: str, source_key: str, *, title: str, text: str,
             except OSError:
                 pass
             return {'ok': False, 'error': '写入失败: %s' % e}
-    rel = os.path.join(CAT_DIRS.get(cat, cat), os.path.basename(sdir), name).replace(os.sep, '/')
+    rel = os.path.join(os.path.basename(sdir), os.path.basename(dst)).replace(os.sep, '/')
     _update_ledger(cat, rel, {
         'title': title,
         'source_url': str(source_url or ''),
@@ -259,7 +320,7 @@ def write_text_entry(cat: str, source_key: str, *, title: str, text: str,
         'archived_file': '',
         'mirrored_at': datetime.now().isoformat(timespec='seconds'),
         'category': cat,
-        'category_dir': CAT_DIRS.get(cat, cat),
+        'category_dir': os.path.basename(sdir),
     })
     return {'ok': True, 'path': dst, 'created': created}
 
@@ -366,4 +427,145 @@ def mirror_existing() -> dict:
                         have_urls.add(url)
                 else:
                     out['failed'] += 1
+    return out
+
+
+def migrate_legacy_layout() -> dict:
+    """把旧版 我的文档/外部采集/<分类>/<来源>/<文件> 迁到顶层分类目录。
+
+    不丢数据：能移动就移动；同名同内容（核验大小与 SHA-256）的旧副本视为重复跳过；
+    同名不同内容加 __<sha8> 后缀。旧来源台账按文件合并进新分类目录的台账。
+    """
+    wd = _workdocs()
+    out = {'ok': False, 'moved': 0, 'deduped': 0, 'failed': 0, 'dirs': 0}
+    if not wd or not os.path.isdir(wd):
+        out['error'] = '文档库目录不可用'
+        return out
+    out['dirs'] = len(ensure_dirs())
+    old_root = os.path.join(wd, '外部采集')
+    if not os.path.isdir(old_root):
+        out['ok'] = True
+        return out
+
+    def _sha(path):
+        h = hashlib.sha256()
+        with open(path, 'rb') as f:
+            for chunk in iter(lambda: f.read(1 << 20), b''):
+                h.update(chunk)
+        return h.hexdigest()
+
+    new_ledgers = {}
+
+    def _led(sub):
+        if sub not in new_ledgers:
+            p = os.path.join(wd, sub, LEDGER_NAME)
+            d = ru.read_json(p, {}) or {}
+            new_ledgers[sub] = d if isinstance(d, dict) else {}
+        return new_ledgers[sub]
+
+    for cat in cfg.CATEGORIES:
+        sub = CAT_DIRS.get(cat, cat)
+        old_cat = os.path.join(old_root, sub)
+        if not os.path.isdir(old_cat):
+            continue
+        old_led = ru.read_json(os.path.join(old_cat, LEDGER_NAME), {}) or {}
+        if not isinstance(old_led, dict):
+            old_led = {}
+        try:
+            names = sorted(os.listdir(old_cat))
+        except OSError:
+            continue
+        for name in names:
+            src_dir = os.path.join(old_cat, name)
+            if not os.path.isdir(src_dir):
+                continue
+            try:
+                files = sorted(os.listdir(src_dir))
+            except OSError:
+                continue
+            for fn in files:
+                src = os.path.join(src_dir, fn)
+                if not os.path.isfile(src):
+                    continue
+                meta = old_led.get('%s/%s/%s' % (sub, name, fn))
+                if not isinstance(meta, dict):
+                    meta = old_led.get('%s/%s' % (name, fn))
+                if not isinstance(meta, dict):
+                    meta = {}
+                title = str(meta.get('title') or '') or _clean_stem(os.path.splitext(fn)[0])
+                target_sub = _subdir_for(cat, title)
+                tdir = os.path.join(wd, target_sub)
+                try:
+                    os.makedirs(tdir, exist_ok=True)
+                except OSError:
+                    out['failed'] += 1
+                    continue
+                stem, ext = os.path.splitext(fn)
+                clean = _safe(_clean_stem(stem), 'document', 100) + ext[:12]
+                dst = os.path.join(tdir, clean)
+                if os.path.exists(dst):
+                    try:
+                        if os.path.getsize(dst) == os.path.getsize(src) and _sha(dst) == _sha(src):
+                            try:
+                                os.unlink(src)
+                            except OSError:
+                                out['failed'] += 1
+                                continue
+                            out['deduped'] += 1
+                            _led(target_sub)[clean] = dict(
+                                meta, category=cat, category_dir=target_sub)
+                            continue
+                        alt_name = (_safe(_clean_stem(stem), 'document', 90)
+                                    + '__' + _sha(src)[:8] + ext[:12])
+                        dst = os.path.join(tdir, alt_name)
+                        if os.path.exists(dst):
+                            if (os.path.getsize(dst) == os.path.getsize(src)
+                                    and _sha(dst) == _sha(src)):
+                                try:
+                                    os.unlink(src)
+                                except OSError:
+                                    out['failed'] += 1
+                                    continue
+                                out['deduped'] += 1
+                                _led(target_sub)[alt_name] = dict(
+                                    meta, category=cat, category_dir=target_sub)
+                                continue
+                            out['failed'] += 1
+                            continue
+                    except OSError:
+                        out['failed'] += 1
+                        continue
+                try:
+                    try:
+                        os.replace(src, dst)
+                    except OSError:
+                        shutil.move(src, dst)
+                except OSError:
+                    out['failed'] += 1
+                    continue
+                out['moved'] += 1
+                _led(target_sub)[os.path.basename(dst)] = dict(
+                    meta, category=cat, category_dir=target_sub)
+            try:
+                os.rmdir(src_dir)
+            except OSError:
+                pass
+        try:
+            os.unlink(os.path.join(old_cat, LEDGER_NAME))
+        except OSError:
+            pass
+        try:
+            os.rmdir(old_cat)
+        except OSError:
+            pass
+    for sub, data in new_ledgers.items():
+        try:
+            ru.write_json(os.path.join(wd, sub, LEDGER_NAME), data)
+        except Exception as e:
+            ru.log.warning('extlib 写新来源台账失败 %s: %s', sub, e)
+    try:
+        os.rmdir(old_root)
+    except OSError:
+        pass
+    out['ok'] = True
     return out

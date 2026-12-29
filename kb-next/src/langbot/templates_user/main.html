@@ -534,34 +534,6 @@
                 </div>
                 <div class="fs-drop" id="fsDrop">松开即上传到 <b id="fsDropPath">文档库</b></div>
               </div>
-              <div class="docs-sect"><b>入库进度与资料目录</b><span>看后台入库进度；一个入口添加资料目录，可选「复制入库」或「只读引用」。本机、移动硬盘、U盘、网络盘都可以。</span></div>
-              <div class="card ds-panel" id="dsPanel">
-                <div class="ds-ingest">
-                  <div class="ip-row">
-                    <span class="ip-label">入库进度</span>
-                    <span class="ip-bar"><i id="ipBar"></i></span>
-                    <span class="ip-num" id="ipText">—</span>
-                  </div>
-                  <div class="ip-sub" id="ipSub">正在读取入库进度…</div>
-                  <div class="ip-actions" style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin-top:8px">
-                    <span class="ds-badge" id="ipCtlState">—</span>
-                    <button type="button" class="btn sm" id="ipPauseBtn" onclick="ipPause()" title="暂停新的解析入库与知识编译；已入库内容不受影响">暂停入库</button>
-                    <button type="button" class="btn sm primary" id="ipResumeBtn" onclick="ipResume()" title="清除暂停并立即检查新文档">恢复入库</button>
-                    <button type="button" class="btn sm" id="ipKickBtn" onclick="ipKick()" title="立即扫描文档库，把新同步/上传的文档送入入库">立即检查入库</button>
-                  </div>
-                  <div class="ip-sub" id="ipCtlNote" style="margin-top:4px"></div>
-                </div>
-                <div class="ds-hd">
-                  <div class="ds-title"><span class="ds-badge on">目录</span> 资料目录 <span class="ds-count" id="dsCount">—</span></div>
-                  <div class="ds-hd-acts">
-                    <span class="ds-state" id="dsState"></span>
-                    <button type="button" class="btn sm" onclick="dsLoad()">刷新</button>
-                    <button type="button" class="btn sm primary" onclick="dsAdd()">添加资料目录</button>
-                  </div>
-                </div>
-                <div class="ds-body" id="dsBody"><div class="ds-empty">读取资料目录…</div></div>
-                <div class="ds-note" style="margin:10px 2px 0">「复制入库」会把新增或改过的文档先复制到工作目录，再解析、切块、建索引；全部完成后才能检索，页面会显示复制数量、大小、预计剩余时间与入库进度。「只读引用」不复制、不改原文件，只给对话助手直接读取。移动硬盘/U盘请保持连接；中途拔掉会自动暂停，不会把文件当成“已删除”。</div>
-              </div>
             </div>
             <input type="file" id="fsFileInput" multiple hidden accept=".doc,.docx,.pdf,.ppt,.pptx,.xls,.xlsx,.wps,.md,.markdown,.txt,.csv,.html,.htm" onchange="fsUploadFiles(this)">
             <input type="file" id="fsDirInput" webkitdirectory directory multiple hidden onchange="fsUploadFolder(this)">
@@ -665,7 +637,7 @@
 
           <div class="set-panel" data-set="gen">
             <div class="card set-card">
-              <div class="set-row"><div class="set-label"><b>自动入库</b><small>上传/同步进来的文档自动解析、切块入库；暂停/恢复/立即检查在「文档管理 → 入库进度」。</small></div><div class="set-control"><label class="check"><input type="checkbox" id="cfg_upload_auto"> 开启</label></div></div>
+              <div class="set-row"><div class="set-label"><b>自动入库</b><small>上传/同步进来的文档自动解析、切块入库；暂停/恢复/立即检查在「系统设置 → 资料目录」。</small></div><div class="set-control"><label class="check"><input type="checkbox" id="cfg_upload_auto"> 开启</label></div></div>
               <div class="set-row"><div class="set-label"><b>保留上传原件</b><small>入库后保留原始文件；关闭后只保留处理结果。</small></div><div class="set-control"><label class="check"><input type="checkbox" id="cfg_upload_keep"> 保留</label></div></div>
               <div class="set-row"><div class="set-label"><b>生成温度</b><small>知识页与写作的采样温度（0~2）。</small></div><div class="set-control"><input type="number" id="cfg_ai_temp" min="0" max="2" step="0.1"></div></div>
               <div class="set-row"><div class="set-label"><b>生成最大 token</b><small>单次模型调用上限（256~32000）。</small></div><div class="set-control"><input type="number" id="cfg_ai_tokens" min="256" max="32000" step="1"></div></div>
@@ -699,11 +671,9 @@
           <div class="set-panel" data-set="dirsync">
             <div class="card set-card" id="wdCard">
               <h3 style="margin:0 0 10px;font-size:14px">资料目录与工作目录</h3>
-              <p style="margin:0 0 12px;font-size:12.5px;line-height:1.9;color:var(--dim)">资料目录（从哪里收文档）和当前工作目录（上传、扫描得到的原件副本放在哪里）统一在知识中枢主界面的「系统设置 → 资料目录」管理：可查看或更换工作目录，也可添加本机、移动硬盘、U盘、网络盘里的资料目录。这里不再单独提供第二套修改入口，避免两处显示或保存不一致。</p>
-              <p style="margin:0 0 12px;font-size:12.5px;line-height:1.9;color:var(--dim)">在<b>文档管理</b>页仍可添加资料目录：可选「复制入库」（先复制到工作目录，再解析、切块、建索引）或「只读引用」（不复制，只给对话助手直接读取）。源文件只读不改。</p>
+              <p style="margin:0 0 12px;font-size:12.5px;line-height:1.9;color:var(--dim)">资料目录（从哪里收文档）、工作目录、入库进度与暂停/恢复/立即检查，统一在知识中枢主界面的「系统设置 → 资料目录」管理。文档管理只负责文档的查找、改名、移动、删除与上传，不再重复放这些设置。</p>
               <div class="set-actions">
                 <button type="button" class="btn primary" id="wdOpenMain" onclick="openMainDirsyncSettings()">去主界面「资料目录」设置 →</button>
-                <button type="button" class="btn" onclick="go('docs')">去文档管理 →</button>
               </div>
             </div>
           </div>
@@ -1373,7 +1343,6 @@
     if (window.KB_AGENT_LOAD && key.indexOf('agent_') === 0) window.KB_AGENT_LOAD(key);
     if (key === 'wps' && window.loadWps) window.loadWps();
     if (key === 'classify' && window.loadClassify) window.loadClassify();
-    if (key === 'dirsync' && typeof dsLoad === 'function') dsLoad();
     if (!EMBED) try { history.replaceState(null, '', location.pathname + '?page=settings#' + key); } catch(e){}
   }
   window.addEventListener('hashchange', () => {
@@ -1529,7 +1498,6 @@ async function fsEnsure(){
   await wpsTabSync();
   docsTab(DOCS_TAB);
   refreshUnlistedCount();
-  dsLoad();
 }
 
 /* =====================================================================

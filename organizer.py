@@ -459,11 +459,14 @@ def _organize_conversations_locked(root=None):
                 oid, origin_label = 'other-legacy', '其他来源（历史归档）'
             gkey = (oid, sid)
             g = groups.setdefault(gkey, {'msgs': [], 'files': set(), 'first': None,
-                                         'origin_label': origin_label})
+                                         'origin_label': origin_label, 'app_label': ''})
             g['msgs'].append((day, msg))
             g['files'].add(fn)
             if origin_label:
                 g['origin_label'] = origin_label
+            app_label = str(msg.get('app_label') or '').strip()
+            if app_label:
+                g['app_label'] = app_label
             dt = _msg_time(msg, day)
             if dt and (g['first'] is None or dt < g['first']):
                 g['first'] = dt
@@ -515,19 +518,28 @@ def _organize_conversations_locked(root=None):
         short = hashlib.sha1((oid + '|' + sid).encode('utf-8')).hexdigest()[:6]
         fname = _fit_name('%s %s (%s).md' % (
             first.strftime('%Y-%m-%d'), _safe_component(title, 60), short))
+        app_label = str(g.get('app_label') or '').strip()
+        base_folder = os.path.join(root, '整理库', '对话记录')
+        if app_label:
+            base_folder = os.path.join(base_folder, _safe_component(app_label, 40))
+        base_folder = os.path.join(base_folder, first.strftime('%Y'))
         # 只有用户自定义名（或从自定义名恢复默认）才改文件名；普通内容增长不改名。
         want_rename = bool(old_exists and (display_name or (prev and prev.get('custom_title'))))
         if old_exists and not want_rename:
-            dst = old_abs
-        else:
-            folder = os.path.dirname(old_abs) if old_exists else os.path.join(
-                root, '整理库', '对话记录', first.strftime('%Y'))
-            os.makedirs(folder, exist_ok=True)
-            target = os.path.join(folder, fname)
-            if old_exists and os.path.realpath(target) == os.path.realpath(old_abs):
+            if os.path.realpath(os.path.dirname(old_abs)) == os.path.realpath(base_folder):
                 dst = old_abs
             else:
+                # 来源软件后来才认出来：把已整理的副本移到 对话记录/<软件>/<年份>/
+                target = os.path.join(base_folder, os.path.basename(old_abs))
+                dst = target if not os.path.exists(target) else _conv_unique_path(target)
+        else:
+            target = os.path.join(base_folder, fname)
+            if old_exists and os.path.realpath(target) == os.path.realpath(old_abs):
+                dst = old_abs
+            elif os.path.exists(target):
                 dst = _conv_unique_path(target)
+            else:
+                dst = target
         active_paths.add(_rel(root, dst))
         claimed.add(_rel(root, dst))
         if old_rel:
@@ -536,8 +548,9 @@ def _organize_conversations_locked(root=None):
         lines = [
             '# ' + title,
             '',
-            '> 来源：%s；会话：`%s`；开始：%s；消息数：%d' % (
-                g.get('origin_label') or '对话记录', sid,
+            '> 来源：%s%s；会话：`%s`；开始：%s；消息数：%d' % (
+                g.get('origin_label') or '对话记录',
+                (' · ' + app_label) if app_label else '', sid,
                 first.strftime('%Y-%m-%d %H:%M:%S'), len(msgs)),
             '',
         ]
@@ -595,6 +608,7 @@ def _organize_conversations_locked(root=None):
             'session': sid,
             'origin_id': oid,
             'origin_label': g.get('origin_label') or '',
+            'app_label': app_label,
             'custom_title': bool(display_name),
         }
         append_manifest(root, rec)

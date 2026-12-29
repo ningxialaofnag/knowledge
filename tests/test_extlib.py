@@ -1032,10 +1032,11 @@ def test_kbdirs_mirror():
     rootcfg.WORKDOCS_DIR = wd
     try:
         dirs = kbdirs.ensure_dirs()
-        check('知识库目录下建出 4 个分类目录', len(dirs) == 4
+        check('知识库目录下建出 6 个分类目录', len(dirs) == 6
               and all(os.path.isdir(d) for d in dirs), dirs)
-        names = sorted(os.listdir(os.path.join(wd, '外部采集')))
-        check('分类目录名是中文', set(names) == {'行业标准', '学术文献', '技术规范', '法律法规'}, names)
+        names = sorted(os.listdir(wd))
+        check('分类目录各自一个文件夹且直接位于文档库根',
+              set(names) == {'行业标准', '学术文献', '技术规范', '法律法规', '政策', '制度'}, names)
 
         src_dir = os.path.join(tmp, 'archive')
         os.makedirs(src_dir)
@@ -1047,14 +1048,18 @@ def test_kbdirs_mirror():
                                  publisher='国家标准委')
         check('同步成功', rec.get('ok') and os.path.isfile(rec.get('path') or ''), rec)
         p = rec.get('path') or ''
-        check('落在 我的文档/外部采集/行业标准/<来源名>/',
-              os.sep.join(p.split(os.sep)[-4:-1]) == os.path.join('外部采集', '行业标准', '全国标准信息公共服务平台'),
+        check('落在 我的文档/行业标准/ 且去掉 __hash 后缀',
+              os.path.dirname(p) == os.path.join(wd, '行业标准')
+              and os.path.basename(p) == '电力标准.html',
               p)
         rec2 = kbdirs.mirror_file('std', 'openstd', src, title='电力标准',
                                   source_url='https://example.com/std/1')
         check('重复同步不重复写', rec2.get('ok') and rec2.get('created') is False, rec2)
-        led = os.path.join(os.path.dirname(os.path.dirname(p)), '_来源台账.json')
+        led = os.path.join(os.path.dirname(p), '_来源台账.json')
         data = json.load(open(led, encoding='utf-8'))
+        check('来源台账按新类别目录存放', any(
+            v.get('source_url') == 'https://example.com/std/1' and v.get('title') == '电力标准'
+            and v.get('publisher') == '国家标准委' for v in data.values()), data)
         trec = kbdirs.write_text_entry('lit', 'arxiv', title='Power System Paper',
                                        text='摘要内容：power system stability',
                                        source_url='https://arxiv.org/abs/2612.00001',
@@ -1063,9 +1068,50 @@ def test_kbdirs_mirror():
         check('txt 正文带来源 URL 与标题',
               'https://arxiv.org/abs/2612.00001' in open(trec['path'], encoding='utf-8').read()
               and 'Power System Paper' in open(trec['path'], encoding='utf-8').read())
-        check('来源台账记录 URL / 标题 / 发布机构', any(
-            v.get('source_url') == 'https://example.com/std/1' and v.get('title') == '电力标准'
-            and v.get('publisher') == '国家标准委' for v in data.values()), data)
+        check('学术文献落在 我的文档/学术文献/ 且文件名干净',
+              os.path.dirname(trec['path']) == os.path.join(wd, '学术文献')
+              and os.path.basename(trec['path']) == 'Power System Paper.txt', trec)
+
+        # 法律法规库按文档性质分到三个文件夹
+        for name, want in (
+                ('中华人民共和国电力法', '法律法规'),
+                ('电力监管条例', '法律法规'),
+                ('国家能源局关于印发《电网安全风险管控办法（试行）》的通知', '制度'),
+                ('电力监控系统安全防护规定', '制度'),
+                ('国家发展改革委关于加快配电网建设改造的指导意见', '政策')):
+            lsrc = os.path.join(src_dir, name + '__12345678.html')
+            with open(lsrc, 'w', encoding='utf-8') as f:
+                f.write('<html><body>' + name + '</body></html>')
+            lrec = kbdirs.mirror_file('law', 'nea', lsrc, title=name)
+            check('法律库分类：%s → %s' % (name[:18], want),
+                  lrec.get('ok') and os.path.dirname(lrec['path']) == os.path.join(wd, want)
+                  and os.path.basename(lrec['path']) == name + '.html', lrec)
+
+        # 旧布局迁移：我的文档/外部采集/<类>/<来源>/<文件> → 顶层分类目录，保留来源台账
+        legacy = os.path.join(wd, '外部采集', '行业标准', '国家能源局')
+        legacy2 = os.path.join(wd, '外部采集', '法律法规', '国家能源局')
+        os.makedirs(legacy)
+        os.makedirs(legacy2)
+        lf = os.path.join(legacy, '旧标准__abcdef12.pdf')
+        open(lf, 'wb').write(b'%PDF-old-standard')
+        lf2 = os.path.join(legacy2, '电力供应与使用条例__11112222.html')
+        open(lf2, 'w', encoding='utf-8').write('<html>电力供应与使用条例</html>')
+        with open(os.path.join(wd, '外部采集', '行业标准', '_来源台账.json'), 'w', encoding='utf-8') as f:
+            json.dump({'行业标准/国家能源局/旧标准__abcdef12.pdf': {
+                'title': '旧标准', 'source_url': 'https://example.com/old'}}, f, ensure_ascii=False)
+        with open(os.path.join(wd, '外部采集', '法律法规', '_来源台账.json'), 'w', encoding='utf-8') as f:
+            json.dump({'法律法规/国家能源局/电力供应与使用条例__11112222.html': {
+                'title': '电力供应与使用条例', 'source_url': 'https://example.com/law'}}, f, ensure_ascii=False)
+        mrec = kbdirs.migrate_legacy_layout()
+        check('旧布局迁移完成且不丢文件', mrec.get('ok') and mrec.get('failed') == 0
+              and mrec.get('moved') == 2, mrec)
+        check('旧文件迁到顶层分类目录并去哈希名',
+              os.path.isfile(os.path.join(wd, '行业标准', '旧标准.pdf'))
+              and os.path.isfile(os.path.join(wd, '法律法规', '电力供应与使用条例.html')))
+        check('迁移后来源台账保留',
+              any(v.get('source_url') == 'https://example.com/old'
+                  for v in json.load(open(os.path.join(wd, '行业标准', '_来源台账.json'), encoding='utf-8')).values()))
+        check('旧目录清理干净', not os.path.exists(os.path.join(wd, '外部采集')))
     finally:
         rootcfg.WORKDOCS_DIR = saved
         shutil.rmtree(tmp, ignore_errors=True)

@@ -15,7 +15,7 @@
   ./venv/bin/python dsh_conv_sync.py --no-ingest # 只落盘不向量化
   ./venv/bin/python dsh_conv_sync.py --stats     # 只看进度
 """
-import os, sys, json, glob, hashlib, subprocess, time
+import os, re, sys, json, glob, hashlib, subprocess, time
 from datetime import datetime
 
 BASE = os.path.dirname(os.path.abspath(__file__))
@@ -253,6 +253,50 @@ def day_of(ts_ms):
     return dt.strftime('%Y-%m-%d'), dt.strftime('%H:%M:%S')
 
 
+_APP_ALIASES = {
+    'Aria Music Server': 'Apple Music',
+    'AriaPad': 'Apple Music',
+    'aria-music-server': 'Apple Music',
+    'aria-server': 'Apple Music',
+    'wenya': '文砚',
+    'knowledge-hub': '知识中枢',
+}
+
+
+def app_label_from_session_path(path):
+    """从 DSH 会话路径读出所属项目/软件名（对话按软件分文件夹用）。
+
+    DSH 把工作目录编码成 sessions/--Users-kevin-~XXXX...--/ 的目录名：
+    ~XXXX 是 Unicode 码点（看谱软件 → ~770B~8C31~8F6F~4EF6），'-' 代表 '/'。
+    取 /Users/kevin/<项目> 的第一段作为软件名；Aria Music Server 归到用户叫的
+    Apple Music；识别不出时返回空串（整理时保留旧的年份目录，不硬塞）。
+    """
+    parts = os.path.normpath(str(path or '')).split(os.sep)
+    if 'sessions' not in parts:
+        return ''
+    i = parts.index('sessions')
+    if i + 1 >= len(parts) - 2:
+        return ''
+    raw = str(parts[i + 1] or '').strip('-')
+    if not raw:
+        return ''
+    dec = re.sub(r'~([0-9A-Fa-f]{4})', lambda m: chr(int(m.group(1), 16)), raw)
+    path_txt = dec.replace('-', '/')
+    app = ''
+    if 'Users/kevin/' in path_txt:
+        rel = path_txt.split('Users/kevin/', 1)[1]
+        segs = [x for x in rel.split('/') if x]
+        app = segs[0] if segs else ''
+        if app in ('Documents', 'Downloads', 'Desktop') and len(segs) > 1:
+            app = segs[1]
+    else:
+        segs = [x for x in path_txt.split('/') if x]
+        app = segs[-1] if segs else ''
+    app = _APP_ALIASES.get(app, app)
+    app = re.sub(r'[\\/:*?"<>|\x00-\x1f]+', '-', app).strip('. ')[:40]
+    return app or ''
+
+
 def append_to_day(day, entries):
     """把条目并进按天文件（按 session+seq+来源 去重，按 ts 排序）。返回新增条数。"""
     os.makedirs(CONV_DIR, exist_ok=True)
@@ -432,6 +476,7 @@ def sync_sessions(state, verbose=True):
                 'seq': m['seq'], 'role': m['role'], 'time': hhmmss,
                 'ts': m['ts'], 'text': m['text'],
                 'origin_id': origin['id'], 'origin_label': origin['label'],
+                'app_label': app_label_from_session_path(f),
             })
         for day, entries in by_day.items():
             n = append_to_day(day, entries)
@@ -443,6 +488,63 @@ def sync_sessions(state, verbose=True):
         print(f'[sessions] 新增 {total_new} 条消息，涉及 {len(touched)} 个会话日')
     return touched, total_new
 
+
+
+def backfill_app_labels(state=None, verbose=True):
+    """给已归档的 DSH 消息补「来源软件」（按当前 DSH 会话所在项目目录）。
+
+    只补知识中枢自己的按天归档 JSON 里的 app_label，不改 DSH 原件。
+    会话 id 沿用归档里的 short id（uuid 前 13 位），与 dsh:<short> 对应。
+    """
+    homes = [DSH_HOME]
+    try:
+        import remote_sources
+        homes.extend(remote_sources.staged_homes('dsh') or [])
+    except Exception:
+        pass
+    mapping = {}
+    for home in homes:
+        try:
+            files = glob.glob(os.path.join(home, 'sessions', '*', '*', 'session.v4.jsonl.zstd'))
+        except Exception:
+            files = []
+        for p in files:
+            sid = os.path.basename(os.path.dirname(p))
+            key = sid.replace('session-', '')[:13]
+            app = app_label_from_session_path(p)
+            if key and app:
+                mapping[key] = app
+    if not mapping:
+        return 0
+    changed = 0
+    for fp in glob.glob(os.path.join(CONV_DIR, '*.json')):
+        try:
+            with open(fp, encoding='utf-8') as f:
+                rows = json.load(f)
+        except (OSError, ValueError):
+            continue
+        if not isinstance(rows, list):
+            continue
+        dirty = False
+        for m in rows:
+            if not isinstance(m, dict):
+                continue
+            s = str(m.get('session') or '')
+            if not s.startswith('dsh:'):
+                continue
+            app = mapping.get(s.split(':', 1)[1])
+            if app and m.get('app_label') != app:
+                m['app_label'] = app
+                changed += 1
+                dirty = True
+        if dirty:
+            try:
+                ru.write_json(fp, rows)
+            except Exception:
+                pass
+    if changed and verbose:
+        print(f'[sessions] 补对话来源软件 {changed} 条')
+    return changed
 
 
 def prune_noise(verbose=True):
@@ -743,6 +845,7 @@ def main():
     prune_noise(verbose='--quiet' not in args)
     touched, new_msgs = sync_sessions(state, verbose='--quiet' not in args)
     backfill_origins(state, verbose='--quiet' not in args)
+    backfill_app_labels(state, verbose='--quiet' not in args)
     _, bus_new = sync_bus(state, verbose='--quiet' not in args)
     wb_new = sync_wb(state, verbose='--quiet' not in args)
     xmi_new = sync_xiaomi(state, verbose='--quiet' not in args)

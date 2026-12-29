@@ -282,6 +282,7 @@ def main():
         events = {os.path.realpath(lpath): dsh_events(ts2),
                   os.path.realpath(remote_file): dsh_events(ts2)}
         dsh.read_session_events = lambda p: events.get(os.path.realpath(p), [])
+        dsh.iter_session_events = lambda p: events.get(os.path.realpath(p), [])
         dsh.STATE = os.path.join(tmp, 'dsh_state.json')
         state = {'sessions': {}, 'chunks': {}, 'bus_seen': 0}
         touched, newn = dsh.sync_sessions(state, verbose=False)
@@ -291,7 +292,7 @@ def main():
         ids = {m.get('origin_id') for m in arr}
         check('DSH 消息区分本机与 NAS 来源', len(arr) == 4 and len(ids) == 2, (len(arr), ids))
         check('NAS 来源显示用户起的名字', conv_labels.annotate_detail(list(arr), root=root) and
-              any(m['origin_id'] == 'rs:' + rid and m['origin_label'] == 'NAS 的 DSH' for m in arr), arr[:1])
+              any(m['origin_id'] == 'rs:' + rid and m['origin_label'] == 'NAS 的 DSH · bucket' for m in arr), arr[:1])
         check('DSH 状态按来源分开记录', any(k.startswith('rs:' + rid + ':') for k in state['sessions']), state['sessions'])
         _, newn2 = dsh.sync_sessions(state, verbose=False)
         check('DSH 重复同步不重复', newn2 == 0, newn2)

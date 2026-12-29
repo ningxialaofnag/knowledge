@@ -2430,6 +2430,13 @@ body.docs-page:not(.graph-page):not(.agent-page) .content{padding-bottom:0}
             </div>
           </div>
           <div class="ds-note" id="dsIngestNow" style="margin:0 2px 9px">正在读取入库进度…</div>
+          <div class="ds-ingest-ctl" id="dsIngestCtl" style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin:0 2px 9px">
+            <span class="ds-badge" id="dsIpState">—</span>
+            <button class="btn sm" type="button" id="dsIpPause" onclick="dsIpPause()" title="暂停新的解析入库与知识编译；已入库内容不受影响">暂停入库</button>
+            <button class="btn sm primary" type="button" id="dsIpResume" onclick="dsIpResume()" title="清除暂停并立即检查新文档">恢复入库</button>
+            <button class="btn sm" type="button" id="dsIpKick" onclick="dsIpKick()" title="立即扫描文档库，把新同步/上传的文档送入入库">立即检查入库</button>
+          </div>
+          <div class="ds-note" id="dsIpNote" style="margin:0 2px 9px"></div>
           <div class="card">
             <div class="card-hd"><h3><span class="bar"></span>已挂的目录</h3><span class="sub" id="dsSummary">-</span></div>
             <div id="dsList" class="ds-list"><div class="loading"><span class="spinner"></span>读取同步目录…</div></div>
@@ -7871,6 +7878,34 @@ function dsRenderIngest(){
   bits.push(d.running?(d.starting?'后台启动中':'后台处理中'):'后台空闲');
   e.innerHTML='解析/入库进度：'+bits.join(' · ');
 }
+let DS_IP_CTL=null;
+async function dsIpLoad(){
+  const st=$('dsIpState'); if(!st) return;
+  try{DS_IP_CTL=await api('/api/ingest/control');}catch(e){DS_IP_CTL=null;}
+  const c=DS_IP_CTL||{}, paused=!!c.paused;
+  st.textContent=paused?'入库已暂停':(c.running?'正在入库':'入库空闲');
+  st.className='ds-badge'+(paused?'':' on');
+  const pb=$('dsIpPause'), rb=$('dsIpResume'), kb=$('dsIpKick'), note=$('dsIpNote');
+  if(pb)pb.disabled=paused;
+  if(rb)rb.disabled=!paused;
+  if(kb)kb.disabled=paused;
+  if(note)note.textContent=paused
+    ?('暂停于 '+((c.flag&&c.flag.since_text)||'刚才')+'；暂停期间新同步/上传的文档暂不入库，已入库内容仍可检索。点「恢复入库」继续。')
+    :('同步/上传进来的文档会自动检查入库；刚同步完一批可点「立即检查入库」不用等定时任务。'+(c.running?' 当前后台分片 '+c.ingest_processes+' 个。':''));
+}
+async function dsIpAct(path, okMsg){
+  try{
+    await api(path,{method:'POST',headers:{'Content-Type':'application/json'},body:'{}'});
+    toast(okMsg,'ok');
+  }catch(e){toast((e&&e.message)||'操作失败','err');}
+  await dsLoad();
+}
+async function dsIpPause(){
+  if(!await kbConfirm('暂停后新同步/上传的文档暂不入库、不编译，已入库内容仍可检索。\n确认暂停？','暂停入库'))return;
+  await dsIpAct('/api/ingest/pause','已暂停入库');
+}
+async function dsIpResume(){await dsIpAct('/api/ingest/resume','已恢复入库并立即检查');}
+async function dsIpKick(){await dsIpAct('/api/ingest/kick','已开始检查新文档并入队入库');}
 async function dsLoad(){
   try{
     const both=await Promise.all([
@@ -7883,7 +7918,7 @@ async function dsLoad(){
     if(b)b.innerHTML='<div class="ds-empty" style="color:var(--red)">读取失败：'+esc(e.message)+'</div>';
     return;
   }
-  dsRender();dsRenderIngest();
+  dsRender();dsRenderIngest();dsIpLoad();
   clearInterval(DS_POLL);
   const list=(DS&&DS.sources)||[];
   const ingBusy=list.some(s=>s.ingest&&(Number(s.ingest.pending)||Number(s.ingest.processing)));
