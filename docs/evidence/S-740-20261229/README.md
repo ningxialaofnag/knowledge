@@ -51,6 +51,13 @@ cd kb-next && .venv/bin/python -m pytest   tests/product/test_step16_user_shell.
 - 工具口径回到旧壳：`tools/ui/shell_check.py` 期望 9 项（智能写作/知识概览/上传文章/文档管理/Wiki知识/知识图谱/对话记录/评估优化/系统设置）；`audit.py`/`matrix.py`/`a11y_check.py`/`theme_check.py` PAGES 同步；`capture_release_screenshots.py` 检索页回到 `/?page=search`。
 - 删除 `tools/ui/upload_nav_check.py`（S-737 新壳独立页专用，选择器已不存在；旧壳上传/检索验收待浏览器实测时改写到旧壳 DOM 上）。
 
+## 追加验证（Round 2，同一 S-740）
+
+- 旧壳接线核对：导航 10 项（9 个页面 + 运行环境 `/env`，由 `env_web.py` 的 `/env` 蓝图承接并在 `app.py` 注册）均有对应视图或路由；模板/组件引用的 79 个 API 路径全部能在旧站或产品路由声明中找到；旧壳内嵌的 8 个设置分节（`agent_model/agent_chat/agent_channels/agent_flow/agent_ext/agent_policy/wps/classify`）与组件 `data-set`/`SET_TITLES` 一一对应。
+- `kb-next/tests/product/test_single_shell.py` 增加两条交叉一致性测试（导航→视图/运行环境路由；内嵌设置分节）；`test_step16_user_shell.py` 增加上传组件页 200 断言；修正 `tests/test_first_use.py` 的过期按钮文案断言（「配置资料目录」）。
+- 清理：删除可再生的旧构建目录 `deploy/.build`（约 240MB，`deploy/build_fpk.sh` 每次构建开始会重建）与已登记为废弃备份的 `docs/tools/md2docx.py.bak`；`dist/` 保留 2.0.93 一套作为飞牛回退兜底（待 2.0.99 部署确认后替换/清理）。
+- 验证：`pytest tests/product/{test_single_shell,test_step16_user_shell,test_dev_core,test_step12_retirement,test_wps_sync,test_gateway}.py` → **55 passed**；旧壳离线回归 `tests/test_first_use.py`、`test_ux_polish.py`、`test_visual_copy.py`、`test_api_stability.py` 全部通过，`test_conv_sync_simplify.py` 35 项 / 0 失败；`ruff`、`py_compile`、`git diff --check` 通过；`./scripts/kb_ver.sh --check` → 版本一致 2.0.99。
+
 ## 未做 / 边界
 
 - **飞牛仍为 2.0.93，未覆盖、未重启、未删数据**；等用户明确同意后再部署。

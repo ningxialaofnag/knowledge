@@ -2,6 +2,7 @@
 
 纯静态断言，不启动服务、不访问网络：防止新壳独立界面或重复视图被重新加回来。
 """
+import re
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[3]
@@ -69,3 +70,40 @@ def test_product_root_route_removed_components_kept():
     assert "@app.get('/')" not in py
     assert "@app.get('/agent-settings')" in py
     assert "@app.get('/writing')" in py
+
+
+def test_legacy_nav_pages_have_views_and_environment_route():
+    html = LEGACY.read_text(encoding="utf-8")
+    nav_tags = re.findall(r'<button[^>]*class="nav-item[^"]*"[^>]*>', html)
+    pages = []
+    for tag in nav_tags:
+        match = re.search(r'data-page="([^"]+)"', tag)
+        if match:
+            pages.append(match.group(1))
+    assert pages == ['agent', 'dash', 'upload', 'docs', 'wiki', 'nebula',
+                     'conv', 'eval', 'settings', 'env'], pages
+    # 每个导航页都有对应视图；运行环境走旧站自己的 /env 页面。
+    for page in pages:
+        if page == 'env':
+            assert "location.href=KB_BASE+'/env'" in html
+        else:
+            assert f'id="v-{page}"' in html, page
+    env_web = (ROOT / "env_web.py").read_text(encoding="utf-8")
+    app_py = (ROOT / "app.py").read_text(encoding="utf-8")
+    assert "@bp.route('/env')" in env_web
+    assert "env_web.register(app)" in app_py
+
+
+def test_legacy_embedded_settings_sections_exist_in_component():
+    legacy = LEGACY.read_text(encoding="utf-8")
+    comp = COMPONENT.read_text(encoding="utf-8")
+    # 旧壳设置页按 iframe 内嵌的智能写作/WPS/分类分节，组件里必须都有对应面板。
+    for sec in ('agent_model', 'agent_chat', 'agent_channels', 'agent_flow',
+                'agent_ext', 'agent_policy', 'wps', 'classify'):
+        assert f'data-sec="{sec}"' in legacy, sec
+        assert f'data-set="{sec}"' in comp, sec
+        assert f'{sec}:' in comp, sec
+    # 组件默认页与旧壳内嵌的 page 参数口径
+    assert "page = params.get('page') || 'docs'" in comp
+    for page in ('upload', 'docs', 'settings'):
+        assert f"v-{page}" in comp

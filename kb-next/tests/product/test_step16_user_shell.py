@@ -123,6 +123,11 @@ async def test_shell_pages_and_removed_entries(client):
     assert 'class="side"' not in html
     assert '<header class="topbar">' not in html
     assert 'fsEnsure' in html
+    upload_response = await http.get('/agent-settings?embed=1&page=upload')
+    upload_html = await upload_response.get_data(as_text=True)
+    assert upload_response.status_code == 200
+    assert 'id="v-upload"' in upload_html
+    assert '上传文章到文档库' in upload_html
     assert 'LangBot' not in html
     assert '/admin/' not in html
     assert 'data-sec="model"' not in html
