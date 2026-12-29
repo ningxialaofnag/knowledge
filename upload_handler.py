@@ -14,8 +14,8 @@ BASE = os.path.dirname(os.path.abspath(__file__))
 # 2026-12-11 用户实测：整文件夹上传必然夹带图片/压缩包/旧版 Office，
 # 旧版在这里直接拒掉，前端只显示「没有文件通过校验」，看着就是「上传不能用」。
 # 现在改为：任何类型都先收下归档，只有这里列出的才送去解析。
-ALLOWED_EXTS = ('.docx', '.doc', '.pdf', '.pptx', '.xlsx', '.wps',
-                '.md', '.markdown', '.txt', '.csv', '.html')
+ALLOWED_EXTS = ('.docx', '.doc', '.pdf', '.pptx', '.ppt', '.xlsx', '.xls',
+                '.wps', '.md', '.markdown', '.txt', '.csv', '.html', '.htm')
 
 
 def _parsable(path):

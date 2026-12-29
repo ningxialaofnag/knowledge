@@ -222,7 +222,8 @@ def _compile_state(inv=None):
         try:
             from kb_core.knowledge import docroots
             att = s.get('failed_attempts') or {}
-            exts = ('.docx', '.pdf', '.xlsx', '.pptx')
+            exts = ('.docx', '.doc', '.pdf', '.pptx', '.ppt', '.xlsx', '.xls',
+                    '.wps', '.md', '.markdown', '.txt', '.csv', '.html', '.htm')
             n = 0
             for d in inv.get('docs') or []:
                 if ('.' + str(d.get('ext') or '').lower()) not in exts:

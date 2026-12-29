@@ -8,8 +8,8 @@ import config
 import wiki_engine as wiki
 import rag_utils as ru
 
-EXTS = ('.pdf', '.docx', '.doc', '.pptx', '.ppt', '.xlsx', '.xls', '.md',
-        '.markdown', '.txt', '.html', '.htm')
+EXTS = ('.pdf', '.docx', '.doc', '.pptx', '.ppt', '.xlsx', '.xls', '.wps',
+        '.md', '.markdown', '.txt', '.html', '.htm')
 
 
 def convert_pdf_mineru(path):

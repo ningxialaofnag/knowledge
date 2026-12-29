@@ -10,6 +10,7 @@
 
 - 上传/目录/索引侧（`docupload.UPLOAD_EXTS`、`docindex.py`、`dirsync.DOC_EXTS`）认 `.xls/.ppt/.htm`；
   但 `bulk_ingest.EXTS`、`night_worker.collect_docs`、`fast_compile.EXTS`、`doc_pipeline.EXTS` 都漏这 3 种。
+- 更广的扫清单还发现：`kb_core.stats.CANDIDATE_EXTS`（进度条 total 来源）也漏 `.xls/.ppt/.htm`，所以部署 2.0.86 入库扫描已变 4017 但进度条仍显示 total=3911；`insights`、`upload_handler`、`docindex`、`fileops`、`dirsync`、`knowledge_types` 同样不一致；`doc_pipeline.EXTS` 还漏 `.wps`。
 - 解析层也没有旧 `.ppt`（OLE2 PowerPoint）与旧 `.xls`（OLE2 Excel）在编译/知识页路径的抽取；`.htm` 未走 HTML 去标签分支。
 
 ## 修法
@@ -18,11 +19,12 @@
 - `doc_pipeline.py`：`EXTS` 加入三种；新增 `_html_text()`、`_xls_text()`（xlrd）、`_ppt_text()`（olefile），`convert_to_md()` 在 markitdown 不可用/正文过短时走这些直读路径（知识页与夜间编译共用）。
 - `night_worker.py`：`collect_docs()` 扩展名加入 `.xls/.ppt/.htm`。
 - `fast_compile.py`：`EXTS` 加入三种；`read_text()` 的 HTML 分支覆盖 `.htm`。
+- `kb-next/src/kb_core/stats.py`：`CANDIDATE_EXTS` 加入 `.ppt/.xls/.htm`，`TEXT_EXTS` 加入 `.htm`；`insights.py`、`upload_handler.py`、`docindex.py`、`fileops.py`、`knowledge_types.py`、`kb-next` 的 `dirsync.py`/`docindex.py`/`fileops.py`/`ingest_progress.py` 同步统一。
 - 不引入新依赖（`olefile`、`xlrd` 已在 `requirements-server.txt`），不开子进程。
 
 ## 验证
 
-- 本地：`tests/test_legacy_formats.py` **16 项全过**；`tests/test_ocr_backend.py` 9 项全过；`py_compile` 通过。
+- 本地：`tests/test_legacy_formats.py` **97 项全过**；`tests/test_ocr_backend.py` 9 项全过；`py_compile` 通过。
 - 飞牛 aarch64 真实文件（部署前 `/tmp/kb086` 副本加载新模块）：
   - `.xls`：`bulk_ingest` 5562 / 22458 字；`doc_pipeline.convert_to_md` 5149 字。
   - `.ppt`：`bulk_ingest` 544 字；`doc_pipeline.convert_to_md` 574 字（已过滤母版占位词）。

@@ -12,9 +12,9 @@ import time
 from kb_core import config
 from kb_core import rag_utils as ru
 
-CANDIDATE_EXTS = (".docx", ".doc", ".pdf", ".xlsx", ".pptx", ".wps",
-                  ".md", ".markdown", ".txt", ".csv", ".html")
-TEXT_EXTS = (".md", ".markdown", ".txt", ".csv", ".html")
+CANDIDATE_EXTS = (".docx", ".doc", ".pdf", ".pptx", ".ppt", ".xlsx", ".xls",
+                  ".wps", ".md", ".markdown", ".txt", ".csv", ".html", ".htm")
+TEXT_EXTS = (".md", ".markdown", ".txt", ".csv", ".html", ".htm")
 LIBRARY_OWNED_PREFIXES = ("对话/", "素材与成稿/")
 
 

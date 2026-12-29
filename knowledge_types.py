@@ -15,7 +15,7 @@ from __future__ import annotations
 
 KNOWLEDGE_EXTS = (
     '.docx', '.doc', '.wps', '.pdf',
-    '.pptx', '.xlsx',
+    '.pptx', '.ppt', '.xlsx', '.xls',
     '.md', '.markdown', '.txt', '.csv', '.html', '.htm',
 )
 

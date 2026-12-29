@@ -55,10 +55,39 @@ class _FakeOle:
 
 
 def main():
-    for mod, attr in ((bulk_ingest, 'EXTS'), (doc_pipeline, 'EXTS'), (fast_compile, 'EXTS')):
-        exts = getattr(mod, attr)
-        for e in ('.xls', '.ppt', '.htm'):
-            check(f'{mod.__name__}.{attr} 含 {e}', e in exts, str(exts))
+    import insights
+    import upload_handler
+    import knowledge_types
+    import docindex
+    import fileops
+    lists = [
+        (bulk_ingest.EXTS, 'bulk_ingest.EXTS'),
+        (doc_pipeline.EXTS, 'doc_pipeline.EXTS'),
+        (fast_compile.EXTS, 'fast_compile.EXTS'),
+        (upload_handler.ALLOWED_EXTS, 'upload_handler.ALLOWED_EXTS'),
+        (insights.CANDIDATE_EXTS, 'insights.CANDIDATE_EXTS'),
+        (knowledge_types.KNOWLEDGE_EXTS, 'knowledge_types.KNOWLEDGE_EXTS'),
+        (docindex.EXTS, 'docindex.EXTS'),
+        (fileops.ALLOWED_EXTS, 'fileops.ALLOWED_EXTS'),
+    ]
+    try:
+        sys.path.insert(0, os.path.join(BASE, 'kb-next', 'src'))
+        from kb_core import stats as kb_stats
+        from kb_core.knowledge import dirsync as kb_dirsync
+        from kb_core.knowledge import fileops as kb_fileops
+        lists += [
+            (kb_stats.CANDIDATE_EXTS, 'kb_core.stats.CANDIDATE_EXTS'),
+            (kb_dirsync.DOC_EXTS, 'kb_core.dirsync.DOC_EXTS'),
+            (kb_fileops.ALLOWED_EXTS, 'kb_core.fileops.ALLOWED_EXTS'),
+        ]
+    except Exception as exc:  # noqa: BLE001
+        check('kb-next 扩展名清单可导入', False, repr(exc))
+    for exts, label in lists:
+        for e in ('.xls', '.ppt', '.htm', '.docx', '.pdf', '.wps', '.md', '.html'):
+            check(f'{label} 含 {e}', e in exts, str(exts))
+    for text_exts, label in ((insights.TEXT_EXTS, 'insights.TEXT_EXTS'),
+                             (kb_stats.TEXT_EXTS if 'kb_stats' in dir() else (), 'kb_core.stats.TEXT_EXTS')):
+        check(f'{label} 含 .htm', '.htm' in text_exts, str(text_exts))
 
     # night_worker.collect_docs 的 exts 是函数内局部变量：用真实临时目录 + 假 config 验证
     tmp = tempfile.mkdtemp(prefix='kb_legacy_')

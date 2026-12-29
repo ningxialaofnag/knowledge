@@ -32,7 +32,7 @@ SKIP_DIRS = {
     'venv', '.venv', '.stfolder', '.stversions',
 }
 DOC_EXTS = (
-    '.docx', '.doc', '.pdf', '.pptx', '.xlsx', '.wps',
+    '.docx', '.doc', '.pdf', '.pptx', '.ppt', '.xlsx', '.xls', '.wps',
     '.md', '.markdown', '.txt', '.csv', '.html', '.htm',
 )
 DEFAULT_LIMIT = int(os.environ.get('RAG_DIRSYNC_LIMIT', '60'))

@@ -37,7 +37,8 @@ import rag_utils as ru           # noqa: E402
 ROOT = config.WORKDOCS_DIR
 
 EXTS = set(getattr(config, 'CANDIDATE_EXTS', ())) or {
-    '.docx', '.doc', '.pdf', '.xlsx', '.xls', '.pptx', '.ppt', '.md', '.txt', '.csv',
+    '.docx', '.doc', '.pdf', '.pptx', '.ppt', '.xlsx', '.xls', '.wps',
+    '.md', '.markdown', '.txt', '.csv', '.html', '.htm',
 }
 
 SNAP_TTL = 45.0
