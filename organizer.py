@@ -584,8 +584,11 @@ def _organize_conversations_locked(root=None):
         if old and old.get('organized_path'):
             old_same = os.path.join(root, old['organized_path'])
             if os.path.isfile(old_same) and _sha_text(open(old_same, encoding='utf-8').read()) == sha:
-                skipped += 1
-                continue
+                # 内容没变但归档目录变了（如旧年份目录里的副本，来源软件后来才归出来）：
+                # 不能按“跳过”处理，要继续走到下面写到新目录并清掉旧副本。
+                if os.path.realpath(old_same) == os.path.realpath(dst):
+                    skipped += 1
+                    continue
         os.makedirs(os.path.dirname(dst), exist_ok=True)
         tmp = dst + '.kb-organizing-%d' % os.getpid()
         with open(tmp, 'w', encoding='utf-8') as f:

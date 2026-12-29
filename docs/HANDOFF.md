@@ -1,5 +1,7 @@
 # 知识中枢 · 交接单（HANDOFF）
 
+> **最新收口（2026-12-29，2.0.91：补上对话旧年份副本迁入与假软件名清理）**：2.0.90 在飞牛实盘重新同步后，`整理库/对话记录/2025`、`2026` 仍有 26 份豆包/WorkBuddy 副本没迁入软件目录，空的 `dsh/kevin/node/test/test2` 目录还在。原因与修法：`organizer` 的“内容 sha 相同就 skipped”没比较路径，旧年份副本正文未变被跳过 → 改为旧路径 == 新路径才跳过，路径不同照常写新目录并删旧副本；`dsh_conv_sync.backfill_app_labels` 对返回空软件名的会话不清理旧 app_label → 改为删除。测试：test_organizer 32/0、test_conv_labels 51/0、test_organizer_manage 35/0、test_conv_sources ALL PASS。待办：部署 2.0.91 到飞牛后强制同步一次对话并删除空目录、核对最终目录树。
+>
 > **最新收口（2026-12-29，2.0.90：对话归档彻底按来源软件分文件夹）**：2.0.89 上线后飞牛实盘整理库 `对话记录/` 仍有 `2025/`、`2026/` 年份文件夹里混着豆包和 WorkBuddy 会话，DSH 临时目录会话还生成了 `test`、`kevin`、`dsh` 等假软件目录，来源行重复软件名。已改：`organizer` 给无 `app_label` 的会话按来源分组（豆包/WorkBuddy/DSH/其他），`dsh_conv_sync` 忽略临时目录/家目录根/隐藏目录，`conv_origins` 已带的软件名不重复追加，`conv_sources.classify` 认 `workbuddy:` 前缀。测试：test_organizer 31/0、test_organizer_manage 35/0、test_conv_labels 50/0、test_conv_sources ALL PASS。飞牛：2.0.89 已部署，旧分类目录迁移 2400 份成功、1 份重复去重、失败 0，索引旧 `外部采集/` 块 5490→0；对话来源软件回填 18053 条；2.0.90 部署后重新整理把年份文件夹里的豆包/WorkBuddy 会话迁入软件目录。
 >
 > **最新收口（2026-12-29，2.0.89：2.0.88 分类目录迁移接入自动触发与索引同步）**：2.0.88 的 `kbdirs.migrate_legacy_layout()` 只有测试调用、采集入口没接；直接搬 2400 多份文件后向量库/知识页/图谱/下架名单仍是旧 `外部采集/...` 路径。已改：`migrate_legacy_layout(sync_index=True)` 返回 `moves` 并对每个迁移文件执行 `fileops._retag(old,new)`（向量库 source、知识页 source、编译/入库状态同步改；重复副本的旧来源用 `wiki.delete_source` 删除），再调 `graph_tools.notify_moved` 与更新下架名单；`extlib/collector.py` 每轮采集前发现旧 `我的文档/外部采集/` 就自动迁移。`tests/test_extlib.py` 251 项全过；旧对话副本从 `整理库/对话记录/<年>/` 迁到 `<软件>/<年>/` 手工验证通过。

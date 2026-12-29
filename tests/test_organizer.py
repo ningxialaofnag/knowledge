@@ -175,6 +175,26 @@ def main():
             check('来源行不重复软件名', '> 来源：本机 Mac · DSH · 看谱软件；' in body
                   and '看谱软件 · 看谱软件' not in body, body[:160])
 
+        # 旧年份目录里内容没变、只是分类目录变了的副本：重新整理要迁入软件目录
+        wb_src = os.path.join(conv_md, [x for x in os.listdir(conv_md)
+                                         if '怎么整理知识库' in x][0])
+        old_year_dir = os.path.join(conv_root, '2026')
+        os.makedirs(old_year_dir, exist_ok=True)
+        wb_old = os.path.join(old_year_dir, os.path.basename(wb_src))
+        os.replace(wb_src, wb_old)
+        mrows = [json.loads(x) for x in open(manifest, encoding='utf-8') if x.strip()]
+        old_rel = os.path.relpath(wb_old, root)
+        for r in mrows:
+            if r.get('organized_path') == os.path.relpath(wb_src, root):
+                r['organized_path'] = old_rel
+        with open(manifest, 'w', encoding='utf-8') as f:
+            for r in mrows:
+                f.write(json.dumps(r, ensure_ascii=False) + '\n')
+        c5 = organizer.organize_conversations(root=root)
+        check('旧年份目录副本重新整理时迁入软件目录',
+              c5.get('sessions', 0) >= 1 and os.path.isfile(wb_src) and not os.path.exists(wb_old),
+              (c5, os.path.exists(wb_src), os.path.exists(wb_old)))
+
         # 批量整理 + 外部采集
         ext = put(os.path.join(root, '外部采集', 'files', 'std', 'nea', '新型储能项目管理规范__abc.html'),
                   '<html><body>新型储能项目管理规范 2026</body></html>')

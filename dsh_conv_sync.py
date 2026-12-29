@@ -514,7 +514,7 @@ def backfill_app_labels(state=None, verbose=True):
             sid = os.path.basename(os.path.dirname(p))
             key = sid.replace('session-', '')[:13]
             app = app_label_from_session_path(p)
-            if key and app:
+            if key:
                 mapping[key] = app
     if not mapping:
         return 0
@@ -535,8 +535,15 @@ def backfill_app_labels(state=None, verbose=True):
             if not s.startswith('dsh:'):
                 continue
             app = mapping.get(s.split(':', 1)[1])
-            if app and m.get('app_label') != app:
-                m['app_label'] = app
+            if app:
+                if m.get('app_label') != app:
+                    m['app_label'] = app
+                    changed += 1
+                    dirty = True
+            elif app == '' and m.get('app_label'):
+                # 2.0.89 曾把 bucket / test / kevin 这类目录名写成来源软件；
+                # 会话路径明确不是软件（临时目录、家目录根、隐藏目录）时清掉。
+                m.pop('app_label', None)
                 changed += 1
                 dirty = True
         if dirty:

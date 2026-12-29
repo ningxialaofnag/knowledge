@@ -315,6 +315,18 @@ def main():
               nb == 1 and hist and hist[0].get('origin_id') == conv_origins.dsh_origin(local_dsh)['id'], (nb, hist))
         check('无法判断归属的历史同名会话不猜来源', amb and not amb[0].get('origin_id'), amb)
         check('来源回填只执行一次', dsh.backfill_origins(state, verbose=False) == 0)
+        # 2.0.89 曾把 bucket 之类目录名当来源软件写入 app_label；回填要清掉
+        arr2 = json.load(open(os.path.join(conv2, day2 + '.json'), encoding='utf-8'))
+        for m in arr2:
+            if str(m.get('session') or '').startswith('dsh:'):
+                m['app_label'] = 'bucket'
+        ru.write_json(os.path.join(conv2, day2 + '.json'), arr2)
+        ncl = dsh.backfill_app_labels(state, verbose=False)
+        arr3 = json.load(open(os.path.join(conv2, day2 + '.json'), encoding='utf-8'))
+        check('回填来源软件时清掉旧版写错的假软件名',
+              ncl >= 1 and arr3 and all(not m.get('app_label') for m in arr3
+                                        if str(m.get('session') or '').startswith('dsh:')),
+              (ncl, arr3[:1]))
         config.CONV_DIR = old_conv
         dsh.CONV_DIR = old_dsh_conv
 
