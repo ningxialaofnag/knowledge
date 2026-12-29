@@ -2046,11 +2046,17 @@ function extRender(){
   body.innerHTML=docs.map(d=>{
     const st=EXT_STATUS[d.status]||[d.status||'—','gray'];
     const url=extSafeUrl(d.source_url);
+    const zhTitle=String(d.zh_title||'').trim();
+    const enTitle=String(d.title||'').trim();
+    const primary=zhTitle||enTitle||'(无标题)';
+    const subTitle=(zhTitle&&enTitle&&zhTitle!==enTitle)?enTitle:'';
     const meta=[extCatName(d.cat||EXT.cat)];
     if(d.source_name)meta.push(d.source_name);
     if(d.chunk_total)meta.push('共 '+nfmt(d.chunk_total)+' 块');
+    const badges=(d.has_fulltext?'<span class="tag green" title="已生成中文全文翻译">中文全文</span> ':'')+
+      (zhTitle?'<span class="tag purple" title="已生成中文译述">中文</span> ':'');
     return `<tr>
-      <td><div class="doc-name" title="${esc(d.title||'(无标题)')}">${esc(d.title||'(无标题)')}</div><div class="doc-meta">${esc(meta.join(' · '))}</div></td>
+      <td><div class="doc-name" title="${esc(primary)}">${esc(primary)}</div>${subTitle?`<div class="doc-sub-en" title="${esc(subTitle)}">${esc(subTitle)}</div>`:''}<div class="doc-meta">${badges}${esc(meta.join(' · '))}</div></td>
       <td><span style="font-size:11px">${esc(d.std_no||'—')}</span></td>
       <td><span style="font-size:11px;color:var(--dim)">${esc(d.publisher||'—')}</span></td>
       <td><span style="font-size:11px;color:var(--dim)">${esc(d.impl_date||'—')}</span></td>
@@ -2060,37 +2066,168 @@ function extRender(){
   }).join('');
   setText('extCount',`共 ${docs.length} 篇`);
 }
+let EXT_VIEW={seq:0,timer:null,id:'',cat:'',data:null,ft:null,st:{},mode:''};
+function extViewStop(){if(EXT_VIEW.timer){clearTimeout(EXT_VIEW.timer);EXT_VIEW.timer=null;}}
+function extTextLines(s){
+  return esc(String(s||'')).replace(/\n/g,'<br>');
+}
 async function extView(id,cat){
   if(!id)return;
-  openModal('外部采集 · 文档原文','<div class="loading"><span class="spinner"></span>读取文档原文…</div>');
-  const req=modalReq;
+  extViewStop();
+  const seq=++EXT_VIEW.seq;
+  EXT_VIEW.id=id;EXT_VIEW.cat=cat||EXT.cat;
+  EXT_VIEW.data=null;EXT_VIEW.ft=null;EXT_VIEW.st={};EXT_VIEW.mode='';
+  openModal('外部采集 · 文档正文','<div class="loading"><span class="spinner"></span>读取文档与中文译述…</div>');
+  await extViewLoad(seq,true);
+}
+async function extViewLoad(seq,first){
+  const id=EXT_VIEW.id,cat=EXT_VIEW.cat||'';
   try{
-    const d=await api('/api/extlib/doc?id='+encodeURIComponent(id)+'&cat='+encodeURIComponent(cat||EXT.cat));
-    if(req!==modalReq)return;
+    const qs='id='+encodeURIComponent(id)+'&cat='+encodeURIComponent(cat);
+    const [d,ft]=await Promise.all([
+      api('/api/extlib/doc?'+qs),
+      api('/api/extlib/fulltext?'+qs).catch(()=>({ok:false,fulltext:null,status:null}))
+    ]);
+    if(seq!==EXT_VIEW.seq)return;
+    if(!$('#modalMask')||!$('#modalMask').classList.contains('show'))return;
     if(!d||d.ok===false)throw new Error((d&&d.error)||'条目不存在');
-    const doc=d.doc||{};
-    const st=EXT_STATUS[doc.status]||[doc.status||'—','gray'];
-    const url=extSafeUrl(doc.source_url);
-    const orig=(Array.isArray(d.original)?d.original:[]).map(ch=>String(ch&&ch.text||'').trim()).filter(Boolean);
-    const meta=['<span>分类：<b>'+esc(extCatName(doc.cat))+'</b></span>'];
-    if(doc.std_no)meta.push('<span>标准号：<b>'+esc(doc.std_no)+'</b></span>');
-    if(doc.publisher)meta.push('<span>发布方：<b>'+esc(doc.publisher)+'</b></span>');
-    if(doc.impl_date)meta.push('<span>实施：<b>'+esc(doc.impl_date)+'</b></span>');
-    meta.push('<span>状态：<span class="tag '+st[1]+'">'+esc(st[0])+'</span></span>');
-    let html='<div class="ext-detail-title">'+esc(doc.title||'(无标题)')+'</div>';
-    html+='<div class="ext-detail-meta">'+meta.join('')+'</div>';
-    if(url)html+='<div class="ext-detail-src"><a href="'+esc(url)+'" target="_blank" rel="noopener noreferrer">查看来源页 ↗</a></div>';
-    if(orig.length){
-      html+='<div class="ext-detail-sec">原文（'+orig.length+' 段）</div>';
-      html+=orig.map(t=>'<div class="ext-detail-chunk">'+esc(t)+'</div>').join('');
-    }else{
-      html+='<div class="fs-empty">这篇文档没有可显示的原文片段</div>';
-    }
-    const body=$('#modalBody');if(body)body.innerHTML=html;
+    EXT_VIEW.data=d;
+    EXT_VIEW.ft=(ft&&ft.ok&&ft.fulltext)?ft.fulltext:null;
+    EXT_VIEW.st=(ft&&ft.status)||d.fulltext||EXT_VIEW.st||{};
+    extViewRender();
+    extViewPoll(seq);
   }catch(e){
-    if(req!==modalReq)return;
-    const body=$('#modalBody');if(body)body.innerHTML='<div class="fs-empty">读取失败：'+esc(e.message)+'</div>';
+    if(seq!==EXT_VIEW.seq)return;
+    const body=$('#modalBody');
+    if(body)body.innerHTML='<div class="fs-empty">读取失败：'+esc(e.message)+'</div>';
   }
+}
+function extViewPoll(seq){
+  if(seq!==EXT_VIEW.seq)return;
+  const st=String((EXT_VIEW.st&&EXT_VIEW.st.state)||'');
+  if(!['queued','fetching','translating'].includes(st))return;
+  extViewStop();
+  EXT_VIEW.timer=setTimeout(()=>{
+    if(seq!==EXT_VIEW.seq)return;
+    if(!$('#modalMask')||!$('#modalMask').classList.contains('show'))return;
+    extViewLoad(seq,false);
+  },2000);
+}
+function extViewMode(mode){
+  if(!mode||mode===EXT_VIEW.mode)return;
+  EXT_VIEW.mode=mode;
+  extViewRender();
+}
+async function extViewStartFulltext(){
+  const id=EXT_VIEW.id,cat=EXT_VIEW.cat||'';
+  if(!id)return;
+  EXT_VIEW.st=Object.assign({},EXT_VIEW.st||{},{state:'queued',error:''});
+  EXT_VIEW.mode='';
+  extViewRender();
+  try{
+    const r=await api('/api/extlib/fulltext',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({doc_id:id,cat:cat})});
+    if(!r||r.ok===false)throw new Error((r&&r.error)||'启动翻译失败');
+    if(r.state)EXT_VIEW.st=Object.assign({},EXT_VIEW.st,{state:r.state});
+    const seq=EXT_VIEW.seq;
+    extViewRender();
+    extViewPoll(seq);
+  }catch(e){
+    EXT_VIEW.st=Object.assign({},EXT_VIEW.st,{state:'error',error:String(e.message||e)});
+    const seq=EXT_VIEW.seq;
+    extViewRender();
+  }
+}
+function extViewRender(){
+  const d=EXT_VIEW.data;
+  const body=$('#modalBody');if(!body||!d)return;
+  const doc=d.doc||{};
+  const zh=d.zh||null;
+  const ft=EXT_VIEW.ft||null;
+  const st=EXT_VIEW.st||{};
+  const stState=String(st.state||(ft&&ft.state)||'none');
+  const stLabel={queued:'排队中',pending:'准备翻译',fetching:'下载并抽取全文',translating:'分段翻译中',interrupted:'上次中断，可继续',error:'翻译失败',done:'已完成'}[stState]||'未翻译';
+  const stTxt=EXT_STATUS[doc.status]||[doc.status||'—','gray'];
+  const url=extSafeUrl(doc.source_url);
+  const orig=(Array.isArray(d.original)?d.original:[]).map(ch=>String(ch&&ch.text||'').trim()).filter(Boolean);
+  const zhTitle=String((zh&&zh.zh_title)||'').trim();
+  const enTitle=String(doc.title||'').trim();
+  const meta=['<span>分类：<b>'+esc(extCatName(doc.cat))+'</b></span>'];
+  if(doc.std_no)meta.push('<span>标准号：<b>'+esc(doc.std_no)+'</b></span>');
+  if(doc.publisher)meta.push('<span>发布方：<b>'+esc(doc.publisher)+'</b></span>');
+  if(doc.pub_date)meta.push('<span>发布：<b>'+esc(doc.pub_date)+'</b></span>');
+  if(doc.impl_date)meta.push('<span>实施：<b>'+esc(doc.impl_date)+'</b></span>');
+  meta.push('<span>状态：<span class="tag '+stTxt[1]+'">'+esc(stTxt[0])+'</span></span>');
+  let html='<div class="ext-detail-title">'+esc(zhTitle||enTitle||'(无标题)')+'</div>';
+  if(zhTitle&&enTitle&&zhTitle!==enTitle)html+='<div class="ext-detail-en" title="'+esc(enTitle)+'">'+esc(enTitle)+'</div>';
+  html+='<div class="ext-detail-meta">'+meta.join('')+'</div>';
+  if(url)html+='<div class="ext-detail-src"><a href="'+esc(url)+'" target="_blank" rel="noopener noreferrer">查看来源页 ↗</a></div>';
+
+  const isForeign=!!(zh || doc.lang==='en' || st.exists || stState!=='none');
+  const segs=(ft&&Array.isArray(ft.segments))?ft.segments:[];
+  const trSegs=segs.filter(s=>s&&s.zh);
+  const hasFT=segs.length>0&&trSegs.length>0;
+  const running=['queued','fetching','translating'].includes(stState);
+  const done=Number(st.done||trSegs.length||0);
+  const total=Number(st.total||0);
+  const skipped=Number((ft&&ft.segments||[]).filter(s=>s&&s.skip).length||st.skipped||0);
+
+  if(zh){
+    html+='<details class="ext-zhbox"'+(hasFT?'':' open')+'><summary>中文译述（摘要）</summary>';
+    if(zh.zh_title)html+='<div class="ext-zh-title">'+esc(zh.zh_title)+'</div>';
+    if(zh.zh_summary)html+='<div class="ext-zh-summary">'+extTextLines(zh.zh_summary)+'</div>';
+    const points=Array.isArray(zh.zh_points)?zh.zh_points:[];
+    if(points.length)html+='<ul class="ext-zh-points">'+points.map(p=>'<li>'+esc(p)+'</li>').join('')+'</ul>';
+    const terms=Array.isArray(zh.terms)?zh.terms:[];
+    if(terms.length)html+='<div class="ext-terms">'+terms.map(t=>'<span class="term-chip"><b>'+esc(t.en||'')+'</b>（'+esc(t.zh||'')+'）</span>').join('')+'</div>';
+    html+='</details>';
+  }
+
+  if(running){
+    html+='<div class="ext-ft-bar"><span class="spinner"></span> '+esc(stLabel)+
+      (total?(' '+done+'/'+total+' 段'):'')+
+      '<span class="ext-ft-hint">（约数万 token/篇，自动跳过参考文献）</span></div>';
+    if(stState==='queued'){
+      html+='<div class="ext-ft-btnrow"><button class="btn sm" type="button" data-extact="fulltext">立即开始本篇</button></div>';
+    }
+  }else if(stState==='error'||stState==='interrupted'){
+    html+='<div class="ext-ft-bar err">'+esc(stLabel)+(st.error?'：'+esc(String(st.error).slice(0,200)):'')+'</div>';
+  }
+
+  if(hasFT){
+    const mode=EXT_VIEW.mode||'zh';
+    html+='<div class="ext-fttabs" role="tablist" aria-label="全文显示方式">'+
+      '<button type="button" class="ext-fttab'+(mode==='zh'?' active':'')+'" data-extact="mode" data-mode="zh">中文全文</button>'+
+      '<button type="button" class="ext-fttab'+(mode==='bi'?' active':'')+'" data-extact="mode" data-mode="bi">中英对照</button>'+
+      '<button type="button" class="ext-fttab'+(mode==='en'?' active':'')+'" data-extact="mode" data-mode="en">英文原文</button>'+
+      (skipped?('<span class="ext-ft-note">已跳过参考文献/公式 '+skipped+' 段，保留原文</span>'):'')+
+      '</div>';
+    if(mode==='zh'){
+      const zhChunks=segs.filter(s=>s&&s.zh);
+      html+=zhChunks.map(s=>'<div class="ext-ft-zh">'+extTextLines(s.zh)+'</div>').join('');
+    }else if(mode==='bi'){
+      html+=segs.map(s=>{
+        const en='<div class="ext-ft-en" lang="en">'+extTextLines(s.en)+'</div>';
+        if(s.zh)return '<div class="ext-ft-pair">'+en+'<div class="ext-ft-zh">'+extTextLines(s.zh)+'</div></div>';
+        return '<div class="ext-ft-pair">'+en+'<div class="ext-ft-skip">'+(s.skip?'原文保留（不翻译）':'译文生成中…')+'</div></div>';
+      }).join('');
+    }else{
+      html+=segs.map(s=>'<div class="ext-ft-en" lang="en">'+extTextLines(s.en)+'</div>').join('');
+    }
+  }
+  const resumable=['error','interrupted','pending'].includes(stState);
+  if(!running && isForeign && (resumable || !hasFT)){
+    html+='<div class="ext-ft-btnrow">'+
+      '<button class="btn sm primary" type="button" data-extact="fulltext">'+(resumable?'继续翻译全文':'翻译全文（中英对照）')+'</button>'+
+      '<span class="ext-ft-hint">下载 PDF 并分段翻译，预计数万 token/篇；自动跳过参考文献、可断点续译</span></div>';
+  }
+
+  if(!hasFT && orig.length){
+    html+='<details class="ext-origbox"'+(zh?'':' open')+'><summary>'+(isForeign?'英文原文（摘要）':'原文（摘要）')+'（'+orig.length+' 段）</summary>'+
+      orig.map(t=>'<div class="ext-detail-chunk">'+extTextLines(t)+'</div>').join('')+'</details>';
+  }else if(!hasFT && !running && !orig.length && !isForeign){
+    html+='<div class="fs-empty">这篇文档没有可显示的原文片段</div>';
+  }
+  body.innerHTML=html;
 }
 function extOpen(){
   extStats();
@@ -2984,7 +3121,7 @@ async function fsOpenAt(path){
 
 /* 表格行内操作统一在文档页委托：与目录树/文章清单一起渲染，不依赖每次重新绑定。 */
 document.addEventListener('click',e=>{
-  const btn=e.target&&e.target.closest?e.target.closest('#v-docs [data-fsact], #v-docs [data-act], #v-docs [data-extact]'):null;
+  const btn=e.target&&e.target.closest?e.target.closest('#v-docs [data-fsact], #v-docs [data-act], #v-docs [data-extact], #modalMask [data-extact]'):null;
   if(!btn)return;
   const fsact=btn.dataset.fsact||'';
   const act=btn.dataset.act||'';
@@ -2993,6 +3130,8 @@ document.addEventListener('click',e=>{
   if(extact){
     e.preventDefault();e.stopPropagation();
     if(extact==='view')extView(btn.dataset.id||'',btn.dataset.cat||'');
+    else if(extact==='mode')extViewMode(btn.dataset.mode||'');
+    else if(extact==='fulltext')extViewStartFulltext();
     return;
   }
   if(fsact){

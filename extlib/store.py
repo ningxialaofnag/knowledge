@@ -422,9 +422,10 @@ def add_chunks(cat: str, doc_id: str, chunks, meta_patch: dict | None = None) ->
         vecs = wiki.get_model().encode(parts, show_progress_bar=False)
         total = len(keep) + len(parts)
 
-        # 文档级字段从「原文块」取，避免拿译文块当模板
+        # 文档级字段从「原文块」取，避免拿译文块/全文块当模板
         base = next((r for r in rows
-                     if _meta_dict(r.get('meta')).get('kind') != 'zh'), rows[0])
+                     if _meta_dict(r.get('meta')).get('kind')
+                     not in ('zh', 'zh_full', 'full')), rows[0])
         now = _now()
         new_rows = []
         for i, (chunk, vec) in enumerate(zip(parts, vecs)):
@@ -527,6 +528,10 @@ def doc_detail(doc_id: str, cat: str | None = None) -> dict:
         if meta.get('kind') == 'zh':
             if zh is None and isinstance(meta.get('zh'), dict):
                 zh = meta['zh']
+            continue
+        # 中文全文（zh_full）单独走 /api/extlib/fulltext；英文全文（full）也在
+        # fulltext/<doc_id>.json 里按段保存，不混进这里的「摘要原文」。
+        if meta.get('kind') in ('zh_full', 'full'):
             continue
         original.append({'chunk_idx': int(r.get('chunk_idx') or 0),
                          'text': r.get('text') or ''})
@@ -665,19 +670,25 @@ def list_docs(cat: str | None = None, status: str | None = None,
                     'lang': '',
                     'has_zh': False,
                     'zh_title': '',
+                    'has_fulltext': False,
                 }
                 node = docs[did]
             else:
                 node['chunks'] += 1
 
             # lang / has_zh 从每行 meta 累积：原文块可能只有 lang，
-            # 译文块才有 kind='zh' 与中文标题，两者都得看一遍才能判准。
+            # 译文块才有 kind='zh'（摘要译述）/ kind='zh_full'（全文译文）与
+            # 中文标题，两者都得看一遍才能判准。
             meta = _meta_dict(r.get('meta'))
-            if meta.get('kind') == 'zh':
+            if meta.get('kind') in ('zh', 'zh_full'):
                 node['has_zh'] = True
                 zh = meta.get('zh')
                 if isinstance(zh, dict) and zh.get('zh_title'):
                     node['zh_title'] = str(zh.get('zh_title') or '')
+                elif meta.get('zh_title'):
+                    node['zh_title'] = str(meta.get('zh_title') or '')
+            if meta.get('fulltext_at'):
+                node['has_fulltext'] = True
             if meta.get('lang') == 'en' or node['has_zh']:
                 node['lang'] = 'en'
     out = list(docs.values())

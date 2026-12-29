@@ -1,0 +1,21 @@
+{
+ "doc_id": "2a947c76cb5ff831",
+ "title": "Power System Education in the AI Era: An Interactive and Personalized Learning Platform",
+ "source_url": "https://arxiv.org/abs/2612.20427v1",
+ "pdf_url": "https://arxiv.org/pdf/2612.20427v1",
+ "state": "done",
+ "done": 39,
+ "total": 39,
+ "chars": 47616,
+ "translatable_chars": 40994,
+ "skipped": 6,
+ "fetched_at": "2026-12-29T22:03:49",
+ "updated_at": "2026-12-29T22:04:34",
+ "en_chars": 47616,
+ "zh_chars": 14770,
+ "estimate_input_tokens": 12531,
+ "estimate_output_tokens": 11078,
+ "estimate_total_tokens": 23608,
+ "first_en": "Power System Education in the AI Era: An Interactive and Personalized Learning Platform\n\nBuxin She, _Member, IEEE_\n\n_Abstract_ —Artificial intelligence (AI) is ",
+ "first_zh": "人工智能时代下的电力系统教育：一个交互式与个性化学习平台\n\nBuxin She，IEEE会员\n\n摘要——人工智能（AI）正在改变电力系统工程的教学与学习方式。除了阅读静态教材和幻灯片，学生现在可以通过与概念交互来吸收知识，并在产生疑问时立即获得帮助。本文提出了一个支持这种学习方式的交互式与个性化学习平台。每节课通过四个"
+}

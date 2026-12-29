@@ -9470,20 +9470,66 @@ function renderSearchResults(){
 }
 function _resultActions(r,i){
   const src=String(r.source||'');
-  const canLocate=src&&!src.startsWith('对话/')&&!src.startsWith('素材与成稿/');
+  const isExt=!!r.extlib;
+  const canLocate=src&&!isExt&&!src.startsWith('对话/')&&!src.startsWith('素材与成稿/');
   return `<div class="result-acts">
-    <button class="btn sm" onclick="openSearchSource(${i})">打开原文</button>
+    <button class="btn sm" onclick="openSearchSource(${i})">${isExt?'打开中文详情':'打开原文'}</button>
     ${canLocate?`<button class="btn sm" onclick="locateSearchResult(${i})">定位文档</button>`:''}
     <button class="btn sm primary" onclick="searchToAgent(${i})">发给智能写作</button>
   </div>`;
 }
 function openSearchSource(i){
   const r=SEARCH_RESULTS[i];if(!r)return;
+  if(r.extlib){openExtSearchSource(r);return;}
   openModal('原文 · '+(r.source||'').split('/').pop(),'<div class="loading"><span class="spinner"></span>读取原文...</div>');
   api('/api/get?source='+encodeURIComponent(r.source||'')+'&max_chars=20000').then(d=>{
     if(!d.found){$('modalBody').innerHTML='<div class="empty">原文暂时读不到（可能已被下架或附件未保留）</div>';return;}
     $('modalBody').innerHTML=`<div style="font-size:10.5px;color:var(--dim2);margin-bottom:8px;word-break:break-all">${esc(d.source||'')}</div><div style="white-space:pre-wrap;font-size:12px;line-height:1.85;color:var(--txt)">${esc(d.content||'')}</div>`;
   }).catch(e=>{$('modalBody').innerHTML=`<div class="empty" style="color:var(--red)">读取失败：${esc(e.message)}</div>`;});
+}
+function _extSearchSafeUrl(u){
+  const s=String(u||'').trim();if(!s)return '';
+  try{const x=new URL(s,location.href);if(x.protocol==='http:'||x.protocol==='https:')return x.href;}catch(e){}
+  return '';
+}
+function openExtSearchSource(r){
+  const id=r.doc_id||'',cat=r.cat||'';
+  openModal('外部采集 · 文献详情','<div class="loading"><span class="spinner"></span>读取中文译述与全文...</div>');
+  Promise.all([
+    api('/api/extlib/doc?id='+encodeURIComponent(id)+'&cat='+encodeURIComponent(cat)),
+    api('/api/extlib/fulltext?id='+encodeURIComponent(id)+'&cat='+encodeURIComponent(cat)).catch(()=>({ok:false,fulltext:null}))
+  ]).then(([d,ft])=>{
+    if(!d||d.ok===false)throw new Error((d&&d.error)||'条目不存在');
+    const doc=d.doc||{},zh=d.zh||null;
+    const f=(ft&&ft.ok&&ft.fulltext)||null;
+    const segs=(f&&Array.isArray(f.segments))?f.segments:[];
+    const zhFull=segs.filter(s=>s&&s.zh).map(s=>String(s.zh)).join('\n\n');
+    const title=(zh&&zh.zh_title)||doc.title||'(无标题)';
+    let html='<div style="font-size:15px;font-weight:600;line-height:1.55;margin-bottom:6px">'+esc(title)+'</div>';
+    if(doc.title&&doc.title!==title)html+='<div style="font-size:12px;line-height:1.6;color:var(--dim);margin-bottom:8px">'+esc(doc.title)+'</div>';
+    const url=_extSearchSafeUrl(doc.source_url);
+    if(url)html+='<div style="font-size:12px;margin-bottom:8px"><a href="'+esc(url)+'" target="_blank" rel="noopener noreferrer">查看来源页 ↗</a></div>';
+    if(zh){
+      if(zh.zh_summary)html+='<div style="font-size:12.5px;line-height:1.9;background:rgba(228,191,116,.06);border:1px solid rgba(228,191,116,.18);border-radius:10px;padding:10px 12px;margin-bottom:8px;white-space:pre-wrap">'+esc(zh.zh_summary)+'</div>';
+      const pts=Array.isArray(zh.zh_points)?zh.zh_points:[];
+      if(pts.length)html+='<ul style="margin:8px 0 10px 20px;padding:0;font-size:12px;line-height:1.85;color:var(--txt)">'+pts.map(p=>'<li>'+esc(p)+'</li>').join('')+'</ul>';
+      const terms=Array.isArray(zh.terms)?zh.terms:[];
+      if(terms.length)html+='<div style="font-size:11px;line-height:1.8;color:var(--dim);margin-bottom:10px">'+terms.map(t=>esc((t&&t.en)||'')+'（'+esc((t&&t.zh)||'')+'）').join('；')+'</div>';
+    }
+    if(zhFull){
+      html+='<div style="font-size:11px;color:var(--dim2);margin:10px 0 6px;padding-top:8px;border-top:1px solid var(--lt-line)">中文全文</div>';
+      html+='<div style="font-size:12.5px;line-height:1.95;white-space:pre-wrap;color:var(--txt)">'+esc(zhFull)+'</div>';
+    }else{
+      const orig=(Array.isArray(d.original)?d.original:[]).map(ch=>String((ch&&ch.text)||'').trim()).filter(Boolean);
+      if(orig.length){
+        html+='<div style="font-size:11px;color:var(--dim2);margin:10px 0 6px;padding-top:8px;border-top:1px solid var(--lt-line)">原文片段</div>';
+        html+=orig.map(t=>'<div style="font-size:12px;line-height:1.85;white-space:pre-wrap;background:#FBFAF7;border:1px solid var(--lt-line);border-radius:8px;padding:9px 11px;margin-bottom:7px">'+esc(t)+'</div>').join('');
+      }else if(!zh){html+='<div class="empty">没有可显示的原文片段</div>';}
+    }
+    const body=$('modalBody');if(body)body.innerHTML=html;
+  }).catch(e=>{
+    const body=$('modalBody');if(body)body.innerHTML='<div class="empty" style="color:var(--red)">读取失败：'+esc(e.message)+'</div>';
+  });
 }
 function locateSearchResult(i){
   const r=SEARCH_RESULTS[i];if(!r||!r.source)return;

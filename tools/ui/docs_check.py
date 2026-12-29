@@ -75,7 +75,10 @@ def open_wps(pg) -> None:
 
 
 def open_docs(pg) -> None:
-    pg.goto(BASE + '/?page=docs', wait_until='domcontentloaded', timeout=90000)
+    # S-740 后文档管理是旧壳内嵌组件（iframe）；直接打开组件页验证同一份页面，
+    # 否则顶层页面只有旧壳与 iframe，下面的 #fsBody/#docsPaneFiles 断言全部取不到。
+    pg.goto(BASE + '/agent-settings?embed=1&page=docs',
+            wait_until='domcontentloaded', timeout=90000)
     pg.wait_for_timeout(2600)
     try:
         pg.wait_for_function(
@@ -379,6 +382,31 @@ def main() -> int:
         check('1440 外部采集切到学术文献', u2['activeSub'] == 'lit' and u2['scope'] == '学术文献' and u2['active'] == 'docsPaneExt', f"{u2['activeSub']} {u2['scope']}")
         check('1440 外部采集切换后无横向溢出', u2['docOverflow'] <= 0 and u2['scSW'] <= u2['scW'] + 1, f"{u2['docOverflow']} {u2['scSW']}>{u2['scW']}")
         check_console(pg, '1440 外部采集')
+        # 2026-12-29：学术文献默认显示中文标题与中文译述；已全文翻译的可切
+        # 中文全文 / 中英对照 / 英文原文。
+        if u2['rows'] > 0:
+            pg.locator('#extBody [data-extact="view"]').first.click()
+            try:
+                pg.wait_for_function(
+                    "() => { const b = document.querySelector('#modalBody');"
+                    " return document.querySelector('#modalMask').classList.contains('show')"
+                    " && b && !b.querySelector('.loading'); }",
+                    timeout=15000,
+                )
+            except Exception:
+                pass
+            pg.wait_for_timeout(300)
+            lit_txt = pg.inner_text('#modalBody')
+            check('1440 学术文献详情默认显示中文译述或中文全文',
+                  ('中文译述' in lit_txt or '中文全文' in lit_txt) and len(lit_txt) > 30,
+                  lit_txt[:100])
+            tabs = [x.strip() for x in pg.locator('#modalBody .ext-fttab').all_inner_texts()]
+            if tabs:
+                check('1440 已全文翻译文献提供中文全文/中英对照/英文原文三态',
+                      tabs == ['中文全文', '中英对照', '英文原文'], str(tabs))
+            shot(pg, 'docs-ext-detail-lit-1440.png')
+            pg.keyboard.press('Escape')
+            pg.wait_for_timeout(300)
 
         # 资料目录统一入口：一个弹窗里可选「复制入库」或「只读引用」。
         # 新壳里资料目录已迁到「系统设置 → 资料目录」，文档管理页不再有该入口；仅在旧布局出现时才查。

@@ -842,6 +842,39 @@ body:not(.graph-page) #v-docs .page-head.docs-head .ph-actions {
     justify-content: center;
   }
 }
+
+/* 2026-12-29：外部采集详情默认显示中文译述/全文，英文原文折叠；列表显示中文标题。 */
+.doc-sub-en{font-size:11px;line-height:1.5;color:var(--dim2);margin-top:2px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:100%}
+.ext-detail-en{font-size:12px;line-height:1.6;color:var(--dim);margin:-3px 0 8px;word-break:break-word}
+.ext-zhbox,.ext-origbox{margin:10px 0;border:1px solid var(--lt-line);border-radius:10px;background:#FBFAF7;overflow:hidden}
+.ext-zhbox>summary,.ext-origbox>summary{cursor:pointer;padding:9px 12px;font-size:12px;font-weight:600;color:var(--txt);background:rgba(228,191,116,.08);list-style-position:inside}
+.ext-zhbox[open]>summary,.ext-origbox[open]>summary{border-bottom:1px solid var(--lt-line)}
+.ext-zh-title{font-size:14px;font-weight:600;color:var(--txt);line-height:1.55;padding:10px 12px 0}
+.ext-zh-summary{font-size:12.5px;color:var(--txt);line-height:1.9;padding:8px 12px;white-space:pre-wrap}
+.ext-zh-points{margin:0 12px 8px 28px;padding:0;font-size:12px;color:var(--txt);line-height:1.85}
+.ext-zh-points li{margin-bottom:3px}
+.ext-terms{display:flex;flex-wrap:wrap;gap:5px;padding:0 12px 10px}
+.term-chip{font-size:11px;line-height:1.6;color:var(--dim);background:#fff;border:1px solid var(--lt-line);border-radius:999px;padding:1px 8px;word-break:break-word}
+.term-chip b{color:var(--txt);font-weight:600}
+.ext-fttabs{display:flex;align-items:center;flex-wrap:wrap;gap:6px;margin:12px 0 8px;padding-top:10px;border-top:1px solid var(--lt-line)}
+.ext-fttab{border:1px solid var(--lt-line);background:#fff;color:var(--dim);border-radius:999px;padding:5px 14px;font-size:12px;cursor:pointer;min-height:32px}
+.ext-fttab.active{background:#1F3A5F;border-color:#1F3A5F;color:#fff}
+.ext-ft-note{font-size:11px;color:var(--dim2);margin-left:4px}
+.ext-ft-bar{display:flex;align-items:center;flex-wrap:wrap;gap:6px;font-size:12px;line-height:1.8;color:var(--txt);background:rgba(228,191,116,.10);border:1px solid rgba(228,191,116,.25);border-radius:8px;padding:8px 12px;margin:10px 0}
+.ext-ft-bar.err{color:#8A2E2E;background:rgba(214,90,90,.07);border-color:rgba(214,90,90,.25);word-break:break-word}
+.ext-ft-hint{font-size:11px;color:var(--dim2);line-height:1.6}
+.ext-ft-btnrow{display:flex;align-items:center;flex-wrap:wrap;gap:8px;margin:10px 0}
+.ext-ft-zh{font-size:13px;line-height:1.95;color:var(--txt);background:#FBFAF7;border:1px solid var(--lt-line);border-radius:8px;padding:10px 12px;margin-bottom:8px;word-break:break-word}
+.ext-ft-en{font-size:12px;line-height:1.8;color:var(--dim);background:#fff;border:1px solid var(--lt-line);border-radius:8px;padding:9px 12px;margin-bottom:6px;white-space:pre-wrap;word-break:break-word}
+.ext-ft-pair{margin-bottom:10px}
+.ext-ft-pair .ext-ft-en{margin-bottom:4px;background:#F6F6F4}
+.ext-ft-skip{font-size:11px;color:var(--dim2);padding:2px 2px 0}
+.ext-detail-chunk{white-space:pre-wrap;word-break:break-word}
+@media (max-width:520px){
+  .ext-ft-zh{font-size:12.5px;padding:9px 10px}
+  .ext-ft-en{font-size:11.5px;padding:8px 10px}
+  .ext-fttab{padding:5px 11px}
+}
 /* 平板/手机：四个分区卡片不再一列竖排，省出的高度给文章列表 */
 @media (min-width: 561px) and (max-width: 900px) {
   #v-docs .docs-tabs {

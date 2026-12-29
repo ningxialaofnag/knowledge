@@ -1,0 +1,28 @@
+=== tests/test_extlib_fulltext.py
+
+通过 53 项
+ALL PASS
+=== tests/test_extlib_zh.py
+
+通过 77 项
+ALL PASS
+=== tests/test_extlib.py
+
+通过 251 项
+ALL PASS
+=== tests/test_extlib_kpage.py
+
+通过 67 项
+ALL PASS
+=== tests/test_web_ext.py
+
+====================================================================================================
+合计 30 项，通过 30，失败 0
+=== tests/test_search_relevance.py
+  ok   结果卡可发给智能写作
+
+all passed
+=== tests/test_libraries.py
+  ok   扫描保留其它文件
+
+all passed

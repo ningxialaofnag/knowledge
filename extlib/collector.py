@@ -229,6 +229,24 @@ def _attach_zh(cat: str, doc_id: str, item: dict) -> None:
         ru.log.warning('extlib 追加中文切片失败 %s: %s', doc_id, out.get('error'))
 
 
+def _mark_fulltext(cat: str, doc_id: str, item: dict) -> None:
+    """外文条目入库后登记全文翻译队列（不在此处下载/翻译，避免拖慢采集）。
+
+    真正下载 PDF、分段翻译由 extlib.fulltext 的后台队列消费；token 控制
+    （每篇字数上限、跳过参考文献、每次最多处理 AUTO_LIMIT 篇）都在那里。
+    """
+    if not doc_id:
+        return
+    text = str(item.get('text') or '')
+    if not zh.is_foreign(text):
+        return
+    try:
+        import extlib.fulltext as fulltext
+        fulltext.mark_pending(cat, doc_id)
+    except Exception as e:                  # noqa: BLE001
+        ru.log.warning('extlib 全文翻译登记异常 %s: %s', doc_id, e)
+
+
 def _ingest_one(cat: str, item: dict, retries: int) -> tuple[str, str, str]:
     """入库一篇，返回 (结果, 错误说明, doc_id)。结果 ∈ ingested/skipped/failed。"""
     attempts = max(1, int(retries))
@@ -242,6 +260,7 @@ def _ingest_one(cat: str, item: dict, retries: int) -> tuple[str, str, str]:
                 # 中文译述是「入库成功后」的增强步骤：内部已捕获全部异常，
                 # 不会改变本次入库的结论，也不会触发重试（重试只会再写一次重复译述）。
                 _attach_zh(cat, res.get('id') or '', item)
+                _mark_fulltext(cat, res.get('id') or '', item)
                 return 'ingested', '', res.get('id') or ''
             last = res.get('error') or '入库返回失败'
             # 空正文等确定性失败没必要重试

@@ -4,7 +4,7 @@
 改动要点: 输入校验 / 可选认证 / CORS 收敛 / gzip+ETag 缓存 / 原子配置写入 /
 上传白名单 / 动态统计 / 健康检查 / 统一错误响应。
 """
-import os, sys, re, json, time, glob, gzip, hashlib, shutil, threading, logging, subprocess
+import os, sys, re, json, time, glob, gzip, hashlib, shutil, threading, logging, subprocess, math
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 os.environ.setdefault('HF_HUB_OFFLINE', '1')
 os.environ.setdefault('OMP_NUM_THREADS', '8')
@@ -962,6 +962,94 @@ def api_worklib_doc():
         ru.log.exception('素材库详情失败')
         return jsonify({'ok': False, 'error': str(e)[:200]}), 500
 
+def _extlib_search_results(q, k=20, min_sim=None):
+    """在四个外部采集库做语义检索，归一成 /api/search 的结果结构。
+
+    2026-12-29：此前 /api/search 只查私有 documents 表，外部采集（行业标准/
+    学术文献/法律法规/技术规范）及其中文译述完全搜不到——中文提问命中不了
+    英文论文。这里把四张 ext_* 表并进来，外部结果带 extlib/cat/doc_id 供
+    前端用中文译述/全文详情打开。
+    """
+    try:
+        from extlib import config as extcfg
+        from extlib import store as extstore
+    except Exception:
+        return []
+    try:
+        thr = 0.20 if min_sim is None else float(min_sim)
+    except (TypeError, ValueError):
+        thr = 0.20
+    q_norm = re.sub(r'\s+', '', q or '')
+    out = []
+    seen_docs = set()
+    for cat in extcfg.categories():
+        try:
+            if not extcfg.is_enabled(cat):
+                continue
+            hits = extstore.search(cat, q, top_k=max(1, int(k)))
+        except Exception as e:              # noqa: BLE001
+            ru.log.warning('外部采集检索失败(%s): %s', cat, e)
+            continue
+        for h in hits or []:
+            try:
+                cos = float(h.get('score') or 0)
+            except (TypeError, ValueError):
+                cos = 0.0
+            meta = h.get('meta') if isinstance(h.get('meta'), dict) else {}
+            zh = meta.get('zh') if isinstance(meta.get('zh'), dict) else {}
+            zh_title = str(zh.get('zh_title') or meta.get('zh_title') or '')
+            title = str(h.get('title') or '')
+            cat_name = str((extcfg.CATEGORIES.get(cat) or {}).get('name') or cat)
+            if cat_name.endswith('库'):
+                cat_name = cat_name[:-1]
+            display = zh_title or title or '(无标题)'
+            text = str(h.get('text') or '')
+            exact = bool(q_norm) and len(q_norm) >= 2 and q_norm in re.sub(r'\s+', '', text)
+            # 统一到内部 hybrid 结果的 vec_score 口径：内部 = 1 - L2 距离，
+            # 已归一化向量的 L2 距离 = sqrt(2-2cos)；外部 store.search 给的是 cosine。
+            c = max(-1.0, min(1.0, cos))
+            proxy = 1.0 - math.sqrt(max(0.0, 2.0 - 2.0 * c))
+            # 与内部 hybrid 同一口径：向量分低于阈值就丢；查询原句就在片段里
+            # （exact）保留，避免短查询/小库被误杀。
+            if not exact and proxy < thr:
+                continue
+            doc_key = (cat, str(h.get('id') or ''))
+            if doc_key[1] and doc_key in seen_docs:
+                continue
+            if doc_key[1]:
+                seen_docs.add(doc_key)
+            out.append({
+                'source': '外部采集/%s/%s' % (cat_name, display),
+                'text': text,
+                'score': 0.0,
+                'vec_score': round(proxy, 4),
+                'cos_score': round(cos, 4),
+                'kw_score': 0.0,
+                'matched': '向量',
+                'exact': exact,
+                'extlib': True,
+                'cat': cat,
+                'doc_id': h.get('id') or '',
+                'title': title,
+                'zh_title': zh_title,
+                'source_url': h.get('source_url') or '',
+                'kind': meta.get('kind') or '',
+                'anchor': h.get('anchor') or '',
+            })
+    out.sort(key=lambda x: (1 if x.get('exact') else 0,
+                            float(x.get('vec_score') or 0)), reverse=True)
+    return out
+
+
+def _merge_search_results(internal, external, k):
+    """内部与外部采集检索结果按统一口径排序取前 k 条。"""
+    merged = list(internal or []) + list(external or [])
+    merged.sort(key=lambda x: (1 if x.get('exact') else 0,
+                               float(x.get('vec_score') or 0),
+                               float(x.get('kw_score') or 0)), reverse=True)
+    return merged[:max(1, int(k))]
+
+
 @app.route('/api/search')
 def api_search():
     q = (request.args.get('q') or '').strip()
@@ -1027,6 +1115,14 @@ def api_search():
                 filtered.append(item)
         r = filtered
         mode = 'vector'
+
+    try:
+        ext = _extlib_search_results(q, max(k, 10), min_sim=min_sim)
+    except Exception as e:                  # noqa: BLE001
+        ru.log.warning('外部采集检索合并失败: %s', e)
+        ext = []
+    if ext:
+        r = _merge_search_results(r, ext, k)
 
     if slim:
         r = [{'source': x.get('source'),
@@ -2809,6 +2905,27 @@ if __name__ == '__main__':
                         'Windows Python worker' if os.name == 'nt' else 'KB_COMPILE_KICK_WATCH=1')
     except Exception:
         ru.log.warning('编译信号监视线程未启动（不影响手动编译）', exc_info=True)
+    # 2026-12-29：外文文献全文翻译队列（采集入库只登记 pending，不阻塞采集）。
+    # 后台线程随 app 退出，不新开端口/进程；每次最多 AUTO_LIMIT 篇，防一次性烧 token。
+    try:
+        import extlib.fulltext as _kb_fulltext
+
+        def _extlib_fulltext_watch_loop():
+            while True:
+                try:
+                    if _kb_fulltext.AUTO_ENABLED and _kb_fulltext.pending_count():
+                        _kb_fulltext.drain_async()
+                except Exception:             # noqa: BLE001
+                    ru.log.warning('外文全文翻译队列消费失败', exc_info=True)
+                time.sleep(60)
+
+        if _kb_fulltext.AUTO_ENABLED:
+            threading.Thread(target=_extlib_fulltext_watch_loop,
+                             name='extlib-fulltext-watch', daemon=True).start()
+            ru.log.info('外文全文翻译队列监视线程已启动（每次最多 %d 篇）',
+                        _kb_fulltext.AUTO_LIMIT)
+    except Exception:
+        ru.log.warning('外文全文翻译队列监视线程未启动（不影响手动翻译）', exc_info=True)
     # Windows 没有 cron/kb_ingest_daemon（S-699）：新壳上传直接写 workdocs 并写
     # .ingest_kick，由本进程内的轻量线程消费，调用既有 bulk_ingest.py 补向量索引。
     if os.name == 'nt':

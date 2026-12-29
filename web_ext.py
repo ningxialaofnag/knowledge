@@ -238,6 +238,14 @@ def _run_worker(collector, cats=None):
             _run_state['error'] = error
             _run_state['result'] = _slim_result(result)
             _run_state['run_id'] = result.get('run_id') if isinstance(result, dict) else None
+        # 2026-12-29：手动采集结束后，新入库的外文文献自动排队做全文翻译。
+        # 后台线程顺序处理，每次最多 AUTO_LIMIT 篇；失败不拖垮采集本身。
+        try:
+            fulltext = _import('extlib.fulltext')
+            if fulltext.AUTO_ENABLED and fulltext.pending_count():
+                fulltext.drain_async(limit=fulltext.AUTO_LIMIT)
+        except Exception:                   # noqa: BLE001
+            logger.warning('全文翻译后台队列启动失败', exc_info=True)
 
 
 def _store_response(action, doc_id, result):
@@ -720,9 +728,55 @@ def api_extlib_doc():
     cat = (request.args.get('cat') or '').strip() or None
     try:
         store = _import('extlib.store')
-        return jsonify(store.doc_detail(doc_id, cat=cat))
+        out = store.doc_detail(doc_id, cat=cat)
+        if isinstance(out, dict) and out.get('ok'):
+            try:
+                fulltext = _import('extlib.fulltext')
+                real_cat = (out.get('doc') or {}).get('cat') or cat
+                out['fulltext'] = fulltext.status(real_cat, doc_id)
+            except Exception:               # noqa: BLE001
+                logger.warning('读取全文状态失败（不影响详情）: %s', doc_id, exc_info=True)
+        return jsonify(out)
     except Exception as exc:
         return _fail(exc)
+
+
+@bp.route('/api/extlib/fulltext', methods=['GET'])
+def api_extlib_fulltext_get():
+    """全文状态 + 分段中英对照正文（不存在时 fulltext=None，不报错）。"""
+    doc_id = str(request.args.get('id') or request.args.get('doc_id') or '').strip()
+    if not doc_id:
+        return jsonify({'ok': False, 'error': '缺少 id'}), 400
+    cat = (request.args.get('cat') or '').strip() or None
+    try:
+        fulltext = _import('extlib.fulltext')
+        data = fulltext.full(cat, doc_id)
+        return jsonify({'ok': True, 'id': doc_id, 'fulltext': data,
+                        'status': fulltext.status(cat, doc_id)})
+    except Exception as exc:
+        return _fail(exc)
+
+
+@bp.route('/api/extlib/fulltext', methods=['POST'])
+def api_extlib_fulltext_post():
+    """启动一篇的全文获取+翻译（后台单线程队列，页面轮询 GET 看进度）。"""
+    payload = _payload()
+    doc_id = str(payload.get('doc_id') or payload.get('id') or '').strip()
+    if not doc_id:
+        return jsonify({'ok': False, 'error': '缺少 doc_id'}), 400
+    cat = str(payload.get('cat') or '').strip() or None
+    try:
+        refresh = _coerce_bool(payload.get('refresh')) if 'refresh' in payload else False
+    except ValueError as exc:
+        return jsonify({'ok': False, 'error': str(exc)}), 400
+    try:
+        fulltext = _import('extlib.fulltext')
+        out = fulltext.start(cat, doc_id, refresh=refresh)
+    except Exception as exc:
+        return _fail(exc)
+    if not out.get('ok'):
+        return jsonify(out), 400
+    return jsonify(out)
 
 
 @bp.route('/api/extlib/translate', methods=['POST'])
