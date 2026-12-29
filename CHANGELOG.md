@@ -27,7 +27,7 @@
 
 - `tests/test_extlib.py` **240 项全过**（新增：默认 24 小时、旧状态迁移、每源 0=不限、全部相关入库、不相关过滤、显式上限、知识库分类目录创建/幂等/来源台账）；`test_extlib_kpage.py` 67 项、`test_extlib_zh.py` 77 项、`test_web_ext.py` 30 项全过。
 - `tests/test_legacy_formats.py` 97 项、`tests/test_ocr_backend.py` 9 项全过；`py_compile` 通过。
-- 飞牛 2.0.87 实测：设置接口返回 `schedule.freq=interval / interval_hours=24 / next_run=2026-12-30T12:39`，四库 `max_per_source=0`（不限），关键词已迁移为领域词（law 无「办法/条例/规定」）。点知识库卡片「立即采集」法规库：`fetched=67, ingested=64, skipped=3, filtered=0, failed=0`，law 文档 6 → 70 条；`我的文档/外部采集/` 下四个中文分类目录已建出，64 份原件同步进 `法律法规/<来源中文名>/`。
+- 飞牛 2.0.87 实测：设置接口返回 `schedule.freq=interval / interval_hours=24 / next_run=2026-12-30T12:39`，四库 `max_per_source=0`（不限），关键词已迁移为领域词（law 无「办法/条例/规定」）。点知识库卡片「立即采集」法规库：`fetched=67, ingested=64, skipped=3, filtered=0, failed=0`，law 文档 6 → 70 条，清理 3 条旧的不相关法规后为 67 条；`我的文档/外部采集/` 下四个中文分类目录已建出，64 份原件同步进 `法律法规/<来源中文名>/`；随后清理 7 条不相关旧条目（前端库 2、环保/医疗 5，含整理库副本 7 份），补同步元数据/摘要条目后四类目录共 83 份，与外部库 83 条一致（行业标准 7 / 学术文献 3 / 法律法规 67 / 技术规范 6）。
 
 ## [2.0.86] - 2026-12-29
 
