@@ -563,7 +563,7 @@
                 <div class="ds-note" style="margin:10px 2px 0">「复制入库」会把新增或改过的文档先复制到工作目录，再解析、切块、建索引；全部完成后才能检索，页面会显示复制数量、大小、预计剩余时间与入库进度。「只读引用」不复制、不改原文件，只给对话助手直接读取。移动硬盘/U盘请保持连接；中途拔掉会自动暂停，不会把文件当成“已删除”。</div>
               </div>
             </div>
-            <input type="file" id="fsFileInput" multiple hidden onchange="fsUploadFiles(this)">
+            <input type="file" id="fsFileInput" multiple hidden accept=".doc,.docx,.pdf,.ppt,.pptx,.xls,.xlsx,.wps,.md,.markdown,.txt,.csv,.html,.htm" onchange="fsUploadFiles(this)">
             <input type="file" id="fsDirInput" webkitdirectory directory multiple hidden onchange="fsUploadFolder(this)">
           </div>
         </div>
@@ -2470,19 +2470,36 @@ function docsRefreshAll(resetFiles){
 }
 
 /* ---- 上传：文件 / 文件夹 / 拖拽 ---- */
+/* 只上传知识库能解析的文档；压缩包/图片/音视频/程序/临时文件等一律跳过。
+   名单与 kb-core docupload.UPLOAD_EXTS 保持一致。 */
+const UP_EXTS=['.doc','.docx','.pdf','.ppt','.pptx','.xls','.xlsx','.wps','.md','.markdown','.txt','.csv','.html','.htm'];
+const UP_EXT_HINT='DOC/DOCX/PDF/PPT/PPTX/XLS/XLSX/WPS/MD/TXT/CSV/HTML';
+function upSupported(name){
+  const s=String(name||'').toLowerCase();const i=s.lastIndexOf('.');
+  return i>=0&&UP_EXTS.includes(s.slice(i));
+}
 function fsPickFiles(){$('#fsFileInput').click();}
 function fsPickFolder(){$('#fsDirInput').click();}
 function fsUploadFiles(inp){
-  const files=[...(inp.files||[])];inp.value='';
-  if(files.length)fsPost(files.map(f=>({file:f,rel:f.name})));
+  const all=[...(inp.files||[])];inp.value='';
+  const files=all.filter(f=>upSupported(f.name));
+  const skipped=all.length-files.length;
+  if(skipped)toast(`已跳过 ${skipped} 个不支持的文件（仅上传 ${UP_EXT_HINT}）`,'ok');
+  if(!files.length){if(all.length)toast(`没有可上传的文档：只支持 ${UP_EXT_HINT}`,'err');return;}
+  fsPost(files.map(f=>({file:f,rel:f.name})));
 }
 function fsUploadFolder(inp){
-  const files=[...(inp.files||[])];inp.value='';
-  if(!files.length)return;
+  const all=[...(inp.files||[])];inp.value='';
+  if(!all.length)return;
+  const files=all.filter(f=>upSupported(f.name));
+  const skipped=all.length-files.length;
+  if(skipped)toast(`文件夹里 ${skipped} 个不支持的文件已跳过（压缩包/图片/程序等不上传）`,'ok');
+  if(!files.length){toast(`这个文件夹里没有可上传的文档：只支持 ${UP_EXT_HINT}`,'err');return;}
   const first=files[0].webkitRelativePath||files[0].name;
   const root=first.split('/')[0]||'文件夹';
   openModal('上传整个文件夹',`
-    <div class="ds-note">把文件夹 <b>${esc(root)}</b>（${files.length} 个文件）上传到：<b>${esc(upTargetLabel())}</b></div>
+    <div class="ds-note">把文件夹 <b>${esc(root)}</b> 中 <b>${files.length}</b> 个支持的文档上传到：<b>${esc(upTargetLabel())}</b>${skipped?`<br>已跳过 <b>${skipped}</b> 个不支持的文件（压缩包/图片/音视频/程序等）。`:''}</div>
+    <div class="ds-note" style="margin-top:7px">只上传：${UP_EXT_HINT}；其余类型不会上传，也不会进入文档库。</div>
     <label style="display:flex;gap:7px;align-items:center;font-size:12px;color:var(--txt);margin-top:12px;cursor:pointer">
       <input type="checkbox" id="upKeepFolder" checked> 在目标目录下保留文件夹「${esc(root)}」
     </label>
@@ -2602,8 +2619,11 @@ function upPlan(items){
 }
 
 async function fsPost(items){
-  items=(items||[]).filter(it=>it&&it.file);
-  if(!items.length)return;
+  const all=(items||[]).filter(it=>it&&it.file);
+  items=all.filter(it=>upSupported(it.file.name));
+  const skipped=all.length-items.length;
+  if(skipped)toast(`已跳过 ${skipped} 个不支持的文件（仅上传 ${UP_EXT_HINT}）`,'ok');
+  if(!items.length){if(all.length)toast(`没有可上传的文档：只支持 ${UP_EXT_HINT}`,'err');return;}
   if(UP.phase==='uploading'&&UP.xhr){
     toast('上一个上传还没结束，等它传完再拖','err');
     return;

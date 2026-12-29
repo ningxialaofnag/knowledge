@@ -20,6 +20,18 @@ _BAD = re.compile(r'[\\/:*?"<>|\x00-\x1f]')
 UPLOAD_HISTORY_DIR = '.upload-history'
 MAX_UPLOAD_HISTORY = 5
 
+# 知识库可解析的文档类型（与 stats.CANDIDATE_EXTS / dirsync.DOC_EXTS 对齐）。
+# 文件夹里夹带的压缩包、图片、音视频、可执行文件、临时文件等一律跳过，
+# 既不落盘也不计为失败上传。前端同名单保持同步。
+UPLOAD_EXTS = frozenset({
+    '.docx', '.doc', '.pdf', '.pptx', '.ppt', '.xlsx', '.xls', '.wps',
+    '.md', '.markdown', '.txt', '.csv', '.html', '.htm',
+})
+
+
+def is_upload_supported(filename: str) -> bool:
+    return os.path.splitext(str(filename or ''))[1].lower() in UPLOAD_EXTS
+
 
 def _text_bytes(n: int) -> str:
     n = int(n or 0)
@@ -97,6 +109,10 @@ def save_upload_stream(filename: str, fileobj, folder: str = '',
     parts = [p for p in rel_raw.split('/') if p not in ('', '.', '..')]
     if not parts:
         raise ValueError('文件名为空')
+    if not is_upload_supported(parts[-1]):
+        raise ValueError(
+            '不支持的文件类型，已跳过（仅支持 DOC/DOCX/PDF/PPT/PPTX/XLS/XLSX/WPS/MD/TXT/CSV/HTML）'
+        )
     parts = parts[-6:]
     safe_parts = [safe_seg(p) for p in parts[:-1]]
     name = ru.safe_filename(parts[-1])

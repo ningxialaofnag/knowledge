@@ -15,6 +15,18 @@
 - 从目录清单里移除某个来源后，它已入库的文档怎么处理（现在只是标记“来源不存在”）
 - 安装器配置页的多目录交互，需要真机再点一遍
 
+## [2.0.82] - 2026-12-29
+
+### 修复
+
+- 文件夹/多文件/拖拽上传把压缩包、图片、音视频、可执行文件、临时文件等不支持的文件也整批上传。现在前端三条上传入口统一按知识库支持的文档类型过滤（`.doc/.docx/.pdf/.ppt/.pptx/.xls/.xlsx/.wps/.md/.markdown/.txt/.csv/.html/.htm`），跳过的不上传并提示数量；单文件选择器加 `accept` 白名单；后端 `docupload.save_upload_stream` 增加同名白名单强制校验，绕过前端直传也会被拒，不落盘、不产生历史。
+- `docs/下载.md` 随 2.0.81 发行版更新（下载表指向 2.0.81 三平台包）。
+
+### 验证
+
+- `kb-next/tests/kb_core/test_upload_history.py` 4 passed（含新增 `test_upload_rejects_unsupported_file_types`：zip/jpg/exe/rtf/json/py/.DS_Store 全部被拒且不落盘，docx/pdf/pptx/xlsx/md/txt/wps 正常保存）。
+- `py_compile` 通过。
+
 ## [2.0.81] - 2026-12-29
 
 ### 修复

@@ -65,3 +65,19 @@ def test_legacy_old_archives_are_hidden_from_document_list(tmp_path):
     assert 'report.old.docx' in names
     assert 'notice.txt.old.20260101000000' not in names
     assert 'notice.txt.old.20260101000000.12345' not in names
+
+
+def test_upload_rejects_unsupported_file_types(tmp_path, monkeypatch):
+    """文件夹上传夹带的压缩包/图片/程序等不支持类型不落盘、不产生历史。"""
+    monkeypatch.setattr(config, 'KB_WORKDOCS_DIR', str(tmp_path))
+    import pytest
+
+    for name in ('资料.zip', '照片.jpg', '安装包.exe', '备注.rtf', '数据.json', '脚本.py', '.DS_Store'):
+        with pytest.raises(ValueError, match='不支持的文件类型'):
+            _upload(name, 'x')
+        assert not (tmp_path / name).exists()
+    for name in ('会议纪要.docx', '说明.pdf', '汇报.pptx', '清单.xlsx', '笔记.md', '原文.txt', '旧稿.wps'):
+        out = _upload(name, '正文')
+        assert out['path'] == name
+        assert (tmp_path / name).read_text(encoding='utf-8') == '正文'
+    assert {p.name for p in tmp_path.iterdir()} == {'会议纪要.docx', '说明.pdf', '汇报.pptx', '清单.xlsx', '笔记.md', '原文.txt', '旧稿.wps'}
