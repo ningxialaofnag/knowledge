@@ -41,8 +41,8 @@
 | pythonnet 3.2.1（MIT，<https://github.com/pythonnet/pythonnet>） | pywebview 在 Windows 上的 .NET 桥接 |
 | clr-loader 0.3.1（MIT，<https://github.com/pythonnet/clr-loader>） | pythonnet 装载 .NET 运行时 |
 
-Python 依赖是通过 `pip install` 装的，**不包含在本仓库里**，所以本仓库的 MIT 许可不覆盖它们；
-但它们也不影响你把本项目的代码拿去用。
+Python 依赖是通过 `pip install` 装的，**不包含在本仓库里**，所以本项目的 CC BY-NC 4.0 许可不覆盖它们；
+第三方组件仍按各自许可证使用。
 
 ## 三、模型
 
@@ -61,4 +61,4 @@ Python 依赖是通过 `pip install` 装的，**不包含在本仓库里**，所
 
 ## 五、本项目的许可
 
-见 [LICENSE](LICENSE)（MIT）。第三方组件的许可优先于本项目许可适用于它们自己的代码。
+见 [LICENSE](LICENSE)（CC BY-NC 4.0，禁止商用；未经作者书面许可不得用于任何商业目的）。第三方组件的许可优先于本项目许可适用于它们自己的代码。

@@ -88,4 +88,4 @@ python3.12 -m venv venv
 
 ## 六、许可
 
-你提交的代码默认按本项目的 [MIT 许可](LICENSE) 发布。
+你提交的代码默认按本项目的 [CC BY-NC 4.0 许可](LICENSE) 发布。
